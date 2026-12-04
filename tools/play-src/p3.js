@@ -163,7 +163,7 @@
         const sv = nextFood.station === 'fryer' ? 'fryer' : 'wok';
         const target = sv === 'fryer' ? (fr && !fr.food ? fr.basket : null) : (emptyWok && !wok ? emptyWok : null);
         const b = binOf(nextFood.ing, sv);
-        if (v === sv && target && b) h = ['drag', `把${D.ING[nextFood.ing].name}拖進${sv === 'fryer' ? '炸籃' : '炒鍋'}`, { x: b.x, y: b.y }, this.P(target)];
+        if (v === sv && target && b) h = ['drag', `把${D.ING[nextFood.ing].name}拖進${sv === 'fryer' ? '炸籃' : '炒鍋'}`, { x: b.x, y: b.y - 34 }, this.P(target)];
       }
       if (!h && v === 'drinks' && openB && !done('beerserve')) { const tb = tableFor('beer'); if (tb) h = ['beerserve', '把開好的啤酒端給客人', { x: openB.x, y: openB.y - 20 }, { x: tb.x, y: L.tableY - 40 }]; }
       if (!h && v === 'drinks' && closedB && !done('open')) h = ['open', '拿開瓶器拖到瓶蓋上開瓶', this.openerHome, { x: closedB.x, y: closedB.y - 40 }];

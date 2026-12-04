@@ -113,7 +113,7 @@
       L.tabH = 96; L.tabTop = H - L.tabH;                // 分頁列
       L.workTop = L.passTop + L.passH; L.workBot = L.tabTop;
       L.tableXs = [104, 306, 508];
-      L.queueX = 652;
+      L.queueX = 666;
       const tl = D.TABLES[this.cfg.tableLv || 0], src = this.textures.get(tl.tex).getSourceImage();
       // 桌面大約在客人大腿的高度：擋住腿上方，腳和板凳露出來
       L.tableH = Math.round(Math.min((tl.w * src.height) / src.width, L.seatH * 0.48));

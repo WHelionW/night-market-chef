@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""夜市熱炒王 v3 經濟模擬：用 www/js/data.js 的同一套公式，估算 30 天的收入 vs 升級花費。
+"""夜市熱炒王 v4 經濟模擬：用 www/js/data.js 的同一套公式，估算 30 天的收入 vs 升級花費。
 執行：python3 tools/economy_sim.py > ECONOMY_table.md
 假設「一般玩家」：完美率 60%、鑊氣率 35%、出餐效率 85%；每次登入玩 3 個營業日（約 10 分鐘），
 登入獎勵、每日任務（領 2/3 個）、每日廣告上限都是「每天」算，所以 30 個營業日 ≈ 10 天的真實時間。
@@ -44,7 +44,7 @@ def simulate(days=30, ads=False, deluxe=False, starter=False, verbose=True, per_
         q = PERFECT * 1.0 + (1 - PERFECT) * 0.75
         pm = loc['price'] * (1 + 0.05 * S['up']['sign']) * (1.1 if deluxe else 1)
         stab = 1 + 0.03 * S['up']['stability']   # 穩定火候 → 完美率提高的等效
-        rev = served_food * avg_price * pm * q * stab * (1 + 0.25 * WOKHEI) * 1.08 + served_beer * 80 * pm
+        rev = served_food * avg_price * pm * q * stab * (1 + 0.25 * WOKHEI) * 1.08 + served_beer * next(x['price'] for x in D['dishes'] if x.get('beer')) * pm
         lost_frac = max(0, 1 - capacity / max(1, dishes))
         # 沒有過關門檻：用評價（服務、等待、心情、整潔、鑊氣、火候）決定小費。
         # 一般玩家：出不完的菜＝服務分與等待分下降；整潔 0.8、火候 0.8、鑊氣率 35%（≥30% 就滿分）
@@ -59,10 +59,10 @@ def simulate(days=30, ads=False, deluxe=False, starter=False, verbose=True, per_
         first = (d - 1) % per_session == 0          # 一次登入玩 per_session 個營業日
         if first: streak += 1
         login = D['login'][(streak - 1) % 7] * (2 if deluxe else 1) if first else 0
-        missions = 2 * (150 if rank_of(S['xp']) < 2 else 300 if rank_of(S['xp']) < 4 else 500) if first else 0
+        missions = 2 * (90 if rank_of(S['xp']) < 2 else 180 if rank_of(S['xp']) < 4 else 300) if first else 0
         daily_extra = login + missions
         adv = 0
-        if ads and first: adv = rev * D['ads']['double'] + D['ads']['coins'] * D['ads']['coinsAmt']  # 每天：收入加倍 1 次 + 免費金幣 3 次
+        if ads and first: adv = rev * D['ads']['double'] + D['ads']['coins'] * D['ads']['coinsAmt']  # 每天：營業額 +50% 1 次 + 免費金幣 3 次
         income = rev + bonus + daily_extra + adv
         S['coins'] += income
         S['xp'] += (served_food + served_beer) * (3 + PERFECT) + G['xp']

@@ -113,7 +113,7 @@
       L.tabH = 96; L.tabTop = H - L.tabH;                // 分頁列
       L.workTop = L.passTop + L.passH; L.workBot = L.tabTop;
       L.tableXs = [104, 306, 508];
-      L.queueX = 652;
+      L.queueX = 666;
       const tl = D.TABLES[this.cfg.tableLv || 0], src = this.textures.get(tl.tex).getSourceImage();
       // 桌面大約在客人大腿的高度：擋住腿上方，腳和板凳露出來
       L.tableH = Math.round(Math.min((tl.w * src.height) / src.width, L.seatH * 0.48));
@@ -640,7 +640,7 @@
         const sv = nextFood.station === 'fryer' ? 'fryer' : 'wok';
         const target = sv === 'fryer' ? (fr && !fr.food ? fr.basket : null) : (emptyWok && !wok ? emptyWok : null);
         const b = binOf(nextFood.ing, sv);
-        if (v === sv && target && b) h = ['drag', `把${D.ING[nextFood.ing].name}拖進${sv === 'fryer' ? '炸籃' : '炒鍋'}`, { x: b.x, y: b.y }, this.P(target)];
+        if (v === sv && target && b) h = ['drag', `把${D.ING[nextFood.ing].name}拖進${sv === 'fryer' ? '炸籃' : '炒鍋'}`, { x: b.x, y: b.y - 34 }, this.P(target)];
       }
       if (!h && v === 'drinks' && openB && !done('beerserve')) { const tb = tableFor('beer'); if (tb) h = ['beerserve', '把開好的啤酒端給客人', { x: openB.x, y: openB.y - 20 }, { x: tb.x, y: L.tableY - 40 }]; }
       if (!h && v === 'drinks' && closedB && !done('open')) h = ['open', '拿開瓶器拖到瓶蓋上開瓶', this.openerHome, { x: closedB.x, y: closedB.y - 40 }];
@@ -1185,7 +1185,9 @@
         if (cand.length && Math.random() < 0.3) { reg = pick(cand); (this.regSeen = this.regSeen || []).push(reg.id); size = 1; }
       }
       const used = [];
-      const chars = Array.from({ length: size }, (_, i) => {
+      const grp = !reg && size >= 2 && Math.random() < 0.45 ? pick(D.GROUPS.filter((g) => g.chars.length <= size)) : null;
+      if (grp) used.push(...grp.chars.slice(0, size));
+      const chars = grp ? grp.chars.slice(0, size).concat(Array.from({ length: size - grp.chars.length }, () => { const pool = D.CHARS.filter((x) => !used.includes(x)); const c = pick(pool.length ? pool : D.CHARS); used.push(c); return c; })) : Array.from({ length: size }, (_, i) => {
         if (i === 0 && reg) { used.push(reg.char); return reg.char; }
         const pool = D.CHARS.filter((x) => !used.includes(x));
         const c = pick(pool.length ? pool : D.CHARS); used.push(c); return c;
@@ -1498,7 +1500,7 @@
       const cands = this.tables.filter((t) => t.party && t.party.state === 'wait' && !t.spill);
       if (!cands.length) return;
       const t = pick(cands);
-      const s = this.add.image(t.x + rnd(-30, 30), this.L.tableY + 50, 'spill').setDepth(24).setInteractive();
+      const s = this.add.image(t.x + rnd(-30, 30), this.L.tableY + 50, 'spill').setDepth(27).setInteractive();
       s.setScale(120 / s.width); s.role = { type: 'spill' }; s.table = t; s.left = this.cfg.rag ? 1 : 2;
       t.spill = s; (this.spills = this.spills || []).push(s);
       Sfx.splat(); this.floatTxt('打翻了！好髒…', t.x, this.L.tableY + 10, '#ffb4a8', 22);

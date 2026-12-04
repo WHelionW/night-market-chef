@@ -81,6 +81,8 @@
   NM.DISH = {};
   NM.DISHES.forEach((d) => (NM.DISH[d.id] = d));
   NM.dishKey = (station, ing, season) => (station === 'fryer' ? 'f_' : '') + ing + (season ? '_' + season : '');
+  // v4：食譜費 ×1.3（四捨五入到 100）
+  NM.DISHES.forEach((d) => (d.cost = Math.round((d.cost * 1.3) / 100) * 100));
   NM.dishImg = (d) => (d.beer ? 'beer_open' : d.station === 'fryer' ? `${d.ing}_fried` : `${d.ing}_ok`);
 
   // 場地
@@ -127,6 +129,11 @@
     helper:    { cat: 'clean', name: '請清潔阿姨', max: 1, cost: L([15000]), rank: L([2]), desc: () => '阿姨會自動收桌、拖地' },
   };
 
+  // v4 經濟：升級要存好幾天的錢（原價 ×1.6，四捨五入到 100）
+  NM.UP_COST_MUL = 1.6;
+  Object.values(NM.UPGRADES).forEach((u) => { const c = u.cost; u.cost = (lv) => Math.round((c(lv) * NM.UP_COST_MUL) / 100) * 100; });
+  NM.LOCS.forEach((l) => (l.cost = Math.round((l.cost * 1.4) / 1000) * 1000));
+
   // 付費內購（價格由商店後台決定，這裡只是顯示文字）
   NM.PRODUCTS = {
     starter:     { name: '新手禮包（限購一次）', price: 'NT$60',  once: true, desc: '立刻多一口炒鍋 + $3,000 + 抹布' },
@@ -144,16 +151,16 @@
   NM.ADS = { double: 0.5, coins: 3, coinsAmt: 200, discount: 3, discountPct: 0.25, patience: 1 };
 
   NM.MISSIONS = [
-    { key: 'serve',   text: (n) => `出 ${n} 道菜`,             targets: [8, 16, 28],      coins: [150, 300, 500], xp: [10, 20, 30] },
-    { key: 'perfect', text: (n) => `做出 ${n} 道完美料理`,     targets: [4, 10, 18],      coins: [150, 300, 500], xp: [10, 20, 30] },
-    { key: 'earn',    text: (n) => `單日營業額達 $${n}`,       targets: [800, 2500, 6000], coins: [150, 350, 600], xp: [10, 20, 35] },
-    { key: 'wokhei',  text: (n) => `炒出 ${n} 次「鑊氣」`,     targets: [2, 5, 10],       coins: [150, 300, 500], xp: [10, 20, 30] },
-    { key: 'beer',    text: (n) => `送出 ${n} 瓶啤酒`,         targets: [2, 5, 9],        coins: [120, 250, 400], xp: [8, 15, 25] },
-    { key: 'clean',   text: (n) => `清理 ${n} 次髒亂`,         targets: [3, 6, 10],       coins: [120, 250, 400], xp: [8, 15, 25] },
-    { key: 'grade',   text: (n) => `拿到 A 以上評價 ${n} 天`,  targets: [1, 2, 3],        coins: [200, 400, 600], xp: [15, 25, 40] },
-    { key: 'order',   text: (n) => `照點單順序出菜 ${n} 道`,   targets: [5, 12, 24],      coins: [120, 250, 400], xp: [8, 15, 25] },
+    { key: 'serve',   text: (n) => `出 ${n} 道菜`,             targets: [8, 16, 28],      coins: [90, 180, 300], xp: [10, 20, 30] },
+    { key: 'perfect', text: (n) => `做出 ${n} 道完美料理`,     targets: [4, 10, 18],      coins: [90, 180, 300], xp: [10, 20, 30] },
+    { key: 'earn',    text: (n) => `單日營業額達 $${n}`,       targets: [600, 1800, 4200], coins: [90, 210, 360], xp: [10, 20, 35] },
+    { key: 'wokhei',  text: (n) => `炒出 ${n} 次「鑊氣」`,     targets: [2, 5, 10],       coins: [90, 180, 300], xp: [10, 20, 30] },
+    { key: 'beer',    text: (n) => `送出 ${n} 瓶啤酒`,         targets: [2, 5, 9],        coins: [70, 150, 240], xp: [8, 15, 25] },
+    { key: 'clean',   text: (n) => `清理 ${n} 次髒亂`,         targets: [3, 6, 10],       coins: [70, 150, 240], xp: [8, 15, 25] },
+    { key: 'grade',   text: (n) => `拿到 A 以上評價 ${n} 天`,  targets: [1, 2, 3],        coins: [120, 240, 360], xp: [15, 25, 40] },
+    { key: 'order',   text: (n) => `照點單順序出菜 ${n} 道`,   targets: [5, 12, 24],      coins: [70, 150, 240], xp: [8, 15, 25] },
   ];
-  NM.LOGIN_REWARDS = [100, 150, 200, 250, 300, 400, 600];
+  NM.LOGIN_REWARDS = [80, 100, 140, 180, 220, 280, 420];
 
   NM.ACH = [
     { id: 'first',    name: '開張大吉', desc: '送出第一道菜',            coins: 100,  test: (s) => s.stats.served >= 1 },
@@ -189,7 +196,18 @@
     worker:  { name: '工人',     minor: false, beer: 1.6, pat: 0.9, fav: ['lamb_sacha', 'shrimp', 'cabbage'] },
     lady:    { name: '小資女',   minor: false, beer: 0.7, pat: 1.0, fav: ['hardclam_basil', 'loofah_sesame', 'squid_basil'] },
     uncle:   { name: '阿伯',     minor: false, beer: 1.4, pat: 1.05, fav: ['crab', 'clam', 'f_oyster_pepsalt'] },
+    granny:  { name: '阿嬤',     minor: false, beer: 0,   pat: 1.3, fav: ['cabbage', 'loofah_sesame', 'veg'] },
+    tourist: { name: '外國觀光客', minor: false, beer: 1.5, pat: 1.1, fav: ['shrimp', 'f_shrimp_pepsalt', 'chive_chili'] },
   };
+  // 常見客群組合（情侶、家庭、同事）：人數剛好時有機會整組出現
+  NM.GROUPS = [
+    { name: '情侶', chars: ['lady', 'office'] },
+    { name: '情侶', chars: ['lady', 'taike'] },
+    { name: '家庭', chars: ['uncle', 'auntie', 'student'] },
+    { name: '家庭', chars: ['office', 'lady', 'student', 'granny'] },
+    { name: '工地同事', chars: ['worker', 'taike', 'worker'] },
+    { name: '觀光客', chars: ['tourist', 'tourist'] },
+  ];
   NM.CHARS = Object.keys(NM.CHAR_INFO);
   NM.isMinor = (c) => !!(NM.CHAR_INFO[c] && NM.CHAR_INFO[c].minor);
   // 常客（具名、會回訪、記得最愛的菜；好感度給小獎勵）

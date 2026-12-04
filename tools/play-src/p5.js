@@ -115,7 +115,9 @@
         if (cand.length && Math.random() < 0.3) { reg = pick(cand); (this.regSeen = this.regSeen || []).push(reg.id); size = 1; }
       }
       const used = [];
-      const chars = Array.from({ length: size }, (_, i) => {
+      const grp = !reg && size >= 2 && Math.random() < 0.45 ? pick(D.GROUPS.filter((g) => g.chars.length <= size)) : null;
+      if (grp) used.push(...grp.chars.slice(0, size));
+      const chars = grp ? grp.chars.slice(0, size).concat(Array.from({ length: size - grp.chars.length }, () => { const pool = D.CHARS.filter((x) => !used.includes(x)); const c = pick(pool.length ? pool : D.CHARS); used.push(c); return c; })) : Array.from({ length: size }, (_, i) => {
         if (i === 0 && reg) { used.push(reg.char); return reg.char; }
         const pool = D.CHARS.filter((x) => !used.includes(x));
         const c = pick(pool.length ? pool : D.CHARS); used.push(c); return c;
@@ -428,7 +430,7 @@
       const cands = this.tables.filter((t) => t.party && t.party.state === 'wait' && !t.spill);
       if (!cands.length) return;
       const t = pick(cands);
-      const s = this.add.image(t.x + rnd(-30, 30), this.L.tableY + 50, 'spill').setDepth(24).setInteractive();
+      const s = this.add.image(t.x + rnd(-30, 30), this.L.tableY + 50, 'spill').setDepth(27).setInteractive();
       s.setScale(120 / s.width); s.role = { type: 'spill' }; s.table = t; s.left = this.cfg.rag ? 1 : 2;
       t.spill = s; (this.spills = this.spills || []).push(s);
       Sfx.splat(); this.floatTxt('打翻了！好髒…', t.x, this.L.tableY + 10, '#ffb4a8', 22);

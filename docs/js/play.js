@@ -10,11 +10,11 @@
   const W = 720;
   let H = 1400;
   const FIRE = [{ n: '小火', m: 0.6, c: 0x3b82f6 }, { n: '中火', m: 1.0, c: 0xf59e0b }, { n: '大火', m: 1.5, c: 0xef4444 }];
-  const ASSETS = ['bg_street', 'bg_kitchen', 'wok', 'stove', 'plate', 'bin', 'crate', 'beer', 'beer_open', 'opener', 'oil', 'coin', 'tank', 'basket',
-    'table1', 'table2', 'table4', 'table6', 'mess', 'spill', 'rag', 'fan', 'tea', 'tv', 'fryer', 'fbasket', 'helper', 'chef', 'cat_sit', 'cat_purr'];
+  const ASSETS = ['wok', 'stove', 'plate', 'bin', 'crate', 'beer', 'beer_open', 'opener', 'oil', 'coin', 'tank', 'basket',
+    'table1', 'table2', 'table4', 'table6', 'mess', 'spill', 'rag', 'fan', 'tea', 'tv', 'fryer', 'fbasket', 'helper', 'chef', 'cat_sit', 'cat_purr', 'bg_stall', 'tbl1', 'tbl2', 'tbl3', 'tbl4', 'claypot'];
   Object.keys(D.SEASON).forEach((s) => ASSETS.push(s));
   Object.keys(D.ING).forEach((k) => { ['raw', 'ok', 'burnt'].forEach((s) => ASSETS.push(`${k}_${s}`)); if (D.ING[k].fry) ASSETS.push(`${k}_fried`); });
-  D.CHARS.forEach((c) => ['h', 'w', 'a'].forEach((e) => ASSETS.push(`c_${c}_${e}`)));
+  D.CHARS.forEach((c) => ['walk', 'sit', 'eat'].forEach((e) => ASSETS.push(`c_${c}_${e}`)));
 
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const rnd = (a, b) => a + Math.random() * (b - a);
@@ -70,6 +70,7 @@
       // Phaser 會重用同一個場景物件：每次開場把上一場留下的狀態清乾淨
       this.timeScale = 1; this.time.timeScale = 1; this.tweens.timeScale = 1;
       this.paused = false; this.lessonDone = false; this.lessonLog = []; this.lastGrade = null; this.practiceKey = null;
+      this.sel = null; this.curSel = null; this.regSeen = []; this.qBadge = null; this.nullFx = null; this.rc = null; this.rcSig = ''; this.view = null;
       this.spills = []; this.cat = null; this.helper = null; this.helperBusy = false; this.fryer = null; this._left = -1; this.drag = null;
       this.st = {
         time: 0, len: this.mode === 'day' ? cfg.dayLen : 1e9, earned: 0, served: 0, perfect: 0, burnt: 0, lost: 0, xp: 0,
@@ -82,6 +83,7 @@
       this.buildLayout();
       this.buildDining();
       this.buildKitchen();
+      this.buildRecipe();
       this.buildHud();
       this.buildFx();
       this.buildHints();
@@ -95,225 +97,301 @@
     }
     cleanup() { this.sounds.forEach((s) => s.stop()); this.sounds = []; Sfx.ambience(false); }
 
-    // ---------- 版面 ----------
+    // ---------- 版面（v4：上方攤位 → 點單列 → 做法列 → 出菜檯 → 料理台 → 分頁列） ----------
     buildLayout() {
       const L = (this.L = {});
+      const ex = H - 1240;
       L.hud = 76;
-      L.K = clamp(Math.round(H * 0.62), 740, 920);
-      L.kTop = H - L.K;
-      L.tableY = L.kTop - 64;                 // 桌子中心
-      L.counterY = L.kTop + 74;               // 出菜口
-      L.boxY = H - 212;                       // 備料區（水族箱/竹籃）
-      L.toolY = H - 72;                       // 工具列
-      L.stTop = L.kTop + 150; L.stBot = L.boxY - 82; // 設備區
-      L.tableXs = [112, 328, 544];
-      L.seatY = L.tableY - 40;
-      L.queueX = 672;
+      L.stallH = Math.round(326 + ex * 0.4);
+      L.stallBot = L.hud + L.stallH;
+      L.floorY = L.stallBot - 16;                        // 客人腳底／椅腳
+      L.seatH = Math.round(L.stallH * 0.66);             // 坐姿立繪高度
+      L.tkTop = L.stallBot; L.tkH = 150;                 // 點單列
+      L.rcTop = L.tkTop + L.tkH; L.rcH = 60;             // 目前做法列
+      L.passTop = L.rcTop + L.rcH; L.passH = 104;        // 出菜檯（盤子、垃圾桶）
+      L.counterY = L.passTop + L.passH / 2;
+      L.tabH = 96; L.tabTop = H - L.tabH;                // 分頁列
+      L.workTop = L.passTop + L.passH; L.workBot = L.tabTop;
+      L.tableXs = [104, 306, 508];
+      L.queueX = 666;
+      const tl = D.TABLES[this.cfg.tableLv || 0], src = this.textures.get(tl.tex).getSourceImage();
+      // 桌面大約在客人大腿的高度：擋住腿上方，腳和板凳露出來
+      L.tableH = Math.round(Math.min((tl.w * src.height) / src.width, L.seatH * 0.48));
+      L.tableW = Math.round(Math.max((L.tableH * src.width) / src.height, tl.w * 0.9));
+      L.tableY = L.floorY + 8 - L.tableH * 0.8;          // 桌面高度（放盤子）
+      L.seatY = L.floorY;
+      L.kTop = L.stallBot;                               // 舊名稱：廚房頂端
     }
 
     buildDining() {
       const L = this.L, cfg = this.cfg;
-      const sc = Math.max(W / 1024, (L.kTop + 30) / 1024);
-      const tint = cfg.decorTint || cfg.loc.tint;
-      this.add.image(W / 2, L.kTop + 30, 'bg_street').setOrigin(0.5, 1).setScale(sc).setTint(tint).setDepth(0);
-      const bx = (x) => W / 2 + (x - 512) * sc, by = (y) => L.kTop + 30 - (1024 - y) * sc;
-      const glow = this.add.image(bx(530), by(320), 'soft').setScale(4.2 * sc, 2.6 * sc).setTint(cfg.decor === 'neon' ? 0x7c3aed : 0xff3fa4).setBlendMode('ADD').setAlpha(0.35).setDepth(1);
-      this.tweens.add({ targets: glow, alpha: { from: 0.2, to: 0.45 }, duration: 160, yoyo: true, repeat: -1, repeatDelay: 2400, hold: 60 });
-      const boards = [[410, 475, '一盤一百'], [596, 475, '海鮮現炒'], [410, 570, '現撈'], [596, 570, '冰啤酒']];
-      boards.forEach(([x, y, s], i) => TB(this, bx(x), by(y), s, Math.round(34 * sc / 0.7), '#c1121f', { stroke: '#fff3d6', strokeThickness: 3 }).setOrigin(0.5).setAngle(i % 2 ? 2 : -2).setDepth(1));
-      // 地面陰影帶
-      const g = this.add.graphics().setDepth(2); g.fillStyle(0x000000, 0.18); g.fillRect(0, L.tableY - 10, W, L.kTop - L.tableY + 10);
+      // 攤位背景：沒有任何文字，只留燈籠、啤酒箱的氣氛；稍微調暗讓客人更明顯
+      const bg = this.add.image(W / 2, L.stallBot + 6, 'bg_stall').setOrigin(0.5, 1).setDepth(0);
+      bg.setScale(Math.max(W / bg.width, (L.stallH + 20) / bg.height));
+      const tint = cfg.decorTint || cfg.loc.tint; if (tint && tint !== 0xffffff) bg.setTint(tint);
+      const g = this.add.graphics().setDepth(1);
+      g.fillStyle(0x000000, 0.22); g.fillRect(0, L.hud, W, L.stallH);
+      g.fillStyle(0x000000, 0.25); g.fillRect(0, L.floorY - 30, W, L.stallBot - L.floorY + 30);
       // 設備：電風扇 / 電視 / 奉茶桶
-      if (cfg.fan) { const fan = fitTo(this.add.image(30, L.tableY - 120, 'fan'), 70, 110).setDepth(3); this.tweens.add({ targets: fan, angle: { from: -6, to: 6 }, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.inOut' }); }
-      if (cfg.tv) fitTo(this.add.image(W / 2 - 40, L.hud + 70, 'tv'), 96, 80).setDepth(3);
-      if (cfg.tea) fitTo(this.add.image(L.queueX + 20, L.tableY + 6, 'tea'), 54, 76).setDepth(4);
-      // 排隊區
-      const qg = this.add.graphics().setDepth(3); qg.lineStyle(4, 0xffd166, 0.5);
-      for (let y = L.tableY - 210; y < L.tableY + 30; y += 18) qg.lineBetween(L.queueX - 52, y, L.queueX - 52, y + 9);
-      T(this, L.queueX + 6, L.tableY + 46, '候位區', 15, '#ffd166').setOrigin(0.5).setDepth(4);
-      // 桌子
+      if (cfg.fan) { const fan = fitTo(this.add.image(26, L.hud + 70, 'fan'), 50, 80).setDepth(3); this.tweens.add({ targets: fan, angle: { from: -6, to: 6 }, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.inOut' }); }
+      if (cfg.tv) fitTo(this.add.image(W / 2, L.hud + 46, 'tv'), 80, 64).setDepth(3);
+      if (cfg.tea) fitTo(this.add.image(W - 22, L.floorY - 30, 'tea'), 40, 60).setDepth(4);
+      // 入口候位（用圖示表示，文字只留在小標籤）
+      const qg = this.add.graphics().setDepth(3);
+      qg.fillStyle(0xffd166, 0.16); qg.fillRoundedRect(L.queueX - 54, L.floorY - 12, 108, 22, 11);
+      qg.lineStyle(3, 0xffd166, 0.55);
+      for (let x = L.queueX - 50; x < L.queueX + 50; x += 16) qg.lineBetween(x, L.floorY + 14, x + 8, L.floorY + 14);
+      // 桌子（不含椅子；椅子在坐姿立繪裡）
       const tl = D.TABLES[cfg.tableLv || 0];
       this.tables = L.tableXs.map((x, i) => {
-        const img = fitTo(this.add.image(x, L.tableY, tl.tex), tl.w, 150).setDepth(20);
-        const zone = this.add.zone(x, L.tableY - 120, 212, 340).setInteractive().setDepth(25);
+        const img = this.add.image(x, L.floorY + 8, tl.tex).setOrigin(0.5, 1).setDepth(22);
+        img.setDisplaySize(L.tableW, L.tableH);
+        const zone = this.add.zone(x, (L.hud + L.floorY) / 2 + 20, 196, L.floorY - L.hud).setInteractive().setDepth(25);
         zone.role = { type: 'table', i };
-        return { i, x, img, zone, party: null, reserved: false, dirty: 0, mess: null, spill: null, food: [] };
+        return { i, x, img, zone, party: null, reserved: false, dirty: 0, mess: null, spill: null, food: [], cash: null };
       });
       if (this.mode !== 'day') {
         this.tables.forEach((t, i) => { if (i !== 1) { t.img.setAlpha(0.25); t.disabled = true; } });
-        TB(this, W / 2, L.hud + 60, this.mode === 'lesson' ? '新菜教學' : '練習廚房', 44, '#ffd166').setOrigin(0.5).setDepth(5);
+        TB(this, W / 2, L.hud + 40, this.mode === 'lesson' ? '新菜教學' : '練習廚房', 40, '#ffd166').setOrigin(0.5).setDepth(5);
       }
       if (cfg.helper) {
-        this.helper = fitTo(this.add.image(-60, L.tableY + 10, 'helper'), 70, 120).setOrigin(0.5, 0.9).setDepth(31);
+        this.helper = fitTo(this.add.image(-60, L.floorY + 4, 'helper'), 64, L.seatH).setOrigin(0.5, 1).setDepth(31);
         this.helperBusy = false;
       }
     }
 
+    // ---------- 料理台（v4：不鏽鋼中式料理台、出菜檯、分頁：炒鍋／炸物／飲料） ----------
     buildKitchen() {
       const L = this.L, cfg = this.cfg;
-      const ks = Math.max(W / 1024, (L.K + 10) / 768);
-      this.add.image(W / 2, L.kTop - 4, 'bg_kitchen').setOrigin(0.5, 0).setScale(ks).setDepth(5);
-      const g = this.add.graphics().setDepth(6);
-      g.fillStyle(0x000000, 0.25); g.fillRect(0, L.kTop - 4, W, L.K + 4);
-      g.fillStyle(0x6b3a1f, 1); g.fillRect(0, L.kTop - 14, W, 16);
-      g.fillStyle(0x8f5530, 1); g.fillRect(0, L.kTop - 14, W, 5);
-      g.fillStyle(0x000000, 0.3); g.fillRect(0, L.kTop + 2, W, 6);
-      // 廚台：出菜盤、啤酒、開瓶器、爐具、調味料、蔬菜備料 → 同一個大檯面
-      const cTop = L.kTop + 14, cBot = L.boxY + 74;
-      g.fillStyle(0x24160e, 0.62); g.fillRoundedRect(6, cTop, W - 12, cBot - cTop, 20);
-      g.lineStyle(6, 0x8f5530, 1); g.strokeRoundedRect(6, cTop, W - 12, cBot - cTop, 20);
-      g.fillStyle(0xd7dde2, 0.22); g.fillRoundedRect(16, L.counterY - 62, W - 32, 128, 14);   // 不鏽鋼出菜檯
-      g.fillStyle(0xd7dde2, 0.16); g.fillRoundedRect(16, L.boxY - 74, W - 32, 142, 14);       // 備料檯
-      g.lineStyle(2, 0xffffff, 0.18); g.lineBetween(20, L.counterY + 66, W - 20, L.counterY + 66); g.lineBetween(20, L.boxY - 74, W - 20, L.boxY - 74);
-      T(this, 20, cTop + 2, '廚台', 15, '#ffd166').setDepth(7);
-      // 水族箱區（活海鮮）
-      g.fillStyle(0x0b3d5c, 0.55); g.fillRoundedRect(6, L.toolY - 70, W - 12, 136, 18);
-      g.lineStyle(4, 0x5fb4e0, 0.8); g.strokeRoundedRect(6, L.toolY - 70, W - 12, 136, 18);
-
+      const g = this.add.graphics().setDepth(5);
+      // 點單列（木頭橫桿）
+      g.fillStyle(0x2a1810, 1); g.fillRect(0, L.tkTop, W, L.tkH);
+      g.fillStyle(0x6b3a1f, 1); g.fillRect(0, L.tkTop, W, 10);
+      g.fillStyle(0x8f5530, 1); g.fillRect(0, L.tkTop, W, 4);
+      // 做法列（米色面板）
+      g.fillStyle(0xfff3d6, 1); g.fillRoundedRect(8, L.rcTop + 4, W - 16, L.rcH - 8, 14);
+      g.lineStyle(3, 0x3a1606, 1); g.strokeRoundedRect(8, L.rcTop + 4, W - 16, L.rcH - 8, 14);
+      // 出菜檯（深色不鏽鋼層架）
+      g.fillStyle(0x4b5560, 1); g.fillRect(0, L.passTop, W, L.passH);
+      g.fillStyle(0x6b7783, 1); g.fillRect(0, L.passTop, W, 8);
+      g.fillStyle(0x2f363d, 1); g.fillRect(0, L.passTop + L.passH - 6, W, 6);
+      // 料理台（拉絲不鏽鋼）
+      g.fillStyle(0x9aa5b1, 1); g.fillRect(0, L.workTop, W, L.workBot - L.workTop);
+      g.lineStyle(1, 0xffffff, 0.12);
+      for (let y = L.workTop + 6; y < L.workBot; y += 7) g.lineBetween(0, y, W, y);
+      g.fillStyle(0xffffff, 0.18); g.fillRect(0, L.workTop, W, 4);
       // 出菜盤
       const np = cfg.plates || 2;
       this.plates = Array.from({ length: np }, (_, i) => {
-        const x = 72 + i * 118, y = L.counterY;
-        const img = this.add.image(x, y, 'plate').setDisplaySize(118, 74).setDepth(40);
-        const zone = this.add.zone(x, y - 8, 116, 136).setInteractive().setDepth(60);
+        const x = 70 + i * 122, y = L.counterY + 4;
+        const img = this.add.image(x, y, 'plate').setDisplaySize(116, 72).setDepth(40);
+        const zone = this.add.zone(x, y - 4, 120, L.passH).setInteractive().setDepth(60);
         zone.role = { type: 'plate', i };
         return { i, x, y, img, zone, dish: null, food: null, lbl: null };
       });
-      // 啤酒出餐位 + 開瓶器
-      const nb = cfg.beerSlots || 1;
+      // 垃圾桶（所有分頁共用）
+      this.tools = {};
+      const binImg = fitTo(this.add.image(W - 60, L.counterY, 'bin'), 80, 86).setDepth(40);
+      this.tools.bin = { k: 'bin', x: W - 60, y: L.counterY, img: binImg };
+      this.binRect = new Phaser.Geom.Rectangle(W - 120, L.passTop, 120, L.passH);
+
+      // 分頁與各分頁內容
+      this.menuIngs = [...new Set(cfg.menu.map((k) => D.DISH[k].ing).filter(Boolean))];
+      this.boxSlots = []; this.seasonSlots = []; this.bins = [];
+      this.views = {}; this.tabList = [];
+      const has = (st) => cfg.menu.some((k) => D.DISH[k].station === st);
+      const wantWok = (cfg.nWoks === undefined ? 1 : cfg.nWoks) > 0;
+      const wantFry = !!cfg.fryer;
+      const wantDrinks = cfg.menu.includes('beer');
+      this.woks = []; this.fryer = null; this.beerSlots = [];
+      if (wantWok) this.buildView('wok', () => this.buildWokView());
+      if (wantFry) this.buildView('fryer', () => this.buildFryView());
+      if (wantDrinks) this.buildView('drinks', () => this.buildDrinkView());
+      this.buildTabs();
+      const first = wantWok && (has('wok') || !wantFry) ? 'wok' : wantFry ? 'fryer' : 'drinks';
+      this.switchView(first, true);
+    }
+    // 把建立期間新增的物件記到某個分頁
+    buildView(id, fn) {
+      const n0 = this.children.list.length;
+      fn();
+      this.views[id] = { objs: this.children.list.slice(n0) };
+    }
+    addToView(id, obj) { const v = this.views[id]; if (!v) return; v.objs.push(obj); if (this.view !== id) { obj._was = true; obj._vOff = true; obj.setVisible(false); if (obj.input) obj.input.enabled = false; } }
+    switchView(id, quiet) {
+      if (!this.views[id]) return;
+      this.view = id;
+      Object.entries(this.views).forEach(([k, v]) => {
+        const on = k === id;
+        // 關掉時記住原本是否可見，打開時還原（避免把「快翻鍋！」之類的提示誤打開）
+        v.objs.forEach((o) => {
+          if (!o.active) return;
+          if (o.setVisible) { if (!on) { if (o._vOff !== true) { o._was = o.visible; o._vOff = true; } o.setVisible(false); } else { if (o._vOff) { o.setVisible(o._was !== false); o._vOff = false; } } }
+          if (o.input) o.input.enabled = on;
+        });
+      });
+      (this.tabList || []).forEach((t) => t.draw());
+      if (!quiet) { Sfx.click(); this.markHint('tab'); }
+      this.dirtyRecipe = true;
+    }
+    // 食材格的位置：左右兩欄 ＋ 下排（版面保證每格 ≥ 64pt）
+    binGrid(nBottom) {
+      const L = this.L, top = L.workTop + 8, bot = L.workBot - 8;
+      const bw = 124, bh = Math.min(150, Math.floor((bot - top) / 3) - 8);
+      const pos = [];
+      for (const x of [68, W - 68]) for (let r = 0; r < 3; r++) pos.push({ x, y: top + (bh + 8) * r + bh / 2 + 2, w: bw, h: bh, col: true });
+      const bottom = [];
+      for (let j = 0; j < nBottom; j++) bottom.push({ x: W / 2 + (j - (nBottom - 1) / 2) * 140, y: bot - bh / 2, w: 128, h: bh, col: false });
+      return { pos, bottom, bh, stTop: top, stBot: nBottom ? bot - bh - 10 : bot };
+    }
+    makeBin(item, p, view) {
+      const k = item.k, x = p.x, y = p.y, w = p.w, h = p.h;
+      const isTank = item.kind === 'ing' && D.ING[k].box === 'tank';
+      const c = this.add.container(x, y).setDepth(40);
+      const bg = this.add.graphics();
+      if (isTank) {
+        bg.fillStyle(0x0b3d5c, 1); bg.fillRoundedRect(-w / 2, -h / 2, w, h, 16);
+        bg.fillStyle(0x3a9bd1, 0.85); bg.fillRoundedRect(-w / 2 + 6, -h / 2 + 14, w - 12, h - 44, 10);
+        bg.fillStyle(0xffffff, 0.25); bg.fillRect(-w / 2 + 10, -h / 2 + 18, 8, h - 54);
+      } else {
+        bg.fillStyle(0xfff3d6, 1); bg.fillRoundedRect(-w / 2, -h / 2, w, h, 16);
+        bg.fillStyle(0xd9c7a3, 1); bg.fillRoundedRect(-w / 2 + 8, -h / 2 + 10, w - 16, h - 46, 10);
+      }
+      bg.lineStyle(4, 0x3a1606, 1); bg.strokeRoundedRect(-w / 2, -h / 2, w, h, 16);
+      c.add(bg);
+      // 圖片：跟拖曳時、下鍋時是同一張（水族箱裡的海鮮也一樣，不會變樣）
+      const tex = item.kind === 'ing' ? `${k}_raw` : k;
+      const im = this.add.image(0, -12, tex); im.setScale(Math.min((w - 26) / im.width, (h - 56) / im.height)); c.add(im);
+      const name = item.kind === 'ing' ? D.ING[k].name : item.kind === 'season' ? D.SEASON[k].name : '沙拉油';
+      const lbl = T(this, 0, h / 2 - 18, name, name.length > 4 ? 15 : 18, isTank ? '#ffffff' : '#3a1606', isTank ? {} : { stroke: '#fff3d6', strokeThickness: 2 }).setOrigin(0.5);
+      c.add(lbl);
+      if (item.kind === 'oil') {
+        const cap = T(this, 0, -h / 2 + 18, view === 'fryer' ? '加分\n拉高油溫' : '火力全開\n加快熟・防黏鍋', 13, '#ffffff', { backgroundColor: '#c1121f', padding: { x: 4, y: 2 }, strokeThickness: 0, align: 'center' }).setOrigin(0.5); im.y += 10; im.setScale(im.scaleX * 0.85);
+        c.add(cap);
+      }
+      if (isTank) {
+        const bub = this.add.particles(0, 0, 'dot', { x: { min: -w / 2 + 14, max: w / 2 - 14 }, y: h / 2 - 40, speedY: { min: -40, max: -20 }, scale: { start: 0.25, end: 0.1 }, alpha: { start: 0.8, end: 0 }, lifespan: 1400, frequency: 500, tint: 0xe0f4ff });
+        c.add(bub);
+      }
+      const zone = this.add.zone(x, y, w, h).setInteractive().setDepth(62);
+      const slot = { k, kind: item.kind, x, y, w, h, c, zone, view, img: im, lbl };
+      zone.role = { type: 'src', item: k, slot };
+      this.bins.push(slot);
+      if (item.kind === 'ing') this.boxSlots.push(slot);
+      if (item.kind === 'season') this.seasonSlots.push(slot);
+      if (view === 'wok' || !this.tools[k]) this.tools[k] = slot;
+      return slot;
+    }
+    layoutStations(kinds, top, bot) {
+      const n = kinds.length;
+      const rows = n <= 2 ? [n] : [2, n - 2];
+      const left = 132, right = W - 132, aw = right - left;
+      const rowH = (bot - top) / rows.length;
+      const pos = []; let sz;
+      rows.forEach((cnt, r) => {
+        const cw = aw / cnt;
+        const s = Math.min(n === 1 ? 1.35 : 1.0, cw / 285, rowH / 245);
+        sz = sz === undefined ? s : Math.min(sz, s);
+        for (let k = 0; k < cnt; k++) pos.push({ x: left + cw * (k + 0.5), y: top + rowH * (r + 0.5) + 12 });
+      });
+      return { pos, sz };
+    }
+    buildWokView() {
+      const cfg = this.cfg;
+      const items = D.trayFor(cfg.menu, 'wok');
+      if (!items.some((i) => i.kind === 'oil')) items.unshift({ kind: 'oil', k: 'oil' });
+      const tanks = items.filter((i) => i.kind === 'ing' && D.ING[i.k].box === 'tank');
+      const others = items.filter((i) => !tanks.includes(i));
+      const nBottom = Math.min(3, Math.max(0, items.length - 6));
+      const G = this.binGrid(nBottom);
+      const slots = [...G.pos, ...G.bottom];
+      const order = [];
+      // 海鮮優先放下排（像水族箱），其餘放兩側
+      const bottomIdx = G.bottom.map((_, j) => 6 + j), colIdx = G.pos.map((_, j) => j);
+      tanks.forEach((it) => order.push([it, bottomIdx.length ? bottomIdx.shift() : colIdx.pop()]));
+      others.forEach((it) => order.push([it, colIdx.length ? colIdx.shift() : bottomIdx.shift()]));
+      order.forEach(([it, idx]) => { if (idx !== undefined) this.makeBin(it, slots[idx], 'wok'); });
+      const nw = cfg.nWoks === undefined ? 1 : cfg.nWoks;
+      const kinds = Array.from({ length: nw }, () => 'wok');
+      const S = this.layoutStations(kinds, G.stTop, G.stBot);
+      kinds.forEach((_, i) => this.woks.push(this.makeWok(i, S.pos[i].x, S.pos[i].y, S.sz)));
+    }
+    buildFryView() {
+      const items = D.trayFor(this.cfg.menu, 'fryer');
+      if (!items.some((i) => i.kind === 'oil')) items.push({ kind: 'oil', k: 'oil' });
+      if (!items.some((i) => i.kind === 'season')) items.splice(items.length - 1, 0, { kind: 'season', k: 'pepsalt' });
+      const G = this.binGrid(0);
+      items.slice(0, 6).forEach((it, i) => this.makeBin(it, G.pos[i], 'fryer'));
+      const S = this.layoutStations(['fryer'], G.stTop, G.stBot);
+      this.fryer = this.makeFryer(S.pos[0].x - 10, S.pos[0].y, Math.min(1.25, S.sz * 1.05));
+    }
+    buildDrinkView() {
+      const L = this.L, cfg = this.cfg;
+      const G = this.binGrid(0);
+      const crate = this.makeBin({ kind: 'tool', k: 'crate' }, G.pos[0], 'drinks');
+      crate.lbl.setText('啤酒箱'); crate.zone.role.item = 'beer'; crate.k = 'beer'; this.tools.beer = crate;
+      const op = G.pos[3];
+      const ob = this.add.graphics().setDepth(40);
+      ob.fillStyle(0xfff3d6, 1); ob.fillRoundedRect(op.x - op.w / 2, op.y - op.h / 2, op.w, op.h, 16); ob.lineStyle(4, 0x3a1606, 1); ob.strokeRoundedRect(op.x - op.w / 2, op.y - op.h / 2, op.w, op.h, 16);
+      this.openerHome = { x: op.x, y: op.y - 10 };
+      this.opener = this.add.image(op.x, op.y - 10, 'opener').setDepth(45); this.opener.setScale(Math.min(60 / this.opener.width, (op.h - 50) / this.opener.height)).setAngle(-15);
+      T(this, op.x, op.y + op.h / 2 - 18, '開瓶器', 18, '#3a1606', { stroke: '#fff3d6', strokeThickness: 2 }).setOrigin(0.5).setDepth(45);
+      const oz = this.add.zone(op.x, op.y, op.w, op.h).setInteractive().setDepth(61);
+      oz.role = { type: 'src', item: 'opener' };
+      // 啤酒出餐位（大）
+      const nb = cfg.beerSlots || 1, cy = (L.workTop + L.workBot) / 2 + 10;
+      const sp = Math.min(150, (W - 300) / Math.max(1, nb));
       this.beerSlots = Array.from({ length: nb }, (_, i) => {
-        const x = 524 + i * 76, y = L.counterY;
-        const ring = this.add.ellipse(x, y + 30, 70, 20, 0x000000, 0.25).setDepth(40);
-        const zone = this.add.zone(x, y - 4, 76, 140).setInteractive().setDepth(60);
+        const x = W / 2 + (i - (nb - 1) / 2) * sp, y = cy;
+        const ring = this.add.ellipse(x, y + 60, 110, 30, 0x000000, 0.25).setDepth(40);
+        const zone = this.add.zone(x, y, Math.min(140, sp), 220).setInteractive().setDepth(60);
         zone.role = { type: 'beerslot', i };
         return { i, x, y, ring, zone, state: null, img: null };
       });
-      this.openerHome = { x: W - 40, y: L.counterY - 4 };
-      this.opener = this.add.image(this.openerHome.x, this.openerHome.y, 'opener').setDisplaySize(52, 92).setAngle(-15).setDepth(45);
-      const oz = this.add.zone(this.openerHome.x, this.openerHome.y, 76, 130).setInteractive().setDepth(61);
-      oz.role = { type: 'src', item: 'opener' };
-      T(this, W - 40, L.counterY + 56, '開瓶器', 15, '#fff').setOrigin(0.5).setDepth(45);
-
-      // 設備：炒鍋 ×n ＋ 炸鍋
-      const kinds = [];
-      for (let i = 0; i < (cfg.nWoks === undefined ? 1 : cfg.nWoks); i++) kinds.push('wok');
-      if (cfg.fryer) kinds.push('fryer');
-      const n = kinds.length;
-      const rows = n <= 2 ? [n] : n === 3 ? [2, 1] : n === 4 ? [2, 2] : [3, 2];
-      const areaH = L.stBot - L.stTop;
-      const rowH = areaH / rows.length;
-      const pos = [];
-      let sz;
-      if (rows.length === 1) sz = Math.min(n === 1 ? 1.3 : 1.12, rowH / 200);
-      else sz = Math.min(rows[0] === 3 ? 0.8 : 0.9, rowH / 230);
-      rows.forEach((cnt, r) => {
-        const y = L.stTop + rowH * (r + 0.5) + 10;
-        const sp = cnt === 1 ? 0 : cnt === 2 ? 340 : 236;
-        for (let k = 0; k < cnt; k++) pos.push({ x: W / 2 + (k - (cnt - 1) / 2) * sp, y });
+      T(this, W / 2, L.workTop + 26, '啤酒：放上檯 → 開瓶 → 端給客人', 18, '#3a1606', { stroke: '#e5e7eb', strokeThickness: 3 }).setOrigin(0.5).setDepth(41);
+    }
+    // 分頁列（資料驅動：NM.TABS）
+    buildTabs() {
+      const L = this.L;
+      const g = this.add.graphics().setDepth(190);
+      g.fillStyle(0x2a130b, 1); g.fillRect(0, L.tabTop, W, L.tabH);
+      g.fillStyle(0xc1121f, 1); g.fillRect(0, L.tabTop, W, 5);
+      const tabs = D.TABS.filter((t) => this.views[t.id] || t.roadmap || (t.needs && this.mode === 'day'));
+      const tw = W / tabs.length;
+      tabs.forEach((t, i) => {
+        const x = tw * (i + 0.5), y = L.tabTop + L.tabH / 2 + 2;
+        const open = !!this.views[t.id];
+        const c = this.add.container(x, y).setDepth(191);
+        const bg = this.add.graphics();
+        const ic = this.add.image(0, -12, t.icon); ic.setScale(Math.min(52 / ic.width, 44 / ic.height));
+        const lb = T(this, 0, 26, open ? t.name : t.roadmap ? '即將推出' : '未解鎖', open ? 17 : 13, '#fff3d6').setOrigin(0.5);
+        const badge = this.add.container(tw / 2 - 26, -26);
+        const bc = this.add.circle(0, 0, 14, 0xef4444).setStrokeStyle(3, 0xffffff);
+        const bt = T(this, 0, 0, '', 15, '#fff', { strokeThickness: 0 }).setOrigin(0.5);
+        badge.add([bc, bt]); badge.setVisible(false);
+        c.add([bg, ic, lb, badge]);
+        if (!open) { ic.setAlpha(0.35); lb.setAlpha(0.6); }
+        const tab = { id: t.id, x, y, c, open, badge, bt, n: 0,
+          draw: () => { bg.clear(); const on = this.view === t.id; bg.fillStyle(on ? 0xffd166 : 0x000000, on ? 1 : 0.25); bg.fillRoundedRect(-tw / 2 + 6, -L.tabH / 2 + 8, tw - 12, L.tabH - 14, 14); lb.setColor(on ? '#3a1606' : '#fff3d6'); lb.setStroke(on ? '#ffd166' : '#3a1606', on ? 0 : 3); } };
+        tab.draw();
+        const zone = this.add.zone(x, y, tw - 4, L.tabH).setInteractive().setDepth(192);
+        zone.role = { type: 'btn', fn: () => { if (open) this.switchView(t.id); else this.say(t.roadmap ? '這個料理台還在準備中！' : '到商店購買後解鎖', x, L.tabTop - 30); } };
+        this.tabList.push(tab);
       });
-      this.woks = []; this.fryer = null;
-      kinds.forEach((kd, i) => {
-        if (kd === 'wok') this.woks.push(this.makeWok(this.woks.length, pos[i].x, pos[i].y, sz));
-        else this.fryer = this.makeFryer(pos[i].x, pos[i].y, sz);
+    }
+    // 分頁上的紅點：那個料理台有幾道菜要做
+    refreshTabBadges() {
+      const need = { wok: 0, fryer: 0, drinks: 0 };
+      this.parties.forEach((p) => p.state === 'wait' && p.order.forEach((o, k) => { if (p.got[k]) return; const d = D.DISH[o]; need[d.beer ? 'drinks' : d.station]++; }));
+      const alert = { wok: this.woks.some((w) => w.burnt || (w.food && w.food.p > w.food.pEnd)), fryer: !!(this.fryer && this.fryer.food && (this.fryer.burnt || this.fryer.food.p > this.fryer.food.pEnd)) };
+      this.tabList.forEach((t) => {
+        const n = need[t.id] || 0, a = alert[t.id] && this.view !== t.id;
+        t.badge.setVisible(t.open && (n > 0 || a)); t.bt.setText(a ? '!' : String(n));
+        if (a && !t._pulse) t._pulse = this.tweens.add({ targets: t.c, scale: { from: 1, to: 1.08 }, duration: 260, yoyo: true, repeat: -1 });
+        if (!a && t._pulse) { t._pulse.stop(); t._pulse = null; t.c.setScale(1); }
       });
-
-      // 備料：蔬菜/肉類竹籃 + 調味料 + 油 放在廚台；海鮮留在下方水族箱（保持新鮮感）
-      this.menuIngs = [...new Set(cfg.menu.map((k) => D.DISH[k].ing).filter(Boolean))];
-      this.menuBaskets = this.menuIngs.filter((k) => D.ING[k].box !== 'tank');
-      this.menuTanks = this.menuIngs.filter((k) => D.ING[k].box === 'tank');
-      this.menuSeasons = [...new Set(cfg.menu.map((k) => D.DISH[k].season).filter(Boolean))];
-      const nBasket = Math.min(3, this.menuBaskets.length);
-      const nSeason = Math.min(3, this.menuSeasons.length, 5 - nBasket);
-      const nTank = Math.min(3, this.menuTanks.length);
-      this.tools = {}; this.seasonSlots = []; this.boxSlots = []; this.basketSlots = []; this.tankSlots = [];
-      const mkRow = (keys, y, tall) => {
-        const sw = W / keys.length;
-        keys.forEach((k, i) => {
-          const x = sw * (i + 0.5), w = Math.min(132, sw - 4);
-          const zone = this.add.zone(x, y - 4, w, tall).setInteractive().setDepth(62);
-          if (k === 'basket' || k === 'tank') {
-            const slot = { i: this.boxSlots.length, x, y, w, zone, k: null, parts: [], kind: k };
-            zone.role = { type: 'src', item: null, slot };
-            this.boxSlots.push(slot); (k === 'tank' ? this.tankSlots : this.basketSlots).push(slot);
-            const list = k === 'tank' ? this.menuTanks : this.menuBaskets, arr = k === 'tank' ? this.tankSlots : this.basketSlots;
-            this.setBox(slot, list[arr.length - 1]);
-            return;
-          }
-          const t = { k, x, y, zone, img: null, lbl: null };
-          if (k.startsWith('season')) { t.item = null; zone.role = { type: 'src', item: null, slot: t }; this.seasonSlots.push(t); this.setSeasonSlot(t, this.menuSeasons[this.seasonSlots.length - 1]); }
-          else {
-            const tex = { beer: 'crate', oil: 'oil', bin: 'bin' }[k];
-            t.img = this.add.image(x, y - 8, tex).setDepth(40);
-            fitTo(t.img, k === 'beer' ? 112 : 92, k === 'oil' ? 92 : 100);
-            t.lbl = T(this, x, y + 44, { beer: '啤酒箱', oil: '沙拉油', bin: '垃圾桶' }[k], 16, '#fff3d6').setOrigin(0.5, 0).setDepth(43);
-            if (k !== 'bin') zone.role = { type: 'src', item: k };
-            else zone.disableInteractive();
-          }
-          this.tools[k] = t;
-        });
-      };
-      const rowB = ['oil'];
-      for (let i = 0; i < nSeason; i++) rowB.push('season' + i);
-      for (let i = 0; i < nBasket; i++) rowB.push('basket');
-      mkRow(rowB, L.boxY, 136);
-      const rowC = ['beer'];
-      for (let i = 0; i < nTank; i++) rowC.push('tank');
-      rowC.push('bin');
-      mkRow(rowC, L.toolY, 128);
-      const b = this.tools.bin;
-      this.binRect = new Phaser.Geom.Rectangle(b.x - 66, b.y - 76, 132, 150);
     }
-    setBox(slot, k) {
-      if (slot.k === k) return;
-      slot.parts.forEach((p) => p.destroy()); slot.parts = [];
-      slot.k = k || null; slot.zone.role.item = slot.k;
-      if (!k) return;
-      const ing = D.ING[k], x = slot.x, y = slot.y, bw = Math.min(128, slot.w - 6);
-      if (ing.box === 'tank') {
-        const box = this.add.image(x, y, 'tank').setDisplaySize(bw, bw * 267 / 388).setDepth(40);
-        const raw = this.add.image(x, y + bw * 0.06, `${k}_raw`).setDepth(41); raw.setScale((bw * 0.6) / raw.width);
-        this.tweens.add({ targets: raw, y: raw.y - 3, duration: rnd(700, 1100), yoyo: true, repeat: -1, ease: 'Sine.inOut' });
-        const front = this.add.image(x, y, 'tank').setDisplaySize(bw, bw * 267 / 388).setDepth(42).setAlpha(0.26);
-        slot.parts.push(box, raw, front);
-      } else {
-        const box = this.add.image(x, y + 10, 'basket').setDisplaySize(bw, bw * 236 / 348).setDepth(40);
-        const raw = this.add.image(x, y - 4, `${k}_raw`).setDepth(41); raw.setScale((bw * 0.66) / raw.width);
-        slot.parts.push(box, raw);
-      }
-      const lbl = T(this, x, y + bw * 0.34 + 6, ing.name, 17, '#fff3d6').setOrigin(0.5, 0).setDepth(43);
-      slot.parts.push(lbl);
-      if (this.st && this.st.time > 0.5) slot.parts.forEach((p) => { const a = p.alpha; p.setAlpha(0); this.tweens.add({ targets: p, alpha: a, duration: 250 }); });
-    }
-    setSeasonSlot(t, s) {
-      if (t.item === s) return;
-      if (t.img) t.img.destroy(); if (t.lbl) t.lbl.destroy(); t.img = t.lbl = null;
-      t.item = s || null; t.zone.role.item = t.item;
-      if (!s) return;
-      t.img = fitTo(this.add.image(t.x, t.y - 8, s), 80, 92).setDepth(40);
-      t.lbl = T(this, t.x, t.y + 44, D.SEASON[s].name, 16, '#fff3d6').setOrigin(0.5, 0).setDepth(43);
-      this.tools[s] = t;
-    }
-    // 依照目前訂單更新備料區（不動正在用的格子）
-    refreshSlots() {
-      const need = [], needS = [];
-      const addNeed = (key) => { const d = D.DISH[key]; if (!d || d.beer) return; if (!need.includes(d.ing)) need.push(d.ing); if (d.season && !needS.includes(d.season)) needS.push(d.season); };
-      this.parties.forEach((p) => p.state === 'wait' && p.order.forEach((o, k) => !p.got[k] && addNeed(o)));
-      this.queue.forEach((p) => p.order.forEach(addNeed));
-      if (this.practiceKey) addNeed(this.practiceKey);
-      const dragItem = this.drag && this.drag.r && this.drag.r.item;
-      const fix = (slots, wanted, all, setter) => {
-        if (all.length <= slots.length) { slots.forEach((s, i) => setter(s, all[i])); return; }
-        const shown = slots.map((s) => s.k || s.item);
-        wanted.forEach((k) => {
-          if (shown.includes(k)) return;
-          const free = slots.find((s) => { const c = s.k || s.item; return !wanted.includes(c) && c !== dragItem; });
-          if (free) { setter(free, k); shown[slots.indexOf(free)] = k; }
-        });
-      };
-      fix(this.basketSlots, need.filter((k) => D.ING[k].box !== 'tank'), this.menuBaskets, (s, k) => this.setBox(s, k));
-      fix(this.tankSlots, need.filter((k) => D.ING[k].box === 'tank'), this.menuTanks, (s, k) => this.setBox(s, k));
-      fix(this.seasonSlots, needS, this.menuSeasons, (s, k) => this.setSeasonSlot(s, k));
-    }
+    refreshSlots() {}
 
     makeWok(i, x, y, sz) {
       const stove = this.add.image(x, y + 44 * sz, 'stove').setDepth(40); stove.setScale((190 * sz) / stove.width);
@@ -475,7 +553,7 @@
     buildHints() {
       const L = this.L;
       this.hint = { cur: null, tween: null };
-      this.hintBox = this.add.container(W / 2, L.kTop - 34).setDepth(150).setVisible(false);
+      this.hintBox = this.add.container(W / 2, L.workTop + 30).setDepth(150).setVisible(false);
       this.hintBg = this.add.graphics();
       this.hintTxt = T(this, 0, 0, '', 22, '#3a1606', { stroke: '#fff7e0', strokeThickness: 2 }).setOrigin(0.5);
       this.hintBox.add([this.hintBg, this.hintTxt]);
@@ -516,7 +594,8 @@
       const lesson = this.mode === 'lesson';
       const H_ = lesson ? {} : this.cfg.hints; if (!H_) return this.clearHint();
       const done = (k) => H_[k];
-      const L = this.L;
+      const L = this.L, v = this.view;
+      const binOf = (k, vw) => this.bins.find((s) => s.k === k && s.view === vw);
       const burntW = this.woks.find((w) => w.burnt);
       const emptyWok = this.woks.find((w) => !w.food && !w.burnt);
       const fr = this.fryer;
@@ -527,28 +606,30 @@
       const beerP = wanted('beer');
       const closedB = this.beerSlots.find((b) => b.state === 'closed'), openB = this.beerSlots.find((b) => b.state === 'open');
       const dirty = this.tables.find((t) => t.dirty > 0);
-      const nextFood = (() => { for (const p of this.parties) if (p.state === 'wait') for (let k = 0; k < p.order.length; k++) if (!p.got[k] && p.order[k] !== 'beer') return D.DISH[p.order[k]]; return null; })();
-      const boxOf = (ing) => this.boxSlots.find((s) => s.k === ing);
+      const nextFood = (() => { const sel = this.selDish && this.selDish(); if (sel && !sel.beer) return sel; for (const p of this.parties) if (p.state === 'wait') for (let k = 0; k < p.order.length; k++) if (!p.got[k] && p.order[k] !== 'beer') return D.DISH[p.order[k]]; return null; })();
       let h = null;
       const wok = this.woks.find((w) => w.food && !w.burnt);
-      if (burntW && !done('burn')) h = ['burn', '燒焦了！拖去垃圾桶倒掉', this.P(burntW), { x: this.tools.bin.x, y: this.tools.bin.y - 20 }];
-      else if (fr && fr.burnt) h = ['fburn', '炸焦了！把炸籃拖去垃圾桶', this.P(fr.basket), { x: this.tools.bin.x, y: this.tools.bin.y - 20 }];
-      else if (filledPlate && !done('serve')) { const tb = tableFor(filledPlate.dish.key); if (tb) h = ['serve', '端到點這道菜的那一桌！', { x: filledPlate.x, y: filledPlate.y - 20 }, { x: tb.x, y: L.tableY - 40 }]; }
-      if (!h && fr && fr.food && !fr.burnt) {
-        const f = fr.food, d = nextFood && nextFood.station === 'fryer' ? nextFood : null;
+      const tabOf = (id) => this.tabList.find((t) => t.id === id);
+      if (burntW && v === 'wok' && !done('burn')) h = ['burn', '燒焦了！拖去垃圾桶倒掉', this.P(burntW), { x: this.tools.bin.x, y: this.tools.bin.y }];
+      else if (fr && fr.burnt && v === 'fryer') h = ['fburn', '炸焦了！把炸籃拖去垃圾桶', this.P(fr.basket), { x: this.tools.bin.x, y: this.tools.bin.y }];
+      else if (filledPlate && !done('serve')) { const tb = tableFor(filledPlate.dish.key); if (tb) h = ['serve', '端到點這道菜的那一桌（或拖到點單上）！', { x: filledPlate.x, y: filledPlate.y - 10 }, { x: tb.x, y: L.tableY - 40 }]; }
+      if (!h && v === 'fryer' && fr && fr.food && !fr.burnt) {
+        const f = fr.food, d = nextFood && nextFood.station === 'fryer' ? nextFood : null, ps = binOf('pepsalt', 'fryer');
         if (fr.state === 'loaded') h = ['f_drop', '點一下炸籃：放進油鍋！', this.P(fr.basket), null];
         else if (fr.state === 'frying' && f.p >= 1) h = ['f_lift', '金黃了！點一下炸籃起鍋', this.P(fr.basket), null];
         else if (fr.state === 'frying') h = ['f_wait', '看油溫和顏色…等它變金黃', { x: fr.potX, y: fr.potY - 40 }, null];
         else if (fr.state === 'up' && f.p < 0.8) h = ['f_drop2', '還沒熟，再點一下放回油鍋', this.P(fr.basket), null];
         else if (fr.state === 'up' && f.shakes < 3) h = ['f_shake', `連點炸籃甩油！(${f.shakes}/3)`, this.P(fr.basket), null];
-        else if (fr.state === 'up' && !f.season && d && this.tools.pepsalt) h = ['f_season', '撒上胡椒鹽！', this.P(this.tools.pepsalt), this.P(fr.basket)];
-        else if (fr.state === 'up' && emptyPlate) h = ['f_plate', '把炸籃拖到盤子上', this.P(fr.basket), { x: emptyPlate.x, y: emptyPlate.y - 10 }];
+        else if (fr.state === 'up' && !f.season && d && ps) h = ['f_season', '撒上胡椒鹽！', this.P(ps), this.P(fr.basket)];
+        else if (fr.state === 'up' && emptyPlate) h = ['f_plate', '把炸籃拖到盤子上', this.P(fr.basket), { x: emptyPlate.x, y: emptyPlate.y }];
         if (h && !lesson && done('fry_' + h[0])) h = null;
       }
-      if (!h && wok) {
+      if (!h && v === 'wok' && wok) {
         const f = wok.food, d = nextFood && nextFood.station === 'wok' && nextFood.ing === f.ing ? nextFood : null;
-        if (d && d.season && !f.season && this.tools[d.season] && (!done('season') || lesson)) h = ['season', `「${d.name}」要加${D.SEASON[d.season].name}，拖進鍋裡！`, this.P(this.tools[d.season]), this.P(wok)];
-        else if (f.p >= 1 && emptyPlate && (!done('plate') || lesson)) h = ['plate', '變色就熟了！拖到盤子上', this.P(wok), { x: emptyPlate.x, y: emptyPlate.y - 10 }];
+        const sb = d && d.season ? binOf(d.season, 'wok') : null, ob = binOf('oil', 'wok');
+        if (d && d.season && !f.season && sb && (!done('season') || lesson)) h = ['season', `「${d.name}」要加${D.SEASON[d.season].name}，拖進鍋裡！`, this.P(sb), this.P(wok)];
+        else if (f.p >= 1 && emptyPlate && (!done('plate') || lesson)) h = ['plate', '變色就熟了！拖到盤子上', this.P(wok), { x: emptyPlate.x, y: emptyPlate.y }];
+        else if (!lesson && ob && !done('oil') && f.p < 0.7 && !f.oiled) h = ['oil', '加分技巧：沙拉油拖進鍋 → 火力全開、熟更快、不黏鍋（可不加）', this.P(ob), this.P(wok)];
         else if (lesson && wok.fire !== 2 && !f.wokhei && f.p < 0.9) h = ['l_fire', '點右邊旋鈕轉成「大火」', { x: wok.x + 112 * wok.sz, y: wok.y + 52 * wok.sz }, null];
         else if (lesson && !f.wokhei && f.p < 1.2) h = ['l_toss', '大火連翻 3 下 → 鑊氣！（點鍋子）', this.P(wok), null];
         else if (!done('toss') && f.p < 1) h = ['toss', '一直點鍋子翻炒！不翻會黏鍋', { x: wok.x + 10, y: wok.y - 20 }, null];
@@ -556,14 +637,21 @@
         else if (lesson && f.p < 1) h = ['l_wait', '繼續翻炒，等顏色變熟', this.P(wok), null];
       }
       if (!h && nextFood && (!done('drag') || lesson)) {
-        const target = nextFood.station === 'fryer' ? (fr && !fr.food ? fr.basket : null) : (emptyWok && !wok ? emptyWok : null);
-        const b = boxOf(nextFood.ing);
-        if (target && b) h = ['drag', `把${D.ING[nextFood.ing].name}拖進${nextFood.station === 'fryer' ? '炸籃' : '炒鍋'}`, { x: b.x, y: b.y - 10 }, this.P(target)];
+        const sv = nextFood.station === 'fryer' ? 'fryer' : 'wok';
+        const target = sv === 'fryer' ? (fr && !fr.food ? fr.basket : null) : (emptyWok && !wok ? emptyWok : null);
+        const b = binOf(nextFood.ing, sv);
+        if (v === sv && target && b) h = ['drag', `把${D.ING[nextFood.ing].name}拖進${sv === 'fryer' ? '炸籃' : '炒鍋'}`, { x: b.x, y: b.y - 34 }, this.P(target)];
       }
-      if (!h && openB && !done('beerserve')) { const tb = tableFor('beer'); if (tb) h = ['beerserve', '把開好的啤酒端給客人', { x: openB.x, y: openB.y - 20 }, { x: tb.x, y: L.tableY - 40 }]; }
-      if (!h && closedB && !done('open')) h = ['open', '拿開瓶器拖到瓶蓋上開瓶', this.openerHome, { x: closedB.x, y: closedB.y - 40 }];
-      if (!h && beerP && !done('beer') && !closedB && !openB) { const s = this.beerSlots[0]; h = ['beer', '客人要啤酒！從啤酒箱拖到出餐口', { x: this.tools.beer.x, y: this.tools.beer.y - 10 }, { x: s.x, y: s.y - 10 }]; }
-      if (!h && dirty && !done('clean')) h = ['clean', '客人吃完了！點桌子收拾乾淨', { x: dirty.x, y: L.tableY - 20 }, null];
+      if (!h && v === 'drinks' && openB && !done('beerserve')) { const tb = tableFor('beer'); if (tb) h = ['beerserve', '把開好的啤酒端給客人', { x: openB.x, y: openB.y - 20 }, { x: tb.x, y: L.tableY - 40 }]; }
+      if (!h && v === 'drinks' && closedB && !done('open')) h = ['open', '拿開瓶器拖到瓶蓋上開瓶', this.openerHome, { x: closedB.x, y: closedB.y - 40 }];
+      if (!h && v === 'drinks' && beerP && !done('beer') && !closedB && !openB) { const s = this.beerSlots[0]; h = ['beer', '客人要啤酒！從啤酒箱拖到檯子上', { x: this.tools.beer.x, y: this.tools.beer.y }, { x: s.x, y: s.y - 10 }]; }
+      // 要做的東西在別的料理台：提示切換分頁（第一次）
+      if (!h && !done('tab') && !lesson) {
+        const needV = beerP && (!nextFood) ? 'drinks' : nextFood ? (nextFood.station === 'fryer' ? 'fryer' : 'wok') : beerP ? 'drinks' : null;
+        const tb = needV && needV !== v ? tabOf(needV) : null;
+        if (tb && tb.open) h = ['tab', `點下面的「${D.TABS.find((t) => t.id === needV).name}」切換料理台`, { x: tb.x, y: tb.y - 20 }, null];
+      }
+      if (!h && dirty && !done('clean')) h = ['clean', dirty.cash ? '客人把錢放桌上了！點一下收錢' : '點桌子收拾乾淨', { x: dirty.x, y: L.tableY - 20 }, null];
       if (h) this.showHint(...h); else this.clearHint();
     }
 
@@ -637,14 +725,16 @@
       return true;
     }
     dropTarget(x, y, d) {
-      const r = d.r, inR = (cx, cy, w, h) => x > cx - w / 2 && x < cx + w / 2 && y > cy - h / 2 && y < cy + h / 2;
+      const r = d.r, v = this.view, inR = (cx, cy, w, h) => x > cx - w / 2 && x < cx + w / 2 && y > cy - h / 2 && y < cy + h / 2;
       if (Phaser.Geom.Rectangle.Contains(this.binRect, x, y) && r.type !== 'src') return { kind: 'bin' };
-      for (const w of this.woks) if (inR(w.x, w.y, 270 * w.sz, 220 * w.sz)) return { kind: 'wok', w };
-      const fr = this.fryer; if (fr && inR(fr.x + 10 * fr.sz, fr.y - 20 * fr.sz, 320 * fr.sz, 250 * fr.sz)) return { kind: 'fry' };
-      for (const p of this.plates) if (inR(p.x, p.y - 10, 118, 150)) return { kind: 'plate', p };
-      for (const b of this.beerSlots) if (inR(b.x, b.y - 10, 80, 150)) return { kind: 'beerslot', b };
-      const top = this.L.tableY - 330, bot = this.L.tableY + 70;
-      for (const t of this.tables) if (!t.disabled && inR(t.x, (top + bot) / 2, 216, bot - top)) return { kind: 'table', t };
+      if (v === 'wok') for (const w of this.woks) if (inR(w.x, w.y, 270 * w.sz, 240 * w.sz)) return { kind: 'wok', w };
+      const fr = this.fryer; if (v === 'fryer' && fr && inR(fr.x + 10 * fr.sz, fr.y - 20 * fr.sz, 340 * fr.sz, 270 * fr.sz)) return { kind: 'fry' };
+      for (const p of this.plates) if (inR(p.x, p.y, 120, this.L.passH)) return { kind: 'plate', p };
+      if (v === 'drinks') for (const b of this.beerSlots) if (inR(b.x, b.y - 10, 100, 170)) return { kind: 'beerslot', b };
+      // 拖到點單也算上菜給那一桌
+      const tp = this.ticketAt(x, y); if (tp) { const t = this.tables[tp.t]; if (t) return { kind: 'table', t }; }
+      const L = this.L, top = L.hud, bot = L.floorY + 20;
+      for (const t of this.tables) if (!t.disabled && inR(t.x, (top + bot) / 2, 200, bot - top)) return { kind: 'table', t };
       return null;
     }
     highlight(t) {
@@ -673,9 +763,9 @@
         else if (D.SEASON[it] && t.kind === 'wok') ok = this.addSeason(t.w, it);
         else if (D.SEASON[it] && t.kind === 'fry') ok = this.frySeason(it);
         else if (it === 'oil' && t.kind === 'wok') ok = this.addOil(t.w);
-        else if (it === 'oil' && t.kind === 'fry') { this.fryer.temp = Math.min(0.95, this.fryer.temp + 0.18); this.sparks.explode(20, this.fryer.potX, this.fryer.potY - 40); Sfx.flare(); ok = true; }
+        else if (it === 'oil' && t.kind === 'fry') { this.fryer.temp = Math.min(0.95, this.fryer.temp + 0.18); this.sparks.explode(30, this.fryer.potX, this.fryer.potY - 40); this.flameBurst(this.fryer.potX, this.fryer.potY - 40, this.fryer.sz * 0.75); Sfx.oilBurst ? Sfx.oilBurst() : Sfx.flare(); this.floatTxt('油溫拉高！炸更快', this.fryer.potX, this.fryer.potY - 200, '#ffb02e', 28); ok = true; }
         else if (it === 'beer' && t.kind === 'beerslot') ok = this.placeBeer(t.b);
-        else if (it === 'beer' && t.kind === 'table') this.say('先放到出餐口，再用開瓶器開瓶', t.t.x, this.L.tableY);
+        else if (it === 'beer' && t.kind === 'table') this.say('先放到檯子上，再用開瓶器開瓶', t.t.x, this.L.tableY);
         else if (it === 'opener' && t.kind === 'beerslot') ok = this.openBeer(t.b);
         else if (D.ING[it] && t.kind === 'plate') this.say('要先下鍋喔！', t.p.x, t.p.y - 50);
       } else if (r.type === 'wok') {
@@ -704,10 +794,11 @@
       if (r.type === 'wok') return this.toss(this.woks[r.i]);
       if (r.type === 'fry') return this.fryTap();
       if (r.type === 'table') return this.cleanTable(this.tables[r.i]);
+      if (r.type === 'tkitem') { if (r.p.got[r.k]) return; this.sel = { p: r.p, k: r.k }; this.rcSig = ''; this.dirtyRecipe = true; Sfx.click(); const d = D.DISH[r.p.order[r.k]]; const st = d.beer ? 'drinks' : d.station === 'fryer' ? 'fryer' : 'wok'; if (this.views[st] && this.view !== st) this.switchView(st); return; }
       if (r.type === 'src') {
         const it = r.item; if (!it) return;
-        const pos = r.slot || this.tools[it] || this.openerHome;
-        const tip = D.ING[it] ? (D.ING[it].fry && this.fryer ? '拖進炒鍋或炸籃！' : '拖進炒鍋！') : it === 'beer' ? '拖到出餐口' : it === 'opener' ? '拖到啤酒瓶上' : '拖進鍋裡';
+        const pos = r.slot || this.tools[it] || this.openerHome || { x: W / 2, y: H / 2 };
+        const tip = D.ING[it] ? (D.ING[it].fry && this.fryer ? '拖進炒鍋或炸籃！' : '拖進炒鍋！') : it === 'beer' ? '拖到檯子上' : it === 'opener' ? '拖到啤酒瓶上' : '拖進鍋裡';
         this.say(tip, pos.x, pos.y - 80);
       }
       if (r.type === 'plate' && this.plates[r.i].dish) this.say('拖到客人桌上', this.plates[r.i].x, this.plates[r.i].y - 70);
@@ -745,11 +836,35 @@
       return true;
     }
     addOil(w) {
-      Sfx.flare(); this.cameras.main.shake(180, 0.008);
+      // 沙拉油＝加分步驟：火力全開（3 秒加快 25%）＋不黏鍋。不加也能做菜，加了也不會變「亂炒」
+      Sfx.oilBurst ? Sfx.oilBurst() : Sfx.flare();
+      this.cameras.main.shake(220, 0.01);
+      this.flameBurst(w.x, w.y - 18 * w.sz, w.sz);
+      this.bigFlame.explode(34, w.x, w.y - 30 * w.sz);
       this.sparks.explode(40, w.x, w.y - 10); this.oil.explode(16, w.x, w.y - 20);
-      this.flareRing(w, 5);
-      if (w.food && !w.burnt) { w.food.oilT = 3; w.food.stick = 0; this.floatTxt('火力全開！', w.x, w.y - 110, '#ffb02e'); }
+      if (w.food && !w.burnt) { w.food.oilT = 3; w.food.stick = 0; w.food.oiled = true; }
+      else if (w.food && w.burnt) { /* 焦了也照樣噴火，但不救回來 */ }
+      this.floatTxt(w.food && !w.burnt ? '火力全開！加快熟・不黏鍋' : '熱油下鍋！放食材會熟更快', w.x, w.y - 150 * w.sz - 60, '#ffb02e', 30);
+      this.st.oils = (this.st.oils || 0) + 1;
+      this.markHint('oil'); this.dirtyRecipe = true;
       return true;
+    }
+    // 一道高高竄起、蓋過一切的火柱（約 0.8 秒）
+    flameBurst(x, y, s) {
+      const c = this.add.container(x, y).setDepth(140);
+      const layers = [[0xd62300, 1.0], [0xff6a00, 0.82], [0xffb02e, 0.62], [0xfff1a8, 0.4]];
+      layers.forEach(([tint, k], i) => {
+        const im = this.add.image((i % 2 ? 1 : -1) * 6 * k, 0, 'flame').setOrigin(0.5, 1).setTint(tint);
+        im.setDisplaySize(230 * s * k, 430 * s * k); c.add(im);
+        this.tweens.add({ targets: im, scaleX: { from: im.scaleX * 0.85, to: im.scaleX * 1.12 }, duration: 90 + i * 20, yoyo: true, repeat: 3 });
+      });
+      for (let k = 0; k < 4; k++) { const t = this.add.image(rnd(-70, 70) * s, -rnd(40, 120) * s, 'flame').setOrigin(0.5, 1).setTint(0xff8a00).setAngle(rnd(-25, 25)); t.setDisplaySize(90 * s, 210 * s); c.add(t); }
+      const glow = this.add.image(x, y - 140 * s, 'soft').setTint(0xffa040).setBlendMode('ADD').setDepth(139).setAlpha(0.95).setScale(2);
+      c.scaleY = 0.15; c.scaleX = 0.7;
+      this.tweens.add({ targets: c, scaleY: 1, scaleX: 1, duration: 170, ease: 'Back.out' });
+      this.tweens.add({ targets: c, alpha: 0, scaleY: 1.25, y: y - 40 * s, delay: 560, duration: 280, onComplete: () => c.destroy() });
+      this.tweens.add({ targets: glow, scale: 9 * s, alpha: 0, duration: 820, onComplete: () => glow.destroy() });
+      this.flareRing({ x, y: y + 8, sz: s }, 5);
     }
     flareRing(w, s) {
       const f = this.add.image(w.x, w.y - 10, 'soft').setTint(0xff8a00).setBlendMode('ADD').setDepth(72).setScale(1).setAlpha(0.9);
@@ -937,14 +1052,14 @@
     placeBeer(b) {
       if (b.state) { this.say('這裡已經有啤酒了', b.x, b.y - 80); return false; }
       b.state = 'closed';
-      b.img = this.add.image(b.x, b.y - 8, 'beer').setDepth(44); b.img.setScale(104 / b.img.height);
+      b.img = this.add.image(b.x, b.y - 8, 'beer').setDepth(44); b.img.setScale(130 / b.img.height); this.addToView('drinks', b.img);
       this.tweens.add({ targets: b.img, y: { from: b.y - 40, to: b.y - 8 }, duration: 220, ease: 'Bounce.out' });
       Sfx.clang(); this.markHint('beer');
       return true;
     }
     openBeer(b) {
       if (b.state !== 'closed') { this.say(b.state ? '已經開了' : '先拿啤酒過來', b.x, b.y - 80); return false; }
-      b.state = 'open'; b.img.setTexture('beer_open'); b.img.setScale(104 / b.img.height);
+      b.state = 'open'; b.img.setTexture('beer_open'); b.img.setScale(130 / b.img.height);
       Sfx.pop(); this.foam.explode(26, b.x, b.y - 56);
       const cap = this.add.circle(b.x, b.y - 58, 7, 0xd4a017).setDepth(80).setStrokeStyle(2, 0x3a1606);
       this.tweens.add({ targets: cap, x: b.x + rnd(-80, 80), y: b.y - 170, angle: 720, duration: 380, ease: 'Quad.out', onComplete: () => this.tweens.add({ targets: cap, y: b.y + 30, alpha: 0, duration: 300, onComplete: () => cap.destroy() }) });
@@ -991,16 +1106,28 @@
       const bonus = dish.wokhei ? Math.round((d.price * 0.25 * (this.cfg.priceMul || 1)) / 5) * 5 : 0;
       st.served++; st.xp += dish.q === '完美' ? 4 : 3; if (dish.wokhei) st.xp += 1;
       onOk();
-      // 菜飛到桌上，留在桌上給客人吃
+      // 菜裝在盤子上飛到桌上，留在桌上給客人吃
       const slot = party.got.filter(Boolean).length - 1;
-      const tx = table.x - 50 + (slot % 4) * 34, ty = this.L.tableY - 24 + Math.floor(slot / 4) * 14;
-      const fly = this.add.image(src.x, src.y - 20, dish.beer ? 'beer_open' : dish.img).setDepth(22);
-      if (dish.beer) fly.setScale(50 / fly.height); else fly.setScale(58 / fly.width);
+      const nOn = party.order.length, cols = Math.min(3, nOn), tw = Math.min(150, D.TABLES[this.cfg.tableLv || 0].w - 10);
+      const tx = table.x + ((slot % cols) - (cols - 1) / 2) * (tw / cols), ty = this.L.tableY + 4 - Math.floor(slot / 3) * 12;
+      const fly = this.add.container(src.x, src.y - 20).setDepth(23);
+      if (dish.beer) { const b = this.add.image(0, -14, 'beer_open'); b.setScale(46 / b.height); fly.add(b); }
+      else {
+        const pl = this.add.image(0, 0, 'plate'); pl.setScale(Math.min(64, tw / cols + 6) / pl.width);
+        const fd = this.add.image(0, -5, dish.img); fd.setScale((pl.displayWidth * 0.78) / fd.width);
+        fly.add([pl, fd]);
+      }
       this.tweens.add({ targets: fly, x: tx, y: ty, duration: 260, ease: 'Quad.out' });
       table.food.push(fly);
       if (this.mode === 'day') {
-        this.addMoney(base, table.x, this.L.tableY - 150, `+$${base}${dish.q === '完美' ? ' 完美' : ''}${inOrder ? ' 照順序' : ''}`);
-        if (bonus) this.time.delayedCall(260, () => { this.addMoney(bonus, table.x, this.L.tableY - 200, `鑊氣 +$${bonus}`, '#ff9a1f', 36); this.goldDust.explode(24, table.x, this.L.tableY - 120); });
+        // 錢先記在這桌的帳上，客人吃完會把錢留在桌上（點一下收錢）
+        const regB = party.reg ? 1 + D.regularBonus(party.reg.aff) : 1;
+        const amt = Math.round(((base + bonus) * regB) / 5) * 5;
+        party.bill = (party.bill || 0) + amt;
+        this.floatTxt(`+$${base}${dish.q === '完美' ? ' 完美' : ''}${inOrder ? ' 照順序' : ''}`, table.x, this.L.tableY - 150, '#ffd166', 28);
+        if (bonus) this.time.delayedCall(260, () => { this.floatTxt(`鑊氣 +$${bonus}`, table.x, this.L.tableY - 200, '#ff9a1f', 34); this.goldDust.explode(24, table.x, this.L.tableY - 120); });
+        if (party.perfectAll !== false && dish.q !== '完美' && !dish.beer) party.perfectAll = false;
+        if (!dish.beer) { const ds = (st.dishStats = st.dishStats || {}); ds[key] = ds[key] || { n: 0, perfect: 0 }; ds[key].n++; if (dish.q === '完美') ds[key].perfect++; }
       } else this.practiceReport(dish);
       if (st.combo >= 2) { this.comboTxt.setText(`連擊 x${st.combo}`).setAlpha(1).setScale(1.4); this.tweens.add({ targets: this.comboTxt, scale: 1, duration: 200, ease: 'Back.out' }); this.tweens.add({ targets: this.comboTxt, alpha: 0, delay: 1300, duration: 400 }); Sfx.combo(st.combo); }
       if (dish.beer) { Sfx.cheers(); this.floatTxt('乾杯！', table.x, this.L.tableY - 190, '#ffd166'); this.foam.explode(12, tx, ty - 20); }
@@ -1049,61 +1176,96 @@
     tableCap() { return D.TABLES[this.cfg.tableLv || 0].cap; }
     makeParty() {
       const cfg = this.cfg, C = D.curve, day = cfg.day || 1, cap = this.tableCap();
-      const size = cap === 1 ? 1 : clamp(1 + Math.floor(Math.pow(Math.random(), 0.8) * cap), 1, cap);
+      let size = cap === 1 ? 1 : clamp(1 + Math.floor(Math.pow(Math.random(), 0.8) * cap), 1, cap);
       const foods = cfg.menu.filter((k) => !D.DISH[k].beer);
+      // 常客回訪（具名、記得最愛的菜）
+      let reg = null;
+      if (this.mode === 'day' && this.st.parties >= 1 && cfg.regulars && cfg.regulars.length) {
+        const cand = cfg.regulars.filter((r) => !(this.regSeen || []).includes(r.id));
+        if (cand.length && Math.random() < 0.3) { reg = pick(cand); (this.regSeen = this.regSeen || []).push(reg.id); size = 1; }
+      }
+      const used = [];
+      const grp = !reg && size >= 2 && Math.random() < 0.45 ? pick(D.GROUPS.filter((g) => g.chars.length <= size)) : null;
+      if (grp) used.push(...grp.chars.slice(0, size));
+      const chars = grp ? grp.chars.slice(0, size).concat(Array.from({ length: size - grp.chars.length }, () => { const pool = D.CHARS.filter((x) => !used.includes(x)); const c = pick(pool.length ? pool : D.CHARS); used.push(c); return c; })) : Array.from({ length: size }, (_, i) => {
+        if (i === 0 && reg) { used.push(reg.char); return reg.char; }
+        const pool = D.CHARS.filter((x) => !used.includes(x));
+        const c = pick(pool.length ? pool : D.CHARS); used.push(c); return c;
+      });
+      const info = chars.map((c) => D.CHAR_INFO[c] || {});
+      const adults = info.filter((x) => !x.minor);
+      const beerW = adults.length ? adults.reduce((a, x) => a + (x.beer || 1), 0) / adults.length : 0;
       let items = 1;
       if (Math.random() < C.multiChance(day)) items = 1 + Math.ceil(Math.random() * (C.itemsMax(day) - 1));
       items = Math.min(5, items + Math.floor((size - 1) / 2));
+      const favs = [].concat(...info.map((x) => x.fav || [])).filter((k) => foods.includes(k));
       const order = [];
       let beers = 0;
       for (let i = 0; i < items; i++) {
-        if (cfg.menu.includes('beer') && beers < Math.ceil(size / 2) && Math.random() < C.beerChance(day)) { order.push('beer'); beers++; }
-        else { let k = pick(foods); if (order.includes(k) && foods.length > 2) k = pick(foods); order.push(k); }
+        // 未成年不點酒：啤酒數量最多＝成年人數
+        if (cfg.menu.includes('beer') && beers < Math.min(adults.length, Math.ceil(size / 2)) && Math.random() < C.beerChance(day) * beerW) { order.push('beer'); beers++; }
+        else {
+          let k = favs.length && Math.random() < 0.35 ? pick(favs) : pick(foods);
+          if (order.includes(k) && foods.length > 2) k = pick(foods);
+          order.push(k);
+        }
       }
+      if (reg && foods.includes(reg.fav)) { const fi = order.findIndex((o) => o !== 'beer'); if (fi >= 0) order[fi] = reg.fav; else order.unshift(reg.fav); }
       if (this.st.parties === 0 && day === 1) order[0] = foods[0];
       order.sort((a, b) => (a === 'beer') - (b === 'beer'));
-      const used = [];
-      const chars = Array.from({ length: size }, () => { const c = pick(D.CHARS.filter((x) => !used.includes(x)).concat(used.length >= D.CHARS.length ? D.CHARS : [])); used.push(c); return c; });
-      let pat = C.patience(day, order.length) * (cfg.patMul || 1) * rnd(0.92, 1.08);
+      const patW = info.reduce((a, x) => a + (x.pat || 1), 0) / info.length;
+      let pat = C.patience(day, order.length) * (cfg.patMul || 1) * patW * rnd(0.94, 1.06);
       if (day === 1 && this.st.parties < 2) pat *= 1.3;
       this.st.parties++;
-      return { size, chars, order, got: order.map(() => false), pat, patMax: pat, qPat: D.curve.queuePatience, state: 'queue', members: [], t: -1, face: 'w' };
+      return { size, chars, order, got: order.map(() => false), pat, patMax: pat, qPat: D.curve.queuePatience, state: 'queue', members: [], t: -1, face: 'w', reg, bill: 0 };
+    }
+    // ---------- 客人立繪：全身、走路有步伐彈跳、坐在板凳上 ----------
+    standH() { return Math.round(this.L.seatH * 1.1); }
+    mkPerson(c, x) {
+      const s = this.add.image(x, this.L.floorY + 12, `c_${c}_walk`).setOrigin(0.5, 1).setDepth(30);
+      s.setScale(Math.min(96 / s.width, this.standH() / s.height)); s.charId = c;
+      return s;
+    }
+    setPose(m, pose) {
+      m.setTexture(`c_${m.charId}_${pose}`);
+      const L = this.L;
+      if (pose === 'walk') m.setScale(Math.min(96 / m.width, this.standH() / m.height));
+      else m.setScale(Math.min(98 / m.width, L.seatH / m.height));
     }
     spawnParty(party) {
       party = party || this.makeParty();
-      const sw = this.tableCap() >= 6 ? 84 : this.tableCap() >= 4 ? 96 : 118;
-      party.sw = sw;
-      party.members = party.chars.map((c, i) => {
-        const s = this.add.image(W + 60 + i * 30, this.L.seatY + 26, `c_${c}_w`).setOrigin(0.5, 1).setDepth(33);
-        s.setScale(sw / s.width);
-        return s;
-      });
+      const vis = Math.min(party.size, this.tableCap() === 1 ? 1 : 2);
+      party.members = party.chars.slice(0, vis).map((c, i) => this.mkPerson(c, W + 70 + i * 60));
       this.queue.push(party);
-      party.qLbl = party.size > 1 ? T(this, W + 60, 0, `${party.size}位`, 16, '#fff').setOrigin(0.5).setDepth(36) : null;
       party.qRing = this.add.graphics().setDepth(36);
       this.layoutQueue();
       this.trySeat();
     }
     layoutQueue() {
       const L = this.L;
+      if (!this.qBadge) { this.qBadge = T(this, L.queueX, L.hud + 20, '', 18, '#ffd166').setOrigin(0.5).setDepth(37); }
       this.queue.forEach((p, qi) => {
-        const y = L.tableY + 28 - qi * 64, sc = Math.pow(0.86, qi);
-        p.qx = L.queueX; p.qy = y;
+        p.qx = L.queueX; p.qy = L.floorY + 12;
         p.members.forEach((m, mi) => {
-          const show = mi === 0 || qi === 0 && mi < 2;
-          this.tweens.killTweensOf(m);
-          m.setDepth(34 - qi);
-          const tx = L.queueX + (mi ? 18 : 0), dur = Math.abs(m.x - tx) * 3 + 200;
-          this.walk(m, tx, y, dur, () => m.setAlpha(show ? 1 : 0));
-          m.setScale((p.sw * 0.8 * sc) / m.width);
+          // 排在最前面那組的第一個人站在入口；其他人在店外排隊（不疊在一起）
+          const front = qi === 0 && mi === 0;
+          const tx = front ? L.queueX : W + 70 + mi * 60;
+          if (Math.abs(m.x - tx) > 2) { this.tweens.killTweensOf(m); this.walk(m, tx, m.y, Math.abs(m.x - tx) * 3 + 200); }
         });
-        if (p.qLbl) p.qLbl.setPosition(L.queueX - 30, y - 100 * sc).setDepth(36);
       });
+      const others = this.queue.length - 1;
+      const p0 = this.queue[0];
+      this.qBadge.setText(p0 ? `${p0.size > 1 ? p0.size + '位' : ''}${others > 0 ? (p0.size > 1 ? '・' : '') + '+' + others + '組' : ''}` : '');
+      this.qBadge.setPosition(L.queueX, L.floorY - this.standH() - 30);
     }
+    // 走路：左右移動＋上下彈跳＋身體微晃（不滑、不飄、不淡出）
     walk(spr, x, y, dur, done) {
-      this.tweens.add({ targets: spr, x, y, duration: dur, ease: 'Linear', onComplete: () => done && done() });
-      const bob = this.tweens.add({ targets: spr, angle: { from: -4, to: 4 }, duration: 160, yoyo: true, repeat: Math.max(1, Math.round(dur / 320)), onComplete: () => spr.setAngle(0) });
-      return bob;
+      if (Math.abs(spr.x - x) > 1) spr.setFlipX(x > spr.x);
+      const y0 = y;
+      this.tweens.add({ targets: spr, x, duration: dur, ease: 'Linear', onComplete: () => { spr.y = y0; spr.setAngle(0); done && done(); } });
+      const steps = Math.max(1, Math.round(dur / 260));
+      this.tweens.add({ targets: spr, y: { from: y0, to: y0 - 7 }, duration: 130, yoyo: true, repeat: steps - 1, ease: 'Sine.out' });
+      this.tweens.add({ targets: spr, angle: { from: -3, to: 3 }, duration: 260, yoyo: true, repeat: Math.max(0, Math.round(steps / 2) - 1), onComplete: () => spr.setAngle(0) });
     }
     freeTable() { return this.tables.find((t) => !t.disabled && !t.party && !t.reserved && t.dirty <= 0); }
     trySeat() {
@@ -1115,98 +1277,117 @@
       this.layoutQueue();
     }
     seatPositions(n, tx) {
-      const L = this.L, tw = D.TABLES[this.cfg.tableLv || 0].w;
-      const back = Math.min(n, 4), pos = [];
-      const sp = back > 1 ? Math.min(back >= 4 ? 46 : 58, (tw - 30) / (back - 1)) : 0;
-      for (let i = 0; i < back; i++) pos.push({ x: clamp(tx + (i - (back - 1) / 2) * sp, 44, W - 44), y: L.seatY, d: 19 });
-      if (n >= 5) pos.push({ x: clamp(tx - tw / 2 + 4, 44, W - 44), y: L.seatY + 40, d: 21 });
-      if (n >= 6) pos.push({ x: clamp(tx + tw / 2 - 4, 44, W - 44), y: L.seatY + 40, d: 21 });
-      return pos;
+      if (n === 1) return [tx];
+      const tw = D.TABLES[this.cfg.tableLv || 0].w;
+      const d = Math.max(48, Math.min(54, tw / 2 - 6));
+      return [tx - d, tx + d];
     }
     seatParty(p, t) {
       t.reserved = true; p.t = t.i; p.state = 'walking';
-      if (p.qLbl) { p.qLbl.destroy(); p.qLbl = null; }
       p.qRing.clear();
-      const pos = this.seatPositions(p.size, t.x);
+      const xs = this.seatPositions(p.members.length, t.x);
       let arrived = 0;
       p.members.forEach((m, i) => {
-        m.setAlpha(1); this.tweens.killTweensOf(m);
-        m.setScale(p.sw / m.width).setDepth(33);
-        const ps = pos[i];
-        const dur = 300 + Math.abs(m.x - ps.x) * 2.4;
-        // 先走到桌子前面的走道，再坐下
-        this.walk(m, ps.x, this.L.seatY + 40, dur, () => {
-          m.setDepth(ps.d);
-          this.tweens.add({ targets: m, y: ps.y, duration: 180, ease: 'Quad.out', onComplete: () => { if (++arrived === p.size) this.partySeated(p); } });
+        this.tweens.killTweensOf(m); m.setAngle(0); m.y = this.L.floorY + 12;
+        const dur = 260 + Math.abs(m.x - xs[i]) * 2.6;
+        // 從入口沿著走道走到空板凳旁 → 坐下（換成坐姿立繪，桌子擋住腿上方）
+        this.walk(m, xs[i], m.y, dur, () => {
+          this.setPose(m, 'sit'); m.setFlipX(false); m.y = this.L.floorY; m.setDepth(20);
+          this.tweens.add({ targets: m, scaleY: { from: m.scaleY * 0.94, to: m.scaleY }, duration: 160, ease: 'Back.out' });
+          if (++arrived === p.members.length) this.partySeated(p);
         });
       });
     }
+    headY(p) { return this.L.floorY - this.L.seatH - 6; }
     partySeated(p) {
       const t = this.tables[p.t]; t.reserved = false; t.party = p;
       this.parties.push(p);
       if (p.size >= 6) this.st.group6++;
-      // 先看一下菜單（給玩家喘口氣），再點菜
+      // 人數多於畫面上坐得下的：桌邊顯示「4位」
+      if (p.size > p.members.length) p.sizeTag = T(this, t.x, this.L.tableY + 26, `${p.size}位`, 18, '#ffffff', { backgroundColor: '#3a1606', padding: { x: 6, y: 2 }, strokeThickness: 0 }).setOrigin(0.5).setDepth(26);
+      if (p.reg) {
+        p.regTag = T(this, t.x, this.headY(p) - 6, `常客 ${p.reg.name}`, 17, '#3a1606', { backgroundColor: '#ffd166', padding: { x: 6, y: 2 }, strokeThickness: 0 }).setOrigin(0.5, 1).setDepth(31);
+        this.floatTxt(pick(p.reg.lines), t.x, this.headY(p) - 40, '#fff3b0', 22);
+      }
       const day = this.cfg.day || 1;
       p.state = 'browse';
       p.browseT = this.mode === 'day' ? rnd(3, 4.5) + (day <= 3 ? 2 : day <= 6 ? 1 : 0) : 0.8;
-      const mx = this.tables[p.t].x, my = this.L.seatY - p.sw * 1.16 - 30;
+      const mx = t.x, my = this.headY(p) - (p.reg ? 56 : 30);
       p.menuIcon = this.add.container(mx, my).setDepth(30);
       const mg = this.add.graphics(); mg.fillStyle(0xfff3d6, 1); mg.lineStyle(3, 0x3a1606, 1);
       mg.fillRoundedRect(-30, -24, 60, 48, 8); mg.strokeRoundedRect(-30, -24, 60, 48, 8); mg.lineBetween(0, -22, 0, 22);
       mg.lineStyle(2, 0xc1121f, 1); for (let k = 0; k < 3; k++) { mg.lineBetween(-24, -12 + k * 10, -6, -12 + k * 10); mg.lineBetween(6, -12 + k * 10, 24, -12 + k * 10); }
-      const dots = T(this, 0, 38, '看菜單…', 15, '#fff').setOrigin(0.5);
+      const dots = T(this, 0, 36, '看菜單…', 15, '#fff').setOrigin(0.5);
       p.menuIcon.add([mg, dots]);
       this.tweens.add({ targets: p.menuIcon, angle: { from: -6, to: 6 }, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
     }
-    // 看完菜單 → 點菜（同時間不會一口氣來很多單）
     placeOrder(p) {
       p.state = 'wait'; p.seatT = this.st.time; p.no = ++this.st.ticketNo;
       this.st.ordered += p.order.length; this.st.lastOrderT = this.st.time;
       if (p.menuIcon) { p.menuIcon.destroy(); p.menuIcon = null; }
+      // 頭上：號碼牌＋耐心圈
+      const t = this.tables[p.t];
+      p.head = this.add.container(t.x, this.headY(p) - (p.reg ? 44 : 20)).setDepth(31);
+      p.ring = this.add.graphics();
+      const nb = this.add.circle(0, 0, 20, 0x3a1606).setStrokeStyle(3, 0xffd166);
+      const nt = T(this, 0, 0, String(p.no), 20, '#ffd166', { strokeThickness: 0 }).setOrigin(0.5);
+      p.head.add([p.ring, nb, nt]);
       this.makeTicket(p);
+      this.layoutTickets();
       this.refreshOrderMarks();
+      this.dirtyRecipe = true;
       Sfx.bell();
     }
+    // ---------- 點單列：一組客人一張，照號碼由左到右，大圖示 ----------
     makeTicket(p) {
-      const n = p.order.length, cols = Math.min(3, n), rows = Math.ceil(n / 3);
-      const cw = 60, ch = 76, w = cols * cw + 16, h = rows * ch + 26;
-      const t = this.tables[p.t];
-      const topOfHeads = this.L.seatY - p.sw * 1.16;
-      const by = Math.max(this.L.hud + 12 + h / 2, topOfHeads - 8 - h / 2);
-      const b = this.add.container(t.x, by).setDepth(30);
+      const n = p.order.length, w = 226, h = this.L.tkH - 14;
+      const b = this.add.container(W + 200, this.L.tkTop + 8 + h / 2).setDepth(50);
+      const glow = this.add.graphics(); glow.lineStyle(7, 0xffd166, 1); glow.strokeRoundedRect(-w / 2 - 4, -h / 2 - 3, w + 8, h + 6, 16); glow.setVisible(false);
       const g = this.add.graphics();
       g.fillStyle(0xfffdf3, 1); g.lineStyle(4, 0x3a1606, 1);
       g.fillRoundedRect(-w / 2, -h / 2, w, h, 14); g.strokeRoundedRect(-w / 2, -h / 2, w, h, 14);
-      g.fillStyle(0xc1121f, 1); g.fillRect(-w / 2 + 2, -h / 2 + 2, w - 4, 6);
-      g.fillStyle(0xfffdf3, 1); g.lineStyle(4, 0x3a1606, 1);
-      g.fillTriangle(-10, h / 2 - 2, 10, h / 2 - 2, 0, h / 2 + 14); g.lineBetween(-10, h / 2, 0, h / 2 + 14); g.lineBetween(10, h / 2, 0, h / 2 + 14);
-      b.add(g);
+      g.fillStyle(0xc1121f, 1); g.fillRoundedRect(-w / 2 + 2, -h / 2 + 2, w - 4, 26, { tl: 12, tr: 12, bl: 0, br: 0 });
+      b.add([glow, g]);
+      const nb = this.add.circle(-w / 2 + 18, -h / 2 + 15, 15, 0x3a1606).setStrokeStyle(2, 0xffd166);
+      const nt = T(this, -w / 2 + 18, -h / 2 + 15, String(p.no), 17, '#ffd166', { strokeThickness: 0 }).setOrigin(0.5);
+      const tt = T(this, -w / 2 + 40, -h / 2 + 15, `桌${p.t + 1}${p.reg ? '・' + p.reg.name : ''}`, 16, '#ffffff', { strokeThickness: 0 }).setOrigin(0, 0.5);
+      const nextTag = T(this, w / 2 - 6, -h / 2 + 15, '先上這桌', 14, '#3a1606', { backgroundColor: '#ffd166', padding: { x: 4, y: 1 }, strokeThickness: 0 }).setOrigin(1, 0.5).setVisible(false);
+      b.add([nb, nt, tt, nextTag]);
+      const two = n > 3, sz = two ? 50 : 66;
       p.icons = p.order.map((o, k) => {
-        const col = k % 3, row = Math.floor(k / 3), rowCnt = Math.min(3, n - row * 3);
-        const ix = (col - (rowCnt - 1) / 2) * cw, iy = -h / 2 + 12 + row * ch + ch / 2 - 6;
+        const row = two ? Math.floor(k / 3) : 0, rowCnt = two ? Math.min(3, n - row * 3) : n, col = two ? k % 3 : k;
+        const cw = (w - 16) / Math.max(3, rowCnt);
+        const ix = (col - (rowCnt - 1) / 2) * cw, iy = two ? -h / 2 + 60 + row * 54 : -6;
         const d = D.DISH[o], parts = [];
-        const im = this.add.image(ix, iy - 8, D.dishImg(d));
-        if (d.beer) im.setScale(48 / im.height); else im.setScale(54 / im.width);
+        const im = this.add.image(ix, iy, D.dishImg(d));
+        if (d.beer) im.setScale((sz * 0.95) / im.height); else im.setScale(Math.min(sz / im.width, sz / im.height));
         parts.push(im);
-        if (d.season) { const s = this.add.image(ix + 22, iy + 6, d.season); s.setScale(26 / Math.max(s.width, s.height * 0.6)); parts.push(s); }
-        if (d.station === 'fryer') { const f = T(this, ix - 24, iy - 26, '炸', 13, '#fff', { backgroundColor: '#c1121f', padding: { x: 2, y: 0 }, strokeThickness: 0 }).setOrigin(0.5); parts.push(f); }
-        const lbl = T(this, ix, iy + 28, d.name, 12, '#3a1606', { stroke: '#ffffff', strokeThickness: 2 }).setOrigin(0.5);
-        parts.push(lbl); b.add(parts);
-        const check = T(this, ix, iy - 8, '✓', 50, '#22c55e', { stroke: '#ffffff', strokeThickness: 4 }).setOrigin(0.5).setVisible(false); b.add(check);
-        return { parts, check };
+        if (d.station === 'fryer') parts.push(T(this, ix - sz / 2 + 4, iy - sz / 2 + 6, '炸', 13, '#fff', { backgroundColor: '#c1121f', padding: { x: 2, y: 0 }, strokeThickness: 0 }).setOrigin(0.5));
+        if (!two) parts.push(T(this, ix, iy + sz / 2 + 10, d.name, d.name.length > 4 ? 12 : 14, '#3a1606', { stroke: '#ffffff', strokeThickness: 2 }).setOrigin(0.5));
+        b.add(parts);
+        const check = T(this, ix, iy, '✓', 52, '#22c55e', { stroke: '#ffffff', strokeThickness: 5 }).setOrigin(0.5).setVisible(false); b.add(check);
+        const z = this.add.zone(ix, iy, cw, sz + 16).setInteractive(); z.role = { type: 'tkitem', p, k }; b.add(z);
+        return { parts, check, im };
       });
-      const barBg = this.add.rectangle(0, h / 2 - 11, w - 24, 8, 0x000000, 0.25).setOrigin(0.5);
-      const bar = this.add.rectangle(-(w - 24) / 2, h / 2 - 11, w - 24, 8, 0x4ade80).setOrigin(0, 0.5);
+      const barBg = this.add.rectangle(0, h / 2 - 9, w - 24, 8, 0x000000, 0.25).setOrigin(0.5);
+      const bar = this.add.rectangle(-(w - 24) / 2, h / 2 - 9, w - 24, 8, 0x4ade80).setOrigin(0, 0.5);
       b.add([barBg, bar]);
-      // 點單號碼（照順序出菜）
-      const nb = this.add.graphics(); nb.fillStyle(0x3a1606, 1); nb.fillCircle(-w / 2 + 20, -h / 2 - 2, 16); nb.lineStyle(3, 0xffd166, 1); nb.strokeCircle(-w / 2 + 20, -h / 2 - 2, 16);
-      const nt = T(this, -w / 2 + 20, -h / 2 - 2, String(p.no), 18, '#ffd166', { strokeThickness: 0 }).setOrigin(0.5);
-      const glow = this.add.graphics(); glow.lineStyle(7, 0xffd166, 1); glow.strokeRoundedRect(-w / 2 - 6, -h / 2 - 6, w + 12, h + 12, 18); glow.setVisible(false);
-      const nextTag = T(this, w / 2 - 4, -h / 2 - 2, '先上這桌', 15, '#3a1606', { backgroundColor: '#ffd166', padding: { x: 5, y: 1 }, strokeThickness: 0 }).setOrigin(1, 0.5).setVisible(false);
-      b.addAt(glow, 0); b.add([nb, nt, nextTag]);
       p.glow = glow; p.nextTag = nextTag;
       p.ticket = b; p.bar = bar; p.barW = w - 24; p.tw = w; p.th = h;
-      b.setScale(0.2); this.tweens.add({ targets: b, scale: 1, duration: 260, ease: 'Cubic.out' });
+    }
+    layoutTickets() {
+      const list = this.parties.filter((p) => p.ticket && p.ticket.active && p.state === 'wait').sort((a, b) => a.no - b.no);
+      const n = list.length, gap = 8, w = 226;
+      list.forEach((p, i) => {
+        const x = W / 2 + (i - (n - 1) / 2) * (w + gap);
+        if (p.ticket.x > W) p.ticket.x = W + 130;
+        this.tweens.add({ targets: p.ticket, x, duration: 260, ease: 'Cubic.out' });
+        p.tkX = x;
+      });
+    }
+    ticketAt(x, y) {
+      const L = this.L; if (y < L.tkTop || y > L.tkTop + L.tkH) return null;
+      return this.parties.find((p) => p.state === 'wait' && p.ticket && p.ticket.active && Math.abs(x - p.ticket.x) < p.tw / 2) || null;
     }
     nextParty() {
       let best = null;
@@ -1222,71 +1403,95 @@
         if (on && !p.glowTw) p.glowTw = this.tweens.add({ targets: p.glow, alpha: { from: 1, to: 0.35 }, duration: 450, yoyo: true, repeat: -1 });
       });
     }
-    refreshTicket(p) { p.icons.forEach((ic, k) => { ic.check.setVisible(p.got[k]); ic.parts.forEach((x) => x.setAlpha(p.got[k] ? 0.3 : 1)); }); }
-    setFace(p, f) { if (p.face !== f) { p.face = f; p.members.forEach((m, i) => m.setTexture(`c_${p.chars[i]}_${f}`)); } }
+    refreshTicket(p) { p.icons.forEach((ic, k) => { ic.check.setVisible(p.got[k]); ic.parts.forEach((x) => x.setAlpha(p.got[k] ? 0.3 : 1)); }); this.dirtyRecipe = true; }
+    setFace(p, f) {
+      if (p.face === f) return; p.face = f;
+      p.members.forEach((m) => { if (f === 'a') m.setTint(0xffb3a8); else m.clearTint(); });
+    }
+    dropTicket(p) {
+      if (p.head) { p.head.destroy(); p.head = null; }
+      if (p.ticket && p.ticket.active) { const tk = p.ticket; this.tweens.add({ targets: tk, scale: 0, duration: 200, onComplete: () => tk.destroy() }); }
+      this.time.delayedCall(210, () => this.layoutTickets());
+    }
     startEating(p) {
       p.state = 'eat'; this.setFace(p, 'h');
-      this.tweens.add({ targets: p.ticket, scale: 0, duration: 200, onComplete: () => p.ticket.destroy() });
+      this.dropTicket(p);
       const dur = this.mode === 'day' ? 2200 + 350 * p.order.length : 1300;
       p.eatT = dur / 1000;
-      p.members.forEach((m, i) => this.tweens.add({ targets: m, scaleY: m.scaleY * 0.95, y: m.y + 3, duration: 180, yoyo: true, repeat: Math.round(dur / 360), delay: i * 60 }));
-      this.floatTxt(pick(['好吃！', '讚啦！', '夠味！', '再來一盤！', '好呷！']), this.tables[p.t].x, this.L.seatY - p.sw * 1.2, '#ffffff', 26);
+      p.members.forEach((m, i) => { this.setPose(m, 'eat'); this.tweens.add({ targets: m, y: m.y - 4, duration: 200, yoyo: true, repeat: Math.round(dur / 400), delay: i * 80 }); });
+      this.floatTxt(pick(['好吃！', '讚啦！', '夠味！', '再來一盤！', '好呷！']), this.tables[p.t].x, this.headY(p) - 20, '#ffffff', 26);
+      if (p.reg) {
+        const good = p.pat / p.patMax > 0.35;
+        (this.st.regVisits = this.st.regVisits || []).push({ id: p.reg.id, good });
+        if (good) this.floatTxt(`${p.reg.name}好感 +1`, this.tables[p.t].x, this.headY(p) - 60, '#ffd166', 22);
+      }
     }
     partyLeave(p, angry) {
-      const t = this.tables[p.t];
+      const t = p.t >= 0 ? this.tables[p.t] : null;
+      const seated = t && t.party === p;
       p.state = angry ? 'angry' : 'leaving';
       if (p.menuIcon) { p.menuIcon.destroy(); p.menuIcon = null; }
+      if (p.sizeTag) { p.sizeTag.destroy(); p.sizeTag = null; }
+      if (p.regTag) { p.regTag.destroy(); p.regTag = null; }
       this.parties = this.parties.filter((x) => x !== p);
-      if (p.ticket && p.ticket.active) this.tweens.add({ targets: p.ticket, scale: 0, duration: 200, onComplete: () => p.ticket.destroy() });
-      if (t) {
+      this.dropTicket(p);
+      if (seated) {
         t.party = null;
         t.food.forEach((f) => f.destroy()); t.food = [];
-        if (this.mode === 'day') this.makeMess(t);
-        else if (this.mode !== 'day') { this.time.delayedCall(900, () => this.startPracticeOrder()); }
+        if (this.mode === 'day') this.makeMess(t, p.bill || 0);
+        else this.time.delayedCall(900, () => this.startPracticeOrder());
       }
       this.refreshOrderMarks();
-      if (angry) { this.setFace(p, 'a'); Sfx.angry(); this.floatTxt('氣死了！不吃了！', t ? t.x : W - 80, this.L.seatY - 150, '#ff5a4f', 26); }
-      // 站起來 → 走到走道 → 從左邊出口離開（不會往下滑）
+      if (angry) { this.setFace(p, 'a'); Sfx.angry(); this.floatTxt('氣死了！不吃了！', t ? t.x : this.L.queueX, this.headY(p), '#ff5a4f', 26); }
+      // 站起來 → 沿著走道走出店（左邊出口）
       p.members.forEach((m, i) => {
         this.tweens.killTweensOf(m); m.setAngle(0);
         if (angry) this.tweens.add({ targets: m, x: m.x + 5, duration: 45, yoyo: true, repeat: 4 });
-        const aisle = this.L.seatY + 44;
-        this.tweens.add({ targets: m, y: aisle, duration: 200, delay: angry ? 230 : 0, onComplete: () => {
-          m.setDepth(34);
-          const speed = angry ? 0.9 : 1.9;
-          this.walk(m, -80 - i * 26, aisle, (m.x + 80) * speed + 100, () => m.destroy());
-        } });
+        this.time.delayedCall(angry ? 260 : 120 + i * 120, () => {
+          if (!m.active) return;
+          this.setPose(m, 'walk'); m.y = this.L.floorY + 12; m.setDepth(30);
+          const speed = angry ? 1.1 : 2.1;
+          this.walk(m, -80 - i * 60, m.y, (m.x + 80) * speed + 100, () => m.destroy());
+        });
       });
-      if (p.qLbl) p.qLbl.destroy(); if (p.qRing) p.qRing.destroy();
+      if (p.qRing) p.qRing.destroy();
       this.time.delayedCall(400, () => this.trySeat());
+      this.dirtyRecipe = true;
     }
-    makeMess(t) {
-      t.dirty = this.cfg.rag ? 1 : 3; this.st.messes++;
-      t.mess = this.add.image(t.x, this.L.tableY - 22, 'mess').setDepth(22); t.mess.setScale(Math.min(110, D.TABLES[this.cfg.tableLv || 0].w * 0.6) / t.mess.width);
-      t.mess.setAlpha(0); this.tweens.add({ targets: t.mess, alpha: 1, duration: 300 });
+    // 客人走後：桌上留下錢（點一下收錢＋收拾）
+    makeMess(t, bill) {
+      t.dirty = 1; this.st.messes++;
+      const tw = D.TABLES[this.cfg.tableLv || 0].w;
+      t.mess = this.add.container(t.x, this.L.tableY).setDepth(23);
+      const m = this.add.image(-tw * 0.18, 2, 'mess'); m.setScale(Math.min(80, tw * 0.5) / m.width); t.mess.add(m);
+      if (bill > 0) {
+        for (let k = 0; k < 3; k++) { const c = this.add.image(tw * 0.18 + k * 8, -6 - k * 6, 'coin').setDisplaySize(34, 34); t.mess.add(c); }
+        t.mess.add(T(this, tw * 0.2, -46, `$${bill}`, 22, '#ffd166').setOrigin(0.5));
+        t.cash = bill;
+        this.tweens.add({ targets: t.mess, scale: { from: 0.96, to: 1.06 }, duration: 500, yoyo: true, repeat: -1 });
+      }
+      t.mess.setAlpha(0); this.tweens.add({ targets: t.mess, alpha: 1, duration: 250 });
       if (this.cfg.helper) this.helperQueue();
     }
     cleanTable(t, byHelper) {
       if (t.dirty <= 0) { if (t.party && t.party.state === 'wait') this.say('把菜拖到這桌就好', t.x, this.L.tableY - 40); return; }
-      t.dirty = byHelper ? 0 : t.dirty - 1;
-      Sfx.wipe(); this.glitter.explode(10, t.x + rnd(-40, 40), this.L.tableY - 20);
-      if (t.mess) this.tweens.add({ targets: t.mess, angle: { from: -8, to: 8 }, duration: 80, yoyo: true });
-      if (t.dirty <= 0) {
-        this.st.clean++; Sfx.sparkle();
-        if (t.mess) { const m = t.mess; t.mess = null; this.tweens.add({ targets: m, alpha: 0, scale: m.scale * 0.6, duration: 220, onComplete: () => m.destroy() }); }
-        this.floatTxt('乾淨溜溜！', t.x, this.L.tableY - 80, '#a7f3d0', 22);
-        this.markHint('clean');
-        this.trySeat();
-      }
+      t.dirty = 0;
+      Sfx.wipe(); this.glitter.explode(10, t.x + rnd(-40, 40), this.L.tableY - 10);
+      if (t.cash) { const v = t.cash; t.cash = null; this.addMoney(v, t.x, this.L.tableY - 40, `收錢 +$${v}`); }
+      this.st.clean++; Sfx.sparkle();
+      if (t.mess) { const m = t.mess; t.mess = null; this.tweens.killTweensOf(m); this.tweens.add({ targets: m, alpha: 0, scale: 0.6, duration: 220, onComplete: () => m.destroy() }); }
+      this.markHint('clean');
+      this.trySeat();
     }
+    collectAll() { this.tables.forEach((t) => { if (t.dirty > 0) this.cleanTable(t, true); }); }
     helperQueue() {
       if (!this.helper || this.helperBusy) return;
       const t = this.tables.find((x) => x.dirty > 0) || null;
       const sp = this.spills && this.spills.find((s) => s.active && !s.dead);
-      if (!t && !sp) { this.walk(this.helper, -60, this.L.tableY + 10, 800); return; }
+      if (!t && !sp) { this.walk(this.helper, -60, this.helper.y, 800); return; }
       this.helperBusy = true;
-      const tx = t ? t.x + 60 : sp.x, ty = t ? this.L.tableY + 16 : sp.y;
-      this.walk(this.helper, tx, ty, 300 + Math.abs(this.helper.x - tx) * 2, () => {
+      const tx = t ? t.x + 70 : sp.x;
+      this.walk(this.helper, tx, this.helper.y, 300 + Math.abs(this.helper.x - tx) * 2, () => {
         this.tweens.add({ targets: this.helper, angle: { from: -10, to: 10 }, duration: 150, yoyo: true, repeat: 3 });
         this.time.delayedCall(1000, () => { if (t) this.cleanTable(t, true); else this.cleanSpill(sp, true); this.helperBusy = false; this.helperQueue(); });
       });
@@ -1295,7 +1500,7 @@
       const cands = this.tables.filter((t) => t.party && t.party.state === 'wait' && !t.spill);
       if (!cands.length) return;
       const t = pick(cands);
-      const s = this.add.image(t.x + rnd(-30, 30), this.L.tableY + 50, 'spill').setDepth(24).setInteractive();
+      const s = this.add.image(t.x + rnd(-30, 30), this.L.tableY + 50, 'spill').setDepth(27).setInteractive();
       s.setScale(120 / s.width); s.role = { type: 'spill' }; s.table = t; s.left = this.cfg.rag ? 1 : 2;
       t.spill = s; (this.spills = this.spills || []).push(s);
       Sfx.splat(); this.floatTxt('打翻了！好髒…', t.x, this.L.tableY + 10, '#ffb4a8', 22);
@@ -1350,7 +1555,7 @@
       if (this.hudDish) this.hudDish.setText(D.DISH[key].name);
       const p = { size: 1, chars: [this.mode === 'lesson' ? 'grandpa' : pick(D.CHARS)], order: [key], got: [false], pat: 1e9, patMax: 1e9, qPat: 1e9, state: 'queue', members: [], t: -1, face: 'w' };
       this.spawnParty(p);
-      this.refreshSlots();
+      const d = D.DISH[key]; const sv = d.station === 'fryer' ? 'fryer' : 'wok'; if (this.views[sv]) this.switchView(sv, true);
     }
     lessonEvent(e) {
       (this.lessonLog = this.lessonLog || []).push(e);
@@ -1361,6 +1566,80 @@
         this.setLessonText(g.q === '完美' ? `學會了！做得很完美${g.wokhei ? '，還有鑊氣' : ''}！` : '學會了！下次試著在綠色區間起鍋。');
         this.time.delayedCall(1700, () => this.cb.onLessonDone && this.cb.onLessonDone(this.cfg.dish, g));
       }
+    }
+
+    // ---------- 做法列：現在要做哪道菜、每一步打勾 ----------
+    selDish() {
+      let s = this.sel;
+      if (s && (!s.p || s.p.state !== 'wait' || s.p.got[s.k])) s = this.sel = null;
+      if (!s) {
+        const p = this.nextParty() || this.parties.find((x) => x.state === 'wait');
+        if (!p) return null;
+        // 優先挑目前料理台能做的那一道
+        const ks = p.order.map((o, k) => k).filter((k) => !p.got[k]);
+        const vOf = (o) => (D.DISH[o].beer ? 'drinks' : D.DISH[o].station === 'fryer' ? 'fryer' : 'wok');
+        const k = ks.find((k) => vOf(p.order[k]) === this.view);
+        s = { p, k: k === undefined ? ks[0] : k, auto: true };
+        if (s.k === undefined) return null;
+      }
+      this.curSel = s;
+      return D.DISH[s.p.order[s.k]];
+    }
+    buildRecipe() {
+      const L = this.L;
+      this.rc = this.add.container(0, L.rcTop + L.rcH / 2).setDepth(52);
+      this.rcSig = '';
+    }
+    drawRecipe() {
+      const d = this.selDish(), L = this.L;
+      const chips = [];
+      let title = '', sub = '';
+      if (!d) {
+        title = this.mode === 'day' ? (this.queue.length || this.parties.length ? '等客人點菜…' : '等客人上門…') : '';
+      } else {
+        const s = this.curSel, vOf = d.beer ? 'drinks' : d.station === 'fryer' ? 'fryer' : 'wok';
+        title = `#${s.p.no || ''} ${d.beer ? '啤酒' : d.name}`;
+        if (d.beer) {
+          const c = this.beerSlots.some((b) => b.state), o = this.beerSlots.some((b) => b.state === 'open');
+          chips.push({ tex: 'beer', t: '放上檯', ok: c }, { tex: 'opener', t: '開瓶', ok: o }, { t: '上桌', ok: false });
+        } else if (vOf === 'fryer') {
+          const fr = this.fryer, f = fr && fr.food && fr.food.ing === d.ing ? fr.food : null;
+          chips.push({ tex: `${d.ing}_raw`, t: D.ING[d.ing].name, ok: !!f }, { t: '下鍋炸', ok: !!(f && f.p >= 1) }, { t: '甩油3下', ok: !!(f && f.shakes >= 3) });
+          if (d.season) chips.push({ tex: d.season, t: D.SEASON[d.season].name, ok: !!(f && f.season === d.season) });
+        } else {
+          const w = this.woks.find((x) => x.food && !x.burnt && x.food.ing === d.ing && (!x.food.season || x.food.season === d.season)) || this.woks.find((x) => x.food && x.food.ing === d.ing);
+          const f = w ? w.food : null;
+          chips.push({ opt: true, tex: 'oil', t: '+沙拉油', ok: !!(f && f.oiled) });
+          chips.push({ tex: `${d.ing}_raw`, t: D.ING[d.ing].name, ok: !!f });
+          if (d.season) chips.push({ tex: d.season, t: D.SEASON[d.season].name, ok: !!(f && f.season === d.season) });
+          chips.push({ t: `翻炒${f ? ' ' + Math.min(f.tosses, 2) + '/2' : ''}`, ok: !!(f && f.tosses >= 2) }, { t: '熟了裝盤', ok: !!(f && f.p >= 1) });
+        }
+        if (vOf !== this.view && this.views[vOf]) sub = `→ 切到「${D.TABS.find((t) => t.id === vOf).name}」`;
+      }
+      const sig = title + '|' + sub + '|' + chips.map((c) => c.t + (c.ok ? 1 : 0)).join(',');
+      if (sig === this.rcSig) return;
+      this.rcSig = sig;
+      const rc = this.rc; rc.removeAll(true);
+      const tt = T(this, 20, 0, title, title.length > 8 ? 18 : 21, '#c1121f', { stroke: '#fff3d6', strokeThickness: 2 }).setOrigin(0, 0.5);
+      rc.add(tt);
+      let x = 20 + Math.max(150, tt.width + 12);
+      const maxX = W - 18;
+      chips.forEach((c, i) => {
+        if (i > 0 || c.opt) { /* 箭頭 */ }
+        const lbl = T(this, 0, 0, (c.ok ? '✓' : '') + c.t, 15, c.ok ? '#15803d' : c.opt ? '#8a6a3a' : '#3a1606', { strokeThickness: 0 }).setOrigin(0, 0.5);
+        const iw = c.tex ? 30 : 0, cw = iw + lbl.width + 14;
+        if (x + cw > maxX - (sub ? 0 : 0)) { lbl.destroy(); return; }
+        const g = this.add.graphics();
+        g.fillStyle(c.ok ? 0xdcfce7 : c.opt ? 0xfff7e6 : 0xffffff, 1); g.fillRoundedRect(x, -19, cw, 38, 12);
+        g.lineStyle(2, c.ok ? 0x16a34a : c.opt ? 0xc9a46a : 0x3a1606, 1);
+        if (c.opt) { for (let k = 0; k < cw; k += 10) g.lineBetween(x + k, -19, x + Math.min(cw, k + 5), -19); for (let k = 0; k < cw; k += 10) g.lineBetween(x + k, 19, x + Math.min(cw, k + 5), 19); }
+        else g.strokeRoundedRect(x, -19, cw, 38, 12);
+        rc.add(g);
+        if (c.tex) { const im = this.add.image(x + 6 + 12, 0, c.tex); im.setScale(Math.min(26 / im.width, 30 / im.height)); rc.add(im); }
+        lbl.setX(x + 8 + iw); rc.add(lbl);
+        x += cw + 6;
+      });
+      if (sub) rc.add(T(this, W - 18, 0, sub, 16, '#ffffff', { backgroundColor: '#c1121f', padding: { x: 6, y: 4 }, strokeThickness: 0 }).setOrigin(1, 0.5));
     }
 
     // ---------- 雜項特效 ----------
@@ -1393,7 +1672,7 @@
           this.queue.forEach((p, qi) => {
             p.qPat -= dt;
             const r = clamp(p.qPat / D.curve.queuePatience, 0, 1), g = p.qRing; g.clear();
-            if (qi < 3) { g.lineStyle(6, r > 0.5 ? 0x4ade80 : r > 0.25 ? 0xfacc15 : 0xef4444, 1); g.beginPath(); g.arc(p.qx - 34, p.qy - 64 * Math.pow(0.86, qi), 12, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * r); g.strokePath(); }
+            if (qi === 0) { g.lineStyle(7, r > 0.5 ? 0x4ade80 : r > 0.25 ? 0xfacc15 : 0xef4444, 1); g.beginPath(); g.arc(p.qx, this.L.floorY - this.standH() - 6, 14, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * r); g.strokePath(); }
           });
           const gone = this.queue.filter((p) => p.qPat <= 0);
           gone.forEach((p) => { this.queue = this.queue.filter((x) => x !== p); st.lost++; this.partyLeave(p, true); });
@@ -1401,7 +1680,7 @@
         }
         // 桌上客人耐心
         this.parties.forEach((p) => {
-          if (p.state === 'eat') { p.eatT -= dt; if (Math.random() < dt * 6) this.crumbs.explode(3, this.tables[p.t].x + rnd(-50, 50), this.L.seatY - p.sw * 0.6); if (p.eatT <= 0) this.partyLeave(p, false); return; }
+          if (p.state === 'eat') { p.eatT -= dt; if (Math.random() < dt * 6) this.crumbs.explode(3, this.tables[p.t].x + rnd(-50, 50), this.L.floorY - this.L.seatH * 0.55); if (p.eatT <= 0) this.partyLeave(p, false); return; }
           if (p.state === 'browse') {
             p.browseT -= dt;
             const orderGap = day ? Math.max(2.5, 9 - 0.7 * cfg.day) : 0;
@@ -1415,7 +1694,7 @@
           p.bar.width = Math.max(0, p.barW * r);
           p.bar.fillColor = r > 0.5 ? 0x4ade80 : r > 0.25 ? 0xfacc15 : 0xef4444;
           this.setFace(p, r < 0.3 ? 'a' : 'w');
-          if (r < 0.25) p.ticket.x = t.x + Math.sin(st.time * 40) * 2;
+          if (r < 0.25) p.ticket.x = (p.tkX || p.ticket.x) + Math.sin(st.time * 40) * 3;
           if (p.pat <= 0) { st.lost++; st.combo = 0; this.partyLeave(p, true); }
         });
         if (day) {
@@ -1424,13 +1703,14 @@
           else if (empty && st.time > 30) this.closeDay('客人都招呼完了！');
         }
         if (day) st.dirtySec += dt * this.tables.filter((t) => t.dirty > 0).length;
-        st.slotT -= dt; if (st.slotT <= 0) { st.slotT = 0.8; this.refreshSlots(); }
+        st.slotT -= dt; if (st.slotT <= 0) { st.slotT = 0.4; this.refreshTabBadges(); }
       }
       this.woks.forEach((w) => this.stepWok(w, dt));
       if (this.fryer) this.stepFryer(this.fryer, dt);
       st.hintT -= dt;
       if (st.hintT <= 0 && !st.over) {
         st.hintT = 0.25;
+        this.drawRecipe();
         if (!this.lessonDone) this.updateHints();
         if (day) {
           const need = cfg.adPatienceLeft > 0 && this.parties.some((p) => p.state === 'wait' && p.pat / p.patMax < 0.45);
@@ -1465,15 +1745,15 @@
         if (f.oilT > 0) f.oilT -= dt;
         if (f.p >= f.pBurn) {
           w.burnt = true; this.st.burnt++; Sfx.burnt();
-          this.floatTxt('燒焦了！', w.x, w.y - 100, '#ff5a4f'); this.sparks.explode(30, w.x, w.y);
+          this.floatTxt('燒焦了！', w.x, w.y - 100, '#ff5a4f'); this.vis(w).sparks.explode(30, w.x, w.y);
           w.warn.setVisible(false); w.glow.setAlpha(0); this.drawPips(w);
         }
         const p = f.p, im = w.imgs;
         const rawA = 1 - clamp((p - 0.2) / 0.8, 0, 1);
         const burnA = clamp((p - f.pEnd) / (f.pBurn - f.pEnd), 0, 1);
         im.raw.setAlpha(rawA); im.ok.setAlpha((1 - rawA) * (1 - burnA)); im.burnt.setAlpha(burnA);
-        if (p >= 1 && p <= f.pEnd && Math.random() < dt * 5) this.glitter.explode(2, w.x + rnd(-50, 50), w.y - 30 + rnd(-15, 15));
-        if (f.wokhei) { w.glow.setAlpha(0.45 + 0.3 * Math.sin(this.st.time * 8)); if (Math.random() < dt * 8) this.goldDust.explode(1, w.x + rnd(-50, 50), w.y - 40); }
+        if (p >= 1 && p <= f.pEnd && Math.random() < dt * 5) this.vis(w).glitter.explode(2, w.x + rnd(-50, 50), w.y - 30 + rnd(-15, 15));
+        if (f.wokhei) { w.glow.setAlpha(0.45 + 0.3 * Math.sin(this.st.time * 8)); if (Math.random() < dt * 8) this.vis(w).goldDust.explode(1, w.x + rnd(-50, 50), w.y - 40); }
         const stf = p < 0.5 ? 280 : p < 1 ? 140 : 70;
         if (!w.steam.emitting) w.steam.start(); w.steam.setFrequency(stf);
         const smoky = scorch || p > f.pEnd + (f.pBurn - f.pEnd) * 0.3;
@@ -1481,7 +1761,7 @@
         if (smoky) w.smoke.setFrequency(scorch ? 120 : 90);
         const warnOn = f.stick >= 0.75 || p > f.pEnd;
         w.warn.setText(p > f.pEnd ? '快起鍋！' : '快翻鍋！');
-        w.warn.setVisible(warnOn); if (warnOn) w.warn.setAlpha(0.5 + 0.5 * Math.sin(this.st.time * 18));
+        w.warn.setVisible(warnOn && this.view === 'wok'); if (warnOn) w.warn.setAlpha(0.5 + 0.5 * Math.sin(this.st.time * 18));
         const bw = 170 * w.sz; this.drawBar(w.bar, w.x - bw / 2, w.y + 98 * w.sz, bw, p, f.pEnd, f.pBurn);
         w.snd.set(clamp(0.35 + 0.35 * fire + (scorch ? 0.3 : 0), 0, 1));
       } else {
@@ -1489,7 +1769,7 @@
         const on = Math.floor(w.flashT * 6) % 2 === 0;
         w.wokImg.setTint(on ? 0xff4d4d : 0xffffff); if (w.imgs) w.imgs.burnt.setAlpha(1);
         if (!w.smoke.emitting) w.smoke.start(); w.smoke.setFrequency(45);
-        if (Math.random() < dt * 1.5) this.sparks.explode(12, w.x, w.y);
+        if (Math.random() < dt * 1.5) this.vis(w).sparks.explode(12, w.x, w.y);
         w.snd.set(0.25);
       }
     }
@@ -1511,7 +1791,7 @@
         const speed = 0.55 + 0.9 * fr.temp;
         f.p += (dt / f.t) * speed * (this.cfg.cookMul || 1);
         fr.bubbles.setFrequency(Math.round(120 - 90 * fr.temp), 2);
-        if (Math.random() < dt * 3) this.oil.explode(2, fr.potX + rnd(-50, 50), fr.potY - 50);
+        if (this.view === 'fryer' && Math.random() < dt * 3) this.oil.explode(2, fr.potX + rnd(-50, 50), fr.potY - 50);
         if (f.p >= f.pBurn) { fr.burnt = true; this.st.burnt++; Sfx.burnt(); this.floatTxt('炸焦了！', fr.x, fr.y - 120, '#ff5a4f'); fr.bImg.setTint(0x777777); this.fryUp(); }
         fr.snd.set(0.6 + 0.4 * fr.temp);
       } else fr.snd.set(0);
@@ -1520,20 +1800,23 @@
       const bw = 170 * fr.sz; this.drawBar(fr.bar, fr.potX - bw / 2 + 20 * fr.sz, fr.potY + 92 * fr.sz, bw, p, f.pEnd, f.pBurn);
       fr.tip.setText(fr.state === 'up' && p >= 0.8 && !fr.burnt ? (f.shakes < 3 ? `甩油 ${f.shakes}/3` : '可以裝盤') : fr.state === 'frying' && p >= 1 && p <= f.pEnd ? '起鍋！' : '');
     }
+    // 隱藏中的工作站不要在畫面上噴粒子
+    vis(w) { const v = w && w.view ? w.view : 'wok'; return this.view === v ? this : this.nullFx || (this.nullFx = { glitter: { explode() {} }, goldDust: { explode() {} }, sparks: { explode() {} }, oilPop: { explode() {} }, steamPuff: { explode() {} }, foam: { explode() {} } }); }
     closeDay(msg) {
       const st = this.st; if (st.over) return; st.over = true; this.clearHint();
       Sfx.bell(); this.banner(msg, '#ffd166');
       [...this.parties].forEach((p) => { if (p.state === 'wait' || p.state === 'browse') this.partyLeave(p, false); });
       [...this.queue].forEach((p) => this.partyLeave(p, false)); this.queue = [];
+      this.time.delayedCall(900, () => this.collectAll());
       this.time.delayedCall(1700, () => {
         st.closed = true;
         this.woks.forEach((w) => w.snd.set(0)); if (this.fryer) this.fryer.snd.set(0);
         Sfx.ambience(false);
         const rating = D.rate(st);
-        this.cb.onEnd && this.cb.onEnd({ rating, ordered: st.ordered, food: st.food, inOrder: st.inOrder, pets: st.pets, avgWait: rating.avgWait, earned: st.earned, served: st.served, perfect: st.perfect, burnt: st.burnt, lost: st.lost, xp: st.xp, maxCombo: st.maxCombo, beer: st.beer, season: st.season, tosses: st.tosses, wokhei: st.wokhei, clean: st.clean, fried: st.fried, group6: st.group6, parties: st.totalParties, early: st.time < st.len });
+        this.cb.onEnd && this.cb.onEnd({ rating, ordered: st.ordered, food: st.food, inOrder: st.inOrder, pets: st.pets, avgWait: rating.avgWait, earned: st.earned, served: st.served, perfect: st.perfect, burnt: st.burnt, lost: st.lost, xp: st.xp, maxCombo: st.maxCombo, beer: st.beer, season: st.season, tosses: st.tosses, wokhei: st.wokhei, clean: st.clean, fried: st.fried, group6: st.group6, parties: st.totalParties, early: st.time < st.len, dishStats: st.dishStats || {}, regVisits: st.regVisits || [] });
       });
     }
-    refillPatience() { this.parties.forEach((p) => { if (p.state === 'wait') p.pat = p.patMax; }); this.queue.forEach((p) => (p.qPat = D.curve.queuePatience)); this.floatTxt('客人耐心回滿！', W / 2, this.L.kTop - 220, '#4ade80', 32); Sfx.cheers(); }
+    refillPatience() { this.parties.forEach((p) => { if (p.state === 'wait') p.pat = p.patMax; }); this.queue.forEach((p) => (p.qPat = D.curve.queuePatience)); this.floatTxt('客人耐心回滿！', W / 2, this.L.stallBot - 120, '#4ade80', 32); Sfx.cheers(); }
   }
 
   // ===================== 對外介面 =====================
