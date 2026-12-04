@@ -94,5 +94,33 @@
   A.combo = (n) => tone(600 + n * 80, 0.12, 'triangle', 0.1);
   A.win = () => [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, 0.22, 'triangle', 0.1, { delay: i * 0.1 }));
   A.lose = () => [392, 330, 262].forEach((f, i) => tone(f, 0.25, 'sine', 0.1, { delay: i * 0.16 }));
+
+  // v3：鑊氣（低頻轟＋火焰呼嘯＋上揚金屬音）、油炸、瀝油、清潔、教學完成
+  A.wokhei = () => {
+    noise(0.9, 'lowpass', 900, 0.8, 0.7, { sweep: 180, attack: 0.03 });
+    noise(0.7, 'bandpass', 300, 0.9, 0.5, { sweep: 3200, attack: 0.06 });
+    tone(55, 0.7, 'sine', 0.5, { to: 35 });
+    tone(80, 0.5, 'sawtooth', 0.12, { to: 45 });
+    [880, 1320, 1760].forEach((f, i) => tone(f, 0.35, 'triangle', 0.08, { delay: 0.25 + i * 0.07 }));
+  };
+  A.fryDrop = () => { noise(0.8, 'highpass', 2500, 0.6, 0.45, { attack: 0.01 }); noise(0.4, 'lowpass', 500, 1, 0.25); };
+  A.fryLift = () => { noise(0.25, 'bandpass', 1800, 1, 0.2); tone(300, 0.08, 'triangle', 0.08); };
+  A.drip = () => { tone(1400 + Math.random() * 600, 0.06, 'sine', 0.08, { to: 600 }); };
+  A.wipe = () => noise(0.22, 'bandpass', 2200, 0.8, 0.22, { sweep: 900, attack: 0.03 });
+  A.sparkle = () => [1568, 2093, 2637].forEach((f, i) => tone(f, 0.18, 'sine', 0.07, { delay: i * 0.06 }));
+  A.stamp = () => { tone(120, 0.2, 'square', 0.18, { to: 60 }); noise(0.12, 'lowpass', 1200, 1, 0.35); };
+  // 炸鍋持續的冒泡聲
+  A.fryLoop = function () {
+    if (!init()) return { set() {}, stop() {} };
+    const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1400; bp.Q.value = 0.6;
+    const g = ctx.createGain(); g.gain.value = 0;
+    s.connect(bp); bp.connect(g); g.connect(master); s.start();
+    return {
+      set(v) { const c = v > 0 ? 0.6 + Math.random() * 0.8 : 0; g.gain.setTargetAtTime(0.09 * v * c, now(), 0.02); },
+      stop() { try { g.gain.setTargetAtTime(0, now(), 0.05); s.stop(now() + 0.3); } catch (e) {} },
+    };
+  };
+  A.meow = () => { tone(620, 0.32, 'triangle', 0.08, { to: 880 }); tone(900, 0.25, 'sine', 0.05, { delay: 0.28, to: 600 }); };
   A.bell = () => [1568, 2093].forEach((f, i) => tone(f, 0.6, 'sine', 0.12, { delay: i * 0.12 }));
 })();

@@ -44,14 +44,15 @@
 
   // 與商店後台一致的商品 ID（建議 App 的 appId 當前綴）
   const PRODUCT_IDS = {
-    deluxe: 'tw.nightmarket.chef.deluxe',
-    recipes: 'tw.nightmarket.chef.recipes',
-    wok_plus: 'tw.nightmarket.chef.wokplus',
-    stove_turbo: 'tw.nightmarket.chef.turbo',
-    coins_small: 'tw.nightmarket.chef.coins500',
-    coins_large: 'tw.nightmarket.chef.coins3200',
-    theme_neon: 'tw.nightmarket.chef.theme_neon',
-    theme_retro: 'tw.nightmarket.chef.theme_retro',
+    starter: 'tw.nightmarket.chef.starter',         // 非消耗型（限購一次）
+    deluxe: 'tw.nightmarket.chef.deluxe',           // 非消耗型
+    pack_fry: 'tw.nightmarket.chef.pack_fry',       // 非消耗型
+    pack_harbor: 'tw.nightmarket.chef.pack_harbor', // 非消耗型
+    coins_s: 'tw.nightmarket.chef.coins_s',         // 消耗型
+    coins_m: 'tw.nightmarket.chef.coins_m',         // 消耗型
+    coins_l: 'tw.nightmarket.chef.coins_l',         // 消耗型
+    decor_neon: 'tw.nightmarket.chef.decor_neon',   // 非消耗型
+    decor_retro: 'tw.nightmarket.chef.decor_retro', // 非消耗型
   };
 
   const mock = () => document.getElementById('mock');
@@ -91,7 +92,7 @@
 
     /**
      * 獎勵廣告（玩家自願觀看）。看完回傳 true → 才發獎勵；中途關閉回傳 false。
-     * placement：'double_earnings'（雙倍收入）| 'patience_refill'（耐心回滿）| 'bonus_coins'（免費金幣）
+     * placement：'double_earnings'（雙倍收入）| 'patience_refill'（耐心回滿）| 'bonus_coins'（免費金幣）| 'upgrade_discount'（升級 75 折）
      */
     async showRewarded(placement) {
       if (isNative) {

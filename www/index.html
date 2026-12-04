@@ -9,6 +9,8 @@
 <link rel="icon" href="icon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="assets/bg_street.webp" as="image">
+<link rel="preload" href="assets/logo.webp" as="image">
+<link rel="preload" href="assets/fonts/nmbrush.woff" as="font" type="font/woff" crossorigin>
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body data-theme="lantern">
@@ -20,19 +22,19 @@
     <div class="title-bg"></div>
     <div class="title-top" id="home-info"></div>
     <div class="logo-wrap">
-      <div class="logo"><span>夜市</span><span>熱炒王</span></div>
+      <img class="logo-img" src="assets/logo.webp" alt="夜市熱炒王">
       <div class="slogan">一盤一百・海鮮現炒・啤酒冰的！</div>
     </div>
     <img class="chef" src="assets/chef.webp" alt="">
     <div class="title-bottom">
-      <button id="btn-start" class="btn gold huge" data-act="play" disabled>載入中…</button>
+      <button id="btn-start" class="btn-open loading" data-act="play" disabled aria-label="開店"><img src="assets/btn_open.webp" alt="開店！"></button>
       <div id="loadbar"><i></i></div>
       <div class="menu-row">
         <button class="btn small" data-act="shop">升級</button>
+        <button class="btn small" data-act="recipes">食譜<span id="badge-r" class="badge hidden">新</span></button>
+        <button class="btn small" data-act="practice">練習廚房</button>
         <button class="btn small" data-act="loc">店面</button>
         <button class="btn small" data-act="missions">任務<span id="badge-m" class="badge hidden">!</span></button>
-        <button class="btn small" data-act="recipes">菜單</button>
-        <button class="btn small ghost" data-act="help">玩法</button>
         <button class="btn small ghost" data-act="settings">設定</button>
       </div>
     </div>
