@@ -1,35 +1,98 @@
-/* 簡易 WebAudio 音效（不需任何音檔）。第一次點擊後才會啟動（瀏覽器規定）。 */
+/* 程序化音效（WebAudio，無音檔）：爆炒滋滋聲、翻鍋呼呼聲、火焰、金幣、開瓶… */
 (function () {
-  let ctx = null;
   const A = (window.Sfx = { on: true });
-  function ac() {
-    if (!ctx) {
-      const C = window.AudioContext || window.webkitAudioContext;
-      if (!C) return null;
-      try { ctx = new C(); } catch (e) { return null; }
-    }
-    if (ctx.state === 'suspended') ctx.resume();
+  let ctx = null, master = null, noiseBuf = null;
+  function init() {
+    if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return ctx; }
+    const C = window.AudioContext || window.webkitAudioContext;
+    if (!C) return null;
+    try { ctx = new C(); } catch (e) { return null; }
+    master = ctx.createGain(); master.gain.value = A.on ? 0.9 : 0; master.connect(ctx.destination);
+    noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     return ctx;
   }
-  function beep(freq, dur, type, vol, delay) {
-    if (!A.on) return;
-    const c = ac(); if (!c) return;
-    const t = c.currentTime + (delay || 0);
-    const o = c.createOscillator(), g = c.createGain();
-    o.type = type || 'sine'; o.frequency.value = freq;
-    g.gain.setValueAtTime(vol || 0.12, t);
+  A.unlock = () => init();
+  A.setOn = (v) => { A.on = v; if (master) master.gain.value = v ? 0.9 : 0; };
+  const now = () => ctx.currentTime;
+  function env(g, t, a, peak, dur) {
+    g.gain.cancelScheduledValues(t);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(peak, t + a);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g); g.connect(c.destination);
-    o.start(t); o.stop(t + dur + 0.02);
   }
-  A.click = () => beep(520, 0.06, 'square', 0.05);
-  A.place = () => { beep(300, 0.08, 'triangle', 0.1); beep(380, 0.08, 'triangle', 0.08, 0.06); };
-  A.coin = () => { beep(880, 0.08, 'square', 0.07); beep(1320, 0.14, 'square', 0.07, 0.07); };
-  A.perfect = () => { beep(660, 0.1, 'triangle', 0.1); beep(880, 0.1, 'triangle', 0.1, 0.09); beep(1320, 0.2, 'triangle', 0.1, 0.18); };
-  A.burn = () => { beep(160, 0.3, 'sawtooth', 0.1); beep(120, 0.3, 'sawtooth', 0.1, 0.15); };
-  A.bad = () => beep(200, 0.14, 'square', 0.07);
-  A.leave = () => { beep(330, 0.12, 'sine', 0.1); beep(247, 0.2, 'sine', 0.1, 0.1); };
-  A.trash = () => beep(140, 0.12, 'triangle', 0.1);
-  A.win = () => [523, 659, 784, 1046].forEach((f, i) => beep(f, 0.18, 'triangle', 0.1, i * 0.12));
-  A.lose = () => [392, 330, 262].forEach((f, i) => beep(f, 0.22, 'sine', 0.1, i * 0.16));
+  function noise(dur, filterType, freq, q, peak, opts = {}) {
+    if (!init()) return;
+    const t = now() + (opts.delay || 0);
+    const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
+    const f = ctx.createBiquadFilter(); f.type = filterType; f.frequency.setValueAtTime(freq, t); f.Q.value = q || 1;
+    if (opts.sweep) f.frequency.exponentialRampToValueAtTime(opts.sweep, t + dur);
+    const g = ctx.createGain(); env(g, t, opts.attack || 0.01, peak, dur);
+    s.connect(f); f.connect(g); g.connect(master);
+    s.start(t, Math.random()); s.stop(t + dur + 0.05);
+  }
+  function tone(freq, dur, type, peak, opts = {}) {
+    if (!init()) return;
+    const t = now() + (opts.delay || 0);
+    const o = ctx.createOscillator(); o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t);
+    if (opts.to) o.frequency.exponentialRampToValueAtTime(opts.to, t + dur);
+    const g = ctx.createGain(); env(g, t, opts.attack || 0.005, peak, dur);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.05);
+  }
+
+  // 持續的爆炒聲（每口鍋一個）：回傳 {set(level)}
+  A.sizzle = function () {
+    if (!init()) return { set() {}, stop() {} };
+    const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
+    const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 2200;
+    const pk = ctx.createBiquadFilter(); pk.type = 'peaking'; pk.frequency.value = 5200; pk.gain.value = 8;
+    const g = ctx.createGain(); g.gain.value = 0;
+    s.connect(hp); hp.connect(pk); pk.connect(g); g.connect(master); s.start();
+    let lvl = 0;
+    return {
+      set(v) { // v 0..1；加一點隨機「劈啪」
+        lvl = v;
+        const crackle = v > 0 ? (Math.random() < 0.25 ? 1.8 : 0.7 + Math.random() * 0.5) : 0;
+        g.gain.setTargetAtTime(0.07 * v * crackle, now(), 0.03);
+      },
+      stop() { try { g.gain.setTargetAtTime(0, now(), 0.05); s.stop(now() + 0.3); } catch (e) {} },
+    };
+  };
+  // 夜市人聲背景
+  let amb = null;
+  A.ambience = function (on) {
+    if (!init()) return;
+    if (on && !amb) {
+      const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
+      const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 450; bp.Q.value = 0.8;
+      const g = ctx.createGain(); g.gain.value = 0.018;
+      const lfo = ctx.createOscillator(); lfo.frequency.value = 0.35; const lg = ctx.createGain(); lg.gain.value = 0.008;
+      lfo.connect(lg); lg.connect(g.gain); lfo.start();
+      s.connect(bp); bp.connect(g); g.connect(master); s.start();
+      amb = { s, g, lfo };
+    } else if (!on && amb) {
+      try { amb.g.gain.setTargetAtTime(0, now(), 0.2); amb.s.stop(now() + 1); amb.lfo.stop(now() + 1); } catch (e) {}
+      amb = null;
+    }
+  };
+  A.whoosh = () => noise(0.28, 'bandpass', 500, 1.2, 0.35, { sweep: 2600, attack: 0.04 });
+  A.flare = () => { noise(0.6, 'lowpass', 1400, 0.7, 0.5, { sweep: 300, attack: 0.02 }); tone(70, 0.4, 'sine', 0.35, { to: 40 }); };
+  A.clang = () => [523, 1187, 1951, 2741].forEach((f, i) => tone(f * (0.98 + Math.random() * 0.04), 0.35 - i * 0.05, 'sine', 0.08 / (i + 1)));
+  A.drop = () => { noise(0.35, 'highpass', 3000, 0.7, 0.25, { attack: 0.005 }); tone(180, 0.12, 'triangle', 0.15, { to: 90 }); };
+  A.season = () => noise(0.18, 'highpass', 4000, 0.7, 0.18);
+  A.plate = () => { tone(2400, 0.12, 'sine', 0.12); tone(3150, 0.18, 'sine', 0.08, { delay: 0.03 }); };
+  A.coin = () => { tone(1320, 0.07, 'square', 0.06); tone(1760, 0.16, 'square', 0.06, { delay: 0.07 }); };
+  A.pop = () => { tone(500, 0.07, 'sine', 0.3, { to: 1600 }); noise(0.6, 'highpass', 5000, 0.7, 0.12, { delay: 0.05, attack: 0.05 }); };
+  A.cheers = () => [784, 988, 1175].forEach((f, i) => tone(f, 0.15, 'triangle', 0.09, { delay: i * 0.06 }));
+  A.angry = () => { tone(150, 0.35, 'sawtooth', 0.1, { to: 110 }); tone(155, 0.35, 'sawtooth', 0.08, { to: 105 }); };
+  A.splat = () => { noise(0.15, 'lowpass', 900, 1, 0.4); tone(110, 0.1, 'sine', 0.3, { to: 50 }); };
+  A.trash = () => { noise(0.25, 'lowpass', 600, 1, 0.3); tone(90, 0.2, 'triangle', 0.2, { to: 60 }); };
+  A.bad = () => tone(220, 0.15, 'square', 0.06, { to: 160 });
+  A.click = () => tone(700, 0.04, 'square', 0.04);
+  A.burnt = () => { noise(0.5, 'lowpass', 600, 1, 0.3); tone(98, 0.5, 'sawtooth', 0.06); };
+  A.combo = (n) => tone(600 + n * 80, 0.12, 'triangle', 0.1);
+  A.win = () => [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, 0.22, 'triangle', 0.1, { delay: i * 0.1 }));
+  A.lose = () => [392, 330, 262].forEach((f, i) => tone(f, 0.25, 'sine', 0.1, { delay: i * 0.16 }));
+  A.bell = () => [1568, 2093].forEach((f, i) => tone(f, 0.6, 'sine', 0.12, { delay: i * 0.12 }));
 })();

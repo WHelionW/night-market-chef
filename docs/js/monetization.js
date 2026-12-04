@@ -102,7 +102,7 @@
         console.warn('[Monet] 原生環境尚未接上 AdMob，暫以模擬方式發獎勵：', REWARDED_AD_UNIT_ID);
       }
       return mockDialog(
-        `<h3>📺 （測試模式）獎勵廣告</h3><p>正式版這裡會播放 15–30 秒影片廣告。</p><p>模擬倒數：<b class="cd">2</b> 秒</p>`,
+        `<h3>（測試模式）獎勵廣告</h3><p>正式版這裡會播放 15–30 秒影片廣告。</p><p>模擬倒數：<b class="cd">2</b> 秒</p>`,
         2000, '領取獎勵'
       );
     },
@@ -119,7 +119,7 @@
       }
       const p = NM.PRODUCTS[id];
       return mockDialog(
-        `<h3>🛒 （測試模式）購買</h3><p>${p.icon} <b>${p.name}</b></p><p>${p.price}</p><p class="dim">這是模擬畫面，不會真的扣款。</p>`,
+        `<h3>（測試模式）購買</h3><p><b>${p.name}</b></p><p>${p.price}</p><p class="dim">這是模擬畫面，不會真的扣款。</p>`,
         0, '確認購買'
       );
     },

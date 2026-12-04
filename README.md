@@ -10,9 +10,9 @@
 
 ## 專案說明
 
-- `www/`：遊戲本體（Capacitor 的 web 目錄）
+- `www/`：遊戲本體（Capacitor 的 web 目錄）。v2：Phaser 3 引擎（`js/play.js`）＋ DOM 選單（`js/meta.js`）＋ 原創插畫 `assets/*.webp`
 - `docs/`：與 `www/` 相同，供 GitHub Pages 發佈
 - `android/`、`ios/`：Capacitor 手機專案外殼
 - `上架與賺錢指南.md`：上架 Google Play / App Store 與變現說明（給非工程背景）
 
-本機預覽：用瀏覽器打開 `www/index.html`，或在專案根目錄執行 `npm install` 後 `npm run serve`。
+本機預覽：在專案根目錄執行 `npx serve www`（Phaser 載入圖片需要 http，直接雙擊 html 可能讀不到圖）。
