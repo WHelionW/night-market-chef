@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1b1030">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>夜市熱炒王</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <div id="game" data-loc="0" class="theme-lantern">
+
+    <!-- 首頁 / 商店 / 任務 / 結算 等畫面由 game.js 動態繪製 -->
+    <section id="scr-home" class="screen"></section>
+    <section id="scr-shop" class="screen"></section>
+    <section id="scr-loc" class="screen"></section>
+    <section id="scr-missions" class="screen"></section>
+    <section id="scr-result" class="screen"></section>
+
+    <!-- 遊戲畫面 -->
+    <section id="scr-play" class="screen">
+      <div id="hud">
+        <div class="hud-top">
+          <div id="hud-day" class="chip">第1天</div>
+          <div id="hud-time" class="timer">⏱ 90</div>
+          <button id="btn-pause" class="icon-btn" aria-label="暫停">⏸</button>
+        </div>
+        <div class="goal">
+          <div class="goal-bar"><i id="goal-fill"></i><b class="m m1"></b><b class="m m2"></b><b class="m m3"></b></div>
+          <div id="goal-txt" class="goal-txt">💰 0 / 60</div>
+        </div>
+      </div>
+      <div id="stall">
+        <div id="decor"></div>
+        <div id="custs"></div>
+        <div class="counter"></div>
+      </div>
+      <div id="woks"></div>
+      <div id="shelf-wrap">
+        <div id="shelf"></div>
+        <div id="trash" data-drop="trash"><span>🗑️</span><small>垃圾桶</small></div>
+      </div>
+      <div id="ticker"><span id="tip">…</span><button id="btn-ad-pat" class="mini-ad hidden">📺 耐心回滿</button></div>
+    </section>
+
+    <div id="fx"></div>
+    <div id="toast"></div>
+    <div id="modal" class="hidden"></div>
+    <div id="mock" class="hidden"></div>
+  </div>
+</div>
+<script src="js/data.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/monetization.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>

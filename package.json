@@ -1,0 +1,18 @@
+{
+  "name": "night-market-chef",
+  "version": "1.0.0",
+  "description": "夜市熱炒王 — 原創夜市熱炒時間管理遊戲（HTML5 + Capacitor）",
+  "private": true,
+  "scripts": {
+    "serve": "python3 -m http.server 8080 --directory www",
+    "sync": "npx cap sync",
+    "android": "npx cap open android",
+    "ios": "npx cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/cli": "^8.6.3",
+    "@capacitor/core": "^8.6.3",
+    "@capacitor/ios": "^8.6.3"
+  }
+}
