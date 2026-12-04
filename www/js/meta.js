@@ -264,7 +264,7 @@
         ${bar('出菜', P.service, `${r.served}/${r.ordered} 道`)}
         ${bar('等待', P.wait, `平均 ${rt.avgWait} 秒`)}
         ${bar('客人心情', P.calm, r.lost ? `氣走 ${r.lost} 組` : '沒人生氣')}
-        ${bar('整潔', P.clean, rt.avgDirty ? `收桌平均 ${rt.avgDirty} 秒` : '—')}
+        ${bar('整潔', P.clean, rt.avgDirty ? `收桌平均 ${rt.avgDirty} 秒` : '很乾淨')}
         ${bar('鑊氣', P.wokhei, `${r.wokhei} 次`)}
         ${bar('火候', P.noburn, r.burnt ? `燒焦 ${r.burnt}` : '沒燒焦')}
       </div>
