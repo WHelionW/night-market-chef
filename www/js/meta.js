@@ -19,7 +19,7 @@
     loc: 0, locs: [0], theme: 'lantern', sound: true,
     hints: {}, login: { last: '', streak: 0, lastAmt: 0 },
     daily: { date: '', missions: [], prog: {}, claimed: {}, ads: { double: 0, coins: 0, discount: 0, patience: 0 } },
-    ach: {},
+    ach: {}, dishStats: {}, regulars: {},
     stats: { served: 0, perfect: 0, earned: 0, burnt: 0, beer: 0, wokhei: 0, maxCombo: 0, season: 0, clean: 0, fried: 0, group6: 0, days: 0, iapSpent: 0 },
   });
   // 合併舊存檔：保留 src 的所有鍵（owned/learned/stars 這類字典也能完整還原）
@@ -92,7 +92,7 @@
   function toast(msg, ms = 1700) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms); }
   function modal(o) {
     const m = $('#modal'); m.classList.remove('hidden');
-    m.innerHTML = `<div class="modal-box"><h3>${o.title || ''}</h3>${o.body || ''}<div class="modal-btns"></div></div>`;
+    m.innerHTML = `<div class="modal-box"><h3>${o.title || ''}</h3><div class="mbody">${o.body || ''}</div><div class="modal-btns"></div></div>`;
     const box = $('.modal-btns', m);
     (o.buttons || [{ text: '好' }]).forEach((b) => {
       const el = document.createElement('button'); el.className = 'btn ' + (b.cls || ''); el.innerHTML = b.text;
@@ -115,6 +115,7 @@
     const fresh = S.login.fresh;
     $('#home-info').innerHTML = `<div class="rank"><b>${rk.name}</b><div class="bar"><i style="width:${pct}%"></i></div><small>${nx ? `再 ${nx.xp - S.xp} XP 升「${nx.name}」` : '最高階級！'}</small></div>
       <div class="meta"><span>第 <b>${S.day}</b> 天 · ${loc.name}</span><span>${coin}${fmt(S.coins)}</span></div>
+      <div class="today-menu">今日菜單：${D.pickMenu(menuDishes(), S.day).map((k) => D.DISH[k].name).join('、')}</div>
       ${fresh ? `<div class="login-chip" id="login-chip">每日登入第 ${S.login.streak} 天　${coin}+${fmt(S.login.lastAmt)}</div>` : ''}`;
     if (fresh) { S.login.fresh = false; save(); setTimeout(() => { const c = $('#login-chip'); if (c) c.classList.add('fade'); }, 4200); }
     $('#badge-m').classList.toggle('hidden', !claimable());
@@ -142,7 +143,8 @@
       nWoks: nWoks(), fryer: S.up.fryer > 0,
       winMul: D.curve.winMul(day),
       priceMul: loc.price * (1 + 0.05 * S.up.sign) * (premium() ? 1.1 : 1),
-      menu: menuDishes(), hints: S.hints,
+      menu: D.pickMenu(menuDishes(), day), hints: S.hints,
+      regulars: D.REGULARS.filter((g) => day >= g.from).map((g) => Object.assign({}, g, { aff: (S.regulars[g.id] || {}).aff || 0, visits: (S.regulars[g.id] || {}).visits || 0 })),
       adPatienceLeft: adsLeft('patience'),
     });
   }
@@ -239,6 +241,9 @@
     prog('serve', r.served); prog('perfect', r.perfect); progMax('earn', earned); prog('wokhei', r.wokhei); prog('beer', r.beer); prog('clean', r.clean); prog('order', r.inOrder || 0);
     if (G.g === 'S' || G.g === 'A') prog('grade', 1);
     S.stars[cfg.day] = Math.max(S.stars[cfg.day] || 0, G.stars);
+    // 熟練度（食譜書星星）與常客簿
+    Object.entries(r.dishStats || {}).forEach(([k, v]) => { const o = (S.dishStats[k] = S.dishStats[k] || { n: 0, perfect: 0 }); o.n += v.n; o.perfect += v.perfect; });
+    (r.regVisits || []).forEach((v) => { const o = (S.regulars[v.id] = S.regulars[v.id] || { visits: 0, aff: 0 }); o.visits++; if (v.good) o.aff = Math.min(10, o.aff + 1); });
     if (cfg.day === S.day) S.day++;
     const ri1 = rankIdx();
     const newDishes = D.DISHES.filter((d) => d.rank > ri0 && d.rank <= ri1 && !d.premium).map((d) => d.name);
@@ -246,14 +251,16 @@
     const newLocs = D.LOCS.filter((l) => l.rank > ri0 && l.rank <= ri1).map((l) => l.name);
     save(); checkAch();
     G.stars >= 2 ? Sfx.win() : Sfx.coin();
-    renderResult({ cfg, earned, tip, r, rt, xpGain, rankUp: ri1 > ri0 ? D.RANKS[ri1] : null, newDishes, newUps, newLocs, doubled: false });
+    const regLine = (r.regVisits || []).length ? `<div class="dim">常客來訪：${r.regVisits.map((v) => { const g = D.REGULARS.find((x) => x.id === v.id); return g ? g.name + (v.good ? '（好感+1）' : '') : ''; }).join('、')}</div>` : '';
+    renderResult({ cfg, earned, tip, r, rt, xpGain, rankUp: ri1 > ri0 ? D.RANKS[ri1] : null, newDishes, newUps, newLocs, doubled: false, regLine });
   }
+  const adBonus = (e) => Math.round((e * D.ADS.double) / 10) * 10;
   function renderResult(x) {
     lastRes = x;
     const r = x.r, rt = x.rt, G = rt.grade, P = rt.part;
     const canDouble = !x.doubled && x.earned > 0 && adsLeft('double') > 0;
     const bar = (name, v, note) => `<div class="rrow"><span>${name}</span><div class="bar"><i style="width:${Math.round(v * 100)}%"></i></div><small>${note}</small></div>`;
-    $('#scr-result').innerHTML = `<div class="panel result">
+    $('#scr-result').innerHTML = `<div class="panel result"><div class="rbody">
       <div class="sign brush">${x.cfg.day === 1 ? '開張大吉！' : '今天打烊囉'}</div>
       <div class="dim">第 ${x.cfg.day} 天 · ${x.cfg.loc.name}</div>
       <div class="grade g${G.g}">${G.g}</div><div class="grade-txt">${G.text}（${rt.score} 分）</div>
@@ -269,9 +276,10 @@
         ${bar('火候', P.noburn, r.burnt ? `燒焦 ${r.burnt}` : '沒燒焦')}
       </div>
       <div class="dim">照順序出菜 ${r.inOrder || 0} 道 · 完美 ${r.perfect} · 最高連擊 x${r.maxCombo}</div>
+      ${x.regLine || ''}
       ${x.rankUp ? `<div class="unlock">升級成「${x.rankUp.name}」！${x.newDishes.length ? `<br>可以買新食譜：${x.newDishes.join('、')}` : ''}${x.newUps.length ? `<br>新升級：${x.newUps.join('、')}` : ''}${x.newLocs.length ? `<br>可以搬到：${x.newLocs.join('、')}` : ''}</div>` : ''}
-      <div class="col-btns">
-        ${canDouble ? `<button class="btn green big" data-act="double">${premium() ? '尊榮：營業額加倍' : '看廣告 營業額加倍'} +$${fmt(x.earned)}</button>` : ''}
+      </div><div class="col-btns rfoot">
+        ${canDouble ? `<button class="btn green big" data-act="double">${premium() ? '尊榮：營業額' : '看廣告 營業額'} +50%（+$${fmt(adBonus(x.earned))}）</button>` : ''}
         <button class="btn gold big" data-act="next">開下一天</button>
         <div class="row2"><button class="btn" data-act="shop">升級</button><button class="btn ghost" data-act="home">回首頁</button></div>
       </div></div>`;
@@ -280,7 +288,7 @@
 
   // ---------- 升級商店 ----------
   let shopTab = 'kitchen';
-  const TABS = [['kitchen', '設備'], ['dining', '外場'], ['clean', '清潔'], ['recipes', '食譜'], ['iap', '加值']];
+  const TABS = [['kitchen', '設備'], ['dining', '外場'], ['clean', '清潔'], ['recipes', '食譜書'], ['regulars', '常客簿'], ['iap', '加值']];
   function upgradeCard(id) {
     const u = D.UPGRADES[id], lv = S.up[id];
     let max = u.max;
@@ -308,6 +316,15 @@
     } else if (shopTab === 'recipes') {
       const groups = [['wok', '炒鍋料理'], ['fryer', '炸鍋料理']];
       body += groups.map(([st, title]) => `<div class="sec">${title}${st === 'fryer' && !S.up.fryer ? '（需要炸鍋）' : ''}</div>` + D.DISHES.filter((d) => d.station === st).map(recipeCard).join('')).join('');
+    } else if (shopTab === 'regulars') {
+      body += `<div class="dim" style="margin:4px 2px 10px">常客會在之後的日子再回來，記得他們最愛的菜！服務得好會加好感：每 2 點好感 +3% 小費（最多 +15%）。</div>`;
+      body += D.REGULARS.map((g) => {
+        const o = S.regulars[g.id] || { visits: 0, aff: 0 }, met = o.visits > 0, fav = D.DISH[g.fav];
+        const stamps = Array.from({ length: 10 }, (_, i) => `<i class="stamp ${i < o.aff ? 'on' : ''}">★</i>`).join('');
+        return `<div class="card ${met ? '' : 'lock'}"><div class="item"><img class="thumb char" src="assets/c_${g.char}_walk.webp" alt=""><div class="grow"><h4>${met ? g.name : '？？？'}</h4>
+          <div class="dim">${met ? `來過 ${o.visits} 次 · 最愛：${fav ? fav.name : '—'} · 小費 +${Math.round(D.regularBonus(o.aff) * 100)}%` : `第 ${g.from} 天後可能會出現`}</div>
+          <div class="stamps">${stamps}</div>${met ? `<div class="dim">「${g.lines[Math.min(g.lines.length - 1, Math.floor(o.aff / 4))]}」</div>` : ''}</div></div></div>`;
+      }).join('');
     } else {
       body += `<div class="card"><div class="item"><div class="grow"><h4>免費金幣</h4><div class="dim">看一支廣告 +$${D.ADS.coinsAmt}（今日剩 ${adsLeft('coins')} 次）</div></div><button class="btn green small" data-act="adcoins" ${adsLeft('coins') ? '' : 'disabled'}>${premium() ? '領取' : '看廣告'}</button></div></div>`;
       body += Object.entries(D.PRODUCTS).map(([id, p]) => {
@@ -327,7 +344,9 @@
       : s === 'buy' ? `<button class="btn small gold" data-recipe="${d.id}" ${S.coins < d.cost ? 'disabled' : ''}>${coin}${fmt(d.cost)}</button>`
       : s === 'rank' ? `<span class="req">${D.RANKS[d.rank].name}${d.premium ? '<br>或海港名菜包' : ''}</span>`
       : `<span class="req">需要炸鍋</span>`;
-    return `<div class="card ${s === 'rank' || s === 'station' ? 'lock' : ''}"><div class="item">${dishIcon(d)}<div class="grow"><h4>${d.name}</h4><div class="dim">售價 $${d.price}${d.season ? ` · 調味：${D.SEASON[d.season].name}` : ''}${s === 'menu' ? ' · 已上菜單' : s === 'lesson' ? ' · 待教學' : ''}</div></div>${right}</div></div>`;
+    const ms = S.dishStats[d.id] || { n: 0, perfect: 0 }, stars = d.beer ? 0 : ms.perfect >= 10 ? 3 : ms.n >= 10 ? 2 : ms.n >= 1 ? 1 : 0;
+    const steps = d.beer ? '啤酒箱 → 開瓶 → 上桌' : d.station === 'fryer' ? `${D.ING[d.ing].name} → 下鍋炸 → 甩油${d.season ? ' → ' + D.SEASON[d.season].name : ''}` : `（+沙拉油）→ ${D.ING[d.ing].name}${d.season ? ' → ' + D.SEASON[d.season].name : ''} → 翻炒`;
+    return `<div class="card ${s === 'rank' || s === 'station' ? 'lock' : ''}"><div class="item">${dishIcon(d)}<div class="grow"><h4>${d.name}${d.beer ? '' : ` <span class="mstar">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</span>`}</h4><div class="dim">售價 $${d.price}${s === 'menu' ? ' · 已上菜單' : s === 'lesson' ? ' · 待教學' : ''}</div><div class="steps">${steps}</div>${d.beer ? '' : `<div class="dim">做過 ${ms.n} 道 · 完美 ${ms.perfect}</div>`}</div>${right}</div></div>`;
   }
   function buyUpgrade(id, discounted) {
     const u = D.UPGRADES[id], lv = S.up[id];
@@ -432,7 +451,7 @@
       case 'settings': return settings();
       case 'restore': { const ids = await Monet.restore(); ids.forEach((id) => grant(id, true)); toast(ids.length ? '已恢復購買' : '沒有可恢復的項目'); return renderShop(); }
       case 'adcoins': if (!adsLeft('coins')) return; if (premium() || (await Monet.showRewarded('bonus_coins'))) { S.daily.ads.coins++; S.coins += D.ADS.coinsAmt; save(); Sfx.coin(); toast(`+$${D.ADS.coinsAmt}`); } return renderShop();
-      case 'double': if (!lastRes || lastRes.doubled || lastRes.earned <= 0 || !adsLeft('double')) return; if (premium() || (await Monet.showRewarded('double_earnings'))) { S.daily.ads.double++; lastRes.doubled = true; S.coins += lastRes.earned; save(); Sfx.coin(); toast(`收入加倍 +$${fmt(lastRes.earned)}`); renderResult(lastRes); } return;
+      case 'double': if (!lastRes || lastRes.doubled || lastRes.earned <= 0 || !adsLeft('double')) return; if (premium() || (await Monet.showRewarded('double_earnings'))) { S.daily.ads.double++; lastRes.doubled = true; S.coins += adBonus(lastRes.earned); save(); Sfx.coin(); toast(`營業額 +50%：+$${fmt(adBonus(lastRes.earned))}`); renderResult(lastRes); } return;
     }
   }
   document.addEventListener('visibilitychange', () => { const sc = NMPlay.scene(); if (document.hidden && document.body.classList.contains('playing') && sc && sc.st && !sc.st.over && !sc.paused && sc.mode === 'day') pauseMenu(); });

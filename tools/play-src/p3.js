@@ -76,7 +76,7 @@
     buildHints() {
       const L = this.L;
       this.hint = { cur: null, tween: null };
-      this.hintBox = this.add.container(W / 2, L.kTop - 34).setDepth(150).setVisible(false);
+      this.hintBox = this.add.container(W / 2, L.workTop + 30).setDepth(150).setVisible(false);
       this.hintBg = this.add.graphics();
       this.hintTxt = T(this, 0, 0, '', 22, '#3a1606', { stroke: '#fff7e0', strokeThickness: 2 }).setOrigin(0.5);
       this.hintBox.add([this.hintBg, this.hintTxt]);
@@ -117,7 +117,8 @@
       const lesson = this.mode === 'lesson';
       const H_ = lesson ? {} : this.cfg.hints; if (!H_) return this.clearHint();
       const done = (k) => H_[k];
-      const L = this.L;
+      const L = this.L, v = this.view;
+      const binOf = (k, vw) => this.bins.find((s) => s.k === k && s.view === vw);
       const burntW = this.woks.find((w) => w.burnt);
       const emptyWok = this.woks.find((w) => !w.food && !w.burnt);
       const fr = this.fryer;
@@ -128,28 +129,30 @@
       const beerP = wanted('beer');
       const closedB = this.beerSlots.find((b) => b.state === 'closed'), openB = this.beerSlots.find((b) => b.state === 'open');
       const dirty = this.tables.find((t) => t.dirty > 0);
-      const nextFood = (() => { for (const p of this.parties) if (p.state === 'wait') for (let k = 0; k < p.order.length; k++) if (!p.got[k] && p.order[k] !== 'beer') return D.DISH[p.order[k]]; return null; })();
-      const boxOf = (ing) => this.boxSlots.find((s) => s.k === ing);
+      const nextFood = (() => { const sel = this.selDish && this.selDish(); if (sel && !sel.beer) return sel; for (const p of this.parties) if (p.state === 'wait') for (let k = 0; k < p.order.length; k++) if (!p.got[k] && p.order[k] !== 'beer') return D.DISH[p.order[k]]; return null; })();
       let h = null;
       const wok = this.woks.find((w) => w.food && !w.burnt);
-      if (burntW && !done('burn')) h = ['burn', '燒焦了！拖去垃圾桶倒掉', this.P(burntW), { x: this.tools.bin.x, y: this.tools.bin.y - 20 }];
-      else if (fr && fr.burnt) h = ['fburn', '炸焦了！把炸籃拖去垃圾桶', this.P(fr.basket), { x: this.tools.bin.x, y: this.tools.bin.y - 20 }];
-      else if (filledPlate && !done('serve')) { const tb = tableFor(filledPlate.dish.key); if (tb) h = ['serve', '端到點這道菜的那一桌！', { x: filledPlate.x, y: filledPlate.y - 20 }, { x: tb.x, y: L.tableY - 40 }]; }
-      if (!h && fr && fr.food && !fr.burnt) {
-        const f = fr.food, d = nextFood && nextFood.station === 'fryer' ? nextFood : null;
+      const tabOf = (id) => this.tabList.find((t) => t.id === id);
+      if (burntW && v === 'wok' && !done('burn')) h = ['burn', '燒焦了！拖去垃圾桶倒掉', this.P(burntW), { x: this.tools.bin.x, y: this.tools.bin.y }];
+      else if (fr && fr.burnt && v === 'fryer') h = ['fburn', '炸焦了！把炸籃拖去垃圾桶', this.P(fr.basket), { x: this.tools.bin.x, y: this.tools.bin.y }];
+      else if (filledPlate && !done('serve')) { const tb = tableFor(filledPlate.dish.key); if (tb) h = ['serve', '端到點這道菜的那一桌（或拖到點單上）！', { x: filledPlate.x, y: filledPlate.y - 10 }, { x: tb.x, y: L.tableY - 40 }]; }
+      if (!h && v === 'fryer' && fr && fr.food && !fr.burnt) {
+        const f = fr.food, d = nextFood && nextFood.station === 'fryer' ? nextFood : null, ps = binOf('pepsalt', 'fryer');
         if (fr.state === 'loaded') h = ['f_drop', '點一下炸籃：放進油鍋！', this.P(fr.basket), null];
         else if (fr.state === 'frying' && f.p >= 1) h = ['f_lift', '金黃了！點一下炸籃起鍋', this.P(fr.basket), null];
         else if (fr.state === 'frying') h = ['f_wait', '看油溫和顏色…等它變金黃', { x: fr.potX, y: fr.potY - 40 }, null];
         else if (fr.state === 'up' && f.p < 0.8) h = ['f_drop2', '還沒熟，再點一下放回油鍋', this.P(fr.basket), null];
         else if (fr.state === 'up' && f.shakes < 3) h = ['f_shake', `連點炸籃甩油！(${f.shakes}/3)`, this.P(fr.basket), null];
-        else if (fr.state === 'up' && !f.season && d && this.tools.pepsalt) h = ['f_season', '撒上胡椒鹽！', this.P(this.tools.pepsalt), this.P(fr.basket)];
-        else if (fr.state === 'up' && emptyPlate) h = ['f_plate', '把炸籃拖到盤子上', this.P(fr.basket), { x: emptyPlate.x, y: emptyPlate.y - 10 }];
+        else if (fr.state === 'up' && !f.season && d && ps) h = ['f_season', '撒上胡椒鹽！', this.P(ps), this.P(fr.basket)];
+        else if (fr.state === 'up' && emptyPlate) h = ['f_plate', '把炸籃拖到盤子上', this.P(fr.basket), { x: emptyPlate.x, y: emptyPlate.y }];
         if (h && !lesson && done('fry_' + h[0])) h = null;
       }
-      if (!h && wok) {
+      if (!h && v === 'wok' && wok) {
         const f = wok.food, d = nextFood && nextFood.station === 'wok' && nextFood.ing === f.ing ? nextFood : null;
-        if (d && d.season && !f.season && this.tools[d.season] && (!done('season') || lesson)) h = ['season', `「${d.name}」要加${D.SEASON[d.season].name}，拖進鍋裡！`, this.P(this.tools[d.season]), this.P(wok)];
-        else if (f.p >= 1 && emptyPlate && (!done('plate') || lesson)) h = ['plate', '變色就熟了！拖到盤子上', this.P(wok), { x: emptyPlate.x, y: emptyPlate.y - 10 }];
+        const sb = d && d.season ? binOf(d.season, 'wok') : null, ob = binOf('oil', 'wok');
+        if (d && d.season && !f.season && sb && (!done('season') || lesson)) h = ['season', `「${d.name}」要加${D.SEASON[d.season].name}，拖進鍋裡！`, this.P(sb), this.P(wok)];
+        else if (f.p >= 1 && emptyPlate && (!done('plate') || lesson)) h = ['plate', '變色就熟了！拖到盤子上', this.P(wok), { x: emptyPlate.x, y: emptyPlate.y }];
+        else if (!lesson && ob && !done('oil') && f.p < 0.7 && !f.oiled) h = ['oil', '加分技巧：沙拉油拖進鍋 → 火力全開、熟更快、不黏鍋（可不加）', this.P(ob), this.P(wok)];
         else if (lesson && wok.fire !== 2 && !f.wokhei && f.p < 0.9) h = ['l_fire', '點右邊旋鈕轉成「大火」', { x: wok.x + 112 * wok.sz, y: wok.y + 52 * wok.sz }, null];
         else if (lesson && !f.wokhei && f.p < 1.2) h = ['l_toss', '大火連翻 3 下 → 鑊氣！（點鍋子）', this.P(wok), null];
         else if (!done('toss') && f.p < 1) h = ['toss', '一直點鍋子翻炒！不翻會黏鍋', { x: wok.x + 10, y: wok.y - 20 }, null];
@@ -157,13 +160,20 @@
         else if (lesson && f.p < 1) h = ['l_wait', '繼續翻炒，等顏色變熟', this.P(wok), null];
       }
       if (!h && nextFood && (!done('drag') || lesson)) {
-        const target = nextFood.station === 'fryer' ? (fr && !fr.food ? fr.basket : null) : (emptyWok && !wok ? emptyWok : null);
-        const b = boxOf(nextFood.ing);
-        if (target && b) h = ['drag', `把${D.ING[nextFood.ing].name}拖進${nextFood.station === 'fryer' ? '炸籃' : '炒鍋'}`, { x: b.x, y: b.y - 10 }, this.P(target)];
+        const sv = nextFood.station === 'fryer' ? 'fryer' : 'wok';
+        const target = sv === 'fryer' ? (fr && !fr.food ? fr.basket : null) : (emptyWok && !wok ? emptyWok : null);
+        const b = binOf(nextFood.ing, sv);
+        if (v === sv && target && b) h = ['drag', `把${D.ING[nextFood.ing].name}拖進${sv === 'fryer' ? '炸籃' : '炒鍋'}`, { x: b.x, y: b.y }, this.P(target)];
       }
-      if (!h && openB && !done('beerserve')) { const tb = tableFor('beer'); if (tb) h = ['beerserve', '把開好的啤酒端給客人', { x: openB.x, y: openB.y - 20 }, { x: tb.x, y: L.tableY - 40 }]; }
-      if (!h && closedB && !done('open')) h = ['open', '拿開瓶器拖到瓶蓋上開瓶', this.openerHome, { x: closedB.x, y: closedB.y - 40 }];
-      if (!h && beerP && !done('beer') && !closedB && !openB) { const s = this.beerSlots[0]; h = ['beer', '客人要啤酒！從啤酒箱拖到出餐口', { x: this.tools.beer.x, y: this.tools.beer.y - 10 }, { x: s.x, y: s.y - 10 }]; }
-      if (!h && dirty && !done('clean')) h = ['clean', '客人吃完了！點桌子收拾乾淨', { x: dirty.x, y: L.tableY - 20 }, null];
+      if (!h && v === 'drinks' && openB && !done('beerserve')) { const tb = tableFor('beer'); if (tb) h = ['beerserve', '把開好的啤酒端給客人', { x: openB.x, y: openB.y - 20 }, { x: tb.x, y: L.tableY - 40 }]; }
+      if (!h && v === 'drinks' && closedB && !done('open')) h = ['open', '拿開瓶器拖到瓶蓋上開瓶', this.openerHome, { x: closedB.x, y: closedB.y - 40 }];
+      if (!h && v === 'drinks' && beerP && !done('beer') && !closedB && !openB) { const s = this.beerSlots[0]; h = ['beer', '客人要啤酒！從啤酒箱拖到檯子上', { x: this.tools.beer.x, y: this.tools.beer.y }, { x: s.x, y: s.y - 10 }]; }
+      // 要做的東西在別的料理台：提示切換分頁（第一次）
+      if (!h && !done('tab') && !lesson) {
+        const needV = beerP && (!nextFood) ? 'drinks' : nextFood ? (nextFood.station === 'fryer' ? 'fryer' : 'wok') : beerP ? 'drinks' : null;
+        const tb = needV && needV !== v ? tabOf(needV) : null;
+        if (tb && tb.open) h = ['tab', `點下面的「${D.TABS.find((t) => t.id === needV).name}」切換料理台`, { x: tb.x, y: tb.y - 20 }, null];
+      }
+      if (!h && dirty && !done('clean')) h = ['clean', dirty.cash ? '客人把錢放桌上了！點一下收錢' : '點桌子收拾乾淨', { x: dirty.x, y: L.tableY - 20 }, null];
       if (h) this.showHint(...h); else this.clearHint();
     }

@@ -1,0 +1,24 @@
+const { chromium } = require('playwright-core');
+const OUT = process.env.OUT || '/workspace/night-market-chef-shots/v4';
+const VW = +(process.env.VW || 430), VH = +(process.env.VH || 740);
+const PRESET = process.env.PRESET ? JSON.parse(process.env.PRESET) : null;
+(async () => {
+  const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+  const ctx = await b.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+  const p = await ctx.newPage(); const errs = [];
+  p.on('pageerror', (e) => errs.push('PE ' + e.message + ' ' + (e.stack || '').split('\n').slice(0, 3).join(' | ')));
+  p.on('console', (m) => m.type() === 'error' && errs.push(m.text()));
+  await p.goto(process.env.URL || 'http://localhost:8765/index.html');
+  await p.waitForFunction(() => window.NMPlay && NMPlay.ready, null, { timeout: 30000 });
+  await p.waitForTimeout(400);
+  if (PRESET) await p.evaluate((pr) => { const S = NMGame.S; Object.assign(S.up, pr.up || {}); (pr.dishes || []).forEach((d) => { S.owned[d] = 1; S.learned[d] = 1; }); if (pr.day) S.day = pr.day; if (pr.xp) S.xp = pr.xp; if (pr.coins) S.coins = pr.coins; NMGame.save(); NMGame.renderHome(); }, PRESET);
+  await p.screenshot({ path: OUT + '/s_title.png' });
+  await p.evaluate(() => NMGame.startDay(true)); await p.waitForTimeout(1500);
+  await p.screenshot({ path: OUT + '/s_start.png' });
+  await p.evaluate(() => NMPlay.setSpeed(3)); await p.waitForTimeout(+(process.env.WAIT || 7000));
+  await p.evaluate(() => NMPlay.setSpeed(1));
+  await p.screenshot({ path: OUT + '/s_mid.png' });
+  console.log(JSON.stringify(await p.evaluate(() => { const s = NMPlay.scene(); return { H: NMPlay.H, view: s.view, menu: s.cfg.menu, bins: s.bins.map((x) => x.view + ':' + x.k), t: s.st.time, q: s.queue.length, parties: s.parties.map((x) => [x.state, x.order, x.chars]) }; })));
+  console.log(errs.join('\n'));
+  await b.close();
+})();

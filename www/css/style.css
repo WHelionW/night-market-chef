@@ -149,3 +149,22 @@ body[data-theme="retro"] .topbar h2, body[data-theme="retro"] .sign { text-shado
 .rrow { display: grid; grid-template-columns: 64px 1fr 96px; gap: 8px; align-items: center; font-size: 13px; }
 .rrow .bar { margin: 0; } .rrow small { color: #e9c99a; text-align: right; }
 body.on-result #toast { top: calc(8px + env(safe-area-inset-top)); bottom: auto; }
+
+/* v4：結算與彈窗一定能捲動，主要按鈕固定在底部 */
+#scr-result { justify-content: center; align-items: center; padding: calc(10px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom)); }
+.panel.result { display: flex; flex-direction: column; max-height: 100%; padding: 0; overflow: hidden; }
+.result .rbody { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; overscroll-behavior: contain; padding: 14px 14px 8px; }
+.result .sign { margin-top: 0; font-size: 28px; }
+.result .rfoot { flex: 0 0 auto; margin: 0; padding: 10px 12px 12px; gap: 8px; background: linear-gradient(rgba(74,36,15,.92), #4a240f); border-top: 2px solid rgba(255,209,102,.5); }
+.result .rfoot .btn.big { padding: 11px 14px; font-size: 18px; }
+@media (max-height: 640px) { .result .grade { font-size: 52px; } .result .stars { font-size: 30px; } .result .big-money { font-size: 26px; } .result .rrow { font-size: 12px; } }
+#modal { padding: calc(10px + env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom)); }
+.modal-box { display: flex; flex-direction: column; max-height: 100%; overflow: hidden; padding: 14px; }
+.modal-box .mbody { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; overscroll-behavior: contain; }
+.modal-box .modal-btns { flex: 0 0 auto; margin-top: 10px; }
+.scroll, .rbody, .mbody { touch-action: pan-y; }
+.today-menu { font-size: 13px; color: #ffe8b8; background: rgba(0,0,0,.28); border-radius: 10px; padding: 4px 10px; margin: 6px auto 0; max-width: 92%; }
+.mstar { color: #ffd166; font-size: 15px; letter-spacing: 1px; }
+.steps { font-size: 13px; color: #ffe8b8; margin-top: 2px; }
+.stamps { margin: 3px 0; } .stamp { font-style: normal; color: rgba(255,255,255,.2); font-size: 16px; } .stamp.on { color: #ffd166; }
+img.thumb.char { height: 64px; width: 48px; object-fit: contain; }

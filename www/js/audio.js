@@ -77,6 +77,8 @@
     }
   };
   A.whoosh = () => noise(0.28, 'bandpass', 500, 1.2, 0.35, { sweep: 2600, attack: 0.04 });
+  // 熱油下鍋：嘶～一大聲＋轟
+  A.oilBurst = () => { noise(0.9, 'highpass', 2600, 0.8, 0.55, { attack: 0.01 }); noise(0.5, 'bandpass', 5200, 1.2, 0.3, { delay: 0.05 }); tone(70, 0.4, 'sine', 0.35, { to: 40 }); };
   A.flare = () => { noise(0.6, 'lowpass', 1400, 0.7, 0.5, { sweep: 300, attack: 0.02 }); tone(70, 0.4, 'sine', 0.35, { to: 40 }); };
   A.clang = () => [523, 1187, 1951, 2741].forEach((f, i) => tone(f * (0.98 + Math.random() * 0.04), 0.35 - i * 0.05, 'sine', 0.08 / (i + 1)));
   A.drop = () => { noise(0.35, 'highpass', 3000, 0.7, 0.25, { attack: 0.005 }); tone(180, 0.12, 'triangle', 0.15, { to: 90 }); };

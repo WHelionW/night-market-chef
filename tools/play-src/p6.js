@@ -17,7 +17,7 @@
           this.queue.forEach((p, qi) => {
             p.qPat -= dt;
             const r = clamp(p.qPat / D.curve.queuePatience, 0, 1), g = p.qRing; g.clear();
-            if (qi < 3) { g.lineStyle(6, r > 0.5 ? 0x4ade80 : r > 0.25 ? 0xfacc15 : 0xef4444, 1); g.beginPath(); g.arc(p.qx - 34, p.qy - 64 * Math.pow(0.86, qi), 12, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * r); g.strokePath(); }
+            if (qi === 0) { g.lineStyle(7, r > 0.5 ? 0x4ade80 : r > 0.25 ? 0xfacc15 : 0xef4444, 1); g.beginPath(); g.arc(p.qx, this.L.floorY - this.standH() - 6, 14, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * r); g.strokePath(); }
           });
           const gone = this.queue.filter((p) => p.qPat <= 0);
           gone.forEach((p) => { this.queue = this.queue.filter((x) => x !== p); st.lost++; this.partyLeave(p, true); });
@@ -25,7 +25,7 @@
         }
         // 桌上客人耐心
         this.parties.forEach((p) => {
-          if (p.state === 'eat') { p.eatT -= dt; if (Math.random() < dt * 6) this.crumbs.explode(3, this.tables[p.t].x + rnd(-50, 50), this.L.seatY - p.sw * 0.6); if (p.eatT <= 0) this.partyLeave(p, false); return; }
+          if (p.state === 'eat') { p.eatT -= dt; if (Math.random() < dt * 6) this.crumbs.explode(3, this.tables[p.t].x + rnd(-50, 50), this.L.floorY - this.L.seatH * 0.55); if (p.eatT <= 0) this.partyLeave(p, false); return; }
           if (p.state === 'browse') {
             p.browseT -= dt;
             const orderGap = day ? Math.max(2.5, 9 - 0.7 * cfg.day) : 0;
@@ -39,7 +39,7 @@
           p.bar.width = Math.max(0, p.barW * r);
           p.bar.fillColor = r > 0.5 ? 0x4ade80 : r > 0.25 ? 0xfacc15 : 0xef4444;
           this.setFace(p, r < 0.3 ? 'a' : 'w');
-          if (r < 0.25) p.ticket.x = t.x + Math.sin(st.time * 40) * 2;
+          if (r < 0.25) p.ticket.x = (p.tkX || p.ticket.x) + Math.sin(st.time * 40) * 3;
           if (p.pat <= 0) { st.lost++; st.combo = 0; this.partyLeave(p, true); }
         });
         if (day) {
@@ -48,13 +48,14 @@
           else if (empty && st.time > 30) this.closeDay('客人都招呼完了！');
         }
         if (day) st.dirtySec += dt * this.tables.filter((t) => t.dirty > 0).length;
-        st.slotT -= dt; if (st.slotT <= 0) { st.slotT = 0.8; this.refreshSlots(); }
+        st.slotT -= dt; if (st.slotT <= 0) { st.slotT = 0.4; this.refreshTabBadges(); }
       }
       this.woks.forEach((w) => this.stepWok(w, dt));
       if (this.fryer) this.stepFryer(this.fryer, dt);
       st.hintT -= dt;
       if (st.hintT <= 0 && !st.over) {
         st.hintT = 0.25;
+        this.drawRecipe();
         if (!this.lessonDone) this.updateHints();
         if (day) {
           const need = cfg.adPatienceLeft > 0 && this.parties.some((p) => p.state === 'wait' && p.pat / p.patMax < 0.45);
@@ -89,15 +90,15 @@
         if (f.oilT > 0) f.oilT -= dt;
         if (f.p >= f.pBurn) {
           w.burnt = true; this.st.burnt++; Sfx.burnt();
-          this.floatTxt('燒焦了！', w.x, w.y - 100, '#ff5a4f'); this.sparks.explode(30, w.x, w.y);
+          this.floatTxt('燒焦了！', w.x, w.y - 100, '#ff5a4f'); this.vis(w).sparks.explode(30, w.x, w.y);
           w.warn.setVisible(false); w.glow.setAlpha(0); this.drawPips(w);
         }
         const p = f.p, im = w.imgs;
         const rawA = 1 - clamp((p - 0.2) / 0.8, 0, 1);
         const burnA = clamp((p - f.pEnd) / (f.pBurn - f.pEnd), 0, 1);
         im.raw.setAlpha(rawA); im.ok.setAlpha((1 - rawA) * (1 - burnA)); im.burnt.setAlpha(burnA);
-        if (p >= 1 && p <= f.pEnd && Math.random() < dt * 5) this.glitter.explode(2, w.x + rnd(-50, 50), w.y - 30 + rnd(-15, 15));
-        if (f.wokhei) { w.glow.setAlpha(0.45 + 0.3 * Math.sin(this.st.time * 8)); if (Math.random() < dt * 8) this.goldDust.explode(1, w.x + rnd(-50, 50), w.y - 40); }
+        if (p >= 1 && p <= f.pEnd && Math.random() < dt * 5) this.vis(w).glitter.explode(2, w.x + rnd(-50, 50), w.y - 30 + rnd(-15, 15));
+        if (f.wokhei) { w.glow.setAlpha(0.45 + 0.3 * Math.sin(this.st.time * 8)); if (Math.random() < dt * 8) this.vis(w).goldDust.explode(1, w.x + rnd(-50, 50), w.y - 40); }
         const stf = p < 0.5 ? 280 : p < 1 ? 140 : 70;
         if (!w.steam.emitting) w.steam.start(); w.steam.setFrequency(stf);
         const smoky = scorch || p > f.pEnd + (f.pBurn - f.pEnd) * 0.3;
@@ -105,7 +106,7 @@
         if (smoky) w.smoke.setFrequency(scorch ? 120 : 90);
         const warnOn = f.stick >= 0.75 || p > f.pEnd;
         w.warn.setText(p > f.pEnd ? '快起鍋！' : '快翻鍋！');
-        w.warn.setVisible(warnOn); if (warnOn) w.warn.setAlpha(0.5 + 0.5 * Math.sin(this.st.time * 18));
+        w.warn.setVisible(warnOn && this.view === 'wok'); if (warnOn) w.warn.setAlpha(0.5 + 0.5 * Math.sin(this.st.time * 18));
         const bw = 170 * w.sz; this.drawBar(w.bar, w.x - bw / 2, w.y + 98 * w.sz, bw, p, f.pEnd, f.pBurn);
         w.snd.set(clamp(0.35 + 0.35 * fire + (scorch ? 0.3 : 0), 0, 1));
       } else {
@@ -113,7 +114,7 @@
         const on = Math.floor(w.flashT * 6) % 2 === 0;
         w.wokImg.setTint(on ? 0xff4d4d : 0xffffff); if (w.imgs) w.imgs.burnt.setAlpha(1);
         if (!w.smoke.emitting) w.smoke.start(); w.smoke.setFrequency(45);
-        if (Math.random() < dt * 1.5) this.sparks.explode(12, w.x, w.y);
+        if (Math.random() < dt * 1.5) this.vis(w).sparks.explode(12, w.x, w.y);
         w.snd.set(0.25);
       }
     }
@@ -135,7 +136,7 @@
         const speed = 0.55 + 0.9 * fr.temp;
         f.p += (dt / f.t) * speed * (this.cfg.cookMul || 1);
         fr.bubbles.setFrequency(Math.round(120 - 90 * fr.temp), 2);
-        if (Math.random() < dt * 3) this.oil.explode(2, fr.potX + rnd(-50, 50), fr.potY - 50);
+        if (this.view === 'fryer' && Math.random() < dt * 3) this.oil.explode(2, fr.potX + rnd(-50, 50), fr.potY - 50);
         if (f.p >= f.pBurn) { fr.burnt = true; this.st.burnt++; Sfx.burnt(); this.floatTxt('炸焦了！', fr.x, fr.y - 120, '#ff5a4f'); fr.bImg.setTint(0x777777); this.fryUp(); }
         fr.snd.set(0.6 + 0.4 * fr.temp);
       } else fr.snd.set(0);
@@ -144,20 +145,23 @@
       const bw = 170 * fr.sz; this.drawBar(fr.bar, fr.potX - bw / 2 + 20 * fr.sz, fr.potY + 92 * fr.sz, bw, p, f.pEnd, f.pBurn);
       fr.tip.setText(fr.state === 'up' && p >= 0.8 && !fr.burnt ? (f.shakes < 3 ? `甩油 ${f.shakes}/3` : '可以裝盤') : fr.state === 'frying' && p >= 1 && p <= f.pEnd ? '起鍋！' : '');
     }
+    // 隱藏中的工作站不要在畫面上噴粒子
+    vis(w) { const v = w && w.view ? w.view : 'wok'; return this.view === v ? this : this.nullFx || (this.nullFx = { glitter: { explode() {} }, goldDust: { explode() {} }, sparks: { explode() {} }, oilPop: { explode() {} }, steamPuff: { explode() {} }, foam: { explode() {} } }); }
     closeDay(msg) {
       const st = this.st; if (st.over) return; st.over = true; this.clearHint();
       Sfx.bell(); this.banner(msg, '#ffd166');
       [...this.parties].forEach((p) => { if (p.state === 'wait' || p.state === 'browse') this.partyLeave(p, false); });
       [...this.queue].forEach((p) => this.partyLeave(p, false)); this.queue = [];
+      this.time.delayedCall(900, () => this.collectAll());
       this.time.delayedCall(1700, () => {
         st.closed = true;
         this.woks.forEach((w) => w.snd.set(0)); if (this.fryer) this.fryer.snd.set(0);
         Sfx.ambience(false);
         const rating = D.rate(st);
-        this.cb.onEnd && this.cb.onEnd({ rating, ordered: st.ordered, food: st.food, inOrder: st.inOrder, pets: st.pets, avgWait: rating.avgWait, earned: st.earned, served: st.served, perfect: st.perfect, burnt: st.burnt, lost: st.lost, xp: st.xp, maxCombo: st.maxCombo, beer: st.beer, season: st.season, tosses: st.tosses, wokhei: st.wokhei, clean: st.clean, fried: st.fried, group6: st.group6, parties: st.totalParties, early: st.time < st.len });
+        this.cb.onEnd && this.cb.onEnd({ rating, ordered: st.ordered, food: st.food, inOrder: st.inOrder, pets: st.pets, avgWait: rating.avgWait, earned: st.earned, served: st.served, perfect: st.perfect, burnt: st.burnt, lost: st.lost, xp: st.xp, maxCombo: st.maxCombo, beer: st.beer, season: st.season, tosses: st.tosses, wokhei: st.wokhei, clean: st.clean, fried: st.fried, group6: st.group6, parties: st.totalParties, early: st.time < st.len, dishStats: st.dishStats || {}, regVisits: st.regVisits || [] });
       });
     }
-    refillPatience() { this.parties.forEach((p) => { if (p.state === 'wait') p.pat = p.patMax; }); this.queue.forEach((p) => (p.qPat = D.curve.queuePatience)); this.floatTxt('客人耐心回滿！', W / 2, this.L.kTop - 220, '#4ade80', 32); Sfx.cheers(); }
+    refillPatience() { this.parties.forEach((p) => { if (p.state === 'wait') p.pat = p.patMax; }); this.queue.forEach((p) => (p.qPat = D.curve.queuePatience)); this.floatTxt('客人耐心回滿！', W / 2, this.L.stallBot - 120, '#4ade80', 32); Sfx.cheers(); }
   }
 
   // ===================== 對外介面 =====================

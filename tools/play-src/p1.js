@@ -10,11 +10,11 @@
   const W = 720;
   let H = 1400;
   const FIRE = [{ n: '小火', m: 0.6, c: 0x3b82f6 }, { n: '中火', m: 1.0, c: 0xf59e0b }, { n: '大火', m: 1.5, c: 0xef4444 }];
-  const ASSETS = ['bg_street', 'bg_kitchen', 'wok', 'stove', 'plate', 'bin', 'crate', 'beer', 'beer_open', 'opener', 'oil', 'coin', 'tank', 'basket',
-    'table1', 'table2', 'table4', 'table6', 'mess', 'spill', 'rag', 'fan', 'tea', 'tv', 'fryer', 'fbasket', 'helper', 'chef', 'cat_sit', 'cat_purr'];
+  const ASSETS = ['wok', 'stove', 'plate', 'bin', 'crate', 'beer', 'beer_open', 'opener', 'oil', 'coin', 'tank', 'basket',
+    'table1', 'table2', 'table4', 'table6', 'mess', 'spill', 'rag', 'fan', 'tea', 'tv', 'fryer', 'fbasket', 'helper', 'chef', 'cat_sit', 'cat_purr', 'bg_stall', 'tbl1', 'tbl2', 'tbl3', 'tbl4', 'claypot'];
   Object.keys(D.SEASON).forEach((s) => ASSETS.push(s));
   Object.keys(D.ING).forEach((k) => { ['raw', 'ok', 'burnt'].forEach((s) => ASSETS.push(`${k}_${s}`)); if (D.ING[k].fry) ASSETS.push(`${k}_fried`); });
-  D.CHARS.forEach((c) => ['h', 'w', 'a'].forEach((e) => ASSETS.push(`c_${c}_${e}`)));
+  D.CHARS.forEach((c) => ['walk', 'sit', 'eat'].forEach((e) => ASSETS.push(`c_${c}_${e}`)));
 
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const rnd = (a, b) => a + Math.random() * (b - a);
@@ -70,6 +70,7 @@
       // Phaser 會重用同一個場景物件：每次開場把上一場留下的狀態清乾淨
       this.timeScale = 1; this.time.timeScale = 1; this.tweens.timeScale = 1;
       this.paused = false; this.lessonDone = false; this.lessonLog = []; this.lastGrade = null; this.practiceKey = null;
+      this.sel = null; this.curSel = null; this.regSeen = []; this.qBadge = null; this.nullFx = null; this.rc = null; this.rcSig = ''; this.view = null;
       this.spills = []; this.cat = null; this.helper = null; this.helperBusy = false; this.fryer = null; this._left = -1; this.drag = null;
       this.st = {
         time: 0, len: this.mode === 'day' ? cfg.dayLen : 1e9, earned: 0, served: 0, perfect: 0, burnt: 0, lost: 0, xp: 0,
@@ -82,6 +83,7 @@
       this.buildLayout();
       this.buildDining();
       this.buildKitchen();
+      this.buildRecipe();
       this.buildHud();
       this.buildFx();
       this.buildHints();
@@ -95,56 +97,65 @@
     }
     cleanup() { this.sounds.forEach((s) => s.stop()); this.sounds = []; Sfx.ambience(false); }
 
-    // ---------- 版面 ----------
+    // ---------- 版面（v4：上方攤位 → 點單列 → 做法列 → 出菜檯 → 料理台 → 分頁列） ----------
     buildLayout() {
       const L = (this.L = {});
+      const ex = H - 1240;
       L.hud = 76;
-      L.K = clamp(Math.round(H * 0.62), 740, 920);
-      L.kTop = H - L.K;
-      L.tableY = L.kTop - 64;                 // 桌子中心
-      L.counterY = L.kTop + 74;               // 出菜口
-      L.boxY = H - 212;                       // 備料區（水族箱/竹籃）
-      L.toolY = H - 72;                       // 工具列
-      L.stTop = L.kTop + 150; L.stBot = L.boxY - 82; // 設備區
-      L.tableXs = [112, 328, 544];
-      L.seatY = L.tableY - 40;
-      L.queueX = 672;
+      L.stallH = Math.round(326 + ex * 0.4);
+      L.stallBot = L.hud + L.stallH;
+      L.floorY = L.stallBot - 16;                        // 客人腳底／椅腳
+      L.seatH = Math.round(L.stallH * 0.66);             // 坐姿立繪高度
+      L.tkTop = L.stallBot; L.tkH = 150;                 // 點單列
+      L.rcTop = L.tkTop + L.tkH; L.rcH = 60;             // 目前做法列
+      L.passTop = L.rcTop + L.rcH; L.passH = 104;        // 出菜檯（盤子、垃圾桶）
+      L.counterY = L.passTop + L.passH / 2;
+      L.tabH = 96; L.tabTop = H - L.tabH;                // 分頁列
+      L.workTop = L.passTop + L.passH; L.workBot = L.tabTop;
+      L.tableXs = [104, 306, 508];
+      L.queueX = 652;
+      const tl = D.TABLES[this.cfg.tableLv || 0], src = this.textures.get(tl.tex).getSourceImage();
+      // 桌面大約在客人大腿的高度：擋住腿上方，腳和板凳露出來
+      L.tableH = Math.round(Math.min((tl.w * src.height) / src.width, L.seatH * 0.48));
+      L.tableW = Math.round(Math.max((L.tableH * src.width) / src.height, tl.w * 0.9));
+      L.tableY = L.floorY + 8 - L.tableH * 0.8;          // 桌面高度（放盤子）
+      L.seatY = L.floorY;
+      L.kTop = L.stallBot;                               // 舊名稱：廚房頂端
     }
 
     buildDining() {
       const L = this.L, cfg = this.cfg;
-      const sc = Math.max(W / 1024, (L.kTop + 30) / 1024);
-      const tint = cfg.decorTint || cfg.loc.tint;
-      this.add.image(W / 2, L.kTop + 30, 'bg_street').setOrigin(0.5, 1).setScale(sc).setTint(tint).setDepth(0);
-      const bx = (x) => W / 2 + (x - 512) * sc, by = (y) => L.kTop + 30 - (1024 - y) * sc;
-      const glow = this.add.image(bx(530), by(320), 'soft').setScale(4.2 * sc, 2.6 * sc).setTint(cfg.decor === 'neon' ? 0x7c3aed : 0xff3fa4).setBlendMode('ADD').setAlpha(0.35).setDepth(1);
-      this.tweens.add({ targets: glow, alpha: { from: 0.2, to: 0.45 }, duration: 160, yoyo: true, repeat: -1, repeatDelay: 2400, hold: 60 });
-      const boards = [[410, 475, '一盤一百'], [596, 475, '海鮮現炒'], [410, 570, '現撈'], [596, 570, '冰啤酒']];
-      boards.forEach(([x, y, s], i) => TB(this, bx(x), by(y), s, Math.round(34 * sc / 0.7), '#c1121f', { stroke: '#fff3d6', strokeThickness: 3 }).setOrigin(0.5).setAngle(i % 2 ? 2 : -2).setDepth(1));
-      // 地面陰影帶
-      const g = this.add.graphics().setDepth(2); g.fillStyle(0x000000, 0.18); g.fillRect(0, L.tableY - 10, W, L.kTop - L.tableY + 10);
+      // 攤位背景：沒有任何文字，只留燈籠、啤酒箱的氣氛；稍微調暗讓客人更明顯
+      const bg = this.add.image(W / 2, L.stallBot + 6, 'bg_stall').setOrigin(0.5, 1).setDepth(0);
+      bg.setScale(Math.max(W / bg.width, (L.stallH + 20) / bg.height));
+      const tint = cfg.decorTint || cfg.loc.tint; if (tint && tint !== 0xffffff) bg.setTint(tint);
+      const g = this.add.graphics().setDepth(1);
+      g.fillStyle(0x000000, 0.22); g.fillRect(0, L.hud, W, L.stallH);
+      g.fillStyle(0x000000, 0.25); g.fillRect(0, L.floorY - 30, W, L.stallBot - L.floorY + 30);
       // 設備：電風扇 / 電視 / 奉茶桶
-      if (cfg.fan) { const fan = fitTo(this.add.image(30, L.tableY - 120, 'fan'), 70, 110).setDepth(3); this.tweens.add({ targets: fan, angle: { from: -6, to: 6 }, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.inOut' }); }
-      if (cfg.tv) fitTo(this.add.image(W / 2 - 40, L.hud + 70, 'tv'), 96, 80).setDepth(3);
-      if (cfg.tea) fitTo(this.add.image(L.queueX + 20, L.tableY + 6, 'tea'), 54, 76).setDepth(4);
-      // 排隊區
-      const qg = this.add.graphics().setDepth(3); qg.lineStyle(4, 0xffd166, 0.5);
-      for (let y = L.tableY - 210; y < L.tableY + 30; y += 18) qg.lineBetween(L.queueX - 52, y, L.queueX - 52, y + 9);
-      T(this, L.queueX + 6, L.tableY + 46, '候位區', 15, '#ffd166').setOrigin(0.5).setDepth(4);
-      // 桌子
+      if (cfg.fan) { const fan = fitTo(this.add.image(26, L.hud + 70, 'fan'), 50, 80).setDepth(3); this.tweens.add({ targets: fan, angle: { from: -6, to: 6 }, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.inOut' }); }
+      if (cfg.tv) fitTo(this.add.image(W / 2, L.hud + 46, 'tv'), 80, 64).setDepth(3);
+      if (cfg.tea) fitTo(this.add.image(W - 22, L.floorY - 30, 'tea'), 40, 60).setDepth(4);
+      // 入口候位（用圖示表示，文字只留在小標籤）
+      const qg = this.add.graphics().setDepth(3);
+      qg.fillStyle(0xffd166, 0.16); qg.fillRoundedRect(L.queueX - 54, L.floorY - 12, 108, 22, 11);
+      qg.lineStyle(3, 0xffd166, 0.55);
+      for (let x = L.queueX - 50; x < L.queueX + 50; x += 16) qg.lineBetween(x, L.floorY + 14, x + 8, L.floorY + 14);
+      // 桌子（不含椅子；椅子在坐姿立繪裡）
       const tl = D.TABLES[cfg.tableLv || 0];
       this.tables = L.tableXs.map((x, i) => {
-        const img = fitTo(this.add.image(x, L.tableY, tl.tex), tl.w, 150).setDepth(20);
-        const zone = this.add.zone(x, L.tableY - 120, 212, 340).setInteractive().setDepth(25);
+        const img = this.add.image(x, L.floorY + 8, tl.tex).setOrigin(0.5, 1).setDepth(22);
+        img.setDisplaySize(L.tableW, L.tableH);
+        const zone = this.add.zone(x, (L.hud + L.floorY) / 2 + 20, 196, L.floorY - L.hud).setInteractive().setDepth(25);
         zone.role = { type: 'table', i };
-        return { i, x, img, zone, party: null, reserved: false, dirty: 0, mess: null, spill: null, food: [] };
+        return { i, x, img, zone, party: null, reserved: false, dirty: 0, mess: null, spill: null, food: [], cash: null };
       });
       if (this.mode !== 'day') {
         this.tables.forEach((t, i) => { if (i !== 1) { t.img.setAlpha(0.25); t.disabled = true; } });
-        TB(this, W / 2, L.hud + 60, this.mode === 'lesson' ? '新菜教學' : '練習廚房', 44, '#ffd166').setOrigin(0.5).setDepth(5);
+        TB(this, W / 2, L.hud + 40, this.mode === 'lesson' ? '新菜教學' : '練習廚房', 40, '#ffd166').setOrigin(0.5).setDepth(5);
       }
       if (cfg.helper) {
-        this.helper = fitTo(this.add.image(-60, L.tableY + 10, 'helper'), 70, 120).setOrigin(0.5, 0.9).setDepth(31);
+        this.helper = fitTo(this.add.image(-60, L.floorY + 4, 'helper'), 64, L.seatH).setOrigin(0.5, 1).setDepth(31);
         this.helperBusy = false;
       }
     }

@@ -54,29 +54,29 @@
 
   // 料理：station 設備；cost＝食譜價（0＝開店就會）；rank＝需要階級；premium＝付費食譜包可提前解鎖
   NM.DISHES = [
-    { id: 'veg',            station: 'wok',   ing: 'veg',      season: null,      name: '炒空心菜',   price: 100, rank: 0, cost: 0 },
-    { id: 'clam',           station: 'wok',   ing: 'clam',     season: null,      name: '炒蛤蜊',     price: 150, rank: 0, cost: 0 },
-    { id: 'beer',           station: null,    ing: null,       season: null,      name: '冰啤酒',     price: 80,  rank: 0, cost: 0, beer: true },
-    { id: 'cabbage',        station: 'wok',   ing: 'cabbage',  season: null,      name: '炒高麗菜',   price: 110, rank: 0, cost: 600 },
-    { id: 'shrimp',         station: 'wok',   ing: 'shrimp',   season: null,      name: '胡椒蝦',     price: 160, rank: 0, cost: 1200 },
-    { id: 'veg_garlic',     station: 'wok',   ing: 'veg',      season: 'garlic',  name: '蒜炒空心菜', price: 130, rank: 1, cost: 1500 },
-    { id: 'hardclam_basil', station: 'wok',   ing: 'hardclam', season: 'basil',   name: '塔香海瓜子', price: 180, rank: 1, cost: 2500 },
-    { id: 'f_shrimp_pepsalt', station: 'fryer', ing: 'shrimp', season: 'pepsalt', name: '鹹酥溪蝦',   price: 190, rank: 1, cost: 0, needs: 'fryer' },
-    { id: 'squid',          station: 'wok',   ing: 'squid',    season: null,      name: '炒中卷',     price: 170, rank: 1, cost: 3000 },
-    { id: 'chive_chili',    station: 'wok',   ing: 'chive',    season: 'chili',   name: '蒼蠅頭',     price: 160, rank: 1, cost: 3500 },
-    { id: 'oyster',         station: 'wok',   ing: 'oyster',   season: null,      name: '豆豉蚵仔',   price: 190, rank: 2, cost: 4500 },
-    { id: 'f_oyster_pepsalt', station: 'fryer', ing: 'oyster', season: 'pepsalt', name: '鹹酥蚵仔',   price: 210, rank: 2, cost: 5000, needs: 'fryer' },
-    { id: 'loofah_sesame',  station: 'wok',   ing: 'loofah',   season: 'sesame',  name: '麻油炒絲瓜', price: 160, rank: 2, cost: 4000 },
-    { id: 'shrimp_garlic',  station: 'wok',   ing: 'shrimp',   season: 'garlic',  name: '蒜香蝦',     price: 200, rank: 2, cost: 5500 },
-    { id: 'lamb_sacha',     station: 'wok',   ing: 'lamb',     season: 'sacha',   name: '沙茶羊肉',   price: 220, rank: 2, cost: 7000 },
-    { id: 'hakka',          station: 'wok',   ing: 'hakka',    season: null,      name: '客家小炒',   price: 220, rank: 3, cost: 9000 },
-    { id: 'squid_basil',    station: 'wok',   ing: 'squid',    season: 'basil',   name: '三杯中卷',   price: 240, rank: 3, cost: 10000 },
-    { id: 'cuttle_wuwei',   station: 'wok',   ing: 'cuttle',   season: 'wuwei',   name: '五味花枝',   price: 250, rank: 3, cost: 12000 },
-    { id: 'f_cuttle_pepsalt', station: 'fryer', ing: 'cuttle', season: 'pepsalt', name: '椒鹽花枝',   price: 260, rank: 3, cost: 12000, needs: 'fryer' },
-    { id: 'crab',           station: 'wok',   ing: 'crab',     season: null,      name: '炒螃蟹',     price: 300, rank: 4, cost: 18000, premium: true },
-    { id: 'crab_chili',     station: 'wok',   ing: 'crab',     season: 'chili',   name: '辣炒螃蟹',   price: 340, rank: 4, cost: 24000, premium: true },
-    { id: 'lobster',        station: 'wok',   ing: 'lobster',  season: null,      name: '炒龍蝦',     price: 420, rank: 5, cost: 36000, premium: true },
-    { id: 'lobster_garlic', station: 'wok',   ing: 'lobster',  season: 'garlic',  name: '蒜蓉龍蝦',   price: 480, rank: 5, cost: 48000, premium: true },
+    { id: 'veg',            station: 'wok',   ing: 'veg',      season: null,      name: '炒空心菜',   price: 70, rank: 0, cost: 0 },
+    { id: 'clam',           station: 'wok',   ing: 'clam',     season: null,      name: '炒蛤蜊',     price: 105, rank: 0, cost: 0 },
+    { id: 'beer',           station: null,    ing: null,       season: null,      name: '冰啤酒',     price: 55,  rank: 0, cost: 0, beer: true },
+    { id: 'cabbage',        station: 'wok',   ing: 'cabbage',  season: null,      name: '炒高麗菜',   price: 75, rank: 0, cost: 600 },
+    { id: 'shrimp',         station: 'wok',   ing: 'shrimp',   season: null,      name: '胡椒蝦',     price: 110, rank: 0, cost: 1200 },
+    { id: 'veg_garlic',     station: 'wok',   ing: 'veg',      season: 'garlic',  name: '蒜炒空心菜', price: 90, rank: 1, cost: 1500 },
+    { id: 'hardclam_basil', station: 'wok',   ing: 'hardclam', season: 'basil',   name: '塔香海瓜子', price: 125, rank: 1, cost: 2500 },
+    { id: 'f_shrimp_pepsalt', station: 'fryer', ing: 'shrimp', season: 'pepsalt', name: '鹹酥溪蝦',   price: 135, rank: 1, cost: 0, needs: 'fryer' },
+    { id: 'squid',          station: 'wok',   ing: 'squid',    season: null,      name: '炒中卷',     price: 120, rank: 1, cost: 3000 },
+    { id: 'chive_chili',    station: 'wok',   ing: 'chive',    season: 'chili',   name: '蒼蠅頭',     price: 110, rank: 1, cost: 3500 },
+    { id: 'oyster',         station: 'wok',   ing: 'oyster',   season: null,      name: '豆豉蚵仔',   price: 135, rank: 2, cost: 4500 },
+    { id: 'f_oyster_pepsalt', station: 'fryer', ing: 'oyster', season: 'pepsalt', name: '鹹酥蚵仔',   price: 145, rank: 2, cost: 5000, needs: 'fryer' },
+    { id: 'loofah_sesame',  station: 'wok',   ing: 'loofah',   season: 'sesame',  name: '麻油炒絲瓜', price: 110, rank: 2, cost: 4000 },
+    { id: 'shrimp_garlic',  station: 'wok',   ing: 'shrimp',   season: 'garlic',  name: '蒜香蝦',     price: 140, rank: 2, cost: 5500 },
+    { id: 'lamb_sacha',     station: 'wok',   ing: 'lamb',     season: 'sacha',   name: '沙茶羊肉',   price: 155, rank: 2, cost: 7000 },
+    { id: 'hakka',          station: 'wok',   ing: 'hakka',    season: null,      name: '客家小炒',   price: 155, rank: 3, cost: 9000 },
+    { id: 'squid_basil',    station: 'wok',   ing: 'squid',    season: 'basil',   name: '三杯中卷',   price: 170, rank: 3, cost: 10000 },
+    { id: 'cuttle_wuwei',   station: 'wok',   ing: 'cuttle',   season: 'wuwei',   name: '五味花枝',   price: 175, rank: 3, cost: 12000 },
+    { id: 'f_cuttle_pepsalt', station: 'fryer', ing: 'cuttle', season: 'pepsalt', name: '椒鹽花枝',   price: 180, rank: 3, cost: 12000, needs: 'fryer' },
+    { id: 'crab',           station: 'wok',   ing: 'crab',     season: null,      name: '炒螃蟹',     price: 210, rank: 4, cost: 18000, premium: true },
+    { id: 'crab_chili',     station: 'wok',   ing: 'crab',     season: 'chili',   name: '辣炒螃蟹',   price: 240, rank: 4, cost: 24000, premium: true },
+    { id: 'lobster',        station: 'wok',   ing: 'lobster',  season: null,      name: '炒龍蝦',     price: 295, rank: 5, cost: 36000, premium: true },
+    { id: 'lobster_garlic', station: 'wok',   ing: 'lobster',  season: 'garlic',  name: '蒜蓉龍蝦',   price: 335, rank: 5, cost: 48000, premium: true },
   ];
   NM.DISH = {};
   NM.DISHES.forEach((d) => (NM.DISH[d.id] = d));
@@ -93,10 +93,10 @@
 
   // 桌椅等級：cap＝每桌最多幾位客人（同桌一張點菜單，不會互相擋住）
   NM.TABLES = [
-    { name: '破舊小桌', tex: 'table1', cap: 1, w: 170 },
-    { name: '雙人桌',   tex: 'table2', cap: 2, w: 200 },
-    { name: '四人桌',   tex: 'table4', cap: 4, w: 214 },
-    { name: '六人圓桌', tex: 'table6', cap: 6, w: 226 },
+    { name: '破舊小桌', tex: 'tbl1', cap: 1, w: 120 },
+    { name: '雙人桌',   tex: 'tbl2', cap: 2, w: 150 },
+    { name: '四人桌',   tex: 'tbl3', cap: 4, w: 168 },
+    { name: '六人圓桌', tex: 'tbl4', cap: 6, w: 180 },
   ];
 
   NM.THEMES = [
@@ -123,7 +123,7 @@
     tv:        { cat: 'dining', name: '棒球轉播電視', max: 1, cost: L([8000]), rank: L([2]), desc: () => '看球看到忘記等，耐心下降 -15%' },
     sign:      { cat: 'dining', name: '霓虹招牌', max: 4, cost: L([2500, 6000, 13000, 26000]), rank: L([0, 1, 2, 3]), desc: () => '每道菜售價 +5%' },
     // 清潔
-    rag:       { cat: 'clean', name: '超細纖維抹布', max: 1, cost: L([800]), rank: L([0]), desc: () => '髒桌、打翻的湯汁點 1 下就乾淨（原本要 3 下）' },
+    rag:       { cat: 'clean', name: '超細纖維抹布', max: 1, cost: L([800]), rank: L([0]), desc: () => '打翻的湯汁點 1 下就乾淨（原本要 2 下）' },
     helper:    { cat: 'clean', name: '請清潔阿姨', max: 1, cost: L([15000]), rank: L([2]), desc: () => '阿姨會自動收桌、拖地' },
   };
 
@@ -141,7 +141,7 @@
   };
 
   // 自願觀看的獎勵廣告（每天上限）
-  NM.ADS = { double: 1, coins: 3, coinsAmt: 300, discount: 3, discountPct: 0.25, patience: 1 };
+  NM.ADS = { double: 0.5, coins: 3, coinsAmt: 200, discount: 3, discountPct: 0.25, patience: 1 };
 
   NM.MISSIONS = [
     { key: 'serve',   text: (n) => `出 ${n} 道菜`,             targets: [8, 16, 28],      coins: [150, 300, 500], xp: [10, 20, 30] },
@@ -178,7 +178,77 @@
     { id: 'streak7',  name: '天天來店', desc: '連續登入 7 天',           coins: 800,  test: (s) => s.login.streak >= 7 },
   ];
 
-  NM.CHARS = ['office', 'auntie', 'taike', 'student', 'grandpa', 'worker', 'lady', 'uncle'];
+  // 客人類型（全身立繪：c_<id>_walk / _sit / _eat）。minor＝未成年：絕對不點酒精飲料
+  // fav＝偏好的菜（會比較常點）、beer＝點啤酒傾向、pat＝耐心倍率
+  NM.CHAR_INFO = {
+    office:  { name: '上班族',   minor: false, beer: 1.3, pat: 0.95, fav: ['veg_garlic', 'shrimp'] },
+    auntie:  { name: '菜市場阿姨', minor: false, beer: 0.4, pat: 1.1, fav: ['veg', 'cabbage', 'loofah_sesame'] },
+    taike:   { name: '台客',     minor: false, beer: 1.8, pat: 0.85, fav: ['clam', 'lamb_sacha', 'chive_chili'] },
+    student: { name: '高中生',   minor: true,  beer: 0,   pat: 1.0, fav: ['f_shrimp_pepsalt', 'squid', 'veg'] },
+    grandpa: { name: '老伯',     minor: false, beer: 0.8, pat: 1.25, fav: ['hakka', 'oyster', 'clam'] },
+    worker:  { name: '工人',     minor: false, beer: 1.6, pat: 0.9, fav: ['lamb_sacha', 'shrimp', 'cabbage'] },
+    lady:    { name: '小資女',   minor: false, beer: 0.7, pat: 1.0, fav: ['hardclam_basil', 'loofah_sesame', 'squid_basil'] },
+    uncle:   { name: '阿伯',     minor: false, beer: 1.4, pat: 1.05, fav: ['crab', 'clam', 'f_oyster_pepsalt'] },
+  };
+  NM.CHARS = Object.keys(NM.CHAR_INFO);
+  NM.isMinor = (c) => !!(NM.CHAR_INFO[c] && NM.CHAR_INFO[c].minor);
+  // 常客（具名、會回訪、記得最愛的菜；好感度給小獎勵）
+  NM.REGULARS = [
+    { id: 'ahsheng', char: 'worker',  name: '阿勝',   from: 3,  fav: 'veg',            lines: ['老闆，老樣子！', '今天工地好累，來盤菜補一下', '你這攤我吃三年了啦'] },
+    { id: 'meiyu',   char: 'auntie',  name: '美玉姨', from: 5,  fav: 'cabbage',        lines: ['高麗菜要脆脆的喔', '我介紹鄰居來吃了！', '你媽媽有沒有教你煮湯？'] },
+    { id: 'chen',    char: 'office',  name: '陳經理', from: 8,  fav: 'shrimp',         lines: ['加班完就想吃胡椒蝦', '這週業績達標，請客！', '你的鑊氣越來越夠了'] },
+    { id: 'axiong',  char: 'taike',   name: '阿雄',   from: 12, fav: 'chive_chili',    lines: ['蒼蠅頭配啤酒，讚啦！', '兄弟，夠辣喔', '下次帶整團來捧場'] },
+    { id: 'lin',     char: 'grandpa', name: '林伯',   from: 16, fav: 'hakka',          lines: ['客家小炒要有魷魚乾', '年輕人手藝不錯', '這味道跟以前一樣'] },
+    { id: 'xiaowen', char: 'lady',    name: '小雯',   from: 20, fav: 'hardclam_basil', lines: ['九層塔多一點～', '我拍照上傳了！', '你們家是我心中第一名'] },
+  ];
+  // 好感度：每次服務好 +1（最多 10）；每 3 點一張集點章 → 小費加成與台詞
+  NM.regularBonus = (aff) => Math.min(0.15, 0.03 * Math.floor(aff / 2));
+
+  // 料理台分頁（資料驅動：之後加新設備、新飲料只要加在這裡）
+  // view：wok / fryer / drinks（已實作）；roadmap：尚未開放，只在分頁列顯示「即將推出」
+  NM.TABS = [
+    { id: 'wok',    name: '炒鍋', icon: 'wok' },
+    { id: 'fryer',  name: '炸物', icon: 'fryer', needs: 'fryer' },
+    { id: 'drinks', name: '飲料', icon: 'beer' },
+    { id: 'soup',   name: '湯／燉物', icon: 'claypot', roadmap: true },
+    { id: 'cold',   name: '涼拌小菜', icon: 'cabbage_ok', roadmap: true },
+  ];
+  // 每個分頁最多幾個食材格（版面保證放得下，今日菜單會依此挑選）
+  NM.TRAY_CAP = { wok: 9, fryer: 6 };
+  const uniq = (a) => [...new Set(a)];
+  // 某分頁需要的食材格：[{ kind: 'oil'|'ing'|'season', k }]（每樣只出現一次）
+  NM.trayFor = (menu, station) => {
+    const ds = menu.map((k) => NM.DISH[k]).filter((d) => d && !d.beer && d.station === station);
+    if (!ds.length) return [];
+    const ings = uniq(ds.map((d) => d.ing));
+    const seas = uniq(ds.map((d) => d.season).filter(Boolean));
+    const out = [];
+    if (station === 'wok') out.push({ kind: 'oil', k: 'oil' });
+    ings.filter((k) => NM.ING[k].box !== 'tank').forEach((k) => out.push({ kind: 'ing', k }));
+    seas.forEach((k) => out.push({ kind: 'season', k }));
+    ings.filter((k) => NM.ING[k].box === 'tank').forEach((k) => out.push({ kind: 'ing', k }));
+    if (station === 'fryer') out.push({ kind: 'oil', k: 'oil' });
+    return out;
+  };
+  // 今日菜單：從學會的菜挑出放得進料理台的組合（新學的菜優先，其他依天數輪替）
+  NM.MENU_MAX = 8;
+  NM.pickMenu = (learned, day, seed) => {
+    let x = ((day || 1) * 9301 + (seed || 0) * 49297 + 233280) % 233280;
+    const r = () => ((x = (x * 9301 + 49297) % 233280) / 233280);
+    const foods = learned.filter((k) => NM.DISH[k] && !NM.DISH[k].beer);
+    // 優先：最貴（通常是最新學的）兩道 + 開店菜一道，其他隨機
+    const byNew = foods.slice().sort((a, b) => NM.DISH[b].cost - NM.DISH[a].cost);
+    const first = uniq([...byNew.slice(0, 2), ...foods.filter((k) => NM.DISH[k].cost === 0).slice(0, 1)]);
+    const rest = foods.filter((k) => !first.includes(k)).map((k) => [r(), k]).sort((a, b) => a[0] - b[0]).map((a) => a[1]);
+    const menu = [];
+    for (const k of [...first, ...rest]) {
+      if (menu.length >= NM.MENU_MAX) break;
+      const t = [...menu, k];
+      if (NM.trayFor(t, 'wok').length <= NM.TRAY_CAP.wok && NM.trayFor(t, 'fryer').length <= NM.TRAY_CAP.fryer) menu.push(k);
+    }
+    if (learned.includes('beer')) menu.push('beer');
+    return menu;
+  };
 
   // ---------- 每日難度曲線（ECONOMY.md 的模型也用這些公式） ----------
   NM.curve = {
@@ -196,11 +266,11 @@
   NM.RATING = {
     weights: { service: 30, wait: 20, calm: 15, clean: 15, wokhei: 10, noburn: 10 },
     grades: [
-      { g: 'S', min: 90, stars: 3, tip: 0.25, xp: 30, text: '完美服務！' },
-      { g: 'A', min: 75, stars: 3, tip: 0.18, xp: 22, text: '客人讚不絕口' },
-      { g: 'B', min: 60, stars: 2, tip: 0.12, xp: 15, text: '生意不錯' },
-      { g: 'C', min: 40, stars: 1, tip: 0.06, xp: 10, text: '還可以更好' },
-      { g: 'D', min: 0,  stars: 1, tip: 0.02, xp: 5,  text: '明天再加油' },
+      { g: 'S', min: 90, stars: 3, tip: 0.12, xp: 30, text: '完美服務！' },
+      { g: 'A', min: 75, stars: 3, tip: 0.09, xp: 22, text: '客人讚不絕口' },
+      { g: 'B', min: 60, stars: 2, tip: 0.06, xp: 15, text: '生意不錯' },
+      { g: 'C', min: 40, stars: 1, tip: 0.03, xp: 10, text: '還可以更好' },
+      { g: 'D', min: 0,  stars: 1, tip: 0.01, xp: 5,  text: '明天再加油' },
     ],
   };
   const c01 = (v) => Math.max(0, Math.min(1, v));

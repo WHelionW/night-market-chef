@@ -69,14 +69,16 @@
       return true;
     }
     dropTarget(x, y, d) {
-      const r = d.r, inR = (cx, cy, w, h) => x > cx - w / 2 && x < cx + w / 2 && y > cy - h / 2 && y < cy + h / 2;
+      const r = d.r, v = this.view, inR = (cx, cy, w, h) => x > cx - w / 2 && x < cx + w / 2 && y > cy - h / 2 && y < cy + h / 2;
       if (Phaser.Geom.Rectangle.Contains(this.binRect, x, y) && r.type !== 'src') return { kind: 'bin' };
-      for (const w of this.woks) if (inR(w.x, w.y, 270 * w.sz, 220 * w.sz)) return { kind: 'wok', w };
-      const fr = this.fryer; if (fr && inR(fr.x + 10 * fr.sz, fr.y - 20 * fr.sz, 320 * fr.sz, 250 * fr.sz)) return { kind: 'fry' };
-      for (const p of this.plates) if (inR(p.x, p.y - 10, 118, 150)) return { kind: 'plate', p };
-      for (const b of this.beerSlots) if (inR(b.x, b.y - 10, 80, 150)) return { kind: 'beerslot', b };
-      const top = this.L.tableY - 330, bot = this.L.tableY + 70;
-      for (const t of this.tables) if (!t.disabled && inR(t.x, (top + bot) / 2, 216, bot - top)) return { kind: 'table', t };
+      if (v === 'wok') for (const w of this.woks) if (inR(w.x, w.y, 270 * w.sz, 240 * w.sz)) return { kind: 'wok', w };
+      const fr = this.fryer; if (v === 'fryer' && fr && inR(fr.x + 10 * fr.sz, fr.y - 20 * fr.sz, 340 * fr.sz, 270 * fr.sz)) return { kind: 'fry' };
+      for (const p of this.plates) if (inR(p.x, p.y, 120, this.L.passH)) return { kind: 'plate', p };
+      if (v === 'drinks') for (const b of this.beerSlots) if (inR(b.x, b.y - 10, 100, 170)) return { kind: 'beerslot', b };
+      // 拖到點單也算上菜給那一桌
+      const tp = this.ticketAt(x, y); if (tp) { const t = this.tables[tp.t]; if (t) return { kind: 'table', t }; }
+      const L = this.L, top = L.hud, bot = L.floorY + 20;
+      for (const t of this.tables) if (!t.disabled && inR(t.x, (top + bot) / 2, 200, bot - top)) return { kind: 'table', t };
       return null;
     }
     highlight(t) {
@@ -105,9 +107,9 @@
         else if (D.SEASON[it] && t.kind === 'wok') ok = this.addSeason(t.w, it);
         else if (D.SEASON[it] && t.kind === 'fry') ok = this.frySeason(it);
         else if (it === 'oil' && t.kind === 'wok') ok = this.addOil(t.w);
-        else if (it === 'oil' && t.kind === 'fry') { this.fryer.temp = Math.min(0.95, this.fryer.temp + 0.18); this.sparks.explode(20, this.fryer.potX, this.fryer.potY - 40); Sfx.flare(); ok = true; }
+        else if (it === 'oil' && t.kind === 'fry') { this.fryer.temp = Math.min(0.95, this.fryer.temp + 0.18); this.sparks.explode(30, this.fryer.potX, this.fryer.potY - 40); this.flameBurst(this.fryer.potX, this.fryer.potY - 40, this.fryer.sz * 0.75); Sfx.oilBurst ? Sfx.oilBurst() : Sfx.flare(); this.floatTxt('油溫拉高！炸更快', this.fryer.potX, this.fryer.potY - 200, '#ffb02e', 28); ok = true; }
         else if (it === 'beer' && t.kind === 'beerslot') ok = this.placeBeer(t.b);
-        else if (it === 'beer' && t.kind === 'table') this.say('先放到出餐口，再用開瓶器開瓶', t.t.x, this.L.tableY);
+        else if (it === 'beer' && t.kind === 'table') this.say('先放到檯子上，再用開瓶器開瓶', t.t.x, this.L.tableY);
         else if (it === 'opener' && t.kind === 'beerslot') ok = this.openBeer(t.b);
         else if (D.ING[it] && t.kind === 'plate') this.say('要先下鍋喔！', t.p.x, t.p.y - 50);
       } else if (r.type === 'wok') {
@@ -136,10 +138,11 @@
       if (r.type === 'wok') return this.toss(this.woks[r.i]);
       if (r.type === 'fry') return this.fryTap();
       if (r.type === 'table') return this.cleanTable(this.tables[r.i]);
+      if (r.type === 'tkitem') { if (r.p.got[r.k]) return; this.sel = { p: r.p, k: r.k }; this.rcSig = ''; this.dirtyRecipe = true; Sfx.click(); const d = D.DISH[r.p.order[r.k]]; const st = d.beer ? 'drinks' : d.station === 'fryer' ? 'fryer' : 'wok'; if (this.views[st] && this.view !== st) this.switchView(st); return; }
       if (r.type === 'src') {
         const it = r.item; if (!it) return;
-        const pos = r.slot || this.tools[it] || this.openerHome;
-        const tip = D.ING[it] ? (D.ING[it].fry && this.fryer ? '拖進炒鍋或炸籃！' : '拖進炒鍋！') : it === 'beer' ? '拖到出餐口' : it === 'opener' ? '拖到啤酒瓶上' : '拖進鍋裡';
+        const pos = r.slot || this.tools[it] || this.openerHome || { x: W / 2, y: H / 2 };
+        const tip = D.ING[it] ? (D.ING[it].fry && this.fryer ? '拖進炒鍋或炸籃！' : '拖進炒鍋！') : it === 'beer' ? '拖到檯子上' : it === 'opener' ? '拖到啤酒瓶上' : '拖進鍋裡';
         this.say(tip, pos.x, pos.y - 80);
       }
       if (r.type === 'plate' && this.plates[r.i].dish) this.say('拖到客人桌上', this.plates[r.i].x, this.plates[r.i].y - 70);
@@ -177,11 +180,35 @@
       return true;
     }
     addOil(w) {
-      Sfx.flare(); this.cameras.main.shake(180, 0.008);
+      // 沙拉油＝加分步驟：火力全開（3 秒加快 25%）＋不黏鍋。不加也能做菜，加了也不會變「亂炒」
+      Sfx.oilBurst ? Sfx.oilBurst() : Sfx.flare();
+      this.cameras.main.shake(220, 0.01);
+      this.flameBurst(w.x, w.y - 18 * w.sz, w.sz);
+      this.bigFlame.explode(34, w.x, w.y - 30 * w.sz);
       this.sparks.explode(40, w.x, w.y - 10); this.oil.explode(16, w.x, w.y - 20);
-      this.flareRing(w, 5);
-      if (w.food && !w.burnt) { w.food.oilT = 3; w.food.stick = 0; this.floatTxt('火力全開！', w.x, w.y - 110, '#ffb02e'); }
+      if (w.food && !w.burnt) { w.food.oilT = 3; w.food.stick = 0; w.food.oiled = true; }
+      else if (w.food && w.burnt) { /* 焦了也照樣噴火，但不救回來 */ }
+      this.floatTxt(w.food && !w.burnt ? '火力全開！加快熟・不黏鍋' : '熱油下鍋！放食材會熟更快', w.x, w.y - 150 * w.sz - 60, '#ffb02e', 30);
+      this.st.oils = (this.st.oils || 0) + 1;
+      this.markHint('oil'); this.dirtyRecipe = true;
       return true;
+    }
+    // 一道高高竄起、蓋過一切的火柱（約 0.8 秒）
+    flameBurst(x, y, s) {
+      const c = this.add.container(x, y).setDepth(140);
+      const layers = [[0xd62300, 1.0], [0xff6a00, 0.82], [0xffb02e, 0.62], [0xfff1a8, 0.4]];
+      layers.forEach(([tint, k], i) => {
+        const im = this.add.image((i % 2 ? 1 : -1) * 6 * k, 0, 'flame').setOrigin(0.5, 1).setTint(tint);
+        im.setDisplaySize(230 * s * k, 430 * s * k); c.add(im);
+        this.tweens.add({ targets: im, scaleX: { from: im.scaleX * 0.85, to: im.scaleX * 1.12 }, duration: 90 + i * 20, yoyo: true, repeat: 3 });
+      });
+      for (let k = 0; k < 4; k++) { const t = this.add.image(rnd(-70, 70) * s, -rnd(40, 120) * s, 'flame').setOrigin(0.5, 1).setTint(0xff8a00).setAngle(rnd(-25, 25)); t.setDisplaySize(90 * s, 210 * s); c.add(t); }
+      const glow = this.add.image(x, y - 140 * s, 'soft').setTint(0xffa040).setBlendMode('ADD').setDepth(139).setAlpha(0.95).setScale(2);
+      c.scaleY = 0.15; c.scaleX = 0.7;
+      this.tweens.add({ targets: c, scaleY: 1, scaleX: 1, duration: 170, ease: 'Back.out' });
+      this.tweens.add({ targets: c, alpha: 0, scaleY: 1.25, y: y - 40 * s, delay: 560, duration: 280, onComplete: () => c.destroy() });
+      this.tweens.add({ targets: glow, scale: 9 * s, alpha: 0, duration: 820, onComplete: () => glow.destroy() });
+      this.flareRing({ x, y: y + 8, sz: s }, 5);
     }
     flareRing(w, s) {
       const f = this.add.image(w.x, w.y - 10, 'soft').setTint(0xff8a00).setBlendMode('ADD').setDepth(72).setScale(1).setAlpha(0.9);
@@ -369,14 +396,14 @@
     placeBeer(b) {
       if (b.state) { this.say('這裡已經有啤酒了', b.x, b.y - 80); return false; }
       b.state = 'closed';
-      b.img = this.add.image(b.x, b.y - 8, 'beer').setDepth(44); b.img.setScale(104 / b.img.height);
+      b.img = this.add.image(b.x, b.y - 8, 'beer').setDepth(44); b.img.setScale(130 / b.img.height); this.addToView('drinks', b.img);
       this.tweens.add({ targets: b.img, y: { from: b.y - 40, to: b.y - 8 }, duration: 220, ease: 'Bounce.out' });
       Sfx.clang(); this.markHint('beer');
       return true;
     }
     openBeer(b) {
       if (b.state !== 'closed') { this.say(b.state ? '已經開了' : '先拿啤酒過來', b.x, b.y - 80); return false; }
-      b.state = 'open'; b.img.setTexture('beer_open'); b.img.setScale(104 / b.img.height);
+      b.state = 'open'; b.img.setTexture('beer_open'); b.img.setScale(130 / b.img.height);
       Sfx.pop(); this.foam.explode(26, b.x, b.y - 56);
       const cap = this.add.circle(b.x, b.y - 58, 7, 0xd4a017).setDepth(80).setStrokeStyle(2, 0x3a1606);
       this.tweens.add({ targets: cap, x: b.x + rnd(-80, 80), y: b.y - 170, angle: 720, duration: 380, ease: 'Quad.out', onComplete: () => this.tweens.add({ targets: cap, y: b.y + 30, alpha: 0, duration: 300, onComplete: () => cap.destroy() }) });
