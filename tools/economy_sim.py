@@ -10,14 +10,14 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 js = """
 global.window = {}; require('%s/www/js/data.js'); const N = window.NM;
 const up = {}; for (const [k,u] of Object.entries(N.UPGRADES)) { up[k] = {cat:u.cat,name:u.name,max:u.max,cost:[...Array(u.max).keys()].map(u.cost),rank:[...Array(u.max).keys()].map(u.rank)}; }
-console.log(JSON.stringify({ranks:N.RANKS,dishes:N.DISHES,locs:N.LOCS,tables:N.TABLES,up,login:N.LOGIN_REWARDS,ads:N.ADS,products:N.PRODUCTS,
-  curve:[...Array(40).keys()].map(i=>{const d=i+1;return {d,parties:N.curve.parties(d),itemsMax:N.curve.itemsMax(d),multi:N.curve.multiChance(d),beer:N.curve.beerChance(d),pat:N.curve.patience(1,d)}}), rating:N.RATING}));
+console.log(JSON.stringify({dishloc:N.DISH_LOC,ranks:N.RANKS,dishes:N.DISHES,locs:N.LOCS,tables:N.TABLES,up,login:N.LOGIN_REWARDS,ads:N.ADS,products:N.PRODUCTS,
+  curve:[...Array(150).keys()].map(i=>{const d=i+1;return {d,parties:N.curve.parties(d),itemsMax:N.curve.itemsMax(d),multi:N.curve.multiChance(d),beer:N.curve.beerChance(d),pat:N.curve.patience(1,d)}}), rating:N.RATING}));
 """ % ROOT
 D = json.loads(subprocess.check_output(['node', '-e', js]))
 PERFECT, WOKHEI, EFF = 0.60, 0.35, 0.85
 def rank_of(xp): return max(i for i, r in enumerate(D['ranks']) if xp >= r['xp'])
 
-def simulate(days=30, ads=False, deluxe=False, starter=False, verbose=True, per_session=3):
+def simulate(days=120, ads=False, deluxe=False, starter=False, verbose=True, per_session=3):
     S = dict(coins=0, xp=0, up={k: 0 for k in D['up']}, owned={'veg', 'clam', 'beer'}, loc=0)
     rows, buys_all = [], []
     streak = 0
@@ -36,12 +36,15 @@ def simulate(days=30, ads=False, deluxe=False, starter=False, verbose=True, per_
         beers = demand * c['beer']; dishes = demand - beers
         # 出餐能力：一口鍋約 11 秒一道（快速爐 -8%/級），多鍋邊際遞減；炸鍋 +0.6 口
         per = 11 / (1 + 0.08 * S['up']['stove'])
-        lanes = 1 + 0.65 * (woks - 1) + (0.6 if fryer else 0)
+        U = S['up']
+        lanes = 1 + 0.65 * (woks - 1) + (0.6 if fryer else 0) + 0.35 * U['cook2'] + 0.3 * U['automachine']   # 幫手：二廚／料理機品質較差（見下方 q）
         capacity = 150 / per * lanes
-        served_food = min(dishes, capacity) * EFF
-        served_beer = beers * (0.9 if S['up']['fridge'] else 0.8)
+        eff = min(0.97, EFF + 0.04 * U['waiter'] + 0.02 * U['cashier'] + 0.015 * U['dishwasher'])
+        served_food = min(dishes, capacity) * eff
+        served_beer = beers * (0.9 if S['up']['fridge'] else 0.8) * (1.08 if S['up']['beertower'] else 1) + demand * 0.04 * S['up']['drinks']  # 飲料菜單：多賣一些飲料
         avg_price = sum(x['price'] for x in foods) / len(foods)
-        q = PERFECT * 1.0 + (1 - PERFECT) * 0.75
+        helper_share = (0.35 * U['cook2'] + 0.3 * U['automachine']) / lanes
+        q = (PERFECT * 1.0 + (1 - PERFECT) * 0.75) * (1 - helper_share) + 0.78 * helper_share
         pm = loc['price'] * (1 + 0.05 * S['up']['sign']) * (1.1 if deluxe else 1)
         stab = 1 + 0.03 * S['up']['stability']   # 穩定火候 → 完美率提高的等效
         rev = served_food * avg_price * pm * q * stab * (1 + 0.25 * WOKHEI) * 1.08 + served_beer * next(x['price'] for x in D['dishes'] if x.get('beer')) * pm
@@ -55,7 +58,8 @@ def simulate(days=30, ads=False, deluxe=False, starter=False, verbose=True, per_
         score = round(sum(part[k] * w for k, w in D['rating']['weights'].items()))
         G = next(g for g in D['rating']['grades'] if score >= g['min'])
         stars = G['g']
-        bonus = round(rev * G['tip'] / 10) * 10
+        tipx = 0.03 * U['porcelain'] + 0.03 * U['cardpay'] + 0.02 * U['luckycat'] + 0.02 * U['lantern']
+        bonus = round(rev * (G['tip'] + tipx) / 10) * 10 + (round(rev * 0.08) if U['takeout'] else 0)
         first = (d - 1) % per_session == 0          # 一次登入玩 per_session 個營業日
         if first: streak += 1
         login = D['login'][(streak - 1) % 7] * (2 if deluxe else 1) if first else 0
@@ -73,7 +77,9 @@ def simulate(days=30, ads=False, deluxe=False, starter=False, verbose=True, per_
                 'stability', 'fan', 'sign', 'tables', 'hardclam_basil', 'fryer', 'woks', 'squid', 'chive_chili', 'stove', 'plates', 'fryTemp', 'loc1',
                 'tea', 'sign', 'oyster', 'loofah_sesame', 'f_oyster_pepsalt', 'stability', 'woks', 'shrimp_garlic', 'fan', 'lamb_sacha', 'tv', 'helper',
                 'stove', 'fryTemp', 'sign', 'tea', 'hakka', 'squid_basil', 'tables', 'cuttle_wuwei', 'f_cuttle_pepsalt', 'loc2', 'stability', 'stove', 'sign',
-                'crab', 'crab_chili', 'loc3', 'lobster', 'lobster_garlic']
+                'drinks', 'luckycat', 'rice', 'menuboard', 'porcelain', 'drinks', 'cardpay', 'dishwasher', 'drinks', 'lantern', 'fan2', 'beertower', 'drinks',
+                'loc3', 'crab', 'crab_chili', 'takeout', 'cashier', 'porcelain', 'luckycat', 'drinks', 'cardpay', 'dishwasher', 'lobster', 'lobster_garlic',
+                'waiter', 'cashier', 'loc4', 'cook2', 'lantern', 'fan2', 'luckycat', 'automachine', 'cook2', 'loc5', 'automachine', 'cook2']
         bought = []; seen = {}
         for it in prio:
             if len(bought) >= 3: break
@@ -87,14 +93,14 @@ def simulate(days=30, ads=False, deluxe=False, starter=False, verbose=True, per_
                 u = D['up'][it]; lv = S['up'][it]
                 if lv >= seen[it] or lv >= u['max']: continue            # 這一級已經買過
                 if it == 'woks' and 1 + lv + starter + deluxe >= 4: continue
-                if u['rank'][lv] > r or (it == 'fryTemp' and not S['up']['fryer']): continue
+                if u['rank'][lv] > r or (it == 'fryTemp' and not S['up']['fryer']) or (it == 'fan2' and not S['up']['fan']) or (it == 'cook2' and woks < 2): continue
                 cost = u['cost'][lv]
                 if S['coins'] < cost: break
                 S['coins'] -= cost; S['up'][it] += 1; bought.append(f"{u['name']}Lv{lv+1} ${cost:,}")
                 if it == 'fryer': S['owned'].add('f_shrimp_pepsalt')
                 continue
             dd = next(x for x in D['dishes'] if x['id'] == it)
-            if it in S['owned'] or dd['rank'] > r or (dd['station'] == 'fryer' and not S['up']['fryer']): continue
+            if it in S['owned'] or dd['rank'] > r or (dd['station'] == 'fryer' and not S['up']['fryer']) or S['loc'] < D['dishloc'].get(it, 0): continue
             if S['coins'] < dd['cost']: break
             S['coins'] -= dd['cost']; S['owned'].add(it); bought.append(f"食譜{dd['name']} ${dd['cost']:,}")
         rows.append(dict(d=d, parties=parties, items=round(items, 2), served=round(served_food + served_beer, 1), rev=round(rev), score=score, stars=stars,
@@ -120,4 +126,11 @@ if __name__ == '__main__':
     inc = lambda rows, a, b: sum(r['income'] for r in rows[a - 1:b])
     print(f"\n**全部金幣出口總和**：${total_sink:,}（升級 + 食譜 + 店面）")
     for name, rows in [('F2P', f2p), ('看廣告', ad), ('尊榮', dx)]:
-        print(f"- {name}：第 1–7 天收入 ${inc(rows,1,7):,}；第 8–30 天 ${inc(rows,8,30):,}；30 天合計 ${inc(rows,1,30):,}；第 30 天階級 {rows[-1]['rank']}")
+        firsts = {}
+        for r in rows:
+            for b in (r['bought'] or '').split('、'):
+                for key in ['二廚', '自動料理機', '外場工讀生', '收銀員', '連鎖分店', '飯店中餐廳', '海產餐廳']:
+                    if b.startswith(key) and key not in firsts: firsts[key] = r['d']
+        print(f"- {name} 第一次買到：" + '、'.join(f"{k} 第 {v} 天" for k, v in firsts.items()))
+    for name, rows in [('F2P', f2p), ('看廣告', ad), ('尊榮', dx)]:
+        print(f"- {name}：第 1–7 天收入 ${inc(rows,1,7):,}；第 8–30 天 ${inc(rows,8,30):,}；120 天合計 ${inc(rows,1,120):,}；第 120 天階級 {rows[-1]['rank']}")

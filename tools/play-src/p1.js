@@ -11,9 +11,12 @@
   let H = 1400;
   const FIRE = [{ n: '小火', m: 0.6, c: 0x3b82f6 }, { n: '中火', m: 1.0, c: 0xf59e0b }, { n: '大火', m: 1.5, c: 0xef4444 }];
   const ASSETS = ['wok', 'stove', 'plate', 'bin', 'crate', 'beer', 'beer_open', 'opener', 'oil', 'coin', 'tank', 'basket',
-    'table1', 'table2', 'table4', 'table6', 'mess', 'spill', 'rag', 'fan', 'tea', 'tv', 'fryer', 'fbasket', 'helper', 'chef', 'cat_sit', 'cat_purr', 'bg_stall', 'tbl1', 'tbl2', 'tbl3', 'tbl4', 'claypot'];
+    'table1', 'table2', 'table4', 'table6', 'mess', 'spill', 'rag', 'fan', 'tea', 'tv', 'fryer', 'fbasket', 'helper', 'chef', 'cat_sit', 'cat_purr', 'bg_stall', 'tbl1', 'tbl2', 'tbl3', 'tbl4', 'claypot', 'bg_market', 'bg_rechao', 'bg_harbor', 'luckycat', 'ricecooker', 'cardpay', 'automachine', 'h_cook2', 'h_waiter', 'h_cashier', 'd_soda', 'd_grasstea', 'd_melontea', 'd_goldbeer', 'd_cola'];
   Object.keys(D.SEASON).forEach((s) => ASSETS.push(s));
   Object.keys(D.ING).forEach((k) => { ['raw', 'ok', 'burnt'].forEach((s) => ASSETS.push(`${k}_${s}`)); if (D.ING[k].fry) ASSETS.push(`${k}_fried`); });
+  D.DISH_ART.forEach((k) => ASSETS.push(`dish_${k}`));
+  // 水族箱裡的活海鮮（拿出來才變成料理用的部位）
+  Object.keys(D.ING).forEach((k) => { if (D.ING[k].box === 'tank') ASSETS.push(`${k}_live`); });
   D.CHARS.forEach((c) => ['walk', 'sit', 'eat'].forEach((e) => ASSETS.push(`c_${c}_${e}`)));
 
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -89,6 +92,7 @@
       this.buildHints();
       this.setupInput();
       this.setupSchedule();
+      this.buildUpgrades();
       Sfx.ambience(this.mode === 'day');
       this.events.once('shutdown', () => this.cleanup());
       if (this.mode === 'day') this.banner(`第 ${cfg.day} 天　開店囉！`, '#ffd166');
@@ -126,7 +130,7 @@
     buildDining() {
       const L = this.L, cfg = this.cfg;
       // 攤位背景：沒有任何文字，只留燈籠、啤酒箱的氣氛；稍微調暗讓客人更明顯
-      const bg = this.add.image(W / 2, L.stallBot + 6, 'bg_stall').setOrigin(0.5, 1).setDepth(0);
+      const bg = this.add.image(W / 2, L.stallBot + 6, cfg.bg && this.textures.exists(cfg.bg) ? cfg.bg : 'bg_stall').setOrigin(0.5, 1).setDepth(0);
       bg.setScale(Math.max(W / bg.width, (L.stallH + 20) / bg.height));
       const tint = cfg.decorTint || cfg.loc.tint; if (tint && tint !== 0xffffff) bg.setTint(tint);
       const g = this.add.graphics().setDepth(1);

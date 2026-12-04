@@ -41,7 +41,7 @@
       const nOn = party.order.length, cols = Math.min(3, nOn), tw = Math.min(150, D.TABLES[this.cfg.tableLv || 0].w - 10);
       const tx = table.x + ((slot % cols) - (cols - 1) / 2) * (tw / cols), ty = this.L.tableY + 4 - Math.floor(slot / 3) * 12;
       const fly = this.add.container(src.x, src.y - 20).setDepth(23);
-      if (dish.beer) { const b = this.add.image(0, -14, 'beer_open'); b.setScale(46 / b.height); fly.add(b); }
+      if (dish.beer) { const b = this.add.image(0, -14, D.DISH[dish.key] && D.DISH[dish.key].drink ? dish.key : 'beer_open'); b.setScale(46 / b.height); fly.add(b); }
       else {
         const pl = this.add.image(0, 0, 'plate'); pl.setScale(Math.min(64, tw / cols + 6) / pl.width);
         const fd = this.add.image(0, -5, dish.img); fd.setScale((pl.displayWidth * 0.78) / fd.width);
@@ -94,7 +94,7 @@
       this.schedule = [];
       if (this.mode !== 'day') return;
       const cfg = this.cfg, C = D.curve;
-      const n = Math.max(3, Math.round(C.parties(cfg.day) * (cfg.loc.rate || 1)));
+      const n = Math.max(3, Math.round(C.parties(cfg.day) * (cfg.rateMul || cfg.loc.rate || 1)));
       const span = this.st.len - 45;
       for (let i = 0; i < n; i++) this.schedule.push(i === 0 ? 0.4 : (i / n) * span * rnd(0.85, 1.12) + 2);
       this.schedule.sort((a, b) => a - b);
@@ -133,6 +133,8 @@
       let beers = 0;
       for (let i = 0; i < items; i++) {
         // 未成年不點酒：啤酒數量最多＝成年人數
+        const drinks = (cfg.drinks || []).filter((k) => !D.DISH[k].alcohol || !info.some((x) => x.minor));
+        if (drinks.length && Math.random() < (info.some((x) => x.minor) ? 0.3 : 0.14)) { order.push(pick(drinks)); continue; }
         if (cfg.menu.includes('beer') && beers < Math.min(adults.length, Math.ceil(size / 2)) && Math.random() < C.beerChance(day) * beerW) { order.push('beer'); beers++; }
         else {
           let k = favs.length && Math.random() < 0.35 ? pick(favs) : pick(foods);
@@ -151,16 +153,17 @@
     }
     // ---------- 客人立繪：全身、走路有步伐彈跳、坐在板凳上 ----------
     standH() { return Math.round(this.L.seatH * 1.1); }
+    // v4b 客人大小一致：所有立繪都是 400px 高、頭身比例相同，所以走路／坐／吃都用「同一個倍率」，
+    // 不再用寬度上限（之前寬的角色被縮小）。未成年（高中生）約 90%。
+    charScale(c) { const minor = (D.CHAR_INFO[c] || {}).minor; return (this.L.seatH / 400) * (minor ? 0.9 : 1); }
     mkPerson(c, x) {
       const s = this.add.image(x, this.L.floorY + 12, `c_${c}_walk`).setOrigin(0.5, 1).setDepth(30);
-      s.setScale(Math.min(96 / s.width, this.standH() / s.height)); s.charId = c;
+      s.charId = c; s.setScale(this.charScale(c));
       return s;
     }
     setPose(m, pose) {
       m.setTexture(`c_${m.charId}_${pose}`);
-      const L = this.L;
-      if (pose === 'walk') m.setScale(Math.min(96 / m.width, this.standH() / m.height));
-      else m.setScale(Math.min(98 / m.width, L.seatH / m.height));
+      m.setScale(this.charScale(m.charId));
     }
     spawnParty(party) {
       party = party || this.makeParty();
@@ -528,8 +531,9 @@
         title = this.mode === 'day' ? (this.queue.length || this.parties.length ? '等客人點菜…' : '等客人上門…') : '';
       } else {
         const s = this.curSel, vOf = d.beer ? 'drinks' : d.station === 'fryer' ? 'fryer' : 'wok';
-        title = `#${s.p.no || ''} ${d.beer ? '啤酒' : d.name}`;
-        if (d.beer) {
+        title = `#${s.p.no || ''} ${d.drink ? d.name : d.beer ? '啤酒' : d.name}`;
+        if (d.drink) chips.push({ tex: d.id, t: '從冰箱拿', ok: false }, { t: '拖到客人桌上', ok: false });
+        else if (d.beer) {
           const c = this.beerSlots.some((b) => b.state), o = this.beerSlots.some((b) => b.state === 'open');
           chips.push({ tex: 'beer', t: '放上檯', ok: c }, { tex: 'opener', t: '開瓶', ok: o }, { t: '上桌', ok: false });
         } else if (vOf === 'fryer') {

@@ -39,6 +39,7 @@ fs.mkdirSync(OUT, { recursive: true });
   const sleep = (ms) => p.waitForTimeout(ms);
   async function touch(type, pts) { await cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y]) => ({ x, y, id: 1 })) }); }
   async function drag(a, c, steps = 6) {
+    if (global.__flip) { const k = global.__flip; global.__flip = null; await p.evaluate((k) => NMPlay.scene().showBin(k), k); await sleep(60); }
     useTouch = !useTouch;
     if (useTouch) {
       nTouch++; await touch('touchStart', [a]);
@@ -75,7 +76,7 @@ fs.mkdirSync(OUT, { recursive: true });
       rcText: s.rc ? s.rc.list.filter((o) => o.text).map((o) => o.text).join(' ') : '',
       plates: s.plates.map((q) => ({ x: q.x, y: q.y, dish: q.dish && q.dish.key })),
       beer: s.beerSlots.map((q) => ({ x: q.x, y: q.y, st: q.state })),
-      boxes: s.bins.map((q) => ({ k: q.k, x: q.x, y: q.y, v: q.view })),
+      boxes: s.bins.map((q) => ({ k: q.k, x: q.x, y: q.y, v: q.view, off: !!q.c._pageOff })),
       tools: Object.fromEntries(Object.entries(s.tools).filter(([, v]) => v && v.x !== undefined).map(([k, v]) => [k, { x: v.x, y: v.y, k: v.k }])),
       opener: s.openerHome ? { x: s.openerHome.x, y: s.openerHome.y } : null,
       tables: s.tables.map((t) => ({ x: t.x, dirty: t.dirty, cash: t.cash, disabled: !!t.disabled })),
@@ -108,7 +109,7 @@ fs.mkdirSync(OUT, { recursive: true });
       if (S.rcText.includes('亂炒')) st.rcBad = (st.rcBad || 0) + 1;
       const tabAt = (id) => S.tabs.find((t) => t.id === id);
       const go = async (id) => { const tb = tabAt(id); if (tb && S.view !== id) { await tap(P(tb.x, tb.y)); st.tabTaps = (st.tabTaps || 0) + 1; return true; } return false; };
-      const binOf = (k, v) => S.boxes.find((q) => q.k === k && q.v === v);
+      const binOf = (k, v) => { const q = S.boxes.find((q) => q.k === k && q.v === v); if (q && q.off) { global.__flip = k; st.flips = (st.flips || 0) + 1; } return q; };
       if (opt.shots && S.time - lastShot > (opt.shotEvery || 25) && st.shots < opt.shots) { lastShot = S.time; st.shots++; await p.screenshot({ path: `${OUT}${opt.prefix}_${String(Math.round(S.time)).padStart(3, '0')}s.png` }); }
       if (opt.prefix && !st.multiShot && S.parties.some((x) => x.order.length >= 3)) { st.multiShot = true; await p.screenshot({ path: `${OUT}${opt.prefix}_multi_ticket.png` }); }
       if (S.wokhei > lastW) { lastW = S.wokhei; if (!st.wokheiShot && opt.prefix) { st.wokheiShot = true; await sleep(120); await p.screenshot({ path: `${OUT}${opt.prefix}_wokhei.png` }); } }
@@ -217,7 +218,7 @@ fs.mkdirSync(OUT, { recursive: true });
     const prio = ['rag', 'stability', 'woks', 'tables', 'fan', 'plates', 'cabbage', 'stove', 'fridge', 'shrimp', 'fryer', 'veg_garlic', 'sign'];
     await click('[data-act="shop"]:visible');
     for (const id of prio) {
-      for (const tab of ['kitchen', 'dining', 'clean', 'recipes']) {
+      for (const tab of ['kitchen', 'dining', 'drinks', 'helper', 'recipes']) {
         await click(`[data-tab="${tab}"]`);
         const sel = `[data-buy="${id}"]:not([disabled]), [data-recipe="${id}"]:not([disabled])`;
         if (await p.locator(sel).count()) {
@@ -263,7 +264,7 @@ fs.mkdirSync(OUT, { recursive: true });
   await sleep(500);
   // 其他頁面
   await click('[data-act="shop"]:visible'); await p.screenshot({ path: OUT + 'shop_kitchen.png' });
-  for (const t of ['dining', 'clean', 'recipes', 'regulars', 'iap']) { await click(`[data-tab="${t}"]`); await p.screenshot({ path: `${OUT}shop_${t}.png` }); }
+  for (const t of ['dining', 'drinks', 'decor', 'helper', 'market', 'recipes', 'regulars', 'iap']) { await click(`[data-tab="${t}"]`); await p.screenshot({ path: `${OUT}shop_${t}.png` }); }
   await click('[data-act="home"]:visible'); await click('[data-act="missions"]:visible'); await p.screenshot({ path: OUT + 'missions.png' });
   await click('[data-act="home"]:visible'); await click('[data-act="loc"]:visible'); await p.screenshot({ path: OUT + 'locations.png' });
   await click('[data-act="home"]:visible'); await sleep(300); await p.screenshot({ path: OUT + 'home_end.png' });

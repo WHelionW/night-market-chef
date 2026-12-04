@@ -83,15 +83,41 @@
   NM.dishKey = (station, ing, season) => (station === 'fryer' ? 'f_' : '') + ing + (season ? '_' + season : '');
   // v4：食譜費 ×1.3（四捨五入到 100）
   NM.DISHES.forEach((d) => (d.cost = Math.round((d.cost * 1.3) / 100) * 100));
-  NM.dishImg = (d) => (d.beer ? 'beer_open' : d.station === 'fryer' ? `${d.ing}_fried` : `${d.ing}_ok`);
+  // 同食材不同調味的菜，用專屬圖示（點菜單上一眼分得出來）
+  NM.DISH_ART = ['clam', 'hardclam_basil', 'veg_garlic', 'shrimp_garlic', 'squid', 'squid_basil', 'crab', 'crab_chili', 'lobster'];
+  NM.dishImg = (d) => (d.drink ? d.img : NM.DISH_ART.includes(d.id) ? `dish_${d.id}` : d.beer ? 'beer_open' : d.station === 'fryer' ? `${d.ing}_fried` : `${d.ing}_ok`);
 
   // 場地
+  // 店面等級（資料驅動：要加新等級只要在這裡加一列＋一張沒有文字的背景圖）
+  // bg 背景圖、rate 客人量倍率、price 售價倍率、dishLoc＝需要這一級以上才能學的菜
   NM.LOCS = [
-    { id: 'street', name: '路邊攤',       cost: 0,      rank: 0, price: 1.0,  rate: 1.0,  tm: 1.0,  tint: 0xffffff, desc: '三張破桌子，夢想從這裡開始。' },
-    { id: 'market', name: '夜市攤位',     cost: 15000,  rank: 1, price: 1.2,  rate: 1.1,  tm: 1.2,  tint: 0xffe2f0, desc: '人潮洶湧的夜市黃金攤位。' },
-    { id: 'rechao', name: '熱炒店',       cost: 45000,  rank: 3, price: 1.45, rate: 1.2,  tm: 1.45, tint: 0xffd9b0, desc: '啤酒配熱炒，下班人潮擠滿整間店。' },
-    { id: 'harbor', name: '海港海鮮餐廳', cost: 100000, rank: 4, price: 1.8,  rate: 1.3,  tm: 1.8,  tint: 0xc8e4ff, desc: '面海的海鮮餐廳，大客人出手闊綽！' },
+    { id: 'street', name: '路邊攤',       cost: 0,       rank: 0, price: 1.0,  rate: 1.0,  tm: 1.0,  bg: 'bg_stall',  tint: 0xffffff, desc: '三張破桌子，夢想從這裡開始。' },
+    { id: 'market', name: '夜市攤位',     cost: 15000,   rank: 1, price: 1.2,  rate: 1.12, tm: 1.2,  bg: 'bg_market', tint: 0xffffff, desc: '人潮洶湧的夜市黃金攤位，客人更多。' },
+    { id: 'rechao', name: '熱炒店',       cost: 45000,   rank: 3, price: 1.45, rate: 1.25, tm: 1.45, bg: 'bg_rechao', tint: 0xffffff, desc: '啤酒配熱炒，下班人潮擠滿整間店。' },
+    { id: 'harbor', name: '海產餐廳',     cost: 100000,  rank: 4, price: 1.8,  rate: 1.38, tm: 1.8,  bg: 'bg_harbor', tint: 0xffffff, desc: '面海的海產餐廳，可以賣螃蟹、龍蝦！' },
+    { id: 'chain',  name: '連鎖分店',     cost: 220000,  rank: 5, price: 2.1,  rate: 1.5,  tm: 2.1,  bg: 'bg_rechao', tint: 0xe0ecff, desc: '開分店了！整天客滿。（專屬背景製作中）' },
+    { id: 'hotel',  name: '飯店中餐廳',   cost: 450000,  rank: 5, price: 2.6,  rate: 1.6,  tm: 2.6,  bg: 'bg_harbor', tint: 0xfff0c8, desc: '五星飯店的中餐廳，大客戶出手最闊綽。（專屬背景製作中）' },
   ];
+  // 高級菜要有對應的店面才賣得出去
+  NM.DISH_LOC = { crab: 3, crab_chili: 3, lobster: 3, lobster_garlic: 3 };
+
+  // 飲料（買「飲料菜單」解鎖；未成年也有得喝）。alcohol＝酒精飲料，未成年不點
+  NM.DRINKS = [
+    { id: 'd_soda',     name: '汽水',     price: 35, lv: 1, alcohol: false },
+    { id: 'd_grasstea', name: '青草茶',   price: 40, lv: 2, alcohol: false },
+    { id: 'd_melontea', name: '冬瓜茶',   price: 40, lv: 3, alcohol: false },
+    { id: 'd_goldbeer', name: '台啤金牌', price: 80, lv: 4, alcohol: true },
+    { id: 'd_cola',     name: '快樂水',   price: 45, lv: 5, alcohol: false },
+  ];
+  NM.DRINKS.forEach((d) => (NM.DISH[d.id] = { id: d.id, name: d.name, price: d.price, beer: true, drink: true, alcohol: d.alcohol, img: d.id, station: null, ing: null }));
+
+  // 行銷活動：買了只對「下一天營業」有效（一次性），客人變多、難度也跟著
+  NM.MARKETING = [
+    { id: 'flyer',      name: '發傳單',   cost: 600,   rank: 0, mul: 1.15, desc: '明天客人 +15%', ad: true },
+    { id: 'checkin',    name: '打卡送小菜', cost: 2500, rank: 2, mul: 1.3,  desc: '明天客人 +30%，小費 +5%', tip: 0.05 },
+    { id: 'influencer', name: '網紅來店', cost: 9000,  rank: 4, mul: 1.6,  desc: '明天客人 +60%，人潮爆滿！', tip: 0.08 },
+  ];
+
 
   // 桌椅等級：cap＝每桌最多幾位客人（同桌一張點菜單，不會互相擋住）
   NM.TABLES = [
@@ -117,7 +143,7 @@
     stove:     { cat: 'kitchen', name: '快速爐', max: 4, cost: L([1500, 4000, 9000, 18000]), rank: L([0, 1, 2, 3]), desc: () => '所有料理熟得更快 +8%', ad: true },
     fryTemp:   { cat: 'kitchen', name: '恆溫炸鍋', max: 2, cost: L([3000, 8000]), rank: L([1, 2]), desc: () => '油溫更穩、金黃區間 +20%', needs: 'fryer', ad: true },
     plates:    { cat: 'kitchen', name: '多一個出菜盤', max: 2, cost: L([1200, 5000]), rank: L([0, 1]), desc: (lv) => `出菜盤 ${2 + lv} → ${3 + lv} 個` },
-    fridge:    { cat: 'kitchen', name: '啤酒冰箱', max: 1, cost: L([1500]), rank: L([0]), desc: () => '出餐口多一個啤酒位' },
+    fridge:    { cat: 'drinks', name: '啤酒冰箱', max: 1, cost: L([1500]), rank: L([0]), desc: () => '出餐口多一個啤酒位' },
     // 外場
     tables:    { cat: 'dining', name: '升級桌椅', max: 3, cost: L([3000, 9000, 24000]), rank: L([0, 1, 3]), desc: (lv) => `${NM.TABLES[lv].name} → ${NM.TABLES[lv + 1].name}（一桌最多 ${NM.TABLES[lv + 1].cap} 人，可接團體客）`, ad: true },
     fan:       { cat: 'dining', name: '電風扇', max: 3, cost: L([1500, 4000, 9000]), rank: L([0, 1, 2]), desc: () => '客人涼快，耐心下降 -10%', ad: true },
@@ -125,14 +151,34 @@
     tv:        { cat: 'dining', name: '棒球轉播電視', max: 1, cost: L([8000]), rank: L([2]), desc: () => '看球看到忘記等，耐心下降 -15%' },
     sign:      { cat: 'dining', name: '霓虹招牌', max: 4, cost: L([2500, 6000, 13000, 26000]), rank: L([0, 1, 2, 3]), desc: () => '每道菜售價 +5%' },
     // 清潔
-    rag:       { cat: 'clean', name: '超細纖維抹布', max: 1, cost: L([800]), rank: L([0]), desc: () => '打翻的湯汁點 1 下就乾淨（原本要 2 下）' },
-    helper:    { cat: 'clean', name: '請清潔阿姨', max: 1, cost: L([15000]), rank: L([2]), desc: () => '阿姨會自動收桌、拖地' },
+    rag:       { cat: 'kitchen', name: '超細纖維抹布', max: 1, cost: L([800]), rank: L([0]), desc: () => '打翻的湯汁點 1 下就乾淨（原本要 2 下）' },
+    helper:    { cat: 'helper', name: '請清潔阿姨', max: 1, cost: L([15000]), rank: L([2]), desc: () => '阿姨會自動收桌、拖地' },
+    // v4b 新增（資料驅動；ECONOMY.md / economy_sim.py 用同一份數值）
+    porcelain: { cat: 'kitchen', name: '盤子升級', max: 2, cost: L([4000, 14000]), rank: L([1, 3]), desc: (lv) => (lv ? '高級瓷盤：出菜盤 +1、小費 +3%' : '美耐皿換瓷盤：出菜盤 +1、小費 +3%') },
+    dishwasher:{ cat: 'kitchen', name: '洗碗機', max: 2, cost: L([7000, 18000]), rank: L([2, 3]), desc: (lv) => (lv ? '髒桌子自動收得更快（2 秒）' : '髒桌子放著會自己收（5 秒）') },
+    rice:      { cat: 'dining', name: '自助白飯', max: 1, cost: L([5000]), rank: L([1]), desc: () => '電鍋白飯吃到飽：客人耐心下降 -10%' },
+    menuboard: { cat: 'dining', name: '菜單看板', max: 1, cost: L([3500]), rank: L([1]), desc: () => '客人看板點菜，初始耐心 +8%' },
+    cardpay:   { cat: 'dining', name: '刷卡機／行動支付', max: 2, cost: L([6000, 16000]), rank: L([1, 3]), desc: (lv) => (lv ? '行動支付：小費再 +3%、結帳更快' : '刷卡機：小費 +3%、桌上的錢 3 秒後自動入帳') },
+    takeout:   { cat: 'dining', name: '外帶窗口', max: 1, cost: L([20000]), rank: L([3]), desc: () => '外帶客：每天收入 +8%（不佔桌位）' },
+    fan2:      { cat: 'dining', name: '工業大風扇', max: 2, cost: L([9000, 20000]), rank: L([2, 4]), desc: () => '耐心下降再 -6%', needs: 'fan' },
+    drinks:    { cat: 'drinks', name: '飲料菜單', max: 5, cost: L([2000, 4000, 7000, 12000, 18000]), rank: L([0, 1, 2, 3, 3]), desc: (lv) => `解鎖「${NM.DRINKS[lv].name}」${NM.DRINKS[lv].alcohol ? '' : '（未成年也能點）'}` },
+    beertower: { cat: 'drinks', name: '自動開瓶器', max: 1, cost: L([12000]), rank: L([2]), desc: () => '啤酒放上檯自動開好（不用拿開瓶器）' },
+    luckycat:  { cat: 'decor', name: '招財貓', max: 3, cost: L([3000, 9000, 22000]), rank: L([0, 2, 4]), desc: () => '櫃檯招財貓揮手：小費 +2%' },
+    lantern:   { cat: 'decor', name: '幸運紅燈籠', max: 2, cost: L([5000, 15000]), rank: L([1, 3]), desc: () => '好運滿滿：評價小費 +2%' },
+    cashier:   { cat: 'helper', name: '收銀員', max: 2, cost: L([30000, 70000]), rank: L([3, 4]), desc: (lv) => (lv ? '自動結帳：客人吃完直接付錢、桌子馬上空出來' : '自動收桌上的錢') },
+    waiter:    { cat: 'helper', name: '外場工讀生', max: 1, cost: L([90000]), rank: L([4]), desc: () => '裝好盤的菜會自動送到對的那桌（每 4 秒一盤）' },
+    cook2:     { cat: 'helper', name: '二廚', max: 3, cost: L([120000, 200000, 320000]), rank: L([4, 5, 5]), desc: (lv) => `二廚接手 1 口鍋，自動炒${['炒空心菜／炒蛤蜊', '＋高麗菜／蒜炒空心菜', '＋大部分不調味的菜'][lv]}（偶爾失手、沒有鍋氣）`, needs: 'woks' },
+    automachine:{ cat: 'helper', name: '自動料理機', max: 2, cost: L([380000, 600000]), rank: L([5, 5]), desc: (lv) => `機器自動做 ${lv + 1} 道指定的菜：品質普通、沒有鍋氣（手炒才拿得到最高分）` },
   };
+  NM.SHOP_TABS = [['kitchen', '廚房'], ['dining', '外場'], ['drinks', '飲料'], ['decor', '裝飾'], ['helper', '幫手'], ['market', '行銷']];
+  // 二廚各級會做的菜（低階、不調味為主）
+  NM.COOK2_DISHES = [['veg', 'clam'], ['veg', 'clam', 'cabbage', 'veg_garlic'], ['veg', 'clam', 'cabbage', 'veg_garlic', 'shrimp', 'squid', 'oyster']];
 
   // v4 經濟：升級要存好幾天的錢（原價 ×1.6，四捨五入到 100）
   NM.UP_COST_MUL = 1.6;
   Object.values(NM.UPGRADES).forEach((u) => { const c = u.cost; u.cost = (lv) => Math.round((c(lv) * NM.UP_COST_MUL) / 100) * 100; });
   NM.LOCS.forEach((l) => (l.cost = Math.round((l.cost * 1.4) / 1000) * 1000));
+  NM.MARKETING.forEach((m) => (m.cost = Math.round(m.cost / 100) * 100));
 
   // 付費內購（價格由商店後台決定，這裡只是顯示文字）
   NM.PRODUCTS = {
@@ -248,22 +294,12 @@
     if (station === 'fryer') out.push({ kind: 'oil', k: 'oil' });
     return out;
   };
-  // 今日菜單：從學會的菜挑出放得進料理台的組合（新學的菜優先，其他依天數輪替）
-  NM.MENU_MAX = 8;
-  NM.pickMenu = (learned, day, seed) => {
-    let x = ((day || 1) * 9301 + (seed || 0) * 49297 + 233280) % 233280;
-    const r = () => ((x = (x * 9301 + 49297) % 233280) / 233280);
-    const foods = learned.filter((k) => NM.DISH[k] && !NM.DISH[k].beer);
-    // 優先：最貴（通常是最新學的）兩道 + 開店菜一道，其他隨機
-    const byNew = foods.slice().sort((a, b) => NM.DISH[b].cost - NM.DISH[a].cost);
-    const first = uniq([...byNew.slice(0, 2), ...foods.filter((k) => NM.DISH[k].cost === 0).slice(0, 1)]);
-    const rest = foods.filter((k) => !first.includes(k)).map((k) => [r(), k]).sort((a, b) => a[0] - b[0]).map((a) => a[1]);
-    const menu = [];
-    for (const k of [...first, ...rest]) {
-      if (menu.length >= NM.MENU_MAX) break;
-      const t = [...menu, k];
-      if (NM.trayFor(t, 'wok').length <= NM.TRAY_CAP.wok && NM.trayFor(t, 'fryer').length <= NM.TRAY_CAP.fryer) menu.push(k);
-    }
+  // 今日菜單：v4b 起不設上限——學會的菜每天都能點（料理台用調味料架＋翻頁放得下所有食材）
+  NM.MENU_MAX = Infinity;
+  // 版面最小尺寸（遊戲座標；最窄 375pt 寬時 1pt ≈ 1.92 單位）：菜籃／海鮮格 ≥64pt、調味料格 ≥48pt
+  NM.LAYOUT_MIN = { bin: 124, binW: 124, tank: 124, rack: 94, rackH: 96 };
+  NM.pickMenu = (learned) => {
+    const menu = learned.filter((k) => NM.DISH[k] && !NM.DISH[k].beer);
     if (learned.includes('beer')) menu.push('beer');
     return menu;
   };

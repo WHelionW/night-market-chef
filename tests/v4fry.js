@@ -1,0 +1,24 @@
+const { chromium } = require('playwright-core');
+const OUT = '/workspace/night-market-chef-shots/v4/';
+(async () => {
+  const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+  const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 })).newPage(); const errs = [];
+  p.on('pageerror', (e) => errs.push(e.message));
+  await p.goto('http://localhost:8765/index.html'); await p.evaluate(() => localStorage.clear()); await p.reload();
+  await p.waitForFunction(() => window.NMPlay && NMPlay.ready, null, { timeout: 30000 });
+  await p.evaluate(() => { const S = NMGame.S; S.up.fryer = 1; ['f_shrimp_pepsalt', 'f_oyster_pepsalt', 'oyster'].forEach((d) => { S.owned[d] = 1; S.learned[d] = 1; }); S.day = 12; S.xp = 9000; NMGame.save(); NMGame.startDay(true); });
+  await p.waitForTimeout(1500);
+  const g = () => p.evaluate(() => { const s = NMPlay.scene(); const r = NMPlay.game.canvas.getBoundingClientRect(), k = r.width / 720; const f = s.fryer; const sh = s.bins.find((q) => q.k === 'shrimp' && q.view === 'fryer'); return { k, l: r.left, t: r.top, f: { x: f.x, y: f.y, st: f.state }, sh: { x: sh.x, y: sh.y } }; });
+  await p.evaluate(() => NMPlay.scene().switchView('fryer', true)); await p.waitForTimeout(400);
+  let a = await g(); const P = (x, y) => [a.l + x * a.k, a.t + y * a.k];
+  await p.screenshot({ path: `${OUT}v4_fryer_layout.png` });
+  const drag = async (s, e) => { await p.mouse.move(...s); await p.mouse.down(); for (let i = 1; i <= 8; i++) { await p.mouse.move(s[0] + ((e[0] - s[0]) * i) / 8, s[1] + ((e[1] - s[1]) * i) / 8); await p.waitForTimeout(16); } await p.mouse.up(); };
+  await drag(P(a.sh.x, a.sh.y), P(a.f.x, a.f.y)); await p.waitForTimeout(400);
+  a = await g(); await p.screenshot({ path: `${OUT}v4_fryer_1_${a.f.st}.png` });
+  await p.mouse.click(...P(a.f.x, a.f.y)); await p.waitForTimeout(2500);
+  a = await g(); await p.screenshot({ path: `${OUT}v4_fryer_2_${a.f.st}.png` });
+  await p.mouse.click(...P(a.f.x, a.f.y)); await p.waitForTimeout(600);
+  a = await g(); await p.screenshot({ path: `${OUT}v4_fryer_3_${a.f.st}.png` });
+  console.log(errs);
+  await b.close();
+})();

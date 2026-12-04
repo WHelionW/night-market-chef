@@ -23,6 +23,7 @@
           gone.forEach((p) => { this.queue = this.queue.filter((x) => x !== p); st.lost++; this.partyLeave(p, true); });
           if (gone.length) this.layoutQueue();
         }
+        if (day) this.stepUpgrades(dt);
         // 桌上客人耐心
         this.parties.forEach((p) => {
           if (p.state === 'eat') { p.eatT -= dt; if (Math.random() < dt * 6) this.crumbs.explode(3, this.tables[p.t].x + rnd(-50, 50), this.L.floorY - this.L.seatH * 0.55); if (p.eatT <= 0) this.partyLeave(p, false); return; }

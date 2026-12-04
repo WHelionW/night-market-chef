@@ -22,9 +22,11 @@
       // 出菜盤
       const np = cfg.plates || 2;
       this.plates = Array.from({ length: np }, (_, i) => {
-        const x = 70 + i * 122, y = L.counterY + 4;
-        const img = this.add.image(x, y, 'plate').setDisplaySize(116, 72).setDepth(40);
-        const zone = this.add.zone(x, y - 4, 120, L.passH).setInteractive().setDepth(60);
+        // 盤子多（瓷盤升級）或有自動料理機時，間距自動縮（盤子仍 ≥ 96 寬）
+        const avail = W - 150 - (cfg.automachine ? 96 : 0) - 12, sp = Math.min(122, avail / np), pw = Math.min(116, sp - 4);
+        const x = 12 + sp / 2 + i * sp, y = L.counterY + 4;
+        const img = this.add.image(x, y, 'plate').setDisplaySize(pw, pw * 0.62).setDepth(40);
+        const zone = this.add.zone(x, y - 4, sp, L.passH).setInteractive().setDepth(60);
         zone.role = { type: 'plate', i };
         return { i, x, y, img, zone, dish: null, food: null, lbl: null };
       });
@@ -36,12 +38,12 @@
 
       // 分頁與各分頁內容
       this.menuIngs = [...new Set(cfg.menu.map((k) => D.DISH[k].ing).filter(Boolean))];
-      this.boxSlots = []; this.seasonSlots = []; this.bins = [];
+      this.boxSlots = []; this.seasonSlots = []; this.bins = []; this.pagers = {};
       this.views = {}; this.tabList = [];
       const has = (st) => cfg.menu.some((k) => D.DISH[k].station === st);
       const wantWok = (cfg.nWoks === undefined ? 1 : cfg.nWoks) > 0;
       const wantFry = !!cfg.fryer;
-      const wantDrinks = cfg.menu.includes('beer');
+      const wantDrinks = cfg.menu.includes('beer') || (cfg.drinks || []).length > 0;
       this.woks = []; this.fryer = null; this.beerSlots = [];
       if (wantWok) this.buildView('wok', () => this.buildWokView());
       if (wantFry) this.buildView('fryer', () => this.buildFryView());
@@ -66,7 +68,8 @@
         v.objs.forEach((o) => {
           if (!o.active) return;
           if (o.setVisible) { if (!on) { if (o._vOff !== true) { o._was = o.visible; o._vOff = true; } o.setVisible(false); } else { if (o._vOff) { o.setVisible(o._was !== false); o._vOff = false; } } }
-          if (o.input) o.input.enabled = on;
+          if (on && o._pageOff) { if (o.setVisible) o.setVisible(false); o._vOff = false; }
+          if (o.input) o.input.enabled = on && !o._pageOff;
         });
       });
       (this.tabList || []).forEach((t) => t.draw());
@@ -86,34 +89,57 @@
     makeBin(item, p, view) {
       const k = item.k, x = p.x, y = p.y, w = p.w, h = p.h;
       const isTank = item.kind === 'ing' && D.ING[k].box === 'tank';
+      const comp = !!p.comp, compact = !!p.compact; // comp＝長型海鮮櫃的一格；compact＝調味料架的小格
       const c = this.add.container(x, y).setDepth(40);
       const bg = this.add.graphics();
       if (isTank) {
-        bg.fillStyle(0x0b3d5c, 1); bg.fillRoundedRect(-w / 2, -h / 2, w, h, 16);
-        bg.fillStyle(0x3a9bd1, 0.85); bg.fillRoundedRect(-w / 2 + 6, -h / 2 + 14, w - 12, h - 44, 10);
-        bg.fillStyle(0xffffff, 0.25); bg.fillRect(-w / 2 + 10, -h / 2 + 18, 8, h - 54);
+        // 底下一塊深色木座放名稱（字一定看得清楚）
+        if (!comp) bg.fillStyle(0x3a1606, 1), bg.fillRoundedRect(-w / 2, h / 2 - 34, w, 34, { tl: 0, tr: 0, bl: 16, br: 16 });
       } else {
         bg.fillStyle(0xfff3d6, 1); bg.fillRoundedRect(-w / 2, -h / 2, w, h, 16);
-        bg.fillStyle(0xd9c7a3, 1); bg.fillRoundedRect(-w / 2 + 8, -h / 2 + 10, w - 16, h - 46, 10);
+        if (compact) { bg.fillStyle(0xd9c7a3, 1); bg.fillRoundedRect(-w / 2 + 5, -h / 2 + 5, w - 10, h - 32, 8); }
+        else { bg.fillStyle(0xd9c7a3, 1); bg.fillRoundedRect(-w / 2 + 8, -h / 2 + 10, w - 16, h - 46, 10); }
       }
-      bg.lineStyle(4, 0x3a1606, 1); bg.strokeRoundedRect(-w / 2, -h / 2, w, h, 16);
+      if (!isTank) { bg.lineStyle(4, 0x3a1606, 1); bg.strokeRoundedRect(-w / 2, -h / 2, w, h, 16); }
       c.add(bg);
-      // 圖片：跟拖曳時、下鍋時是同一張（水族箱裡的海鮮也一樣，不會變樣）
-      const tex = item.kind === 'ing' ? `${k}_raw` : k;
-      const im = this.add.image(0, -12, tex); im.setScale(Math.min((w - 26) / im.width, (h - 56) / im.height)); c.add(im);
+      let im;
+      if (isTank) {
+        // 原本的玻璃水族箱（有框、碎石、水）＋活海鮮在裡面游；拿出來才變成料理用的部位
+        if (!comp) { const tk = this.add.image(0, -17, 'tank'); tk.setDisplaySize(w + 4, h - 30); c.add(tk); }
+        const wx0 = -w / 2 + 10, ww = w - 20, wy0 = comp ? -h / 2 + 22 : -17 - (h - 30) / 2 + (h - 30) * 0.26, wh = comp ? h - 62 : (h - 30) * 0.62;
+        const shell = k === 'clam' || k === 'hardclam';
+        im = this.add.image(0, shell ? wy0 + wh * 0.72 : wy0 + wh * 0.5, `${k}_live`);
+        im.setScale(Math.min((ww * (shell ? 0.92 : 0.86)) / im.width, (wh * (shell ? 0.62 : 0.9)) / im.height));
+        c.add(im);
+        if (shell) {
+          // 貝類：在底上輕輕呼吸（微微縮放）
+          this.tweens.add({ targets: im, scaleY: im.scaleY * 0.96, duration: 1300 + Math.random() * 500, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+        } else {
+          // 蝦、蟹、龍蝦：上下浮動＋左右慢慢游
+          this.tweens.add({ targets: im, y: im.y - 4, duration: 900 + Math.random() * 300, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+          this.tweens.add({ targets: im, x: { from: -5, to: 5 }, angle: { from: -3, to: 3 }, duration: 2200 + Math.random() * 600, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+        }
+        // 水面反光
+        if (!comp) { const glare = this.add.rectangle(-w / 2 + 16, wy0 + wh * 0.4, 5, wh * 0.6, 0xffffff, 0.22); c.add(glare); }
+      } else {
+        // 一般食材：圖片跟拖曳時、下鍋時是同一張
+        const tex = item.kind === 'ing' ? `${k}_raw` : k;
+        im = this.add.image(0, compact ? -10 : -12, tex); im.setScale(Math.min((w - (compact ? 16 : 26)) / im.width, (h - (compact ? 40 : 56)) / im.height)); c.add(im);
+      }
       const name = item.kind === 'ing' ? D.ING[k].name : item.kind === 'season' ? D.SEASON[k].name : '沙拉油';
-      const lbl = T(this, 0, h / 2 - 18, name, name.length > 4 ? 15 : 18, isTank ? '#ffffff' : '#3a1606', isTank ? {} : { stroke: '#fff3d6', strokeThickness: 2 }).setOrigin(0.5);
+      if (comp) { const pill = this.add.graphics(); pill.fillStyle(0x3a1606, 0.92); pill.fillRoundedRect(-w / 2 + 6, h / 2 - 32, w - 12, 28, 10); c.add(pill); }
+      const lbl = T(this, 0, compact ? h / 2 - 13 : h / 2 - 17, name, compact ? (name.length > 3 ? 14 : 16) : name.length > 4 ? 16 : 19, isTank ? '#fff3d6' : '#3a1606', isTank ? { stroke: '#3a1606', strokeThickness: 3 } : { stroke: '#fff3d6', strokeThickness: 2 }).setOrigin(0.5);
       c.add(lbl);
       if (item.kind === 'oil') {
-        const cap = T(this, 0, -h / 2 + 18, view === 'fryer' ? '加分\n拉高油溫' : '火力全開\n加快熟・防黏鍋', 13, '#ffffff', { backgroundColor: '#c1121f', padding: { x: 4, y: 2 }, strokeThickness: 0, align: 'center' }).setOrigin(0.5); im.y += 10; im.setScale(im.scaleX * 0.85);
+        const cap = T(this, compact ? w / 2 - 18 : 0, compact ? -h / 2 + 12 : -h / 2 + 18, view === 'fryer' ? '加分\n拉高油溫' : compact ? '大火' : '火力全開\n加快熟・防黏鍋', 13, '#ffffff', { backgroundColor: '#c1121f', padding: { x: 4, y: 2 }, strokeThickness: 0, align: 'center' }).setOrigin(0.5); im.y += 10; im.setScale(im.scaleX * 0.85);
         c.add(cap);
       }
       if (isTank) {
-        const bub = this.add.particles(0, 0, 'dot', { x: { min: -w / 2 + 14, max: w / 2 - 14 }, y: h / 2 - 40, speedY: { min: -40, max: -20 }, scale: { start: 0.25, end: 0.1 }, alpha: { start: 0.8, end: 0 }, lifespan: 1400, frequency: 500, tint: 0xe0f4ff });
+        const bub = this.add.particles(0, 0, 'dot', { x: { min: -w / 2 + 18, max: w / 2 - 18 }, y: comp ? h / 2 - 44 : h / 2 - 50, speedY: { min: -36, max: -18 }, speedX: { min: -4, max: 4 }, scale: { start: 0.3, end: 0.12 }, alpha: { start: 0.85, end: 0 }, lifespan: 1700, frequency: 380, tint: 0xe8f6ff });
         c.add(bub);
       }
       const zone = this.add.zone(x, y, w, h).setInteractive().setDepth(62);
-      const slot = { k, kind: item.kind, x, y, w, h, c, zone, view, img: im, lbl };
+      const slot = { k, kind: item.kind, x, y, w, h, c, zone, view, img: im, lbl, tank: isTank, comp };
       zone.role = { type: 'src', item: k, slot };
       this.bins.push(slot);
       if (item.kind === 'ing') this.boxSlots.push(slot);
@@ -135,34 +161,119 @@
       });
       return { pos, sz };
     }
+    // v4b 料理台規則（每個分頁都一樣）：左＝主食材（菜、肉、魷魚…）緊湊一欄、右＝調味料＋沙拉油緊湊一欄、
+    // 下＝長型海鮮櫃；設備放中間。一欄放不下就在欄內翻頁（不縮到 64pt／48pt 以下）。
+    stationLayout(items, view) {
+      const L = this.L, M = D.LAYOUT_MIN;
+      const rack = items.filter((i) => i.kind !== 'ing');
+      const tanks = items.filter((i) => i.kind === 'ing' && D.ING[i.k].box === 'tank');
+      const baskets = items.filter((i) => i.kind === 'ing' && D.ING[i.k].box !== 'tank');
+      const top = L.workTop + 6, bot = L.workBot - 6;
+      this.pagers = this.pagers || {};
+      let midBot = bot;
+      if (tanks.length) {
+        const th = Math.max(M.tank + 18, Math.min(170, Math.floor((bot - top) * 0.36))), ty = bot - th / 2;
+        midBot = bot - th - 6;
+        this.drawSeafoodCase(6, bot - th, W - 12, th);
+        this.pagedRow(view + '_tank', tanks, 18, W - 18, ty - 2, th - 18, M.tank, (it, q) => this.makeBin(it, { ...q, comp: true }, view));
+      }
+      const lw = baskets.length > this.gridFit(midBot - top, M.bin, 1) ? 2 * M.binW + 4 : M.binW;
+      const lCol = this.pagedGrid(view + '_basket', baskets, 6, 6 + lw, top, midBot, M.binW, M.bin, (it, q) => this.makeBin(it, q, view));
+      const rw = rack.length > this.gridFit(midBot - top, M.rack, 1) ? 2 * M.rack + 4 : M.rack;
+      const rb = this.add.graphics().setDepth(39); rb.fillStyle(0x5b2a0e, 0.9); rb.fillRoundedRect(W - 10 - rw, top - 2, rw + 8, midBot - top + 4, 10);
+      this.pagedGrid(view + '_rack', rack, W - 6 - rw, W - 6, top, midBot, M.rack, M.rack, (it, q) => this.makeBin(it, { ...q, compact: true }, view));
+      return { left: 6 + (baskets.length ? lw : 0) + 6, right: W - 12 - rw, top, bot: midBot };
+    }
+    gridFit(h, ch, cols) { return Math.max(1, Math.floor((h + 4) / (ch + 4))) * cols; }
+    // 欄內格子；放不下就在欄底加「◀ 1/2 ▶」翻頁
+    pagedGrid(id, list, x0, x1, y0, y1, cw, ch, mk) {
+      if (!list.length) return [];
+      const cols = Math.max(1, Math.floor((x1 - x0 + 4) / (cw + 4)));
+      let rows = Math.max(1, Math.floor((y1 - y0 + 4) / (ch + 4))), pg = false;
+      if (list.length > rows * cols) { pg = true; rows = Math.max(1, Math.floor((y1 - y0 - 50 + 4) / (ch + 4))); }
+      const per = rows * cols, w = Math.floor((x1 - x0 - 4 * (cols - 1)) / cols);
+      const h = Math.min(Math.floor((y1 - y0 - (pg ? 50 : 0) - 4 * (rows - 1)) / rows), ch + 40);
+      const slots = list.map((it, i) => { const j = i % per, c = j % cols, r = Math.floor(j / cols); return mk(it, { x: x0 + c * (w + 4) + w / 2, y: y0 + r * (h + 4) + h / 2, w, h, col: true }); });
+      if (pg) this.makePager(id, slots, per, { l: x0 + 26, r: x1 - 26, y: y1 - 22, h: 44, mid: (x0 + x1) / 2 });
+      return slots;
+    }
     buildWokView() {
       const cfg = this.cfg;
       const items = D.trayFor(cfg.menu, 'wok');
       if (!items.some((i) => i.kind === 'oil')) items.unshift({ kind: 'oil', k: 'oil' });
-      const tanks = items.filter((i) => i.kind === 'ing' && D.ING[i.k].box === 'tank');
-      const others = items.filter((i) => !tanks.includes(i));
-      const nBottom = Math.min(3, Math.max(0, items.length - 6));
-      const G = this.binGrid(nBottom);
-      const slots = [...G.pos, ...G.bottom];
-      const order = [];
-      // 海鮮優先放下排（像水族箱），其餘放兩側
-      const bottomIdx = G.bottom.map((_, j) => 6 + j), colIdx = G.pos.map((_, j) => j);
-      tanks.forEach((it) => order.push([it, bottomIdx.length ? bottomIdx.shift() : colIdx.pop()]));
-      others.forEach((it) => order.push([it, colIdx.length ? colIdx.shift() : bottomIdx.shift()]));
-      order.forEach(([it, idx]) => { if (idx !== undefined) this.makeBin(it, slots[idx], 'wok'); });
+      const A = this.stationLayout(items, 'wok');
       const nw = cfg.nWoks === undefined ? 1 : cfg.nWoks;
       const kinds = Array.from({ length: nw }, () => 'wok');
-      const S = this.layoutStations(kinds, G.stTop, G.stBot);
+      const S = this.layoutStationsIn(kinds, A.left, A.right, A.top, A.bot);
       kinds.forEach((_, i) => this.woks.push(this.makeWok(i, S.pos[i].x, S.pos[i].y, S.sz)));
+    }
+    layoutStationsIn(kinds, left, right, top, bot) {
+      const n = kinds.length, rows = n <= 2 ? [n] : [2, n - 2];
+      const aw = right - left, rowH = (bot - top) / rows.length, pos = []; let sz;
+      rows.forEach((cnt, r) => {
+        const cw = aw / cnt, s = Math.min(n === 1 ? 1.2 : 1.0, (cw + 30) / 285, rowH / 215);
+        sz = sz === undefined ? s : Math.min(sz, s);
+        for (let k = 0; k < cnt; k++) pos.push({ x: left + cw * (k + 0.5), y: top + rowH * (r + 0.5) + 10 });
+      });
+      return { pos, sz };
+    }
+    // 一排等寬格；放不下（低於最小寬度）就加左右翻頁箭頭
+    pagedRow(id, list, x0, x1, y, h, minW, mk, center) {
+      if (!list.length) return [];
+      let avail = x1 - x0, n = list.length, per = n, aw = 0;
+      if (avail / n < minW) { aw = 56; per = Math.max(1, Math.floor((avail - 2 * aw) / minW)); }
+      const w = Math.min(id === 'rack' ? 112 : 200, Math.floor((avail - 2 * aw) / per) - 4);
+      const used = per * (w + 4) - 4, sx = (x0 + x1) / 2 - used / 2;
+      const slots = list.map((it, i) => mk(it, { x: sx + (i % per) * (w + 4) + w / 2, y, w, h }));
+      if (id === 'tank') for (let j = 1; j < Math.min(per, n); j++) { const gx = sx + j * (w + 4) - 2; const g = this.add.graphics().setDepth(41); g.fillStyle(0xdff4ff, 0.55); g.fillRect(gx - 2, y - h / 2 + 6, 4, h - 42); g.fillStyle(0xffffff, 0.8); g.fillRect(gx - 1, y - h / 2 + 6, 1.5, h - 42); }
+      if (aw) this.makePager(id, slots, per, { l: x0 + aw / 2 - 4, r: x1 - aw / 2 + 4, y, h });
+      return slots;
+    }
+    drawSeafoodCase(x, y, w, h) {
+      // 熱炒店門口的海鮮櫃：用原本水族箱的圖九宮格拉長（框、水、碎石），底下木座
+      const ns = this.add.nineslice(x + w / 2, y + h / 2 - 8, 'tank', null, w, h - 10, 40, 40, 34, 26).setDepth(39);
+      const base = this.add.graphics().setDepth(39); base.fillStyle(0x3a1606, 1); base.fillRoundedRect(x, y + h - 22, w, 22, { tl: 0, tr: 0, bl: 10, br: 10 });
+      const sign = T(this, x + 70, y + 2, '活海鮮', 15, '#ffe08a', { backgroundColor: '#c1121f', padding: { x: 6, y: 1 }, strokeThickness: 0 }).setOrigin(0.5, 0).setDepth(42);
+      return [ns, base, sign];
+    }
+    makePager(id, slots, per, pos, pill) {
+      const pages = Math.ceil(slots.length / per); pill = pill && pos.mid === undefined;
+      const pg = { id, slots, per, pages, page: 0 };
+      const set = (n) => {
+        pg.page = (n + pages) % pages;
+        slots.forEach((q, i) => {
+          const on = Math.floor(i / per) === pg.page;
+          [q.c, q.zone].forEach((o) => { o._pageOff = !on; if (this.view === q.view || !this.view) { if (o.setVisible) o.setVisible(on); if (o.input) o.input.enabled = on; } else { o._was = on; } });
+        });
+        if (pg.txt) pg.txt.setText(pill ? `菜籃 ${pg.page + 1}/${pages}  換一頁 ▶` : `${pg.page + 1}/${pages}`);
+      };
+      pg.set = set;
+      const mkBtn = (x, y, w, h, label, d) => {
+        const g = this.add.graphics().setDepth(43); g.fillStyle(0xffb703, 1); g.fillRoundedRect(x - w / 2, y - h / 2, w, h, 12); g.lineStyle(3, 0x3a1606, 1); g.strokeRoundedRect(x - w / 2, y - h / 2, w, h, 12);
+        const t = T(this, x, y, label, pill && pos.mid === undefined ? 18 : 26, '#3a1606', { strokeThickness: 0 }).setOrigin(0.5).setDepth(44);
+        const z = this.add.zone(x, y, w, h).setInteractive().setDepth(63);
+        z.on('pointerdown', () => { set(pg.page + d); Sfx.click(); });
+        return t;
+      };
+      if (pos.mid !== undefined) { mkBtn(pos.l, pos.y, 48, pos.h, '◀', -1); mkBtn(pos.r, pos.y, 48, pos.h, '▶', 1); pg.txt = T(this, pos.mid, pos.y, '', 16, '#ffffff', { stroke: '#3a1606', strokeThickness: 3 }).setOrigin(0.5).setDepth(44); }
+      else if (pill) pg.txt = mkBtn(pos.x, pos.y, 220, 40, '', 1);
+      else { mkBtn(pos.l, pos.y, 48, pos.h, '◀', -1); mkBtn(pos.r, pos.y, 48, pos.h, '▶', 1); pg.txt = T(this, (pos.l + pos.r) / 2, pos.y - pos.h / 2 - 2, '', 14, '#ffffff', { stroke: '#3a1606', strokeThickness: 3 }).setOrigin(0.5).setDepth(44); }
+      this.pagers[id] = pg;
+      set(0);
+      return pg;
+    }
+    // 讓某個食材那一頁翻出來（教學提示、機器人測試用）
+    showBin(k) {
+      Object.values(this.pagers || {}).forEach((pg) => { const i = pg.slots.findIndex((q) => q.k === k && q.view === 'wok'); if (i >= 0 && Math.floor(i / pg.per) !== pg.page) pg.set(Math.floor(i / pg.per)); });
+      return this.tools[k];
     }
     buildFryView() {
       const items = D.trayFor(this.cfg.menu, 'fryer');
       if (!items.some((i) => i.kind === 'oil')) items.push({ kind: 'oil', k: 'oil' });
       if (!items.some((i) => i.kind === 'season')) items.splice(items.length - 1, 0, { kind: 'season', k: 'pepsalt' });
-      const G = this.binGrid(0);
-      items.slice(0, 6).forEach((it, i) => this.makeBin(it, G.pos[i], 'fryer'));
-      const S = this.layoutStations(['fryer'], G.stTop, G.stBot);
-      this.fryer = this.makeFryer(S.pos[0].x - 10, S.pos[0].y, Math.min(1.25, S.sz * 1.05));
+      const A = this.stationLayout(items, 'fryer');
+      const S = this.layoutStationsIn(['fryer'], A.left, A.right, A.top, A.bot);
+      this.fryer = this.makeFryer(S.pos[0].x - 10, S.pos[0].y, Math.min(1.15, S.sz * 1.0));
     }
     buildDrinkView() {
       const L = this.L, cfg = this.cfg;
@@ -178,7 +289,7 @@
       const oz = this.add.zone(op.x, op.y, op.w, op.h).setInteractive().setDepth(61);
       oz.role = { type: 'src', item: 'opener' };
       // 啤酒出餐位（大）
-      const nb = cfg.beerSlots || 1, cy = (L.workTop + L.workBot) / 2 + 10;
+      const nb = cfg.beerSlots || 1, cy = (L.workTop + L.workBot) / 2 + 10 - ((cfg.drinks || []).length ? 70 : 0);
       const sp = Math.min(150, (W - 300) / Math.max(1, nb));
       this.beerSlots = Array.from({ length: nb }, (_, i) => {
         const x = W / 2 + (i - (nb - 1) / 2) * sp, y = cy;
@@ -187,6 +298,13 @@
         zone.role = { type: 'beerslot', i };
         return { i, x, y, ring, zone, state: null, img: null };
       });
+      // 飲料冰箱：汽水、青草茶…直接拖到客人桌上（不用開瓶）
+      const dr = (cfg.drinks || []).map((k) => ({ kind: 'tool', k }));
+      if (dr.length) {
+        const M = D.LAYOUT_MIN, th = M.tank + 6, ty = L.workBot - 6 - th / 2;
+        const bg2 = this.add.graphics().setDepth(39); bg2.fillStyle(0xdbeafe, 1); bg2.fillRoundedRect(8, ty - th / 2 - 6, W - 16, th + 12, 12); bg2.lineStyle(4, 0x1e3a5f, 1); bg2.strokeRoundedRect(8, ty - th / 2 - 6, W - 16, th + 12, 12);
+        this.pagedRow('drinks_fridge', dr, 16, W - 16, ty, th, M.tank, (it, q) => { const sl = this.makeBin(it, q, 'drinks'); sl.lbl.setText(D.DISH[it.k].name); return sl; });
+      }
       T(this, W / 2, L.workTop + 26, '啤酒：放上檯 → 開瓶 → 端給客人', 18, '#3a1606', { stroke: '#e5e7eb', strokeThickness: 3 }).setOrigin(0.5).setDepth(41);
     }
     // 分頁列（資料驅動：NM.TABS）
@@ -293,7 +411,7 @@
 
     makeFryer(x, y, sz) {
       const potX = x - 34 * sz, potY = y + 6 * sz;
-      const basket = this.add.container(x + 70 * sz, y - 64 * sz).setDepth(43);
+      const basket = this.add.container(x + 70 * sz, y - 64 * sz).setDepth(47); // 提起來時在鍋子前面
       const bImg = this.add.image(0, 0, 'fbasket'); bImg.setScale((130 * sz) / bImg.width).setAngle(-8);
       const foodL = this.add.container(-12 * sz, 6 * sz);
       basket.add([foodL, bImg]);
@@ -304,13 +422,17 @@
         emitZone: { type: 'random', source: new Phaser.Geom.Ellipse(0, 0, 120 * sz, 22 * sz) },
       }).setDepth(45);
       const drips = this.add.particles(0, 0, 'dot', { speedY: { min: 40, max: 120 }, speedX: { min: -20, max: 20 }, gravityY: 600, scale: { start: 0.35, end: 0.15 }, lifespan: 500, tint: 0xffd166, emitting: false }).setDepth(46);
+      // 下鍋時：籃子在鍋前、下半部被半透明熱油蓋住（看得到食物顏色）
+      const oilFront = this.add.graphics().setDepth(46).setVisible(false);
+      oilFront.fillStyle(0xd98e04, 0.42); oilFront.fillEllipse(potX, potY - 40 * sz, 150 * sz, 34 * sz);
+      oilFront.fillStyle(0xffe08a, 0.35); oilFront.fillEllipse(potX - 20 * sz, potY - 46 * sz, 60 * sz, 8 * sz);
       const gauge = this.add.graphics().setDepth(46);
       const bar = this.add.graphics().setDepth(46);
       const label = T(this, potX, potY + 74 * sz, '炸鍋', 16, '#fff3d6').setOrigin(0.5).setDepth(46);
       const tip = T(this, x, y - 128 * sz, '', 22, '#ffd166').setOrigin(0.5).setDepth(72);
       const zone = this.add.zone(x + 10 * sz, y - 20 * sz, 300 * sz, 230 * sz).setInteractive().setDepth(61);
       zone.role = { type: 'fry' };
-      const fr = { kind: 'fryer', x, y, sz, potX, potY, basket, bImg, foodL, pot, bubbles, drips, gauge, bar, label, tip, zone, state: 'empty', food: null, temp: 0.62, burnt: false, snd: Sfx.fryLoop(), upPos: { x: x + 70 * sz, y: y - 64 * sz }, downPos: { x: potX + 4 * sz, y: potY - 18 * sz } };
+      const fr = { kind: 'fryer', x, y, sz, potX, potY, basket, bImg, oilFront, foodL, pot, bubbles, drips, gauge, bar, label, tip, zone, state: 'empty', food: null, temp: 0.62, burnt: false, snd: Sfx.fryLoop(), upPos: { x: x + 70 * sz, y: y - 64 * sz }, downPos: { x: potX + 18 * sz, y: potY - 58 * sz } };
       this.sounds.push(fr.snd);
       return fr;
     }

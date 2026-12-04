@@ -168,3 +168,4 @@ body.on-result #toast { top: calc(8px + env(safe-area-inset-top)); bottom: auto;
 .steps { font-size: 13px; color: #ffe8b8; margin-top: 2px; }
 .stamps { margin: 3px 0; } .stamp { font-style: normal; color: rgba(255,255,255,.2); font-size: 16px; } .stamp.on { color: #ffd166; }
 img.thumb.char { height: 64px; width: 48px; object-fit: contain; }
+.sharewrap { max-height: 58vh; overflow-y: auto; touch-action: pan-y; }
