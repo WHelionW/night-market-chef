@@ -326,7 +326,7 @@
     const bar = (name, v, note) => `<div class="rrow"><span>${name}</span><div class="bar"><i style="width:${Math.round(v * 100)}%"></i></div><small>${note}</small></div>`;
     $('#scr-result').innerHTML = `<div class="panel result"><div class="rbody">
       <div class="sign brush">${x.cfg.day === 1 ? '開張大吉！' : '今天打烊囉'}</div>
-      <div class="dim">第 ${x.cfg.day} 天 · ${x.cfg.loc.name}</div>
+      <div class="couplet">${x.cfg.day === 1 ? '歡迎光臨・生意興隆' : '銘謝惠顧・明天請早'}</div><div class="dim">第 ${x.cfg.day} 天 · ${x.cfg.loc.name}</div>
       <div class="grade g${G.g}">${G.g}</div><div class="score-line">評分 ${rt.score}</div><div class="grade-txt">${G.text}</div>
       <div class="stars">${[0, 1, 2].map((i) => uico(i < G.stars ? 'ui_star' : 'ui_star_off', 'star')).join('')}</div>
       <div class="big-money">${coin}$${fmt(x.earned)} <small>營業額</small></div>
@@ -507,6 +507,7 @@
     $('#scr-shop').innerHTML = header('升級商店') + `<div class="tabs">${TABS.map(([k, n]) => `<button data-tab="${k}" class="${shopTab === k ? 'on' : ''}">${n}</button>`).join('')}</div><div class="scroll">${body}</div>`;
     show('shop');
   }
+  function signatureDish() { let best = null, n = 4; Object.entries(S.dishStats || {}).forEach(([k, v]) => { const dd = D.DISH[k]; if (dd && !dd.drink && !dd.beer && v.n > n) { n = v.n; best = k; } }); return best; }
   function recipeCard(d) {
     const s = dishState(d);
     const right = s === 'menu' ? `<button class="btn small ghost" data-practice="${d.id}">練習</button>`
@@ -517,7 +518,9 @@
       : `<span class="req">需要炸鍋</span>`;
     const ms = S.dishStats[d.id] || { n: 0, perfect: 0 }, stars = d.beer ? 0 : ms.perfect >= 10 ? 3 : ms.n >= 10 ? 2 : ms.n >= 1 ? 1 : 0;
     const steps = d.drink && d.id !== 'beer' ? '冰箱拿出 → 上桌' : d.beer ? '啤酒箱 → 開瓶 → 上桌' : d.station === 'steamer' || d.station === 'stew' ? `${D.ING[d.ing].name} → 放進${D.STATIONS[d.station].name}${d.season ? ' → ' + D.SEASON[d.season].name : ''} → ${d.station === 'steamer' ? '蒸' : '燉'}到綠色 → 裝盤` : d.station === 'fryer' ? `${D.ING[d.ing].name} → 下鍋炸 → 甩油${d.season ? ' → ' + D.SEASON[d.season].name : ''}` : `（+沙拉油）→ ${D.ING[d.ing].name}${d.add ? ' → ' + D.ING[d.add].name : ''}${d.season ? ' → ' + D.SEASON[d.season].name : ''} → 翻炒`;
-    return `<div class="card ${s === 'rank' || s === 'station' || s === 'loc' ? 'lock' : ''}"><div class="item">${dishIcon(d)}<div class="grow"><h4>${d.name}${d.beer ? '' : ` <span class="mstar">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</span>`}</h4><div class="dim">售價 $${d.price}${s === 'menu' ? ' · 已上菜單' : s === 'lesson' ? ' · 待教學' : ''}</div><div class="steps">${steps}</div>${d.beer ? '' : `<div class="dim">做過 ${ms.n} 道 · 完美 ${ms.perfect}</div>`}</div>${right}</div></div>`;
+    // v5.3.1：最常做（至少 5 盤）的那道菜掛「本店招牌」
+    const sig = signatureDish() === d.id ? ' <span class="tag sigtag">本店招牌</span>' : '';
+    return `<div class="card ${s === 'rank' || s === 'station' || s === 'loc' ? 'lock' : ''}${sig ? ' hot' : ''}"><div class="item">${dishIcon(d)}<div class="grow"><h4>${d.name}${sig}${d.beer ? '' : ` <span class="mstar">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</span>`}</h4><div class="dim">售價 $${d.price}${s === 'menu' ? ' · 已上菜單' : s === 'lesson' ? ' · 待教學' : ''}</div><div class="steps">${steps}</div>${d.beer ? '' : `<div class="dim">做過 ${ms.n} 道 · 完美 ${ms.perfect}</div>`}</div>${right}</div></div>`;
   }
   function buyUpgrade(id, discounted) {
     const u = D.UPGRADES[id], lv = S.up[id];

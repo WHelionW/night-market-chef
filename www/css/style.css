@@ -1,6 +1,6 @@
 /* 夜市熱炒王 v3 — 木頭招牌 + 紅燈籠風格 + 書法標題 */
-/* 書法字：Yuji Boku（SIL OFL 1.1，見 assets/fonts/OFL.txt），只保留遊戲用到的字 */
-@font-face { font-family: "NMBrush"; src: url(../assets/fonts/nmbrush.woff) format("woff"); font-display: swap; }
+/* 招牌字（v5.3.1 起）：Reggae One（SIL OFL 1.1，見 assets/fonts/OFL.txt、README.txt），只保留遊戲用到的字；沿用 NMBrush 這個 family 名稱，遊戲內所有書法標題一起換 */
+@font-face { font-family: "NMBrush"; src: url(../assets/fonts/nmsign.woff2) format("woff2"); font-display: swap; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #1a0d08; color: #fff3dc;
   font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif; user-select: none; -webkit-user-select: none; touch-action: none; }
@@ -239,3 +239,87 @@ table.mist td{text-align:center;padding:3px;border-top:1px solid rgba(255,243,21
 table.mist .uico.dish { width: 28px; height: 28px; margin-right: 4px; vertical-align: middle; }
 .stamps { display: flex; flex-wrap: wrap; gap: 2px; align-items: center; }
 .uico.heart, .regv .uico.heart { width: 14px; height: 14px; }
+
+/* ================= v5.3.1「台式熱炒王」招牌風：米白紙 + 紅／藍招牌字 + 松枝 ================= */
+:root { --ink: #2b1a10; --red: #d21a1e; --red-d: #8e1013; --blue: #263ab6; --blue-d: #17246f; --cream: #f6f0e2; --paper: url(../assets/ui_paper.webp); }
+.screen:not(#scr-title) { background: var(--paper) repeat, #f1ebdd; color: var(--ink); }
+.topbar { background: linear-gradient(rgba(255,255,255,.08), rgba(0,0,0,.12)), var(--red); border-bottom: 0; box-shadow: 0 3px 0 var(--cream), 0 6px 0 var(--blue), 0 8px 12px rgba(0,0,0,.25); margin-bottom: 6px; padding: 8px 12px; }
+.topbar h2 { color: var(--cream); letter-spacing: 6px; text-shadow: 2px 2px 0 var(--red-d); font-size: 27px; }
+.topbar .coins { color: #fff3c4; text-shadow: 1px 1px 0 var(--red-d); }
+.topbar .btn { background: var(--cream); color: var(--red); box-shadow: 0 2px 0 var(--red-d); }
+.btn { font-family: "NMBrush", "PingFang TC", "Noto Sans TC", sans-serif; font-weight: 400; letter-spacing: 1px; color: var(--red-d);
+  background: var(--paper), var(--cream); border: 0; box-shadow: inset 0 0 0 2px var(--red), inset 0 0 0 4px var(--cream), inset 0 0 0 5px rgba(210,26,30,.35), 0 3px 0 var(--red-d), 0 5px 9px rgba(0,0,0,.28); }
+.btn:active { box-shadow: inset 0 0 0 2px var(--red), 0 1px 0 var(--red-d); }
+.btn.gold { color: var(--cream); background: linear-gradient(rgba(255,255,255,.16), rgba(0,0,0,.06)), var(--red); box-shadow: inset 0 0 0 2px rgba(246,240,226,.85), 0 3px 0 var(--red-d), 0 5px 9px rgba(0,0,0,.3); text-shadow: 1px 1px 0 var(--red-d); }
+.btn.green { color: var(--cream); background: linear-gradient(rgba(255,255,255,.14), rgba(0,0,0,.06)), var(--blue); box-shadow: inset 0 0 0 2px rgba(246,240,226,.8), 0 3px 0 var(--blue-d), 0 5px 9px rgba(0,0,0,.3); text-shadow: 1px 1px 0 var(--blue-d); }
+.btn.ghost { color: var(--blue); background: transparent; box-shadow: inset 0 0 0 2px var(--blue); }
+.btn:disabled { filter: grayscale(.85) opacity(.6); }
+.card { background: rgba(255,253,246,.72); border: 2px solid rgba(38,58,182,.55); border-radius: 10px; box-shadow: 0 2px 0 rgba(38,58,182,.18), 0 3px 8px rgba(60,40,20,.10); color: var(--ink); }
+.card.hot { border-color: var(--red); box-shadow: 0 0 0 2px rgba(210,26,30,.35), 0 3px 8px rgba(60,40,20,.12); }
+.item h4 { color: var(--red); font-family: "NMBrush", "PingFang TC", sans-serif; font-weight: 400; font-size: 17px; letter-spacing: 1px; }
+.lv, .mstar { color: var(--blue); }
+.sec { color: var(--blue); font-family: "NMBrush", "PingFang TC", sans-serif; font-weight: 400; font-size: 19px; letter-spacing: 3px; display: flex; align-items: center; gap: 8px; }
+.sec::after { content: ""; flex: 1; height: 2px; background: linear-gradient(90deg, var(--red), transparent); }
+.req { color: var(--red); } .done { color: #1d7a3a; } .req.ok { color: #1d7a3a; }
+.tag { background: var(--blue); color: var(--cream); }
+.steps { color: #5a3a22; } .stamp { color: rgba(43,26,16,.2); } .stamp.on { color: var(--red); }
+.dim { opacity: .78; }
+.tabs { padding: 8px 10px 0; gap: 5px; }
+.tabs button { background: rgba(38,58,182,.08); color: var(--blue); font-family: "NMBrush", "PingFang TC", sans-serif; font-weight: 400; border-radius: 8px 8px 0 0; box-shadow: inset 0 0 0 1.5px rgba(38,58,182,.45); }
+.tabs button.on { background: var(--red); color: var(--cream); box-shadow: inset 0 0 0 2px rgba(246,240,226,.7); }
+.dex-h b { color: var(--red); }
+.card.dex .chap { border-left-color: var(--red); background: rgba(210,26,30,.06); } .card.dex .chap b { color: var(--red); }
+img.thumb.char { background: rgba(38,58,182,.07); }
+.regv { border-top-color: rgba(43,26,16,.12); } .regv em { background: var(--red); color: var(--cream); } .regv small.ok { color: #1d7a3a; } .regv small.ng { color: var(--red); }
+.locpic { box-shadow: inset 0 0 0 2px var(--blue); }
+/* 結算：紙招牌面板 */
+#scr-result { background: rgba(26,13,8,.62); }
+.panel { background: var(--paper), var(--cream); color: var(--ink); border: 0; border-radius: 14px; box-shadow: inset 0 0 0 4px var(--red), inset 0 0 0 7px var(--cream), inset 0 0 0 8.5px rgba(210,26,30,.4), 0 16px 40px rgba(0,0,0,.55); }
+.panel.result::before { content: ""; position: absolute; left: 4px; top: 2px; width: 86px; height: 46px; background: url(../assets/ui_pine.webp) center / contain no-repeat; pointer-events: none; transform: rotate(-12deg); z-index: 2; }
+.panel.result { position: relative; }
+.sign { background: linear-gradient(rgba(255,255,255,.14), rgba(0,0,0,.08)), var(--red); color: var(--cream); border: 0; box-shadow: inset 0 0 0 2px rgba(246,240,226,.8), 0 3px 0 var(--red-d); text-shadow: 2px 2px 0 var(--red-d); border-radius: 8px; letter-spacing: 4px; }
+.result .dim { color: var(--ink); }
+.grade { color: var(--red); text-shadow: 3px 3px 0 rgba(38,58,182,.25); } .grade.gS { color: var(--red); text-shadow: 0 0 14px rgba(255,180,60,.6), 3px 3px 0 var(--blue); } .grade.gA { color: var(--red); } .grade.gB { color: var(--blue); } .grade.gC, .grade.gD { color: #6b4a2a; text-shadow: 2px 2px 0 rgba(43,26,16,.15); }
+.score-line { color: var(--blue); } .grade-txt { color: var(--red-d); }
+.big-money { color: var(--red); } .big-money small { color: #6b4a2a; }
+.stat-grid, .rating { background: rgba(38,58,182,.06); }
+.rrow small { color: #5a3a22; } .bar { background: rgba(43,26,16,.12); } .bar i { background: linear-gradient(90deg, var(--blue), var(--red)); }
+.unlock { background: rgba(210,26,30,.07); border-color: var(--red); color: var(--red-d); }
+.tip { background: rgba(255,253,246,.8); border-color: rgba(38,58,182,.35); color: var(--ink); }
+.rsec { background: rgba(255,253,246,.6); border-color: rgba(38,58,182,.3); color: var(--ink); }
+.rsec-h { color: var(--blue); font-family: "NMBrush", "PingFang TC", sans-serif; font-weight: 400; font-size: 15px; letter-spacing: 2px; }
+.tipsum b { color: var(--red); } .cmt.bad { color: var(--red); } table.mist td { border-top-color: rgba(43,26,16,.12); } table.mist td.bad { color: var(--red); }
+.waste-line { color: var(--red-d); background: rgba(210,26,30,.08); }
+.cmt .cface { border-color: rgba(38,58,182,.4); }
+.result .rfoot { background: linear-gradient(rgba(246,240,226,.92), #efe6d2); border-top: 2px solid rgba(210,26,30,.45); margin: 0 6px 6px; border-radius: 0 0 10px 10px; }
+.sbtn { font-family: "NMBrush", "PingFang TC", sans-serif; font-weight: 400; color: var(--blue); background: var(--paper), var(--cream); border: 0; box-shadow: inset 0 0 0 2px var(--blue), 0 2px 0 var(--blue-d), 0 4px 8px rgba(0,0,0,.18); }
+.sbtn:active { box-shadow: inset 0 0 0 2px var(--blue), 0 0 0 var(--blue-d); }
+.sbtn.primary { color: var(--cream); background: linear-gradient(rgba(255,255,255,.16), rgba(0,0,0,.06)), var(--red); border: 0; box-shadow: inset 0 0 0 2px rgba(246,240,226,.85), 0 3px 0 var(--red-d), 0 6px 12px rgba(0,0,0,.3); text-shadow: 1px 1px 0 var(--red-d); letter-spacing: 4px; }
+.sbtn.ad { color: #1b5e2f; background: rgba(46,140,74,.10); box-shadow: inset 0 0 0 1.5px rgba(46,140,74,.7); } .sbtn.ad b { color: var(--red); }
+/* 彈窗 */
+.modal-box, .mock-box { background: var(--paper), var(--cream); color: var(--ink); border: 0; border-radius: 14px; position: relative;
+  box-shadow: inset 0 0 0 4px var(--red), inset 0 0 0 7px var(--cream), inset 0 0 0 8.5px rgba(210,26,30,.4), 0 16px 40px rgba(0,0,0,.5); }
+.modal-box h3, .mock-box h3 { color: var(--red); font-family: "NMBrush", "PingFang TC", sans-serif; font-weight: 400; font-size: 25px; letter-spacing: 5px; }
+.modal-box h3::before, .modal-box h3::after { content: "✦"; font-size: 12px; color: var(--blue); margin: 0 8px; vertical-align: 5px; }
+.dish-grid .d, .dish-grid button.d { background: rgba(255,253,246,.7); color: var(--ink); border: 2px solid rgba(38,58,182,.4); }
+.dish-grid .d span { color: var(--blue); }
+#toast { background: var(--blue); border: 0; color: var(--cream); box-shadow: inset 0 0 0 2px rgba(246,240,226,.7), 0 6px 16px rgba(0,0,0,.35); font-family: "NMBrush", "PingFang TC", sans-serif; font-weight: 400; letter-spacing: 1px; }
+.today-menu { background: rgba(26,13,8,.62); }
+/* 首頁：夜市街景 + 紙招牌 */
+.logo-img { width: min(84vw, 400px); filter: drop-shadow(0 10px 16px rgba(0,0,0,.6)); }
+.slogan { display: inline-block; margin-top: 6px; padding: 3px 14px 4px; font-family: "NMBrush", "PingFang TC", sans-serif; font-weight: 400; font-size: 15px; letter-spacing: 2px; color: var(--cream); background: var(--blue); border-radius: 6px; box-shadow: inset 0 0 0 1.5px rgba(246,240,226,.7), 0 3px 8px rgba(0,0,0,.4); text-shadow: none; }
+.title-top .rank, .title-top .meta { background: rgba(26,13,8,.72); box-shadow: inset 0 0 0 1px rgba(246,240,226,.22); }
+.title-top .rank b { color: #ffcf6a; }
+.menu-row .btn.small { padding: 8px 10px; font-size: 15px; min-height: 38px; }
+.menu-row .btn.small.ghost { color: var(--cream); background: rgba(26,13,8,.55); box-shadow: inset 0 0 0 2px rgba(246,240,226,.6); }
+.btn-open img { width: min(56vw, 250px); }
+@media (max-height: 700px) { .logo-img { width: min(76vw, 320px); } .btn-open img { width: min(46vw, 200px); } .menu-row .btn.small { padding: 7px 9px; font-size: 14px; min-height: 36px; } }
+body[data-theme="neon"] .screen:not(#scr-title), body[data-theme="retro"] .screen:not(#scr-title) { color: var(--ink); }
+.couplet { font-family: "NMBrush", "PingFang TC", sans-serif; color: var(--blue); font-size: 15px; letter-spacing: 4px; margin: 6px 0 2px; }
+.tag.sigtag { background: var(--red); color: var(--cream); font-family: "NMBrush", "PingFang TC", sans-serif; font-weight: 400; letter-spacing: 1px; font-size: 11.5px; padding: 1px 6px 2px; transform: rotate(-3deg); display: inline-block; }
+@media (max-height: 700px) { .logo-img { width: min(70vw, 280px); } .chef { height: 15vh; } .btn-open img { width: min(44vw, 184px); } .title-bottom { gap: 9px; padding-bottom: 14px; } .slogan { font-size: 14px; margin-top: 4px; } }
+.menu-row { gap: 6px; } .menu-row .btn.small { padding: 7px 9px; font-size: 14.5px; }
+@media (max-width: 380px) { .menu-row { gap: 5px; } .menu-row .btn.small { padding: 7px 7px; font-size: 14px; letter-spacing: 0; } }
+@media (max-height: 700px) { .logo-img { width: min(66vw, 262px); } .chef { height: 14vh; } }
+.topbar .btn, .topbar .btn.ghost { background: var(--cream); color: var(--red); box-shadow: inset 0 0 0 1.5px rgba(210,26,30,.5), 0 2px 0 var(--red-d); }
+.modal-box::before { content: ""; position: absolute; right: 6px; top: 2px; width: 80px; height: 44px; background: url(../assets/ui_pine.webp) center / contain no-repeat; transform: scaleX(-1) rotate(-10deg); pointer-events: none; opacity: .95; }
