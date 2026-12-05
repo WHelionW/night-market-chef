@@ -65,9 +65,41 @@
 | 12 | 完整測試 | ⚠️ 只做了冒煙測試（另有 `tests/v6autoplate_ad.js`） | `tests/` | 已過：練習模式 51/51、正式營業模式 51/51（分兩次跑完）、2 天 soak 無卡住、0 個頁面錯誤。還要：多天 soak、iPhone Safari 實機、Android（Capacitor）實機 |
 | 13 | 「台式熱炒王」商標檢查 | ❌ **未完成** | — | 到經濟部智慧局商標檢索（https://twtmsearch.tipo.gov.tw/ ）查第 9／41 類（遊戲軟體、線上遊戲）與第 43 類；也查 App Store／Google Play 同名 |
 | 14 | 多語系 | 📋 Backlog（使用者說先不做） | — | — |
+| 16 | 加值分頁「店面主題」按鈕重疊 | ✅ 分支／試玩版：改成一個一行、間距 10px（390×664 檢查 0 重疊） | `meta.js` renderShop（`.card.themes`）、style.css 最後、`tests/v6theme_shot.js` | — |
 | 15 | 十六島沒有「螃、螣」 | 已知 | — | 招牌只用圖片、遊戲內用系統字，所以不影響 |
 
 ---
+
+## 未完成工作清單（接手的人照這個做就好）
+
+1. **經濟模擬＋重新平衡（最重要）**
+   - 現況：只確認錢沒爆掉，沒做完整平衡。
+   - 做法：用 `tools/kitchen_sim.py`（或寫 headless 版跑 `tests/soak.js` 多天）算第 1～40 天每日收入，對照：
+     - `data.js` UPGRADES 價格（`UP_COST_MUL`）
+     - LOCS 店面價格
+     - 熟練度售價（`NM.priceOf`）
+     - 紅包遞減（`NM.ADS.envelope`）
+     - 功夫菜售價
+   - 目標：每個店面大約玩 5～8 天能升級；新玩家第一天 0 金幣、靠簽到 80 起步（已確認 OK）。
+   - 順便放寬功夫菜的完美區間：測試時多半做出「過熟」，在 `tools/play-src/p4.js` 的 addIng／addSeason 調 `pEnd`／`pBurn`，改完要跑 `bash tools/build-play.sh`。
+2. **完整測試**
+   - 多天 soak：`DAYS=10 node tests/soak.js`
+   - iPhone Safari 實機：字型、缺字、拖曳、分享卡
+   - Android Capacitor 實機：`npx cap sync` 後 build
+   - 尊榮版（`S.iap.deluxe`）流程
+   - 存檔從 v5 升級到 v6 的轉換（v6 正式上線時存檔 key 會回到 `nmchef_save_v3`，要確認舊存檔能讀）
+3. **商標檢查「台式熱炒王」**
+   - 去經濟部智慧局商標檢索系統查第 9、41、43 類。
+   - 也查 App Store／Google Play 有沒有同名。
+   - 結果寫回這份清單。
+4. **v6 正式上線（等使用者說可以）**
+   - 合併 PR #1
+   - 確認 `www/js/meta.js` 的存檔 key 還是 `nmchef_save_v3`（只有 build-beta.sh 會換成試玩版的 key）
+   - bump SW `VER`、`?v=`、`NM.ASSET_V`，然後依「技術備註」部署
+   - 新分享卡跟 v6 一起上線
+5. **海產餐廳背景（bg_harbor）**：沒有跟其他店面一起重畫；要不要重畫等使用者決定。
+6. **舊 Service Worker 快取 /beta/**：v5.3.3 以前的 SW 可能快取試玩版，使用者開一次正式版就會更新；正式上線後可以刪掉 `docs/beta/`。
+7. **多語系**：backlog，使用者說先不做。
 
 ## 使用者決定（2026-12-06 01:40 台北時間）
 
@@ -92,7 +124,7 @@
 
 - `www/js/play.js` 是組出來的：改 `tools/play-src/p1..p9.js` 後跑 `bash tools/build-play.sh`
 - 正式部署：`cp -a www/. docs/` → `npx cap sync` → `git checkout -- android/capacitor.settings.gradle` → commit → push main；驗證線上 `sw.js` 與素材 md5
-- 試玩版：`bash tools/build-beta.sh docs/beta`（換存檔 key、移除 SW 註冊、加標籤、`?v=6b2`；每次更新試玩版都要加一）
+- 試玩版：`bash tools/build-beta.sh docs/beta`（換存檔 key、移除 SW 註冊、加標籤、`?v=6b3`；每次更新試玩版都要把 build-beta.sh 的 BETA_V 加一）
 - 測試（本機 server 例：`python3 -m http.server 8765` 在 www）：
   - `node tests/e2e_dishes.js`（練習模式全部菜）；`DAY=1 VW=375 VH=667 node tests/e2e_dishes.js`（正式營業版面）
   - `DAYS=2 node tests/soak.js`；`node tests/v6checkin.js`；`URL=… OUT=dir/ TAG=after node tests/v6share.js`
