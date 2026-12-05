@@ -1,6 +1,8 @@
 /* 夜市熱炒王 v3 — 存檔、進度、選單（首頁/升級商店/食譜/練習/場地/任務/結算） */
 (function () {
   'use strict';
+  // play.js 延後載入：先放一個空殼，避免首屏就出現 NMPlay is not defined
+  if (!window.NMPlay) window.NMPlay = { ready: false, boot() {}, start() {}, stop() {}, pause() {}, resume() {}, sleep() {}, wake() {}, scene() { return null; }, ensure(k) { return Promise.resolve(); }, hasTex() { return false; } };
   const D = window.NM;
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -15,6 +17,7 @@
   const KEY = 'nmchef_save_v3';
   const fmt = (n) => Math.round(n).toLocaleString('en-US');
   const coin = '<img class="ic" src="assets/coin.webp" alt="">';
+  const uico = (n, cls) => `<img class="uico ${cls || ''}" src="assets/${n}.webp" alt="">`;
 
   // ---------- 存檔 ----------
   let S;
@@ -132,7 +135,8 @@
   function closeModal() { const m = $('#modal'); m.classList.add('hidden'); m.innerHTML = ''; }
   const header = (title) => `<div class="topbar"><button class="btn ghost small" data-act="home">返回</button><h2>${title}</h2><div class="coins">${coin}${fmt(S.coins)}</div></div>`;
   function applyTheme() { document.body.dataset.theme = S.theme; Sfx.setOn(S.sound); }
-  const dishIcon = (d, cls = '') => `<div class="dimg ${cls}"><img src="assets/${D.dishImg(d)}.webp" alt="">${d.season ? `<img class="s" src="assets/${d.season}.webp" alt="">` : ''}${{ fryer: '炸', steamer: '蒸', stew: '燉' }[d.station] ? `<i class="fry">${{ fryer: '炸', steamer: '蒸', stew: '燉' }[d.station]}</i>` : ''}</div>`;
+  const imgOnErr = 'this.onerror=null;this.src="assets/plate.webp"';
+  const dishIcon = (d, cls = '') => `<div class="dimg ${cls}"><img src="assets/${D.dishImg(d)}.webp" alt="${d.name || ''}" onerror="${imgOnErr}">${d.season ? `<img class="s" src="assets/${d.season}.webp" alt="" onerror="${imgOnErr}">` : ''}${{ fryer: '炸', steamer: '蒸', stew: '燉' }[d.station] ? `<i class="fry">${{ fryer: '炸', steamer: '蒸', stew: '燉' }[d.station]}</i>` : ''}</div>`;
 
   // ---------- 首頁 ----------
   function renderHome() {
@@ -196,7 +200,7 @@
   // ---------- 開店（先上新菜教學） ----------
   let curCfg = null, pendingStart = false;
   function startDay(skipLessons) {
-    if (!NMPlay.ready) { toast('素材載入中…'); pendingStart = true; return; }
+    if (!window.NMPlay || !NMPlay.ready) { toast('素材載入中…'); pendingStart = true; return; }
     Sfx.unlock(); closeModal(); ensureDaily();
     const pend = pendingLessons();
     if (pend.length && !skipLessons) {
@@ -215,7 +219,7 @@
     });
   }
   function startLesson(id, then) {
-    if (!NMPlay.ready) { toast('素材載入中…'); return; }
+    if (!window.NMPlay || !NMPlay.ready) { toast('素材載入中…'); return; }
     closeModal(); show('play');
     const d = D.DISH[id];
     NMPlay.start(soloConfig('lesson', id), {
@@ -302,7 +306,7 @@
     save(); checkAch();
     G.stars >= 2 ? Sfx.win() : Sfx.coin();
     const regLine = (r.regVisits || []).length ? `<div class="rsec"><div class="rsec-h">常客來訪</div>${r.regVisits.map((v) => { const g = D.REGULARS.find((x) => x.id === v.id); if (!g) return ''; const o = S.regulars[g.id] || {};
-      return `<div class="regv"><img src="assets/c_${g.char}_walk.webp" alt=""><div><b>${g.name}</b>${v.friends ? '<em>帶朋友來</em>' : ''}<small>來過 ${o.visits || 1} 次 · 好感 ${'♥'.repeat(Math.min(10, o.aff || 0))}${'♡'.repeat(10 - Math.min(10, o.aff || 0))}</small>${v.ch ? `<small class="${v.chOk ? 'ok' : 'ng'}">挑戰「${D.REG_CHALLENGE[v.ch].name}」${v.chOk ? '成功！' : '失敗'}</small>` : ''}${v.critic ? `<small class="${v.good ? 'ok' : 'ng'}">${v.good ? '評論家給了好評 ✍' : '評論家搖搖頭…（要沒送錯、一半以上完美火候）'}</small>` : ''}</div></div>`; }).join('')}${regNews.map((t) => `<div class="unlock small">${t}</div>`).join('')}</div>` : '';
+      return `<div class="regv"><img src="assets/c_${g.char}_walk.webp" alt=""><div><b>${g.name}</b>${v.friends ? '<em>帶朋友來</em>' : ''}<small>來過 ${o.visits || 1} 次 · 好感 ${Array.from({ length: 10 }, (_, i) => uico(i < (o.aff || 0) ? 'ui_heart' : 'ui_heart_off', 'heart')).join('')}</small>${v.ch ? `<small class="${v.chOk ? 'ok' : 'ng'}">挑戰「${D.REG_CHALLENGE[v.ch].name}」${v.chOk ? '成功！' : '失敗'}</small>` : ''}${v.critic ? `<small class="${v.good ? 'ok' : 'ng'}">${v.good ? '評論家給了好評 ' : '評論家搖搖頭…（要沒送錯、一半以上完美火候）'}</small>` : ''}</div></div>`; }).join('')}${regNews.map((t) => `<div class="unlock small">${t}</div>`).join('')}</div>` : '';
     renderResult({ cfg, earned, tip, takeout, r, rt, xpGain, rankUp: ri1 > ri0 ? D.RANKS[ri1] : null, newDishes, newUps, newLocs, doubled: false, regLine });
   }
   const adBonus = (e) => Math.round((e * D.ADS.double) / 10) * 10;
@@ -313,7 +317,7 @@
     const rows = Object.keys(m || {}).filter((k) => D.DISH[k]).map((k) => ({ k, o: m[k], n: (m[k].burnt || 0) + (m[k].wrong || 0) + (m[k].meh || 0) + (m[k].waste || 0) })).filter((x) => x.n).sort((a, b) => b.n - a.n).slice(0, 8);
     if (!rows.length) return '<div class="rsec"><div class="rsec-h">失誤明細</div><div class="dim">今天零失誤，太強了！</div></div>';
     const cell = (v) => `<td class="${v ? 'bad' : ''}">${v || '–'}</td>`;
-    return `<div class="rsec"><div class="rsec-h">失誤明細</div><table class="mist"><tr><th>菜色</th><th>燒焦</th><th>不完美</th><th>送錯</th><th>倒掉</th></tr>${rows.map((x) => `<tr><td class="dn">${D.DISH[x.k].name}</td>${cell(x.o.burnt)}${cell(x.o.meh)}${cell(x.o.wrong)}${cell(x.o.waste)}</tr>`).join('')}</table></div>`;
+    return `<div class="rsec"><div class="rsec-h">失誤明細</div><table class="mist"><tr><th>菜色</th><th>燒焦</th><th>不完美</th><th>送錯</th><th>倒掉</th></tr>${rows.map((x) => `<tr><td class="dn">${uico(D.dishImg(D.DISH[x.k]), 'dish')} ${D.DISH[x.k].name}</td>${cell(x.o.burnt)}${cell(x.o.meh)}${cell(x.o.wrong)}${cell(x.o.waste)}</tr>`).join('')}</table></div>`;
   };
   function renderResult(x) {
     lastRes = x;
@@ -324,14 +328,14 @@
       <div class="sign brush">${x.cfg.day === 1 ? '開張大吉！' : '今天打烊囉'}</div>
       <div class="dim">第 ${x.cfg.day} 天 · ${x.cfg.loc.name}</div>
       <div class="grade g${G.g}">${G.g}</div><div class="score-line">評分 ${rt.score}</div><div class="grade-txt">${G.text}</div>
-      <div class="stars">${[0, 1, 2].map((i) => `<span class="st ${i < G.stars ? 'on' : ''}" style="animation-delay:${i * 0.22}s">★</span>`).join('')}</div>
+      <div class="stars">${[0, 1, 2].map((i) => uico(i < G.stars ? 'ui_star' : 'ui_star_off', 'star')).join('')}</div>
       <div class="big-money">${coin}$${fmt(x.earned)} <small>營業額</small></div>
       <div class="dim">評價＋加成小費：<b>+$${fmt(x.tip)}</b>${x.takeout ? ` · 外帶 +$${fmt(x.takeout)}` : ''} · XP +${x.xpGain}</div>
       ${(rt.wasteN || r.wasteN) ? `<div class="waste-line">食材損耗 ${rt.wasteN || r.wasteN} 次 −$${fmt(rt.waste || r.waste || 0)}（評分 −${rt.wasteScore || r.wasteScore || 0}）</div>` : ''}
       ${rt.wrongN ? `<div class="waste-line">送錯菜 ${rt.wrongN} 次（評分 −${rt.wrongScore}）</div>` : ''}
-      <div class="tips">${resultTips(rt).map((t) => `<div class="tip"><i>💡</i>${t}</div>`).join('')}</div>
+      <div class="tips">${resultTips(rt).map((t) => `<div class="tip">${uico('spatula')} ${t}</div>`).join('')}</div>
       <div class="rsec"><div class="rsec-h">今日小費</div><div class="tipsum">${coin}<b>$${fmt((x.tip || 0) + (r.tipIn || 0))}</b><small>評價小費 $${fmt(x.tip || 0)}${r.tipIn ? ` ＋ 鑊氣／好菜小費 $${fmt(r.tipIn)}` : ''}</small></div></div>
-      ${(rt.comments || []).length ? `<div class="rsec"><div class="rsec-h">客人留言</div>${rt.comments.map((c) => `<div class="cmt ${c.good ? 'good' : 'bad'}"><i>${c.good ? '😋' : '😕'}</i>「${c.t}」</div>`).join('')}</div>` : ''}
+      ${(rt.comments || []).length ? `<div class="rsec"><div class="rsec-h">客人留言</div>${rt.comments.map((c) => `<div class="cmt ${c.good ? 'good' : 'bad'}"><img class="cface" src="assets/${c.good ? 'c_uncle_h' : 'c_lady_w'}.webp" alt="">「${c.t}」</div>`).join('')}</div>` : ''}
       ${mistTable(r.mist)}
       <div class="rating">
         ${bar('出菜', P.service, `${r.served}/${r.ordered} 道`)}
@@ -345,9 +349,9 @@
       ${x.regLine || ''}
       ${x.rankUp ? `<div class="unlock">升級成「${x.rankUp.name}」！${x.newDishes.length ? `<br>可以買新食譜：${x.newDishes.join('、')}` : ''}${x.newUps.length ? `<br>新升級：${x.newUps.join('、')}` : ''}${x.newLocs.length ? `<br>可以搬到：${x.newLocs.join('、')}` : ''}</div>` : ''}
       </div><div class="rfoot rfoot2">
-        <button class="sbtn primary" data-act="next"><i>🔥</i>開下一天</button>
-        ${canDouble ? `<button class="sbtn ad" data-act="double"><i>▶</i>${premium() ? '尊榮加碼' : '看廣告'} 營業額 +50%<b>+$${fmt(adBonus(x.earned))}</b></button>` : ''}
-        <div class="srow"><button class="sbtn" data-act="share"><i>📷</i>分享成就卡</button><button class="sbtn" data-act="shop"><i>🛠</i>升級</button><button class="sbtn" data-act="home"><i>🏠</i>回首頁</button></div>
+        <button class="sbtn primary" data-act="next">${uico('wok')}開下一天</button>
+        ${canDouble ? `<button class="sbtn ad" data-act="double">${uico('tv')}${premium() ? '尊榮加碼' : '看廣告'} 營業額 +50%<b>+$${fmt(adBonus(x.earned))}</b></button>` : ''}
+        <div class="srow"><button class="sbtn" data-act="share">${uico('ui_share')}分享成就卡</button><button class="sbtn" data-act="shop">${uico('stove')}升級</button><button class="sbtn" data-act="home">${uico('chef')}回首頁</button></div>
       </div></div>`;
     show('result');
   }
@@ -391,7 +395,8 @@
     c.save(); c.translate(Wc / 2, 430); c.rotate(-0.12);
     c.fillStyle = 'rgba(193,18,31,0.92)'; c.beginPath(); c.arc(0, 0, 150, 0, Math.PI * 2); c.fill(); c.lineWidth = 12; c.strokeStyle = '#fff3d6'; c.stroke(); c.lineWidth = 4; c.beginPath(); c.arc(0, 0, 128, 0, Math.PI * 2); c.stroke();
     txt(G.g, 0, 10, 220, '#fff3d6', BR); c.restore();
-    txt('★'.repeat(G.stars) + '☆'.repeat(3 - G.stars), Wc / 2, 625, 84, '#ffd166', SA, 'center', '#3a1606');
+    const starOn = await loadImg('assets/ui_star.webp'), starOff = await loadImg('assets/ui_star_off.webp');
+    if (starOn) { const sw = 88; for (let i = 0; i < 3; i++) { const im = i < G.stars ? starOn : starOff; if (im) c.drawImage(im, Wc / 2 - 1.5 * (sw + 8) + i * (sw + 8), 625 - sw / 2, sw, sw); } } 
     txt(`評分 ${x.rt.score}`, Wc / 2, 690, 64, '#fff3d6', BR, 'center', '#3a1606');
     txt(G.text, Wc / 2, 745, 40, '#ffffff', BR, 'center', '#3a1606');
     const tip0 = resultTips(x.rt)[0]; if (tip0) txt(`明天的小目標：${tip0}`, Wc / 2, 787, tip0.length > 22 ? 24 : 28, '#ffe8b0', SA);
@@ -476,17 +481,18 @@
       body += `<div class="dim center">看廣告打 75 折：今日剩 ${adsLeft('discount')} 次</div>`;
     } else if (shopTab === 'recipes') {
       const groups = [['wok', '炒鍋料理'], ['fryer', '炸鍋料理'], ['steamer', '蒸籠料理'], ['stew', '燉鍋料理']];
-      body += groups.map(([st, title]) => `<div class="sec">${title}${st !== 'wok' && !S.up[st] ? `（需要${D.STATIONS[st].name}）` : ''}</div>` + D.DISHES.filter((d) => d.station === st).map(recipeCard).join('')).join('');
+      body += groups.map(([st, title]) => `<div class="sec">${title}${st !== 'wok' && !S.up[st] ? `（需要${D.STATIONS[st].name}）` : ''}</div>` + D.DISHES.filter((d) => (d.station || 'wok') === st && !d.beer && !d.drink).map(recipeCard).join('')).join('');
+      if (D.DISH.beer) body += `<div class="sec">飲料</div>` + recipeCard(D.DISH.beer);
     } else if (shopTab === 'regulars') {
       const metN = D.REGULARS.filter((g) => (S.regulars[g.id] || {}).visits).length;
       body += `<div class="dex-h">常客圖鑑 <b>${metN}/${D.REGULARS.length}</b><small>服務得好 +1 好感、完成特別點單再 +1。好感 3／6／9 解鎖故事；每 2 點好感 +3% 小費（最多 +15%）；好感 6 以上會帶朋友來。</small></div>`;
       body += D.REGULARS.map((g) => {
         const o = S.regulars[g.id] || { visits: 0, aff: 0 }, met = o.visits > 0, fav = D.DISH[g.fav];
-        const hearts = Array.from({ length: 10 }, (_, i) => `<i class="stamp ${i < o.aff ? 'on' : ''}">♥</i>`).join('');
+        const hearts = Array.from({ length: 10 }, (_, i) => uico(i < o.aff ? 'ui_heart' : 'ui_heart_off', 'heart')).join('');
         const chap = (g.story || []).map((t, ci) => o.aff >= D.REG_CHAPTER_AT[ci] ? `<div class="chap"><b>第${ci + 1}章</b>${t}</div>` : `<div class="chap lock"><b>第${ci + 1}章</b>好感 ${D.REG_CHAPTER_AT[ci]} 解鎖</div>`).join('');
         const chs = (g.ch || []).map((c) => D.REG_CHALLENGE[c].name).join('、');
-        return `<div class="card dex ${met ? '' : 'lock'}"><div class="item"><img class="thumb char" src="assets/c_${g.char}_walk.webp" alt="" ${met ? '' : 'style="filter:brightness(0) opacity(.45)"'}><div class="grow"><h4>${met ? g.name : '？？？'}${g.critic ? ' <span class="tag">評論家</span>' : ''}${D.CHAR_INFO[g.char] && D.CHAR_INFO[g.char].minor ? ' <span class="tag">未成年・不點酒</span>' : ''}</h4>
-          <div class="dim">${met ? `${g.persona || ''}<br>來過 ${o.visits} 次 · 最愛：${fav ? fav.name : '—'} · 小費 +${Math.round(D.regularBonus(o.aff) * 100)}%${o.friends ? ` · 帶朋友 ${o.friends} 次` : ''}${chs ? `<br>特別點單：${chs}（完成 ${o.chOk || 0} 次）` : ''}${g.critic ? `<br>好評 ${o.critOk || 0} 次（搬大店面要用）` : ''}` : `第 ${g.from} 天後可能會出現`}</div>
+        return `<div class="card dex ${met ? '' : 'lock'}"><div class="item"><img class="thumb char" src="assets/c_${g.char}_walk.webp" alt="${met ? g.name : ''}" onerror="${imgOnErr}"><div class="grow"><h4>${met ? g.name : '？？？'}${g.critic ? ' <span class="tag">評論家</span>' : ''}${D.CHAR_INFO[g.char] && D.CHAR_INFO[g.char].minor ? ' <span class="tag">未成年・不點酒</span>' : ''}</h4>
+          <div class="dim">${met ? `${g.persona || ''}<br>來過 ${o.visits} 次 · 最愛：${fav ? dishIcon(fav, 'fav') + fav.name : '—'} · 小費 +${Math.round(D.regularBonus(o.aff) * 100)}%${o.friends ? ` · 帶朋友 ${o.friends} 次` : ''}${chs ? `<br>特別點單：${chs}（完成 ${o.chOk || 0} 次）` : ''}${g.critic ? `<br>好評 ${o.critOk || 0} 次（搬大店面要用）` : ''}` : `第 ${g.from} 天後可能會出現`}</div>
           <div class="stamps">${hearts}</div>${met ? `<div class="dim">「${g.lines[Math.min(g.lines.length - 1, Math.floor(o.aff / 4))]}」</div>${chap}` : ''}</div></div></div>`;
       }).join('');
     } else {
@@ -510,7 +516,7 @@
       : s === 'loc' ? `<span class="req">需要店面「${D.LOCS[D.DISH_LOC[d.id]].name}」</span>`
       : `<span class="req">需要炸鍋</span>`;
     const ms = S.dishStats[d.id] || { n: 0, perfect: 0 }, stars = d.beer ? 0 : ms.perfect >= 10 ? 3 : ms.n >= 10 ? 2 : ms.n >= 1 ? 1 : 0;
-    const steps = d.beer ? '啤酒箱 → 開瓶 → 上桌' : d.station === 'steamer' || d.station === 'stew' ? `${D.ING[d.ing].name} → 放進${D.STATIONS[d.station].name}${d.season ? ' → ' + D.SEASON[d.season].name : ''} → ${d.station === 'steamer' ? '蒸' : '燉'}到綠色 → 裝盤` : d.station === 'fryer' ? `${D.ING[d.ing].name} → 下鍋炸 → 甩油${d.season ? ' → ' + D.SEASON[d.season].name : ''}` : `（+沙拉油）→ ${D.ING[d.ing].name}${d.add ? ' → ' + D.ING[d.add].name : ''}${d.season ? ' → ' + D.SEASON[d.season].name : ''} → 翻炒`;
+    const steps = d.drink && d.id !== 'beer' ? '冰箱拿出 → 上桌' : d.beer ? '啤酒箱 → 開瓶 → 上桌' : d.station === 'steamer' || d.station === 'stew' ? `${D.ING[d.ing].name} → 放進${D.STATIONS[d.station].name}${d.season ? ' → ' + D.SEASON[d.season].name : ''} → ${d.station === 'steamer' ? '蒸' : '燉'}到綠色 → 裝盤` : d.station === 'fryer' ? `${D.ING[d.ing].name} → 下鍋炸 → 甩油${d.season ? ' → ' + D.SEASON[d.season].name : ''}` : `（+沙拉油）→ ${D.ING[d.ing].name}${d.add ? ' → ' + D.ING[d.add].name : ''}${d.season ? ' → ' + D.SEASON[d.season].name : ''} → 翻炒`;
     return `<div class="card ${s === 'rank' || s === 'station' || s === 'loc' ? 'lock' : ''}"><div class="item">${dishIcon(d)}<div class="grow"><h4>${d.name}${d.beer ? '' : ` <span class="mstar">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</span>`}</h4><div class="dim">售價 $${d.price}${s === 'menu' ? ' · 已上菜單' : s === 'lesson' ? ' · 待教學' : ''}</div><div class="steps">${steps}</div>${d.beer ? '' : `<div class="dim">做過 ${ms.n} 道 · 完美 ${ms.perfect}</div>`}</div>${right}</div></div>`;
   }
   function buyUpgrade(id, discounted) {
@@ -630,14 +636,18 @@
       case 'double': if (!lastRes || lastRes.doubled || lastRes.earned <= 0 || !adsLeft('double')) return; if (premium() || (await Monet.showRewarded('double_earnings'))) { S.daily.ads.double++; lastRes.doubled = true; S.coins += adBonus(lastRes.earned); save(); Sfx.coin(); toast(`營業額 +50%：+$${fmt(adBonus(lastRes.earned))}`); renderResult(lastRes); } return;
     }
   }
-  document.addEventListener('visibilitychange', () => { const sc = NMPlay.scene(); if (document.hidden && document.body.classList.contains('playing') && sc && sc.st && !sc.st.over && !sc.paused && sc.mode === 'day') pauseMenu(); });
+  document.addEventListener('visibilitychange', () => { const sc = window.NMPlay && NMPlay.scene && NMPlay.scene(); if (document.hidden && document.body.classList.contains('playing') && sc && sc.st && !sc.st.over && !sc.paused && sc.mode === 'day') pauseMenu(); });
 
   // ---------- 啟動 ----------
+  function bootPlay() {
+    if (!window.NMPlay || NMPlay.game) return;
+    NMPlay.onProgress = (p) => { const b = $('#loadbar i'); if (b) b.style.width = Math.round(p * 100) + '%'; };
+    NMPlay.onReady = () => { const bar = $('#loadbar'); if (bar) bar.classList.add('done'); const bs = $('#btn-start'); if (bs) { bs.disabled = false; bs.classList.remove('loading'); } if (pendingStart) { pendingStart = false; startDay(); } };
+    NMPlay.boot('stage');
+  }
   load(); applyTheme();
-  NMPlay.onProgress = (p) => { const b = $('#loadbar i'); if (b) b.style.width = Math.round(p * 100) + '%'; };
-  NMPlay.onReady = () => { $('#loadbar').classList.add('done'); const bs = $('#btn-start'); bs.disabled = false; bs.classList.remove('loading'); if (pendingStart) { pendingStart = false; startDay(); } };
-  NMPlay.boot('stage');
   Monet.init();
   renderHome();
-  window.NMGame = { get S() { return S; }, lastResult: () => lastRes, save, startDay, renderHome, startLesson, startPractice, renderShop, dishState, menuDishes, dayConfig };
+  if (window.NMPlay) bootPlay();
+  window.NMGame = { get S() { return S; }, lastResult: () => lastRes, save, startDay, renderHome, startLesson, startPractice, renderShop, dishState, menuDishes, dayConfig, bootPlay };
 })();
