@@ -14,7 +14,7 @@
     'table1', 'table2', 'mess', 'spill', 'rag', 'bg_stall', 'tbl1', 'tbl2'];
   const EXTRA_KIT = ['steamer', 'steamer_lid', 'stewpot', 'stewpot_lid', 'fr0_cooler', 'fr1_single', 'fr2_double', 'fr3_tower', 'fr4_craft',
     'table4', 'table6', 'fan', 'tea', 'tv', 'fryer', 'fbasket', 'helper', 'chef', 'cat_sit', 'cat_purr', 'tbl3', 'tbl4', 'claypot',
-    'bg_market', 'bg_rechao', 'bg_harbor', 'luckycat', 'ricecooker', 'cardpay', 'automachine', 'h_cook2', 'h_waiter', 'h_cashier',
+    'bg_market', 'bg_rechao', 'bg_harbor', 'bg_chain', 'bg_hotel', 'luckycat', 'ricecooker', 'cardpay', 'automachine', 'h_cook2', 'h_waiter', 'h_cashier',
     'd_soda', 'd_grasstea', 'd_melontea', 'd_goldbeer', 'd_cola', 'c_uncle_a', 'c_uncle_h', 'c_lady_w'];
   const ASSETS = CORE_KIT.concat(EXTRA_KIT);
   Object.keys(D.SEASON).forEach((s) => ASSETS.push(s));

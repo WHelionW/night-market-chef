@@ -10,7 +10,8 @@ import sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 from scipy.ndimage import distance_transform_edt
-UI = '/workspace/nmc-art/fonts/ReggaeOne-NM.ttf'
+UI = '/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc'   # 招牌小字：Noto Sans CJK TC Bold（OFL，台灣字形）
+FT = lambda font, sz: ImageFont.truetype(font, sz, index=3) if font.endswith('.ttc') else ImageFont.truetype(font, sz)
 OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/logo.webp'
 TF = sys.argv[2] if len(sys.argv) > 2 else UI
 W, H = 760, 501
@@ -18,7 +19,7 @@ RED, RED_D, RED_DD, YEL, WHITE, GREEN = (214, 24, 30), (122, 6, 12), (70, 0, 4),
 
 def ink(txt, font, sz, step=None, vertical=False):
     """把字畫成遮罩並裁到墨跡外框（光學置中用）"""
-    f = ImageFont.truetype(font, sz); step = step or sz
+    f = FT(font, sz); step = step or sz
     n = len(txt); cw = sz * 2
     m = Image.new('L', (cw * n + sz * 2, cw * 2) if not vertical else (cw * 2, cw * n + sz * 2), 0); d = ImageDraw.Draw(m)
     for i, c in enumerate(txt):

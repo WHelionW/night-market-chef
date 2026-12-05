@@ -126,8 +126,8 @@
     { id: 'market', name: '夜市攤位',     cost: 15000,   rank: 1, price: 1.2,  rate: 1.12, tm: 1.2,  bg: 'bg_market', tint: 0xffffff, desc: '人潮洶湧的夜市黃金攤位，客人更多。' },
     { id: 'rechao', name: '熱炒店',       cost: 45000,   rank: 3, price: 1.45, rate: 1.25, tm: 1.45, bg: 'bg_rechao', tint: 0xffffff, desc: '啤酒配熱炒，下班人潮擠滿整間店。' },
     { id: 'harbor', name: '海產餐廳',     cost: 100000,  rank: 4, price: 1.8,  rate: 1.38, tm: 1.8,  bg: 'bg_harbor', tint: 0xffffff, desc: '面海的海產餐廳，可以賣螃蟹、龍蝦！' },
-    { id: 'chain',  name: '連鎖分店',     cost: 220000,  rank: 5, price: 2.1,  rate: 1.5,  tm: 2.1,  bg: 'bg_rechao', tint: 0xe0ecff, desc: '開分店了！整天客滿。（專屬背景製作中）' },
-    { id: 'hotel',  name: '飯店中餐廳',   cost: 450000,  rank: 5, price: 2.6,  rate: 1.6,  tm: 2.6,  bg: 'bg_harbor', tint: 0xfff0c8, desc: '五星飯店的中餐廳，大客戶出手最闊綽。（專屬背景製作中）' },
+    { id: 'chain',  name: '連鎖分店',     cost: 220000,  rank: 5, price: 2.1,  rate: 1.5,  tm: 2.1,  bg: 'bg_chain',  tint: 0xffffff, desc: '開分店了！明亮的品牌門市、開放式廚房，整天客滿。' },
+    { id: 'hotel',  name: '飯店中餐廳',   cost: 450000,  rank: 5, price: 2.6,  rate: 1.6,  tm: 2.6,  bg: 'bg_hotel',  tint: 0xffffff, desc: '五星飯店的中餐廳：水晶燈、圓桌白桌巾，大客戶出手最闊綽。' },
   ];
   // 高級菜要有對應的店面才賣得出去
   NM.DISH_LOC = { crab: 3, crab_chili: 3, lobster: 3, lobster_garlic: 3, s_crab: 3 };
@@ -381,7 +381,7 @@
   // 同一種設備最多幾口（炸鍋／蒸籠／燉鍋都是 2×2；炒鍋另外算）
   NM.POT_MAX = 4;
   // 炒鍋火力列：鍋子正下方獨立一條（h 高、gap 和翻鍋區的空隙、pad 觸控區多出的邊、每格寬 segMin～segMax）
-  NM.ASSET_V = '533'; // 素材快取版本：換圖時加一，iPhone Safari 才不會拿到舊圖
+  NM.ASSET_V = '534'; // 素材快取版本：換圖時加一，iPhone Safari 才不會拿到舊圖
   NM.HEAT_STRIP = { h: 60, gap: 10, pad: 14, segMin: 60, segMax: 104 };
   const uniq = (a) => [...new Set(a)];
   // 某分頁需要的食材格：[{ kind: 'oil'|'ing'|'season', k }]（每樣只出現一次）

@@ -1,6 +1,6 @@
 /* 台式熱炒王 v3 — 木頭招牌 + 紅燈籠風格 + 書法標題 */
-/* 招牌字（v5.3.1 起）：Reggae One（SIL OFL 1.1，見 assets/fonts/OFL.txt、README.txt），只保留遊戲用到的字；沿用 NMBrush 這個 family 名稱，遊戲內所有書法標題一起換 */
-@font-face { font-family: "NMBrush"; src: url(../assets/fonts/nmsign.woff2) format("woff2"); font-display: swap; }
+/* 書法標題字（v5.3.4 起換回 v5.3 以前的原版）：Yuji Boku 子集（SIL OFL 1.1，見 assets/fonts/OFL.txt、README.txt）；子集沒有的字自動用系統字（PingFang TC／Noto Sans TC）。首頁招牌與「開店！」是十六島預先畫好的圖片 */
+@font-face { font-family: "NMBrush"; src: url(../assets/fonts/nmbrush.woff?v=534) format("woff"); font-display: swap; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #1a0d08; color: #fff3dc;
   font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif; user-select: none; -webkit-user-select: none; touch-action: none; }
@@ -384,3 +384,9 @@ body[data-theme="neon"] .screen:not(#scr-title), body[data-theme="retro"] .scree
 .logo-img { filter: drop-shadow(0 10px 16px rgba(0,0,0,.6)) drop-shadow(0 0 18px rgba(255,60,40,.25)); }
 @media (max-height: 700px) { .logo-img { width: min(62vw, 246px); } }
 @media (max-height: 700px) { .logo-img { width: min(70vw, 276px); } .btn-open img { width: min(50vw, 200px); } }   /* v5.3.3：拿掉標語條後，招牌放大一點 */
+
+/* v5.3.4：字型換回 v5.3 以前的原版 — 介面文字（分頁、按鈕、標題、商品名、對話框、提示）用系統字（iPhone＝蘋方 PingFang TC），
+   招牌框與配色不變；只有首頁招牌與「開店！」是十六島圖片。書法字 NMBrush（Yuji Boku 子集）只留給原本就用它的大標題 */
+#toast, .btn, .couplet, .item h4, .modal-box h3, .mock-box h3, .rsec-h, .sbtn, .sec, .slogan, .tabs button, .tag.sigtag {
+  font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif; font-weight: 800; }
+.sec { font-weight: 900; }
