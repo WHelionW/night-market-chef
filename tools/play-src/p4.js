@@ -511,7 +511,7 @@
     fryUp(fr0) {
       const fr = fr0 || this.fryer; fr.state = 'up';
       this.tweens.killTweensOf(fr.basket);
-      fr.basket.setDepth(47); fr.oilFront.setVisible(false);
+      fr.basket.setDepth(73); fr.oilFront.setVisible(false);
       this.tweens.add({ targets: fr.basket, x: fr.upPos.x, y: fr.upPos.y, duration: 220, ease: 'Back.out' });
       fr.bubbles.stop(); Sfx.fryLift();
       fr.drips.explode(14, fr.upPos.x - 10 * fr.sz, fr.upPos.y + 40 * fr.sz);
@@ -546,7 +546,7 @@
     clearFry(fr0) {
       const fr = fr0 || this.fryer; fr.food = null; fr.burnt = false; fr.state = 'empty'; fr.foodL.removeAll(true); fr.foodL.setVisible(true); fr.imgs = null;
       fr.bubbles.stop(); fr.bar.clear(); fr.tip.setText(''); fr.bImg.clearTint();
-      this.tweens.killTweensOf(fr.basket); fr.basket.setPosition(fr.upPos.x, fr.upPos.y); fr.basket.setDepth(47); fr.oilFront.setVisible(false);
+      this.tweens.killTweensOf(fr.basket); fr.basket.setPosition(fr.upPos.x, fr.upPos.y); fr.basket.setDepth(73); fr.oilFront.setVisible(false);
     }
     dumpFry(fr0) {
       const fr = fr0 || this.fryer, food = fr && fr.food, burnt = fr && fr.burnt, key = food ? (D.dishKey('fryer', food.ing, food.season) || food.ing) : null;

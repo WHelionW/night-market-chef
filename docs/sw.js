@@ -1,6 +1,6 @@
 /* 夜市熱炒王 service worker：靜態素材 cache-first；HTML/JS/CSS 網路優先。
  * 改 VER 讓新版本上線後舊快取被清掉。Capacitor 原生 App 不會註冊本檔。 */
-const VER = 'nmchef-v5-1-2';
+const VER = 'nmchef-v5-1-3';
 const SHELL = [
   './', './index.html', './css/style.css',
   './js/data.js', './js/meta.js', './js/audio.js', './js/monetization.js',

@@ -17,11 +17,19 @@
         const fg = this.add.graphics().setDepth(51);
         return { g: fg, side, draw: (on) => {
           fg.clear(); if (!on) return;
-          const w = 36, x = side < 0 ? 0 : W - w;
+          const w = 48;
           for (let i = 0; i < w; i++) {
-            const a = 0.72 * (1 - i / w); fg.fillStyle(0x1a0d08, a);
+            const a = 0.82 * (1 - i / w) * (1 - i / w);
+            fg.fillStyle(0x120806, a);
             fg.fillRect(side < 0 ? i : W - 1 - i, L.tkTop, 1, L.tkH);
           }
+          // 金色小箭頭：讓「還有單據」比單純漸層更明顯
+          const cx = side < 0 ? 16 : W - 16, cy = L.tkTop + L.tkH / 2, s = 9;
+          fg.fillStyle(0x000000, 0.35);
+          fg.fillTriangle(cx + 1, cy + 1, cx + 1, cy + 1, cx + 1, cy + 1);
+          fg.fillStyle(0xffe08a, 0.95);
+          if (side < 0) fg.fillTriangle(cx - s, cy, cx + s * 0.6, cy - s, cx + s * 0.6, cy + s);
+          else fg.fillTriangle(cx + s, cy, cx - s * 0.6, cy - s, cx - s * 0.6, cy + s);
         } };
       };
       this.tkFadeL = fade(-1); this.tkFadeR = fade(1);
@@ -586,7 +594,7 @@
 
     makeFryer(x, y, sz, i = 0) {
       const potX = x - 34 * sz, potY = y + 6 * sz;
-      const basket = this.add.container(x + 78 * sz, y - 70 * sz).setDepth(47); // 提起來時在鍋子前面
+      const basket = this.add.container(x + 70 * sz, y - 52 * sz).setDepth(73); // 提起來時在鍋子前面；深度高於出菜檯，手把不被裁
       const bImg = this.add.image(0, 0, 'fbasket'); bImg.setScale((150 * sz) / Math.max(1, bImg.width - 48)).setAngle(-8);
       // 食物畫在網子前面（網在下、菜在上），放在籃肚正中央，才看得清楚熟度
       const foodL = this.add.container(-18 * sz, 10 * sz);
@@ -608,7 +616,7 @@
       const tip = T(this, x, y - 128 * sz, '', 22, '#ffd166').setOrigin(0.5).setDepth(72);
       const zone = this.add.zone(x, y - 10 * sz, Math.min(300 * sz, 240 * sz + 40), 200 * sz).setInteractive().setDepth(61);
       zone.role = { type: 'fry', i };
-      const fr = { kind: 'fryer', i, x, y, sz, potX, potY, basket, bImg, oilFront, foodL, pot, bubbles, drips, gauge, bar, label, tip, zone, state: 'empty', food: null, temp: 0.62, burnt: false, snd: Sfx.fryLoop(), upPos: { x: x + 78 * sz, y: y - 70 * sz }, downPos: { x: potX + 16 * sz, y: potY - 52 * sz } };
+      const fr = { kind: 'fryer', i, x, y, sz, potX, potY, basket, bImg, oilFront, foodL, pot, bubbles, drips, gauge, bar, label, tip, zone, state: 'empty', food: null, temp: 0.62, burnt: false, snd: Sfx.fryLoop(), upPos: { x: x + 70 * sz, y: y - 52 * sz }, downPos: { x: potX + 16 * sz, y: potY - 52 * sz } };
       this.sounds.push(fr.snd);
       return fr;
     }
