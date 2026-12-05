@@ -92,7 +92,7 @@
 
 - `www/js/play.js` 是組出來的：改 `tools/play-src/p1..p9.js` 後跑 `bash tools/build-play.sh`
 - 正式部署：`cp -a www/. docs/` → `npx cap sync` → `git checkout -- android/capacitor.settings.gradle` → commit → push main；驗證線上 `sw.js` 與素材 md5
-- 試玩版：`bash tools/build-beta.sh docs/beta`（換存檔 key、移除 SW 註冊、加標籤、`?v=6b1`）
+- 試玩版：`bash tools/build-beta.sh docs/beta`（換存檔 key、移除 SW 註冊、加標籤、`?v=6b2`；每次更新試玩版都要加一）
 - 測試（本機 server 例：`python3 -m http.server 8765` 在 www）：
   - `node tests/e2e_dishes.js`（練習模式全部菜）；`DAY=1 VW=375 VH=667 node tests/e2e_dishes.js`（正式營業版面）
   - `DAYS=2 node tests/soak.js`；`node tests/v6checkin.js`；`URL=… OUT=dir/ TAG=after node tests/v6share.js`

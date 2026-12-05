@@ -20,7 +20,7 @@ assert 'beta-badge' in s and 'serviceWorker.register' not in s
 open(p, 'w').write(s)
 PY
 # 試玩版自己的快取版本號（沒有 SW，靠網址 ?v= 讓瀏覽器拿新檔）
-BV="${BETA_V:-6b1}"
+BV="${BETA_V:-6b2}"
 grep -rl "v=534" "$DEST" --include=*.html --include=*.css --include=*.js | xargs sed -i "s/v=534/v=$BV/g"
 sed -i "s/NM.ASSET_V = '534'/NM.ASSET_V = '$BV'/" "$DEST/js/data.js"
 grep -q "NM.ASSET_V = '$BV'" "$DEST/js/data.js"
