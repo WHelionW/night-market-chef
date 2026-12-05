@@ -70,6 +70,49 @@
 
 ---
 
+## 正式版上線步驟（合併 v6 → 部署到 docs/）
+
+> 使用者決定：**不再更新 /beta/ 試玩版**，接手的人直接照這裡把 v6 上到正式版。
+
+1. **合併**：在 GitHub 把 PR #1（`v6-wip` → `main`）合併，或在本機執行 `git checkout main && git merge v6-wip`。如果 main 上有新的 `docs/` 變更而發生衝突，`docs/` 以 main 為準，因為下面第 5 步會重新產生它。
+2. **存檔 key 與存檔轉換**
+   - `www/js/meta.js` 第 17 行必須是 `const KEY = 'nmchef_save_v3';`，跟正式版同一個，玩家的進度才會保留。
+   - 只有 `tools/build-beta.sh` 會在複製出去的檔案裡改成 `nmchef_save_v6beta`；`www/` 本身不要改。
+   - `load()` 會用 `merge(defSave(), 舊存檔)` 補上 v6 的新欄位（熟練度、簽到、盤子等），所以舊存檔不會壞。
+   - 要檢查的 v6 差異：
+     - 以前用金幣買的食譜 → 用 `S.owned` 照樣算已擁有
+     - 每日登入金幣改成手動簽到（`S.login.streak` 會沿用）
+     - 舊的升級等級照樣保留
+   - 試玩版的存檔不會搬到正式版：key 不同，這是刻意的。
+3. **拿掉試玩版標籤**：`www/` 裡本來就沒有標籤，標籤只由 `build-beta.sh` 加到 docs/beta。所以只要**不要**用 build-beta.sh 部署正式版即可。上線後可以把 `docs/beta/` 刪掉（`git rm -r docs/beta`）。另外把正式 `sw.js` 裡略過 `/beta/` 的那一行保留或拿掉都可以。
+4. **版本號（一定要三個一起改，例如 534 → 600）**
+   - `www/sw.js`：`const VER = 'nmchef-v5-3-4'` → `'nmchef-v6-0-0'`；SHELL 清單裡的 `?v=534` → `?v=600`
+   - `www/index.html`、`www/css/style.css`：所有 `?v=534` → `?v=600`
+   - `www/js/data.js`：`NM.ASSET_V = '534'` → `'600'`
+   - 一行指令：`grep -rl "v=534" www | xargs sed -i 's/v=534/v=600/g'; sed -i "s/NM.ASSET_V = '534'/NM.ASSET_V = '600'/" www/js/data.js; sed -i "s/nmchef-v5-3-4/nmchef-v6-0-0/" www/sw.js`
+   - 改完檢查：`grep -rn "534" www --include=*.js --include=*.html --include=*.css` 應該沒有剩下版本號
+5. **建置與部署**
+   - `bash tools/build-play.sh` → `for f in www/js/*.js; do node --check $f; done`
+   - `cp -a www/. docs/`（**不要**覆蓋或刪掉 `docs/beta/`，除非決定刪試玩版）
+   - `npx cap sync` → `git checkout -- android/capacitor.settings.gradle`
+   - `git add -A && git commit -m "v6.0.0" && git push origin main`
+6. **線上驗證**（GitHub Pages 約 1～3 分鐘）
+   - `curl -s https://whelionw.github.io/night-market-chef/sw.js | grep VER` → 要是新的 VER
+   - 抽幾個檔比 md5：`curl -s <線上網址>/js/meta.js | md5sum` 對照 `md5sum docs/js/meta.js`
+   - 手機開一次（舊 SW 會 skipWaiting 換成新版），再重開確認是新版
+7. **測試清單**（本機 `cd www && python3 -m http.server 8765`）
+   - [ ] 練習模式全部菜：`node tests/e2e_dishes.js` → 51/51、pageErrors=0
+   - [ ] 正式營業版面：`DAY=1 VW=375 VH=667 node tests/e2e_dishes.js` → 51/51
+   - [ ] 多天 soak：`DAYS=5 node tests/soak.js` → `fails: []`
+   - [ ] 簽到：`node tests/v6checkin.js`（一天一次、紅點會消失）
+   - [ ] 自動裝盤廣告價：`node tests/v6autoplate_ad.js`（14,400／看廣告 10,800）
+   - [ ] 店面主題不重疊：`node tests/v6theme_shot.js` → overlaps 0
+   - [ ] 分享卡：`URL=… OUT=dir/ TAG=after node tests/v6share.js`，看 6 張卡都沒缺字
+   - [ ] 首頁 390×664：`node tests/home_shot.js`（招牌、開店按鈕置中、沒有「一盤一百」）
+   - [ ] **舊存檔升級**：先在正式版 v5.3.4 玩一兩天，再換成 v6 版，確認金幣、階級、升級、食譜都還在，而且沒有錯誤
+   - [ ] iPhone Safari 實機：沒有缺字或日本字形（幫手、分頁、商店、菜名、分享卡），拖曳裝盤、炸鍋拖盤
+   - [ ] Android（Capacitor）實機一次
+
 ## 未完成工作清單（接手的人照這個做就好）
 
 1. **經濟模擬＋重新平衡（最重要）**
@@ -92,13 +135,13 @@
    - 去經濟部智慧局商標檢索系統查第 9、41、43 類。
    - 也查 App Store／Google Play 有沒有同名。
    - 結果寫回這份清單。
-4. **v6 正式上線（等使用者說可以）**
+4. **v6 正式上線**（照上面「正式版上線步驟」做）
    - 合併 PR #1
    - 確認 `www/js/meta.js` 的存檔 key 還是 `nmchef_save_v3`（只有 build-beta.sh 會換成試玩版的 key）
    - bump SW `VER`、`?v=`、`NM.ASSET_V`，然後依「技術備註」部署
    - 新分享卡跟 v6 一起上線
 5. **海產餐廳背景（bg_harbor）**：沒有跟其他店面一起重畫；要不要重畫等使用者決定。
-6. **舊 Service Worker 快取 /beta/**：v5.3.3 以前的 SW 可能快取試玩版，使用者開一次正式版就會更新；正式上線後可以刪掉 `docs/beta/`。
+6. **試玩版 /beta/ 停止更新**（使用者決定）：停在 v=6b3（含自動裝盤廣告折扣與主題按鈕修正）。另外，v5.3.3 以前的 SW 可能快取試玩版，使用者開一次正式版就會更新；正式上線後可以刪掉 `docs/beta/`。
 7. **多語系**：backlog，使用者說先不做。
 
 ## 使用者決定（2026-12-06 01:40 台北時間）
@@ -124,7 +167,7 @@
 
 - `www/js/play.js` 是組出來的：改 `tools/play-src/p1..p9.js` 後跑 `bash tools/build-play.sh`
 - 正式部署：`cp -a www/. docs/` → `npx cap sync` → `git checkout -- android/capacitor.settings.gradle` → commit → push main；驗證線上 `sw.js` 與素材 md5
-- 試玩版：`bash tools/build-beta.sh docs/beta`（換存檔 key、移除 SW 註冊、加標籤、`?v=6b3`；每次更新試玩版都要把 build-beta.sh 的 BETA_V 加一）
+- 試玩版：`bash tools/build-beta.sh docs/beta`（換存檔 key、移除 SW 註冊、加標籤、`?v=6b3`；試玩版已停止更新）
 - 測試（本機 server 例：`python3 -m http.server 8765` 在 www）：
   - `node tests/e2e_dishes.js`（練習模式全部菜）；`DAY=1 VW=375 VH=667 node tests/e2e_dishes.js`（正式營業版面）
   - `DAYS=2 node tests/soak.js`；`node tests/v6checkin.js`；`URL=… OUT=dir/ TAG=after node tests/v6share.js`
