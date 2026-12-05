@@ -10,7 +10,7 @@
 
 ## 專案說明
 
-- `www/`：遊戲本體（Capacitor 的 web 目錄）。v4：Phaser 3 引擎（Lulu 式直式版面＋分頁料理台）（`js/play.js`，原始碼分段在 `tools/play-src/`，用 `tools/build-play.sh` 串接）＋ DOM 選單（`js/meta.js`）＋ 數值表 `js/data.js` ＋ 原創插畫 `assets/*.webp` ＋ 書法字型 `assets/fonts/`（Yuji Boku，OFL 1.1）
+- `www/`：遊戲本體（Capacitor 的 web 目錄）。v4：Phaser 3 引擎（直式版面＋分頁料理台）（`js/play.js`，原始碼分段在 `tools/play-src/`，用 `tools/build-play.sh` 串接）＋ DOM 選單（`js/meta.js`）＋ 數值表 `js/data.js` ＋ 原創插畫 `assets/*.webp` ＋ 書法字型 `assets/fonts/`（Yuji Boku，OFL 1.1）
 - `docs/`：與 `www/` 相同，供 GitHub Pages 發佈
 - `android/`、`ios/`：Capacitor 手機專案外殼
 - `上架與賺錢指南.md`：上架 Google Play / App Store 與變現說明（給非工程背景）
