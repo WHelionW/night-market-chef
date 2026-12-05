@@ -2713,8 +2713,9 @@
     pause() { const s = NMPlay.scene(); if (s && s.cancelDrag) s.cancelDrag(true); if (s && s.sys.isActive()) { s.paused = true; NMPlay.game.scene.pause('Play'); s.allUnits && s.allUnits().forEach((u) => u.snd.set(0)); } NMPlay.sleep(); },
     resume() { NMPlay.wake(); const s = NMPlay.scene(); if (s) { s.paused = false; NMPlay.game.scene.resume('Play'); } },
     // v5：不在遊戲畫面（結算、商店、首頁、暫停、彈窗）時讓 Phaser 整個睡覺，不再背景重畫畫布
-    sleep() { const g = NMPlay.game; if (!g || !NMPlay.ready || !g.loop || g.loop.sleeping) return; try { g.loop.sleep(); NMPlay.slept = (NMPlay.slept || 0) + 1; } catch (e) {} },
-    wake() { const g = NMPlay.game; if (!g || !g.loop || !g.loop.sleeping) return; try { g.loop.wake(); } catch (e) {} },
+    // Phaser 3.90 的 TimeStep 用 running（沒有 sleeping 屬性）判斷是否在跑
+    sleep() { const g = NMPlay.game; if (!g || !NMPlay.ready || !g.loop || !g.loop.running) return; try { g.loop.sleep(); NMPlay.slept = (NMPlay.slept || 0) + 1; } catch (e) {} },
+    wake() { const g = NMPlay.game; if (!g || !g.loop || g.loop.running) return; try { g.loop.wake(); } catch (e) {} },
     errors: [],
     logError(e, where) {
       const msg = `${where || ''} ${(e && (e.stack || e.message)) || e}`.slice(0, 400);
