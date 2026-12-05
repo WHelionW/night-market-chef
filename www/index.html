@@ -11,7 +11,7 @@
 <link rel="preload" href="assets/bg_street.webp" as="image">
 <link rel="preload" href="assets/logo.webp" as="image">
 <link rel="preload" href="assets/fonts/nmbrush.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=53">
 </head>
 <body data-theme="lantern">
 <div id="app">
@@ -50,10 +50,10 @@
   <div id="mock" class="hidden"></div>
   <div id="toast"></div>
 </div>
-<script src="js/data.js"></script>
-<script src="js/audio.js"></script>
-<script src="js/monetization.js"></script>
-<script src="js/meta.js"></script>
+<script src="js/data.js?v=53"></script>
+<script src="js/audio.js?v=53"></script>
+<script src="js/monetization.js?v=53"></script>
+<script src="js/meta.js?v=53"></script>
 <script>
 (function () {
   function isNativeCap() {
@@ -74,7 +74,7 @@
   }
   function boot() { if (window.NMGame && NMGame.bootPlay) NMGame.bootPlay(); }
   function startPlay() {
-    loadScript('js/phaser.min.js').then(function () { return loadScript('js/play.js'); }).then(boot).catch(function (e) { console.error(e); });
+    loadScript('js/phaser.min.js').then(function () { return loadScript('js/play.js?v=53'); }).then(boot).catch(function (e) { console.error(e); });
   }
   if (document.readyState === 'complete') startPlay();
   else window.addEventListener('load', startPlay);

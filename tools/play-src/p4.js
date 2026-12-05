@@ -50,6 +50,16 @@
         if (d.tk) return;
         if (!d.moved) {
           if (Math.hypot(p.x - d.x0, p.y - d.y0) < 14) return;
+          // 食材欄／海鮮櫃有翻頁時：左右滑動換頁（往外滑＝馬上換頁；往中間滑仍是拖食材，放開時還在欄內才算換頁）
+          const pg = d.r.type === 'src' && d.r.slot && d.r.slot.pager;
+          if (pg && pg.pages > 1) {
+            const dx = p.x - d.x0, dy = p.y - d.y0;
+            if (Math.abs(dx) > 1.4 * Math.abs(dy)) {
+              const inward = pg.col && ((d.x0 < W / 2 && dx > 0) || (d.x0 > W / 2 && dx < 0));
+              if (!inward) { this.drag = null; this.restoreDrag(d); pg.set(pg.page + (dx < 0 ? 1 : -1)); Sfx.click(); return; }
+              d.swipeCand = pg;
+            }
+          }
           if (!this.beginDrag(d)) { if (d.r.type !== 'table') this.drag = null; return; }
           d.moved = true;
         }
@@ -89,6 +99,10 @@
       if (d.tk) return;
       if (!d.moved) { this.restoreDrag(d); return this.tap(d.r); }
       const t = drop && p ? this.dropTarget(p.x, p.y, d) : null;
+      const sc = d.swipeCand;
+      if (!t && sc && p && p.x >= sc.x0 - 12 && p.x <= sc.x1 + 12 && Math.abs(p.x - d.x0) > 30 && Math.abs(p.y - d.y0) < 70) {
+        this.killGhost(d, true); this.restoreDrag(d); sc.set(sc.page + (p.x < d.x0 ? 1 : -1)); Sfx.click(); return;
+      }
       if (t) { this.killGhost(d, true); this.finishDrag(d, t); }
       else this.snapBack(d);
     }

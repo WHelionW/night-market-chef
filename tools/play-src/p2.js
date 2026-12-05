@@ -259,7 +259,7 @@
     // 炒鍋下方另外留一條火力列（不跟翻鍋區重疊），所以炒鍋的高度多算 strip
     layoutStationsIn(kinds, left, right, top, bot, foot) {
       const n = kinds.length, wok = kinds[0] === 'wok';
-      const fw = foot === 'pot' ? 240 : kinds[0] === 'fryer' ? 320 : 286, fh = foot === 'pot' ? 215 : kinds[0] === 'fryer' ? 190 : 185, strip = wok ? D.HEAT_STRIP.h + D.HEAT_STRIP.gap : 0;
+      const fw = foot === 'pot' ? 222 : kinds[0] === 'fryer' ? 292 : 244, fh = foot === 'pot' ? 200 : kinds[0] === 'fryer' ? 186 : 176, strip = wok ? D.HEAT_STRIP.h + D.HEAT_STRIP.gap : 0;
       const cap = n === 1 ? 1.7 : n === 2 ? 1.5 : n === 3 ? 1.25 : 1.15;
       const opts = { 1: [[1]], 2: [[2], [1, 1]], 3: [[2, 1], [3], [1, 1, 1]], 4: [[2, 2], [4], [1, 1, 1, 1]] }[n] || [[n]];
       const aw = right - left;
@@ -267,7 +267,7 @@
       opts.forEach((rows) => {
         const rowH = (bot - top) / rows.length;
         let s = cap;
-        rows.forEach((cnt) => { s = Math.min(s, (aw / cnt - 8) / fw, (rowH - 8 - strip) / fh); });
+        rows.forEach((cnt) => { s = Math.min(s, (aw / cnt - 4) / fw, (rowH - 4 - strip) / fh); });
         if (!best || s > best.sz + 0.01) best = { rows, sz: s, rowH };
       });
       const pos = [];
@@ -290,44 +290,44 @@
       return slots;
     }
     drawSeafoodCase(x, y, w, h) {
-      // 不把整張水族箱圖非等比拉長：水紋橫向平鋪、裝飾等比縮放、外框用向量畫（在 3x DPR 也清晰）
-      const gx = x + 8, gy = y + 6, gw = w - 16, gh = h - 26;
+      // 水族箱：外框用原本風格的高解析框圖「等比」九宮格（只橫向拉長均勻的上下框條，角不變形）；
+      // 水用平鋪；氧氣機、石頭、水草等比縮放、淡淡的；氣泡粒子從氧氣機冒出
+      const objs = [];
+      const FT = { l: 36, r: 36, t: 64, b: 56 };
+      const hasF = this.textures.exists('tank_frame');
+      const fs = hasF ? h / this.textures.get('tank_frame').getSourceImage().height : 1;
+      const gx = x + (hasF ? FT.l * fs : 8), gw = w - (hasF ? (FT.l + FT.r) * fs : 16);
+      const gy = y + (hasF ? FT.t * fs * 0.78 : 6), gh = h - (hasF ? (FT.t * 0.78 + FT.b * 0.92) * fs : 26);
       const clip = this.add.graphics().setDepth(38);
-      clip.fillStyle(0xffffff, 1); clip.fillRoundedRect(gx, gy, gw, gh, 6);
+      clip.fillStyle(0xffffff, 1); clip.fillRect(gx, gy, gw, gh);
       const mask = clip.createGeometryMask(); clip.setVisible(false);
       const body = this.add.graphics().setDepth(38);
-      body.fillStyle(0x1d6db8, 1); body.fillRect(gx, gy, gw, gh);
-      body.fillStyle(0x2f8fd6, 1); body.fillRect(gx, gy, gw, gh * 0.42);
-      const objs = [clip, body];
-      const addTile = (key, cx, cy, tw, th) => {
-        if (!this.textures.exists(key)) return null;
-        const ts = this.add.tileSprite(cx, cy, tw, th, key).setDepth(39);
-        ts.setMask(mask); objs.push(ts); return ts;
-      };
-      addTile('tank_water', gx + gw / 2, gy + gh * 0.62, gw, Math.max(8, gh * 0.72));
+      body.fillStyle(0x2a86cf, 1); body.fillRect(gx, gy, gw, gh);
+      body.fillStyle(0x56aee6, 1); body.fillRect(gx, gy, gw, gh * 0.3);
+      objs.push(clip, body);
+      if (this.textures.exists('tank_water')) { const ts = this.add.tileSprite(gx + gw / 2, gy + gh * 0.62, gw, gh * 0.76, 'tank_water').setDepth(38).setAlpha(0.85); ts.setMask(mask); objs.push(ts); }
       if (this.textures.exists('tank_wave')) {
-        const wv = this.textures.get('tank_wave').getSourceImage();
-        const waveH = Math.min(44, Math.max(22, gh * 0.22));
-        const wave = this.add.tileSprite(gx + gw / 2, gy + gh * 0.26, gw, waveH, 'tank_wave').setDepth(39);
-        wave.setTileScale(1, waveH / Math.max(1, wv.height));
-        wave.setMask(mask); objs.push(wave);
+        const wv = this.textures.get('tank_wave').getSourceImage(), waveH = Math.min(40, Math.max(18, gh * 0.2));
+        const wave = this.add.tileSprite(gx + gw / 2, gy + waveH * 0.55, gw, waveH, 'tank_wave').setDepth(38);
+        wave.setTileScale(waveH / Math.max(1, wv.height)); wave.setMask(mask); objs.push(wave);
       }
+      // 淡淡的造景（在海鮮後面）
       if (this.textures.exists('tank_pump')) {
-        const pump = this.add.image(gx + Math.min(86, gw * 0.16), gy + gh - 4, 'tank_pump').setOrigin(0.5, 1).setDepth(39);
-        pump.setScale(Math.min((gh * 0.92) / pump.height, 96 / pump.width)); pump.setMask(mask); objs.push(pump);
+        const pump = this.add.image(gx + 34, gy + gh + 2, 'tank_pump').setOrigin(0.5, 1).setDepth(38).setAlpha(0.6);
+        pump.setScale((gh * 1.02) / pump.height); pump.setMask(mask); objs.push(pump);
+        const bub = this.add.particles(gx + 52, gy + gh - 18, 'dot', { x: { min: -4, max: 6 }, speedY: { min: -48, max: -26 }, speedX: { min: -6, max: 6 }, scale: { start: 0.42, end: 0.2 }, alpha: { start: 0.75, end: 0 }, lifespan: Math.max(900, gh * 22), frequency: 260, tint: 0xeaf8ff }).setDepth(38);
+        bub.setMask(mask); objs.push(bub);
       }
       if (this.textures.exists('tank_rocks')) {
-        const rocks = this.add.image(gx + gw - Math.min(90, gw * 0.16), gy + gh - 3, 'tank_rocks').setOrigin(0.5, 1).setDepth(39);
-        rocks.setScale(Math.min((gh * 0.48) / rocks.height, 130 / rocks.width)); rocks.setMask(mask); objs.push(rocks);
+        const rocks = this.add.image(gx + gw - 10, gy + gh + 3, 'tank_rocks').setOrigin(1, 1).setDepth(38).setAlpha(0.7);
+        rocks.setScale(Math.min((gh * 0.42) / rocks.height, 150 / rocks.width)); rocks.setMask(mask); objs.push(rocks);
+        const rocks2 = this.add.image(gx + gw * 0.47, gy + gh + 3, 'tank_rocks').setOrigin(0.5, 1).setDepth(38).setAlpha(0.45).setFlipX(true);
+        rocks2.setScale(rocks.scale * 0.7); rocks2.setMask(mask); objs.push(rocks2);
       }
-      const fr = this.add.graphics().setDepth(40);
-      fr.lineStyle(10, 0x1a1a1a, 1); fr.strokeRoundedRect(x + 5, y + 3, w - 10, h - 22, 8);
-      fr.lineStyle(3, 0x5a5a5a, 0.7); fr.strokeRoundedRect(x + 10, y + 8, w - 20, h - 32, 5);
-      fr.fillStyle(0x1a1a1a, 1); fr.fillRoundedRect(x + 4, y + 2, w - 8, 16, { tl: 8, tr: 8, bl: 0, br: 0 });
-      fr.fillStyle(0xffffff, 0.12); fr.fillRect(gx + 10, gy + 18, 5, gh * 0.55);
-      const base = this.add.graphics().setDepth(40);
-      base.fillStyle(0x3a1606, 1); base.fillRoundedRect(x, y + h - 22, w, 22, { tl: 0, tr: 0, bl: 10, br: 10 });
-      objs.push(fr, base);
+      if (hasF) {
+        const fr = this.add.nineslice(x + w / 2, y + h / 2, 'tank_frame', null, w / fs, h / fs, FT.l, FT.r, FT.t, FT.b).setScale(fs).setDepth(40);
+        objs.push(fr);
+      }
       return objs;
     }
     // v5 翻頁鈕：夜市木招牌風（紅漆木框＋米色圓角按鍵＋深咖啡箭頭、軟陰影、按下會壓下去）
@@ -345,7 +345,8 @@
     }
     makePager(id, slots, per, pos) {
       const pages = Math.ceil(slots.length / per);
-      const pg = { id, slots, per, pages, page: 0 };
+      const pg = { id, slots, per, pages, page: 0, col: !!pos.col, x0: pos.x0, x1: pos.x1 };
+      slots.forEach((q) => { q.pager = pg; });
       const dots = this.add.graphics().setDepth(44);
       let dx = 0, dy = 0, dw = 0;
       const drawDots = () => {
@@ -488,8 +489,8 @@
         const open = !!this.views[t.id];
         const c = this.add.container(x, y).setDepth(191);
         const bg = this.add.graphics();
-        const ic = this.add.image(0, -14, t.icon); ic.setScale(Math.min(58 / ic.width, 52 / ic.height));
-        const lb = T(this, 0, 26, open ? t.name : t.roadmap ? '即將推出' : '未解鎖', open ? 19 : 15, '#fff3d6').setOrigin(0.5);
+        const ic = this.add.image(0, -11, t.icon); ic.setScale(Math.min(72 / ic.width, 60 / ic.height));
+        const lb = T(this, 0, 30, open ? t.name : t.roadmap ? '即將推出' : '未解鎖', open ? 19 : 15, '#fff3d6').setOrigin(0.5);
         if (i) { const dv = this.add.graphics().setDepth(190); dv.fillStyle(0xd6a648, 0.25); dv.fillRect(tw * i - 1, L.tabTop + 18, 2, L.tabH - 30); }
         const badge = this.add.container(tw / 2 - 26, -26);
         const bc = this.add.circle(0, 0, 14, 0xef4444).setStrokeStyle(3, 0xffffff);
@@ -533,7 +534,7 @@
       }).setDepth(41);
       const glow = this.add.image(x, y - 22 * sz, 'soft').setTint(0xffc83d).setBlendMode('ADD').setScale(3.4 * sz, 1.9 * sz).setAlpha(0).setDepth(42);
       const cont = this.add.container(x, y).setDepth(43);
-      const wokImg = this.add.image(0, 0, 'wok'); wokImg.setScale((236 * sz) / Math.max(1, wokImg.width - 48));
+      const wokImg = this.add.image(0, 0, 'wok'); wokImg.setScale((236 * sz) / Math.max(1, wokImg.width - 32));
       const foodLayer = this.add.container(0, -20 * sz);
       cont.add([wokImg, foodLayer]);
       const steam = this.add.particles(x, y - 34 * sz, 'soft', {
@@ -595,7 +596,7 @@
     makeFryer(x, y, sz, i = 0) {
       const potX = x - 34 * sz, potY = y + 6 * sz;
       const basket = this.add.container(x + 70 * sz, y - 52 * sz).setDepth(73); // 提起來時在鍋子前面；深度高於出菜檯，手把不被裁
-      const bImg = this.add.image(0, 0, 'fbasket'); bImg.setScale((150 * sz) / Math.max(1, bImg.width - 48)).setAngle(-8);
+      const bImg = this.add.image(0, 0, 'fbasket'); bImg.setScale((160 * sz) / Math.max(1, bImg.width - 32)).setAngle(-4);
       // 食物畫在網子前面（網在下、菜在上），放在籃肚正中央，才看得清楚熟度
       const foodL = this.add.container(-18 * sz, 10 * sz);
       basket.add([bImg, foodL]);
