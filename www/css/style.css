@@ -447,3 +447,6 @@ body[data-theme="neon"] .screen:not(#scr-title), body[data-theme="retro"] .scree
 /* v6.0.1c 首頁特殊日：第 1 行粗體活動名、第 2 行只寫實際效果 */
 #scr-title .evchip .ev1 { display: block; font-size: 15px; font-weight: 900; color: #c0141a; }
 #scr-title .evchip .ev2 { font-size: 13px; line-height: 1.35; margin-top: 2px; color: #2a1a12; }
+
+.evbox .ev1 { display: block; font-size: 16px; font-weight: 900; color: #c0141a; }
+.evbox .ev2 { font-size: 13.5px; line-height: 1.4; margin-top: 3px; color: #2a1a12; }

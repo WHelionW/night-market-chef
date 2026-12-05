@@ -21,7 +21,9 @@
     - 網紅直播：小費 +25%，丟食材、送錯菜扣分加倍
     - 停電：開店第 70 秒停電 15 秒：爐火全熄、爐具暫停
     - 評論家突擊：評論家羅老師必來；他那桌做得好，帳單加 50% 小費
-    - 改了 rateMul／tipAdd 等數字時要一起改 `fx`。預告視窗等其他地方仍用舊的 `desc`。截圖：`v601c_home_event_day10_390x664.png`、`v601c_home_event_day42_390x664.png`
+    - 改了 rateMul／tipAdd 等數字時要一起改 `fx`。
+    - 同一格式也套用到：特殊日預告視窗、結算畫面的特殊日框（`meta.js` eventLine）、開店時的遊戲內橫幅（`p9.js`：「活動名：效果」）；停電橫幅拿掉 emoji，改成「停電了！爐火全熄，爐具暫停 15 秒」。截圖：`v601c_event_preview_popup_390x664.png`
+    - **順手修正的 bug（v6.0.0 正式版也有）**：「看廣告領好禮」的按鈕（熟練度加倍、常客好感、預覽明天…）點了沒反應，因為點擊處理沒有監聽 `[data-adr]`；已加上（`meta.js` document click 的 selector）。截圖：`v601c_home_event_day10_390x664.png`、`v601c_home_event_day42_390x664.png`
   - 矮螢幕（≤700／≤640／≤580px 高）再縮一點，見 `www/css/style.css` 最後的「v6.0.1 首頁」段
 - 已檢查：特殊日橫幅出現時（第 10 天），390×664、390×600、390×560 底部按鈕都在畫面內（664 高時按鈕底在 650），0 錯誤。測試：`tests/home_ev_shot.js`。截圖在 box 的 `/workspace/night-market-chef-shots/v6/v601_home_event_390x664.png`。
 - **部署步驟**（不要動 `docs/beta/`）：

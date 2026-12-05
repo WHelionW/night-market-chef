@@ -29,7 +29,7 @@
         this.sink = { c, stack, cleanT, dirtyT, x: sx, y: sy, zone };
         this.refreshSink();
       }
-      if (day && cfg.event) this.time.delayedCall(900, () => this.banner(`${cfg.event.icon} ${cfg.event.name}：${cfg.event.desc}`, '#fff7e0'));
+      if (day && cfg.event) this.time.delayedCall(900, () => this.banner(`${cfg.event.name}：${cfg.event.fx}`, '#fff7e0'));
     },
     refreshSink() {
       const s = this.sink, d = this.dishes; if (!s || !d) return;
@@ -68,7 +68,7 @@
       if (ev && ev.outageAt && !this.outageDone && !this.outage && st.time >= ev.outageAt && !st.over) {
         this.outage = ev.outageLen; this.woks.forEach((w) => { w.fire = 0; this.drawKnob && this.drawKnob(w); });
         this.darkOv = this.add.rectangle(W / 2, H / 2, W, H, 0x000814, 0.5).setDepth(190);
-        this.banner('🕯️ 停電了！爐火全熄…', '#ffd166'); Sfx.bad();
+        this.banner('停電了！爐火全熄，爐具暫停 15 秒', '#ffd166'); Sfx.bad();
       }
       if (this.outage > 0) {
         this.outage -= dt;

@@ -179,7 +179,7 @@
     $('#home-info').innerHTML = `<div class="rank hm"><div class="rk-l"><div class="rk-t"><b>${rk.name}</b><small>${nx ? `再 ${fmt(nx.xp - S.xp)} XP 升「${nx.name}」` : '最高階級！'}</small></div><div class="bar"><i style="width:${pct}%"></i></div>
       <div class="rk-money">${coin}<span>${fmt(S.coins)}</span></div></div>
       <div class="cal" aria-label="第 ${S.day} 天，${loc.name}"><div class="cal-h">${loc.name}</div><div class="cal-d"><b>${S.day}</b><small>天</small></div></div></div>
-      ${eventOf(S.day) ? `<div class="evchip"><b class="ev1">今天是特殊日：${eventOf(S.day).name}</b><div class="ev2">${eventOf(S.day).fx || eventOf(S.day).desc}</div></div>` : ''}
+      ${eventOf(S.day) ? `<div class="evchip"><b class="ev1">今天是特殊日：${eventOf(S.day).name}</b><div class="ev2">${eventOf(S.day).fx}</div></div>` : ''}
 `;
     { const bs = $('#badge-s'); if (bs) bs.classList.toggle('hidden', checkinState().done); }   // 升級鈕紅點＝今天還沒簽到
     $('#badge-m').classList.toggle('hidden', !claimable());
@@ -366,7 +366,7 @@
     else if (id === 'preview') { save(); return previewEvent(true); }
     save(); Sfx.coin && Sfx.coin();
   }
-  function eventLine(ev) { return ev ? `<b>${ev.icon} ${ev.name}</b>：${ev.desc}` : '普通營業日'; }
+  function eventLine(ev) { return ev ? `<b class="ev1">${ev.name}</b><div class="ev2">${ev.fx || ev.desc}</div>` : '普通營業日'; }   // v6.0.1c：沒有 emoji，第 2 行只寫實際效果（D.EVENTS[].fx）
   function previewEvent(canReroll) {
     const day = S.day, ev = eventOf(day);
     modal({ title: `第 ${day} 天預告`, body: `<div class="evbox">${eventLine(ev)}</div>${D.eventFor(day, 0) === null && day < 6 ? '<p class="dim">特殊日從第 6 天開始，大約每 4 天一次。</p>' : ''}`,
@@ -705,7 +705,7 @@
 
   // ---------- 事件 ----------
   document.addEventListener('click', async (e) => {
-    const b = e.target.closest('[data-act],[data-mkt],[data-mktad],[data-buy],[data-buyad],[data-iap],[data-settheme],[data-tab],[data-locgo],[data-locbuy],[data-claim],[data-recipe],[data-lesson],[data-practice]');
+    const b = e.target.closest('[data-act],[data-mkt],[data-mktad],[data-buy],[data-buyad],[data-iap],[data-settheme],[data-tab],[data-locgo],[data-locbuy],[data-claim],[data-recipe],[data-lesson],[data-practice],[data-adr]');
     if (!b || b.disabled) return;
     Sfx.unlock(); Sfx.click();
     const ds = b.dataset;
