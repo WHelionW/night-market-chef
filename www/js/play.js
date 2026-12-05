@@ -610,8 +610,9 @@
         const open = !!this.views[t.id];
         const c = this.add.container(x, y).setDepth(191);
         const bg = this.add.graphics();
-        const ic = this.add.image(0, -12, t.icon); ic.setScale(Math.min(52 / ic.width, 44 / ic.height));
-        const lb = T(this, 0, 26, open ? t.name : t.roadmap ? '即將推出' : '未解鎖', open ? 17 : 13, '#fff3d6').setOrigin(0.5);
+        const ic = this.add.image(0, -10, t.icon); ic.setScale(Math.min(44 / ic.width, 38 / ic.height));
+        const lb = T(this, 0, 24, open ? t.name : t.roadmap ? '即將推出' : '未解鎖', open ? 15 : 12, '#fff3d6').setOrigin(0.5);
+        if (i) { const dv = this.add.graphics().setDepth(190); dv.fillStyle(0xd6a648, 0.25); dv.fillRect(tw * i - 1, L.tabTop + 18, 2, L.tabH - 30); }
         const badge = this.add.container(tw / 2 - 26, -26);
         const bc = this.add.circle(0, 0, 14, 0xef4444).setStrokeStyle(3, 0xffffff);
         const bt = T(this, 0, 0, '', 15, '#fff', { strokeThickness: 0 }).setOrigin(0.5);
@@ -619,7 +620,9 @@
         c.add([bg, ic, lb, badge]);
         if (!open) { ic.setAlpha(0.35); lb.setAlpha(0.6); }
         const tab = { id: t.id, x, y, c, open, badge, bt, n: 0,
-          draw: () => { bg.clear(); const on = this.view === t.id; bg.fillStyle(on ? 0xffd166 : 0x000000, on ? 1 : 0.25); bg.fillRoundedRect(-tw / 2 + 6, -L.tabH / 2 + 8, tw - 12, L.tabH - 14, 14); lb.setColor(on ? '#3a1606' : '#fff3d6'); lb.setStroke(on ? '#ffd166' : '#3a1606', on ? 0 : 3); } };
+          draw: () => { bg.clear(); const on = this.view === t.id; const bw = Math.min(tw - 16, 112), bh = L.tabH - 18, by = -L.tabH / 2 + 10;
+            if (on) { bg.fillStyle(0x000000, 0.3); bg.fillRoundedRect(-bw / 2 + 1, by + 3, bw, bh, 10); bg.fillStyle(0xfff0cf, 1); bg.fillRoundedRect(-bw / 2, by, bw, bh, 10); bg.fillStyle(0xc1121f, 1); bg.fillRoundedRect(-bw / 2 + 10, by, bw - 20, 4, 2); bg.lineStyle(1.5, 0xd6a648, 1); bg.strokeRoundedRect(-bw / 2 + 2, by + 2, bw - 4, bh - 4, 8); }
+            lb.setColor(on ? '#7a1010' : '#f3dcb0'); lb.setStroke(on ? '#fff0cf' : '#2a130b', on ? 0 : 3); ic.setAlpha(open ? (on ? 1 : 0.8) : 0.35); } };
         tab.draw();
         const zone = this.add.zone(x, y, tw - 4, L.tabH).setInteractive().setDepth(192);
         zone.role = { type: 'btn', fn: () => { if (open) this.switchView(t.id); else this.say(t.roadmap ? '這個料理台還在準備中！' : '到商店購買後解鎖', x, L.tabTop - 30); } };
@@ -747,20 +750,25 @@
       g.fillStyle(0xc1121f, 1); g.fillRect(0, L.hud - 6, W, 6);
       g.fillStyle(0xffd166, 1); for (let x = 8; x < W; x += 28) g.fillCircle(x, L.hud - 3, 2);
       const mk = (x, label, fn, w) => {
-        w = w || 56;
-        const c = this.add.container(x, 38).setDepth(203);
-        const bg = this.add.graphics(); bg.fillStyle(0x000000, 0.35); bg.fillRoundedRect(-w / 2, -28, w, 56, 28); bg.lineStyle(3, 0xffd166, 1); bg.strokeRoundedRect(-w / 2, -28, w, 56, 28);
-        const t = T(this, 0, 0, label, 20, '#ffd166').setOrigin(0.5);
-        c.add([bg, t]); c.setSize(w + 8, 64).setInteractive(); c.role = { type: 'btn', fn }; c.label = t;
+        // v5 精緻小漆牌：紅漆底＋細金線＋柔和陰影；看起來小、點擊範圍維持 ≥44pt（透明加大）
+        w = w || 46; const h = 40;
+        const c = this.add.container(x, 36).setDepth(203);
+        const bg = this.add.graphics();
+        bg.fillStyle(0x000000, 0.3); bg.fillRoundedRect(-w / 2 + 1, -h / 2 + 3, w, h, 10);
+        bg.fillStyle(0x8e1414, 1); bg.fillRoundedRect(-w / 2, -h / 2, w, h, 10);
+        bg.fillStyle(0xb51c1c, 1); bg.fillRoundedRect(-w / 2 + 2, -h / 2 + 2, w - 4, h / 2 - 2, { tl: 8, tr: 8, bl: 0, br: 0 });
+        bg.lineStyle(1.5, 0xd6a648, 1); bg.strokeRoundedRect(-w / 2 + 3, -h / 2 + 3, w - 6, h - 6, 7);
+        const t = T(this, 0, 0, label, label.length > 1 && label !== 'II' ? 16 : 18, '#ffe7a8', { stroke: '#4a0d0d', strokeThickness: 3 }).setOrigin(0.5);
+        c.add([bg, t]); c.setSize(Math.max(84, w + 30), 76).setInteractive(); c.role = { type: 'btn', fn }; c.label = t;
         return c;
       };
-      this.btnMute = mk(W - 100, '音', () => { Sfx.setOn(!Sfx.on); this.btnMute.label.setColor(Sfx.on ? '#ffd166' : '#777'); this.cb.onMute && this.cb.onMute(Sfx.on); });
+      this.btnMute = mk(W - 92, '音', () => { Sfx.setOn(!Sfx.on); this.btnMute.label.setColor(Sfx.on ? '#ffd166' : '#777'); this.cb.onMute && this.cb.onMute(Sfx.on); });
       this.btnMute.label.setColor(Sfx.on ? '#ffd166' : '#777');
       if (this.mode !== 'day') {
         TB(this, 18, L.hud / 2 - 2, this.mode === 'lesson' ? '教學' : '練習', 34, '#ffd166').setOrigin(0, 0.5).setDepth(201);
         this.hudDish = T(this, 110, L.hud / 2 - 2, '', 22, '#fff3d6').setOrigin(0, 0.5).setDepth(201);
-        this.btnExit = mk(W - 40, '離開', () => this.cb.onExit && this.cb.onExit(), 72);
-        if (this.mode === 'practice') this.btnMenu = mk(W - 180, '換菜', () => this.cb.onPracticeMenu && this.cb.onPracticeMenu(), 72);
+        this.btnExit = mk(W - 42, '離開', () => this.cb.onExit && this.cb.onExit(), 64);
+        if (this.mode === 'practice') this.btnMenu = mk(W - 170, '換菜', () => this.cb.onPracticeMenu && this.cb.onPracticeMenu(), 64);
         this.lessonCard = this.add.container(W / 2, L.hud + 120).setDepth(204).setVisible(false);
         this.lessonBg = this.add.graphics(); this.lessonTxt = T(this, 0, 0, '', 24, '#3a1606', { stroke: '#fff7e0', strokeThickness: 2, align: 'center', wordWrap: { width: W - 120 } }).setOrigin(0.5);
         this.lessonCard.add([this.lessonBg, this.lessonTxt]);
@@ -776,7 +784,7 @@
       this.hudMoney = T(this, 374, 30, '$0', 30, '#ffd166').setOrigin(0, 0.5).setDepth(201);
       this.goal = this.add.graphics().setDepth(201);
       this.hudGoal = T(this, 470, 61, '', 14, '#fff3d6').setOrigin(0.5).setDepth(202);
-      this.btnPause = mk(W - 36, 'II', () => this.cb.onPause && this.cb.onPause());
+      this.btnPause = mk(W - 34, 'II', () => this.cb.onPause && this.cb.onPause());
       this.adBtn = this.add.container(W / 2 + 30, L.hud + 34).setDepth(203);
       const ab = this.add.graphics(); ab.fillStyle(0xffd166, 1); ab.fillRoundedRect(-100, -24, 200, 48, 24); ab.lineStyle(3, 0x3a1606, 1); ab.strokeRoundedRect(-100, -24, 200, 48, 24);
       this.adBtn.add([ab, T(this, 0, 0, '看廣告 耐心回滿', 18, '#3a1606', { stroke: '#ffd166', strokeThickness: 1 }).setOrigin(0.5)]);
