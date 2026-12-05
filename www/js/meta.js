@@ -564,11 +564,13 @@
     const th = upThumb(id, lv, maxed);
     if (maxed) return `<div class="card"><div class="item">${th}<div class="grow"><h4>${u.name} <span class="lv">${pips}</span></h4><div class="dim">已滿級</div></div><span class="done">✓</span></div></div>`;
     const c = u.cost(lv), rk = u.rank(lv), lockR = rk > rankIdx(), capMsg = u.capReq ? u.capReq(lv, S) : '', lockN = (u.needs && !S.up[u.needs]) || !!capMsg;
+    // v6：升級一律沒有廣告折扣；使用者指定的例外＝「自動裝盤」（adPct），沿用 v5 的看廣告 75 折，不限次數
+    const disc = u.adPct ? Math.round((c * (1 - u.adPct)) / 50) * 50 : 0, adOk = !!u.adPct && !lockR && !lockN;
     return `<div class="card ${lockR || lockN ? 'lock' : ''}" data-up="${id}"><div class="item">${th}<div class="grow">
       <h4>${u.name} <span class="lv">${pips}</span></h4><div class="dim">${u.desc(lv)}</div>
       ${lockR ? `<div class="req">需要階級「${D.RANKS[rk].name}」</div>` : lockN ? `<div class="req">${capMsg || `需要先買「${D.UPGRADES[u.needs].name}」`}</div>` : ''}</div>
       <div class="buy-col"><button class="btn gold small" data-buy="${id}" ${lockR || lockN || S.coins < c ? 'disabled' : ''}>${coin}${fmt(c)}</button>
-</div></div></div>`;
+      ${adOk ? `<button class="btn green small" data-buyad="${id}" ${S.coins < disc ? 'disabled' : ''}>${premium() ? '尊榮價' : '看廣告'} ${coin}${fmt(disc)}</button>` : ''}</div></div></div>`;
   }
   function renderShop(tab) {
     if (tab) shopTab = tab;
@@ -634,7 +636,7 @@
   }
   function buyUpgrade(id, discounted) {
     const u = D.UPGRADES[id], lv = S.up[id] || 0;
-    let c = u.cost(lv); if (discounted) c = Math.round((c * (1 - D.ADS.discountPct)) / 50) * 50;
+    let c = u.cost(lv); if (discounted && u.adPct) c = Math.round((c * (1 - u.adPct)) / 50) * 50;
     if (S.coins < c || u.rank(lv) > rankIdx()) return false;
     S.coins -= c; S.up[id] = lv + 1;
     const FIRST = { fryer: 'f_shrimp_pepsalt', steamer: 's_clam', stew: 'st_clam_garlic' };
@@ -715,6 +717,12 @@
       return;
     }
     if (ds.buy) { buyUpgrade(ds.buy, false); renderShop(); return; }
+    if (ds.buyad) {
+      const ok = premium() ? true : await Monet.showRewarded('upgrade_discount');
+      if (ok) buyUpgrade(ds.buyad, true);
+      renderShop();
+      return;
+    }
     if (ds.adr) { const ok = premium() ? true : await Monet.showRewarded('reward_' + ds.adr); if (ok) { giveAdReward(ds.adr); if (ds.adr !== 'preview') renderShop(); } return; }
     // v6：食譜不再用金幣買
     if (ds.lesson) return startLesson(ds.lesson, () => renderShop('recipes'));
