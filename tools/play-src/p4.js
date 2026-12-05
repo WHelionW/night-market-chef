@@ -314,7 +314,7 @@
       // v5 炒飯：白飯在鍋裡 → 加料；v6 功夫菜：主料在鍋裡 → 再加 1～3 樣料
       if (w.food && ((w.food.ing === 'rice' && !have.length && D.RICE_ADD.includes(k)) || D.isAddFor(this.cfg.menu, w.food.ing, have, k))) {
         have.push(k); w.food.adds = have; w.food.add = have[0];
-        if (have.length > 1 || w.food.ing !== 'rice') { w.food.p = Math.max(0, w.food.p - 0.1); w.food.pEnd += 0.15; w.food.pBurn += 0.3; }   // v6 功夫菜：加料鍋溫降一點、完美區間拉長
+        if (have.length > 1 || w.food.ing !== 'rice') { const k2 = w.food.ing === 'rice' && have.length === 2 ? 2 : 1; w.food.p = Math.max(0, w.food.p - 0.1); w.food.pEnd += 0.15 * k2; w.food.pBurn += 0.3 * k2; }   // 炒飯第一樣料當時不知道是功夫菜，第二樣料時補回   // v6 功夫菜：加料鍋溫降一點、完美區間拉長
         const n = have.length - 1, ic = this.add.image((26 - 34 * n) * w.sz, (-18 + 10 * n) * w.sz, `${k}_ok`); ic.setScale((70 * w.sz) / ic.width); w.foodLayer.add(ic); w.food.addImg = ic;
         Sfx.drop(); this.oil.explode(8, w.x, w.y - 10); this.markHint('drag');
         this.dirtyRecipe = true;
