@@ -23,7 +23,7 @@ fs.mkdirSync(OUT, { recursive: true });
   const tReady = Date.now() - t0;
   await p.evaluate(() => localStorage.clear()); await p.reload();
   await p.waitForFunction(() => window.NMPlay && NMPlay.ready, null, { timeout: 60000 });
-  await p.evaluate(() => { const S = NMGame.S; S.xp = 3000; S.coins = 12345; S.day = 6; NM.DISHES.slice(0, 20).forEach((d) => { S.owned[d.id] = 1; S.learned[d.id] = 1; }); NMGame.save(); NMGame.renderHome(); });
+  await p.evaluate(() => { const S = NMGame.S; S.xp = 3000; S.coins = 12345; S.day = 6; NM.DISHES.slice(0, 20).forEach((d) => { S.owned[d.id] = 1; S.learned[d.id] = 1; }); S.dishStats = S.dishStats || {}; S.dishStats[NM.DISHES[1].id] = { n: 12, perfect: 4 }; NMGame.save(); NMGame.renderHome(); });
   await p.waitForTimeout(900);
   const shot = async (n) => { await p.waitForTimeout(450); await p.screenshot({ path: `${OUT}${TAG}_${VW}x${VH}_${n}.png` }); };
   const act = (a) => p.evaluate((a) => { const el = document.querySelector(`.screen.active [data-act="${a}"], #modal [data-act="${a}"]`) || document.querySelector(`[data-act="${a}"]`); el && el.click(); }, a);
