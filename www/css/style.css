@@ -416,7 +416,7 @@ body[data-theme="neon"] .screen:not(#scr-title), body[data-theme="retro"] .scree
 .card.themes .btn { width: 100%; margin: 0; white-space: normal; }
 
 /* v6.0.1 首頁：拿掉「今日菜單」後往上收；矮螢幕（iPhone Safari 有網址列時）＋特殊日橫幅也要放得下底部按鈕 */
-#scr-title .title-top .evchip { margin: 0; align-self: center; }
+#scr-title .title-top .evchip { display: block; margin: 0; width: 100%; max-width: none; align-self: stretch; text-align: center; }   /* 特殊日橫幅跟上面兩塊同寬、置中 */
 @media (max-height: 700px) { .title-top { padding-top: 8px; gap: 5px; } .title-top .rank { padding: 6px 12px; } .title-top .meta { padding: 6px 12px; } }
 @media (max-height: 640px) { .title-top .rank small { font-size: 12px; } .logo-img { width: min(60vw, 236px); } .chef { height: 12vh; margin-top: -1vh; } .btn-open img { width: min(42vw, 170px); } .title-bottom { gap: 8px; padding-bottom: 10px; } }
 @media (max-height: 580px) { .logo-img { width: min(52vw, 200px); } .chef { height: 10vh; } .btn-open img { width: min(38vw, 150px); } }

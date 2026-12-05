@@ -11,6 +11,7 @@
 - 修正：
   - 拿掉首頁的「今日菜單：…」文字（`www/js/meta.js` renderHome）
   - 下面的招牌、營業中牌、廚師、開店按鈕、底部按鈕整組往上移
+  - 首頁「今天是特殊日…」橫幅原本偏左，改成跟上面兩塊（階級、第 N 天）同寬、置中（style.css「v6.0.1 首頁」段的 `.evchip`）；截圖 `/workspace/night-market-chef-shots/v6/v601_home_event_centered_390x664.png`
   - 矮螢幕（≤700／≤640／≤580px 高）再縮一點，見 `www/css/style.css` 最後的「v6.0.1 首頁」段
 - 已檢查：特殊日橫幅出現時（第 10 天），390×664、390×600、390×560 底部按鈕都在畫面內（664 高時按鈕底在 650），0 錯誤。測試：`tests/home_ev_shot.js`。截圖在 box 的 `/workspace/night-market-chef-shots/v6/v601_home_event_390x664.png`。
 - **部署步驟**（不要動 `docs/beta/`）：
