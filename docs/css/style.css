@@ -1,4 +1,4 @@
-/* 夜市熱炒王 v3 — 木頭招牌 + 紅燈籠風格 + 書法標題 */
+/* 台式熱炒王 v3 — 木頭招牌 + 紅燈籠風格 + 書法標題 */
 /* 招牌字（v5.3.1 起）：Reggae One（SIL OFL 1.1，見 assets/fonts/OFL.txt、README.txt），只保留遊戲用到的字；沿用 NMBrush 這個 family 名稱，遊戲內所有書法標題一起換 */
 @font-face { font-family: "NMBrush"; src: url(../assets/fonts/nmsign.woff2) format("woff2"); font-display: swap; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -275,7 +275,6 @@ img.thumb.char { background: rgba(38,58,182,.07); }
 /* 結算：紙招牌面板 */
 #scr-result { background: rgba(26,13,8,.62); }
 .panel { background: var(--paper), var(--cream); color: var(--ink); border: 0; border-radius: 14px; box-shadow: inset 0 0 0 4px var(--red), inset 0 0 0 7px var(--cream), inset 0 0 0 8.5px rgba(210,26,30,.4), 0 16px 40px rgba(0,0,0,.55); }
-.panel.result::before { content: ""; position: absolute; left: 4px; top: 2px; width: 86px; height: 46px; background: url(../assets/ui_pine.webp) center / contain no-repeat; pointer-events: none; transform: rotate(-12deg); z-index: 2; }
 .panel.result { position: relative; }
 .sign { background: linear-gradient(rgba(255,255,255,.14), rgba(0,0,0,.08)), var(--red); color: var(--cream); border: 0; box-shadow: inset 0 0 0 2px rgba(246,240,226,.8), 0 3px 0 var(--red-d); text-shadow: 2px 2px 0 var(--red-d); border-radius: 8px; letter-spacing: 4px; }
 .result .dim { color: var(--ink); }
@@ -322,4 +321,65 @@ body[data-theme="neon"] .screen:not(#scr-title), body[data-theme="retro"] .scree
 @media (max-width: 380px) { .menu-row { gap: 5px; } .menu-row .btn.small { padding: 7px 7px; font-size: 14px; letter-spacing: 0; } }
 @media (max-height: 700px) { .logo-img { width: min(66vw, 262px); } .chef { height: 14vh; } }
 .topbar .btn, .topbar .btn.ghost { background: var(--cream); color: var(--red); box-shadow: inset 0 0 0 1.5px rgba(210,26,30,.5), 0 2px 0 var(--red-d); }
-.modal-box::before { content: ""; position: absolute; right: 6px; top: 2px; width: 80px; height: 44px; background: url(../assets/ui_pine.webp) center / contain no-repeat; transform: scaleX(-1) rotate(-10deg); pointer-events: none; opacity: .95; }
+
+/* ================= v5.3.2 台式熱炒店「燈箱招牌」風：紅色背光燈箱＋鋁框、壓克力菜單字條、打印數字價格牌、LED 邊主按鈕（無松枝） ================= */
+:root { --alu: linear-gradient(180deg, #f3f5f7 0%, #c4cad1 45%, #9aa2ab 55%, #dde1e5 100%); --alu-c: #a7aeb6; --alu-d: #6b737c; --lit: radial-gradient(120% 140% at 50% 45%, #ff3d2e 0%, #d81a1f 55%, #a90f14 100%); --yel: #ffd94a; --yel-d: #c9a21c; --led: rgba(255, 214, 96, .85); }
+.screen:not(#scr-title) { background: linear-gradient(rgba(255,255,255,.35), rgba(255,255,255,.35)), var(--paper) repeat, #ece6da; }
+/* 頂部：紅色燈箱 + 鋁框 */
+.topbar { background: linear-gradient(rgba(255,255,255,.16) 0 38%, rgba(255,255,255,0) 38%), var(--lit); border: 0; box-shadow: inset 0 0 0 2px #e9ecef, inset 0 0 0 3px var(--alu-d), 0 3px 0 var(--alu-c), 0 5px 10px rgba(0,0,0,.3), 0 0 16px rgba(255,60,40,.25); margin-bottom: 8px; }
+.topbar h2 { color: #fff; text-shadow: 0 0 8px rgba(255,200,170,.75), 2px 2px 0 #7a0b0e; }
+.topbar .coins { color: var(--yel); text-shadow: 0 0 6px rgba(255,210,90,.6), 1px 1px 0 #7a0b0e; }
+.topbar .btn, .topbar .btn.ghost { color: #c0141a; background: linear-gradient(#fff 0 45%, #f3efe6 46%); box-shadow: inset 0 0 0 1.5px var(--alu-c), 0 2px 0 var(--alu-d); text-shadow: none; }
+/* 按鈕：白色壓克力字條＋細鋁框；主按鈕＝紅燈箱＋LED 邊；次按鈕＝黃字條 */
+.btn { color: #c0141a; background: linear-gradient(rgba(255,255,255,.9) 0 44%, rgba(255,255,255,0) 46%), #f7f3ea; border: 0; border-radius: 9px;
+  box-shadow: inset 0 0 0 1.5px var(--alu-c), inset 0 0 0 3px #fff, 0 2px 0 var(--alu-d), 0 4px 8px rgba(0,0,0,.22); text-shadow: none; }
+.btn:active { transform: translateY(1px); box-shadow: inset 0 0 0 1.5px var(--alu-c), 0 1px 0 var(--alu-d); }
+.btn.gold { color: #fff; background: linear-gradient(rgba(255,255,255,.2) 0 40%, rgba(255,255,255,0) 42%), var(--lit);
+  box-shadow: inset 0 0 0 2px #eef0f2, inset 0 0 0 3px var(--alu-d), inset 0 0 0 4.5px var(--led), 0 0 10px var(--led), 0 3px 0 var(--alu-d), 0 6px 12px rgba(0,0,0,.3); text-shadow: 0 0 6px rgba(255,200,170,.7), 1px 1px 0 #7a0b0e; }
+.btn.green { color: #8e1013; background: linear-gradient(rgba(255,255,255,.45) 0 42%, rgba(255,255,255,0) 44%), var(--yel); box-shadow: inset 0 0 0 1.5px var(--yel-d), inset 0 0 0 3px rgba(255,255,255,.55), 0 2px 0 #9b7c12, 0 4px 8px rgba(0,0,0,.22); text-shadow: none; }
+.btn.ghost { color: #5a6068; background: rgba(255,255,255,.35); box-shadow: inset 0 0 0 1.5px var(--alu-c); }
+/* 價格：打印數字價格牌（黃底紅字、虛線內框） */
+[data-buy].btn, [data-mkt].btn, [data-locbuy].btn, [data-recipe].btn, [data-iap].btn { font-family: "DIN Condensed", "Arial Narrow", "Roboto Condensed", monospace, sans-serif; font-weight: 700; letter-spacing: .5px; color: #b0121a; background: var(--yel); border-radius: 4px;
+  box-shadow: inset 0 0 0 2px #b0121a, inset 0 0 0 4px var(--yel), inset 0 0 0 5px rgba(176,18,26,.45), 0 2px 0 #9b7c12, 0 3px 6px rgba(0,0,0,.25); transform: rotate(-1.5deg); text-shadow: 0 1px 0 rgba(255,255,255,.5); }
+[data-buy].btn:disabled, [data-mkt].btn:disabled, [data-locbuy].btn:disabled, [data-recipe].btn:disabled { filter: grayscale(.7) opacity(.6); }
+/* 卡片：壓克力菜單板（白字條＋左側紅邊條＋細鋁框） */
+.card { background: linear-gradient(rgba(255,255,255,.85) 0 30%, rgba(255,255,255,.55) 31%), #fbf9f4; border: 0; border-radius: 6px; box-shadow: inset 0 0 0 1.5px var(--alu-c), inset 5px 0 0 #d81a1f, 0 2px 0 rgba(107,115,124,.5), 0 3px 8px rgba(0,0,0,.12); padding-left: 14px; }
+.card.hot { box-shadow: inset 0 0 0 2px #d81a1f, inset 5px 0 0 #d81a1f, 0 0 10px rgba(255,214,96,.55), 0 3px 8px rgba(0,0,0,.14); }
+.card.lock { opacity: .82; }
+.item h4 { color: #c0141a; }
+.lv, .mstar { color: #d39a00; text-shadow: 0 1px 0 rgba(0,0,0,.12); }
+.tag { background: #d81a1f; color: #fff; border-radius: 3px; }
+.tag.sigtag { background: var(--yel); color: #b0121a; box-shadow: inset 0 0 0 1.5px #b0121a; transform: rotate(-3deg); }
+/* 小標：紅燈箱字條 */
+.sec { color: #fff; background: var(--lit); padding: 4px 12px 5px; border-radius: 5px; margin: 14px 2px 8px; box-shadow: inset 0 0 0 1.5px #eef0f2, inset 0 0 0 2.5px var(--alu-d), 0 2px 6px rgba(0,0,0,.2); text-shadow: 0 0 6px rgba(255,200,170,.6), 1px 1px 0 #7a0b0e; }
+.sec::after { display: none; }
+.tabs button { color: #4a5058; background: linear-gradient(#fafbfc, #d9dde2); box-shadow: inset 0 0 0 1.5px var(--alu-c); border-radius: 6px 6px 0 0; }
+.tabs button.on { color: #fff; background: var(--lit); box-shadow: inset 0 0 0 1.5px #eef0f2, 0 0 8px rgba(255,60,40,.35); text-shadow: 0 0 5px rgba(255,200,170,.6); }
+/* 結算／彈窗：鋁框燈箱＋米白壓克力面 */
+.panel, .modal-box, .mock-box { background: linear-gradient(rgba(255,255,255,.6), rgba(255,255,255,.6)), var(--paper), #f7f3ea; border-radius: 12px;
+  box-shadow: inset 0 0 0 3px #eef0f2, inset 0 0 0 5px var(--alu-c), inset 0 0 0 6.5px var(--alu-d), 0 16px 40px rgba(0,0,0,.55); }
+.modal-box h3, .mock-box h3 { color: #fff; background: var(--lit); margin: -2px -2px 10px; padding: 7px 10px 8px; border-radius: 6px; box-shadow: inset 0 0 0 1.5px #eef0f2, inset 0 0 0 2.5px var(--alu-d), 0 0 12px rgba(255,60,40,.3); text-shadow: 0 0 8px rgba(255,200,170,.7), 1px 1px 0 #7a0b0e; }
+.modal-box h3::before, .modal-box h3::after { color: var(--yel); }
+.sign { background: linear-gradient(rgba(255,255,255,.18) 0 40%, rgba(255,255,255,0) 42%), var(--lit); color: #fff; border-radius: 6px; box-shadow: inset 0 0 0 2px #eef0f2, inset 0 0 0 3px var(--alu-d), 0 0 14px rgba(255,60,40,.35), 0 3px 0 var(--alu-c); text-shadow: 0 0 8px rgba(255,200,170,.8), 2px 2px 0 #7a0b0e; }
+.couplet { display: inline-block; color: #c0141a; background: #fffdf6; padding: 2px 12px 3px; border-radius: 4px; box-shadow: inset 0 0 0 1.5px var(--alu-c); }
+.grade { color: #d81a1f; text-shadow: 0 0 12px rgba(255,90,60,.35), 3px 3px 0 rgba(0,0,0,.12); } .grade.gS { text-shadow: 0 0 16px rgba(255,214,96,.9), 3px 3px 0 #7a0b0e; } .grade.gB { color: #b8860b; }
+.score-line { color: #5a6068; } .big-money { color: #c0141a; }
+.bar i { background: linear-gradient(90deg, #ffb020, #d81a1f); }
+.unlock { background: #fffbe8; border-color: var(--yel-d); color: #8e1013; }
+.rsec, .tip, .rating, .stat-grid { background: rgba(255,255,255,.7); border-color: var(--alu-c); }
+.rsec-h { color: #c0141a; }
+.result .rfoot { background: linear-gradient(#f4f5f7, #dfe3e7); border-top: 2px solid var(--alu-c); }
+.sbtn { color: #c0141a; background: linear-gradient(rgba(255,255,255,.9) 0 44%, rgba(255,255,255,0) 46%), #f7f3ea; box-shadow: inset 0 0 0 1.5px var(--alu-c), 0 2px 0 var(--alu-d), 0 4px 8px rgba(0,0,0,.18); }
+.sbtn:active { box-shadow: inset 0 0 0 1.5px var(--alu-c), 0 0 0 var(--alu-d); }
+.sbtn.primary { color: #fff; background: linear-gradient(rgba(255,255,255,.2) 0 40%, rgba(255,255,255,0) 42%), var(--lit); box-shadow: inset 0 0 0 2px #eef0f2, inset 0 0 0 3px var(--alu-d), inset 0 0 0 4.5px var(--led), 0 0 10px var(--led), 0 3px 0 var(--alu-d); text-shadow: 0 0 6px rgba(255,200,170,.7), 1px 1px 0 #7a0b0e; }
+.sbtn.ad { color: #8e1013; background: var(--yel); box-shadow: inset 0 0 0 1.5px var(--yel-d), 0 2px 0 #9b7c12; } .sbtn.ad b { color: #b0121a; }
+.dish-grid .d, .dish-grid button.d { background: #fbf9f4; border: 0; box-shadow: inset 0 0 0 1.5px var(--alu-c), inset 0 4px 0 #d81a1f; } .dish-grid .d span { color: #8a6a00; }
+#toast { color: #fff; background: var(--lit); box-shadow: inset 0 0 0 2px #eef0f2, inset 0 0 0 3px var(--alu-d), 0 0 14px rgba(255,60,40,.35), 0 6px 16px rgba(0,0,0,.35); text-shadow: 0 0 6px rgba(255,200,170,.6); }
+/* 首頁 */
+.slogan { color: #b0121a; background: var(--yel); box-shadow: inset 0 0 0 1.5px var(--yel-d), 0 3px 8px rgba(0,0,0,.4); border-radius: 4px; }
+.title-top .rank, .title-top .meta { background: rgba(18,10,8,.74); box-shadow: inset 0 0 0 1px rgba(200,206,212,.35); }
+.title-top .rank b { color: var(--yel); }
+.menu-row .btn.small.ghost { color: #fff; background: rgba(18,10,8,.6); box-shadow: inset 0 0 0 1.5px rgba(200,206,212,.7); }
+.menu-row .btn.small:not(.ghost) { color: #c0141a; }
+.logo-img { filter: drop-shadow(0 10px 16px rgba(0,0,0,.6)) drop-shadow(0 0 18px rgba(255,60,40,.25)); }
+@media (max-height: 700px) { .logo-img { width: min(62vw, 246px); } }
