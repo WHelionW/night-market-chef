@@ -176,8 +176,8 @@
     const pct = nx ? ((S.xp - rk.xp) / (nx.xp - rk.xp)) * 100 : 100;
     const loc = D.LOCS[S.loc];
     // v6.0.1：天數＋店面做成撕頁日曆、金錢放旁邊，都收在階級那一格的右側（不再多一行）
-    $('#home-info').innerHTML = `<div class="rank hm"><div class="rk-l"><b>${rk.name}</b><div class="bar"><i style="width:${pct}%"></i></div><small>${nx ? `再 ${nx.xp - S.xp} XP 升「${nx.name}」` : '最高階級！'}</small></div>
-      <div class="rk-money">${coin}<span>${fmt(S.coins)}</span></div>
+    $('#home-info').innerHTML = `<div class="rank hm"><div class="rk-l"><div class="rk-t"><b>${rk.name}</b><small>${nx ? `再 ${fmt(nx.xp - S.xp)} XP 升「${nx.name}」` : '最高階級！'}</small></div><div class="bar"><i style="width:${pct}%"></i></div>
+      <div class="rk-money">${coin}<span>${fmt(S.coins)}</span></div></div>
       <div class="cal" aria-label="第 ${S.day} 天，${loc.name}"><div class="cal-h">${loc.name}</div><div class="cal-d"><b>${S.day}</b><small>天</small></div></div></div>
       ${eventOf(S.day) ? `<div class="evchip">今天是特殊日　${eventLine(eventOf(S.day))}</div>` : ''}
 `;
