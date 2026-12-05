@@ -29,7 +29,8 @@
     iap: { starter: false, deluxe: false, pack_fry: false, pack_harbor: false, decor: [] },
     loc: 0, locs: [0], theme: 'lantern', sound: true,
     hints: {}, login: { last: '', streak: 0, lastAmt: 0 },
-    daily: { date: '', missions: [], prog: {}, claimed: {}, ads: { double: 0, coins: 0, discount: 0, patience: 0 } },
+    daily: { date: '', missions: [], prog: {}, claimed: {}, ads: { env: 0, reward: 0 } },
+    evRoll: {}, shards: 0, mastX2: false, themeTrial: null, seenUnlock: {},
     ach: {}, dishStats: {}, regulars: {},
     stats: { served: 0, perfect: 0, earned: 0, burnt: 0, beer: 0, wokhei: 0, maxCombo: 0, season: 0, clean: 0, fried: 0, group6: 0, days: 0, iapSpent: 0 },
   });
@@ -71,18 +72,31 @@
   const rankIdx = (xp = S.xp) => { let r = 0; D.RANKS.forEach((x, i) => { if (xp >= x.xp) r = i; }); return r; };
   const hasStation = (st) => !st || st === 'wok' || S.up[st] > 0;
   const nWoks = () => Math.min(4, 1 + S.up.woks + (S.iap.starter ? 1 : 0) + (S.iap.deluxe ? 1 : 0));
-  const hasTheme = (id) => id === 'lantern' || S.iap.decor.includes(id);
+  const hasTheme = (id) => id === 'lantern' || S.iap.decor.includes(id) || (S.themeTrial && S.themeTrial.id === id && S.themeTrial.day === S.day);
   const totalStars = () => Object.values(S.stars).reduce((a, b) => a + b, 0);
-  const adsLeft = (k) => Math.max(0, D.ADS[k] - (S.daily.ads[k] || 0));
   const premium = () => S.iap.deluxe;
-  // 料理狀態：menu（可上菜）/ lesson（買了還沒教）/ buy（可以買）/ rank（階級不夠）/ station（缺設備）
+  // v6 料理狀態：menu（可上菜）/ lesson（解鎖了還沒教）/ locked（還沒解鎖：升階級、常客傳授、功夫菜考驗）/ station（缺設備）/ loc（缺店面）
+  // 食譜不再用金幣買；海港名菜包＝提早解鎖名菜
+  const mastLv = (id) => D.masteryLv(S.dishStats[id]);
+  function unlockMet(d) {
+    const u = d.unlock || { rank: d.rank || 0 }, r = rankIdx();
+    if (d.premium && S.iap.pack_harbor) return true;
+    if (u.reg) return ((S.regulars[u.reg] || {}).aff || 0) >= u.aff || r >= Math.min(5, (d.rank || 0) + 2);   // 常客傳授（或晚兩階自己學會）
+    if (u.mast) return Object.entries(u.mast).every(([k, n]) => mastLv(k) >= n) && r >= (d.rank || 0);
+    return r >= (u.rank || 0) && S.day >= (u.day || 0);
+  }
+  function lockWhy(d) {
+    const u = d.unlock || {};
+    if (u.reg) return `${D.unlockText(d)}<br>或升到「${D.RANKS[Math.min(5, (d.rank || 0) + 2)].name}」`;
+    if (u.mast) return D.unlockText(d) + (rankIdx() < (d.rank || 0) ? `<br>且階級「${D.RANKS[d.rank].name}」` : '');
+    return D.unlockText(d) + (d.premium ? '<br>或海港名菜包' : '');
+  }
   function dishState(d) {
-    if (S.owned[d.id]) return !hasStation(d.station) ? 'station' : S.learned[d.id] ? 'menu' : 'lesson';
+    const own = S.owned[d.id] || unlockMet(d);
+    if (own && D.DISH_LOC[d.id] && Math.max(...S.locs) < D.DISH_LOC[d.id] && !(d.premium && S.iap.pack_harbor)) return 'loc';
+    if (own) return !hasStation(d.station) ? 'station' : S.learned[d.id] ? 'menu' : 'lesson';
     if (d.station && d.station !== 'wok' && !S.up[d.station]) return 'station';
-    if (d.premium && S.iap.pack_harbor) return 'buy';
-    if (d.rank > rankIdx()) return 'rank';
-    if (D.DISH_LOC[d.id] && Math.max(...S.locs) < D.DISH_LOC[d.id]) return 'loc';
-    return 'buy';
+    return 'locked';
   }
   // 評論家門檻：下一個要買的店面需要的評論家好評次數（0 = 不用）
   const criticOk = () => (S.regulars.luo || {}).critOk || 0;
@@ -97,16 +111,33 @@
       const pool = D.MISSIONS.slice(), picks = [];
       while (picks.length < 3 && pool.length) picks.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);
       const tier = Math.min(2, Math.floor(rankIdx() / 2));
-      S.daily = { date: t, prog: {}, claimed: {}, ads: { double: 0, coins: 0, discount: 0, patience: 0 }, missions: picks.map((m) => ({ key: m.key, target: m.targets[tier], coins: m.coins[tier], xp: m.xp[tier] })) };
+      S.daily = { date: t, prog: {}, claimed: {}, ads: { env: 0, reward: 0 }, missions: picks.map((m) => ({ key: m.key, target: m.targets[tier], coins: m.coins[tier], xp: m.xp[tier] })) };
     }
-    // 每日登入獎勵：自動領取，顯示在首頁資訊卡（不會蓋住標題）
-    if (S.login.last !== t) {
-      S.login.streak = S.login.last === yesterdayKey() ? S.login.streak + 1 : 1;
-      S.login.last = t;
-      const amt = D.LOGIN_REWARDS[(S.login.streak - 1) % 7] * (premium() ? 2 : 1);
-      S.coins += amt; S.login.lastAmt = amt; S.login.fresh = true;
-    }
+    // v6：每日登入獎勵改成「每日簽到」— 不再自動發，要到 升級商店 → 加值 自己點一次（一天只能領一次）
     save();
+  }
+  // 簽到狀態：今天簽了沒、這次簽到算連續第幾天、7 天一輪的第幾格
+  function checkinState() {
+    const t = todayKey(), done = S.login.last === t;
+    const streak = done ? S.login.streak : (S.login.last === yesterdayKey() ? S.login.streak + 1 : 1);
+    const amt = D.LOGIN_REWARDS[(streak - 1) % 7] * (premium() ? 2 : 1);
+    return { done, streak, pos: (streak - 1) % 7, amt };
+  }
+  function claimCheckin() {
+    const c = checkinState(); if (c.done) return false;
+    S.login.streak = c.streak; S.login.last = todayKey(); S.login.lastAmt = c.amt;
+    S.coins += c.amt; save(); Sfx.coin(); toast(`簽到成功！連續第 ${c.streak} 天　+$${fmt(c.amt)}`);
+    return true;
+  }
+  function checkinHtml() {
+    const c = checkinState(), x2 = premium();
+    const cells = D.LOGIN_REWARDS.map((v, i) => {
+      const got = i < c.pos || (c.done && i === c.pos), today = i === c.pos;
+      return `<div class="ck ${got ? 'got' : ''} ${today ? 'today' : ''}"><small>第 ${i + 1} 天</small><b>$${fmt(v * (x2 ? 2 : 1))}</b>${got ? '<i>已簽</i>' : ''}</div>`;
+    }).join('');
+    return `<div class="sec">每日簽到</div><div class="card checkin"><div class="ckrow">${cells}</div>
+      <div class="dim center">連續簽到 7 天一輪，越後面越多${x2 ? '（尊榮版 2 倍）' : ''}；斷一天就從第 1 天重來。</div>
+      ${c.done ? `<button class="btn wide" disabled>今天已簽到（連續 ${c.streak} 天）・明天再來</button>` : `<button class="btn gold wide" data-act="checkin">簽到領 $${fmt(c.amt)}（連續第 ${c.streak} 天）</button>`}</div>`;
   }
   const prog = (k, n) => { S.daily.prog[k] = (S.daily.prog[k] || 0) + n; };
   const progMax = (k, n) => { S.daily.prog[k] = Math.max(S.daily.prog[k] || 0, n); };
@@ -136,7 +167,7 @@
   const header = (title) => `<div class="topbar"><button class="btn ghost small" data-act="home">返回</button><h2>${title}</h2><div class="coins">${coin}${fmt(S.coins)}</div></div>`;
   function applyTheme() { document.body.dataset.theme = S.theme; Sfx.setOn(S.sound); }
   const imgOnErr = 'this.onerror=null;this.src="assets/plate.webp"';
-  const dishIcon = (d, cls = '') => `<div class="dimg ${cls}"><img src="assets/${D.dishImg(d)}.webp" alt="${d.name || ''}" onerror="${imgOnErr}">${d.season ? `<img class="s" src="assets/${d.season}.webp" alt="" onerror="${imgOnErr}">` : ''}${{ fryer: '炸', steamer: '蒸', stew: '燉' }[d.station] ? `<i class="fry">${{ fryer: '炸', steamer: '蒸', stew: '燉' }[d.station]}</i>` : ''}</div>`;
+  const dishIcon = (d, cls = '') => `<div class="dimg ${cls}"><img src="assets/${D.dishImg(d)}.webp" alt="${d.name || ''}" onerror="${imgOnErr}">${D.dishParts(d).seasons.slice(0, 2).map((x, i) => `<img class="s${i ? ' s2' : ''}" src="assets/${x}.webp" alt="" onerror="${imgOnErr}">`).join('')}${{ fryer: '炸', steamer: '蒸', stew: '燉' }[d.station] ? `<i class="fry">${{ fryer: '炸', steamer: '蒸', stew: '燉' }[d.station]}</i>` : ''}</div>`;
 
   // ---------- 首頁 ----------
   function renderHome() {
@@ -144,12 +175,12 @@
     const ri = rankIdx(), rk = D.RANKS[ri], nx = D.RANKS[ri + 1];
     const pct = nx ? ((S.xp - rk.xp) / (nx.xp - rk.xp)) * 100 : 100;
     const loc = D.LOCS[S.loc];
-    const fresh = S.login.fresh;
     $('#home-info').innerHTML = `<div class="rank"><b>${rk.name}</b><div class="bar"><i style="width:${pct}%"></i></div><small>${nx ? `再 ${nx.xp - S.xp} XP 升「${nx.name}」` : '最高階級！'}</small></div>
       <div class="meta"><span>第 <b>${S.day}</b> 天 · ${loc.name}</span><span>${coin}${fmt(S.coins)}</span></div>
-      <div class="today-menu">今日菜單：${D.pickMenu(menuDishes(), S.day).map((k) => D.DISH[k].name).join('、')}</div>
-      ${fresh ? `<div class="login-chip" id="login-chip">每日登入第 ${S.login.streak} 天　${coin}+${fmt(S.login.lastAmt)}</div>` : ''}`;
-    if (fresh) { S.login.fresh = false; save(); setTimeout(() => { const c = $('#login-chip'); if (c) c.classList.add('fade'); }, 4200); }
+      ${eventOf(S.day) ? `<div class="evchip">今天是特殊日　${eventLine(eventOf(S.day))}</div>` : ''}
+      <div class="today-menu">今日菜單：${todayMenu(S.day).map((k) => D.DISH[k].name).join('、')}</div>
+`;
+    { const bs = $('#badge-s'); if (bs) bs.classList.toggle('hidden', checkinState().done); }   // 升級鈕紅點＝今天還沒簽到
     $('#badge-m').classList.toggle('hidden', !claimable());
     const nNew = pendingLessons().length;
     $('#badge-r').classList.toggle('hidden', !nNew);
@@ -161,7 +192,7 @@
     const loc = D.LOCS[S.loc], th = D.THEMES.find((t) => t.id === S.theme);
     return {
       loc, tableLv: S.up.tables,
-      stability: S.up.stability, fryTemp: S.up.fryTemp, cookMul: 1 + 0.08 * S.up.stove,
+      stability: S.up.stability, fryTemp: S.up.fryTemp, autoPlate: (S.up.autoPlate || 0) > 0, cookMul: 1 + 0.08 * S.up.stove,
       fan: S.up.fan, tea: S.up.tea, tv: S.up.tv > 0,
       patMul: 1 + D.CHAIR_FX.pat * (S.up.chairs || 0) + 0.12 * S.up.tea + (S.up.menuboard ? 0.08 : 0), patDrain: (1 - 0.1 * S.up.fan - 0.06 * S.up.fan2) * (S.up.tv ? 0.85 : 1) * (S.up.rice ? 0.9 : 1),
       rag: S.up.rag > 0 || S.iap.starter, helper: S.up.helper > 0,
@@ -175,18 +206,26 @@
       decor: S.theme, decorTint: th && th.tint,
     };
   }
+  function todayMenu(day) {
+    const st = ['fryer', 'steamer', 'stew'].filter((k) => S.up[k] > 0).length;
+    return D.pickMenu(menuDishes(), day, S.menuAll ? null : { cap: D.menuCap({ woks: nWoks(), stations: st }), mastery: masteryMap(), newest: S.lastLearned });
+  }
+  const eventOf = (day) => D.eventFor(day, (S.evRoll || {})[day] || 0);
+  const masteryMap = () => Object.fromEntries(D.DISHES.map((d) => [d.id, mastLv(d.id)]));
   function dayConfig() {
-    const loc = D.LOCS[S.loc], day = S.day;
-    return Object.assign(baseCfg(), {
+    const loc = D.LOCS[S.loc], day = S.day, ev = eventOf(day);
+    const c = Object.assign(baseCfg(), {
       mode: 'day', day, dayLen: D.DAY_LEN,
       nWoks: nWoks(), fryer: S.up.fryer > 0, nFry: S.up.fryer, nSteam: S.up.steamer, nStew: S.up.stew,
       winMul: D.curve.winMul(day),
       priceMul: loc.price * (1 + 0.05 * S.up.sign) * (premium() ? 1.1 : 1),
-      menu: D.pickMenu(menuDishes(), day).concat(fridgeCfg().drinks), hints: S.hints,
+      menu: todayMenu(day).concat(fridgeCfg().drinks), hints: S.hints,
       rateMul: (loc.rate || 1) * (S.boost ? S.boost.mul : 1) * (S.up.takeout ? 1 : 1), boostTip: S.boost ? S.boost.tip : 0, boost: S.boost && S.boost.id,
       regulars: D.REGULARS.filter((g) => day >= g.from || (g.critic && criticNeed() > 0 && rankIdx() >= 2)).map((g) => Object.assign({}, g, { aff: (S.regulars[g.id] || {}).aff || 0, visits: (S.regulars[g.id] || {}).visits || 0, boost: !!(g.critic && criticNeed() > 0) })), locIdx: S.loc || 0,
-      adPatienceLeft: adsLeft('patience'),
+      mastery: masteryMap(), event: ev, platesOn: day >= 3, draftTap: day >= 4,
     });
+    if (ev) { if (ev.rateMul) c.rateMul *= ev.rateMul; if (ev.patMul) c.patMul *= ev.patMul; if (ev.forceCritic) c.regulars = c.regulars.concat(D.REGULARS.filter((g) => g.critic && !c.regulars.some((x) => x.id === g.id)).map((g) => Object.assign({}, g, { aff: (S.regulars[g.id] || {}).aff || 0, visits: (S.regulars[g.id] || {}).visits || 0 }))); }
+    return c;
   }
   function soloConfig(mode, dish) {
     const d = D.DISH[dish];
@@ -206,7 +245,7 @@
     if (pend.length && !skipLessons) {
       const d = D.DISH[pend[0]];
       return modal({ title: '新菜教學', body: `${dishIcon(d, 'big')}<p>你學了新菜<b>「${d.name}」</b>！<br>開店前先跟阿公練一次，學會了才會出現在菜單上。</p>`, buttons: [
-        { text: '開始教學', cls: 'gold', id: 'btn-lesson', fn: () => startLesson(d.id, () => startDay()) },
+        { text: '開始教學', cls: 'gold', id: 'btn-lesson', fn: () => startLesson(d.id, () => startDay(true)) },   // v6：一天只上一堂，其他的去食譜書上
         { text: '先不學，直接開店', cls: 'ghost', fn: () => startDay(true) },
       ] });
     }
@@ -215,7 +254,7 @@
     NMPlay.start(curCfg, {
       onEnd: endDay, onPause: pauseMenu,
       onMute: (on) => { S.sound = on; save(); },
-      onHint: () => save(), onAdPatience: adPatience,
+      onHint: () => save(),
     });
   }
   function startLesson(id, then) {
@@ -224,7 +263,7 @@
     const d = D.DISH[id];
     NMPlay.start(soloConfig('lesson', id), {
       onLessonDone: () => {
-        S.learned[id] = 1; save(); checkAch(); Sfx.win();
+        S.learned[id] = 1; S.lastLearned = id; save(); checkAch(); Sfx.win();
         NMPlay.stop();
         modal({ title: '學會了！', body: `${dishIcon(d, 'big')}<p><b>${d.name}</b> 加入菜單，客人開始會點了。<br><span class="dim">隨時可以到「練習廚房」再練。</span></p>`, buttons: [{ text: '好！', cls: 'gold', fn: () => (then ? then() : renderHome()) }] });
       },
@@ -255,21 +294,14 @@
       { text: '放棄今天（收入不計）', cls: 'ghost', fn: () => { NMPlay.stop(); renderHome(); } },
     ] });
   }
-  async function adPatience() {
-    if (!adsLeft('patience')) return;
-    NMPlay.pause();
-    const ok = premium() ? true : await Monet.showRewarded('patience_refill');
-    NMPlay.resume();
-    const sc = NMPlay.scene();
-    if (ok && sc) { S.daily.ads.patience++; save(); sc.cfg.adPatienceLeft = adsLeft('patience'); sc.refillPatience(); sc.adBtn.setVisible(false); }
-  }
-
   // ---------- 結算 ----------
   let lastRes = null;
   function endDay(r) {
     // 沒有過關／失敗：每天一定結束、一定前進；評價決定小費與獎勵
     const cfg = curCfg, earned = Math.max(0, r.earned), rt = r.rating, G = rt.grade;
     const ri0 = rankIdx();
+    const lock0 = new Set(D.DISHES.filter((d) => dishState(d) === 'locked' || dishState(d) === 'loc').map((d) => d.id));
+    const mast0 = masteryMap();
     const tipRate = G.tip + ((cfg.tipMul || 1) - 1) + (cfg.boostTip || 0);
     const tip = Math.round((earned * tipRate) / 10) * 10;
     const waste = r.waste || rt.waste || 0, wasteN = r.wasteN || rt.wasteN || 0, wasteScore = r.wasteScore || rt.wasteScore || 0;
@@ -286,7 +318,8 @@
     if (G.g === 'S' || G.g === 'A') prog('grade', 1);
     S.stars[cfg.day] = Math.max(S.stars[cfg.day] || 0, G.stars);
     // 熟練度（食譜書星星）與常客簿
-    Object.entries(r.dishStats || {}).forEach(([k, v]) => { const o = (S.dishStats[k] = S.dishStats[k] || { n: 0, perfect: 0 }); o.n += v.n; o.perfect += v.perfect; });
+    const mx = S.mastX2 ? 2 : 1; S.mastX2 = false;   // 廣告獎勵：熟練度加倍（一天）
+    Object.entries(r.dishStats || {}).forEach(([k, v]) => { const o = (S.dishStats[k] = S.dishStats[k] || { n: 0, perfect: 0 }); o.n += v.n * mx; o.perfect += v.perfect * mx; });
     const regNews = [];
     (r.regVisits || []).forEach((v) => {
       const o = (S.regulars[v.id] = S.regulars[v.id] || { visits: 0, aff: 0 }), g = D.REGULARS.find((x) => x.id === v.id); if (!g) return;
@@ -299,17 +332,45 @@
       if (v.friends && o.friends === 3) { S.coins += 2000; regNews.push(`${g.name}已經帶朋友來 3 次了！獎勵 $2,000`); }
     });
     if (cfg.day === S.day) S.day++;
+    if (S.themeTrial && S.themeTrial.day < S.day) { if (!hasTheme(S.theme)) S.theme = 'lantern'; S.themeTrial = null; applyTheme(); }
     const ri1 = rankIdx();
-    const newDishes = D.DISHES.filter((d) => d.rank > ri0 && d.rank <= ri1 && !d.premium).map((d) => d.name);
+    // v6：今天解鎖的新食譜（升階級／常客傳授／功夫菜考驗／開店天數）
+    const unl = D.DISHES.filter((d) => lock0.has(d.id) && !['locked', 'loc'].includes(dishState(d)));
+    const newDishes = unl.map((d) => { const u = d.unlock || {}; const g = u.reg && D.REGULARS.find((x) => x.id === u.reg); return d.name + (g && ((S.regulars[u.reg] || {}).aff || 0) >= u.aff ? `（${g.name}傳授）` : u.mast ? '（功夫菜）' : ''); });
+    const mastUps = Object.keys(r.dishStats || {}).filter((k) => D.DISH[k] && mastLv(k) > (mast0[k] || 0)).map((k) => `${D.DISH[k].name} ${'★'.repeat(mastLv(k))}「${D.MASTERY.names[mastLv(k)]}」`);
     const newUps = Object.values(D.UPGRADES).filter((u) => [0, 1, 2, 3, 4].some((lv) => lv < u.max && u.rank(lv) > ri0 && u.rank(lv) <= ri1)).map((u) => u.name);
     const newLocs = D.LOCS.filter((l) => l.rank > ri0 && l.rank <= ri1).map((l) => l.name);
     save(); checkAch();
     G.stars >= 2 ? Sfx.win() : Sfx.coin();
     const regLine = (r.regVisits || []).length ? `<div class="rsec"><div class="rsec-h">常客來訪</div>${r.regVisits.map((v) => { const g = D.REGULARS.find((x) => x.id === v.id); if (!g) return ''; const o = S.regulars[g.id] || {};
       return `<div class="regv"><img src="assets/c_${g.char}_walk.webp" alt=""><div><b>${g.name}</b>${v.friends ? '<em>帶朋友來</em>' : ''}<small>來過 ${o.visits || 1} 次 · 好感 ${Array.from({ length: 10 }, (_, i) => uico(i < (o.aff || 0) ? 'ui_heart' : 'ui_heart_off', 'heart')).join('')}</small>${v.ch ? `<small class="${v.chOk ? 'ok' : 'ng'}">挑戰「${D.REG_CHALLENGE[v.ch].name}」${v.chOk ? '成功！' : '失敗'}</small>` : ''}${v.critic ? `<small class="${v.good ? 'ok' : 'ng'}">${v.good ? '評論家給了好評 ' : '評論家搖搖頭…（要沒送錯、一半以上完美火候）'}</small>` : ''}</div></div>`; }).join('')}${regNews.map((t) => `<div class="unlock small">${t}</div>`).join('')}</div>` : '';
-    renderResult({ cfg, earned, tip, takeout, r, rt, xpGain, rankUp: ri1 > ri0 ? D.RANKS[ri1] : null, newDishes, newUps, newLocs, doubled: false, regLine });
+    const envV = S.daily.ads.env || 0, envMoney = envV < D.ADS.envelope.moneyViews && earned > 0;
+    const envPct = envMoney ? D.envelopePct(envV, Math.random()) : 0;
+    const envAmt = envMoney ? Math.max(10, Math.min(D.ADS.envelope.cap, Math.round((earned * envPct) / 10) * 10)) : 0;   // 先算好：顯示多少就給多少
+    renderResult({ cfg, earned, tip, takeout, r, rt, xpGain, rankUp: ri1 > ri0 ? D.RANKS[ri1] : null, newDishes, newUps, newLocs, mastUps, doubled: false, regLine, envAmt, envPct, envReward: envMoney ? null : pickAdReward() });
   }
-  const adBonus = (e) => Math.round((e * D.ADS.double) / 10) * 10;
+  // v6 廣告獎勵（非金錢）：隨機挑一個這時候有用的
+  function pickAdReward() {
+    const met = D.REGULARS.filter((g) => (S.regulars[g.id] || {}).visits && ((S.regulars[g.id] || {}).aff || 0) < 10);
+    const pool = D.AD_REWARDS.filter((x) => (x.id !== 'affinity' || met.length) && (x.id !== 'theme' || D.THEMES.some((t) => !hasTheme(t.id))) && (x.id !== 'shards' || D.THEMES.some((t) => !t.free && !S.iap.decor.includes(t.id))) && (x.id !== 'mastx2' || !S.mastX2));
+    return (pool[Math.floor(Math.random() * pool.length)] || D.AD_REWARDS[0]).id;
+  }
+  function giveAdReward(id) {
+    const R = D.AD_REWARDS.find((x) => x.id === id); if (!R) return;
+    S.daily.ads.reward = (S.daily.ads.reward || 0) + 1;
+    if (id === 'mastx2') { S.mastX2 = true; toast('下一天的熟練度算兩倍！', 2200); }
+    else if (id === 'affinity') { const met = D.REGULARS.filter((g) => (S.regulars[g.id] || {}).visits && ((S.regulars[g.id] || {}).aff || 0) < 10); const g = met[Math.floor(Math.random() * met.length)]; if (g) { S.regulars[g.id].aff++; toast(`${g.name}好感 +1`, 2200); } }
+    else if (id === 'theme') { const t = D.THEMES.find((x) => !hasTheme(x.id)); if (t) { S.themeTrial = { id: t.id, day: S.day }; S.theme = t.id; applyTheme(); toast(`今天試用「${t.name}」`, 2200); } }
+    else if (id === 'shards') { S.shards = (S.shards || 0) + 3; const t = D.THEMES.find((x) => !x.free && !S.iap.decor.includes(x.id)); if (t && S.shards >= D.SHARDS_PER_THEME) { S.shards -= D.SHARDS_PER_THEME; S.iap.decor.push(t.id); S.theme = t.id; applyTheme(); toast(`集滿碎片！獲得「${t.name}」`, 2600); } else toast(`裝潢碎片 ${S.shards}/${D.SHARDS_PER_THEME}`, 2200); }
+    else if (id === 'preview') { save(); return previewEvent(true); }
+    save(); Sfx.coin && Sfx.coin();
+  }
+  function eventLine(ev) { return ev ? `<b>${ev.icon} ${ev.name}</b>：${ev.desc}` : '普通營業日'; }
+  function previewEvent(canReroll) {
+    const day = S.day, ev = eventOf(day);
+    modal({ title: `第 ${day} 天預告`, body: `<div class="evbox">${eventLine(ev)}</div>${D.eventFor(day, 0) === null && day < 6 ? '<p class="dim">特殊日從第 6 天開始，大約每 4 天一次。</p>' : ''}`,
+      buttons: [canReroll && day >= 6 && day % 4 === 2 ? { text: '重抽一次', cls: 'gold', fn: () => { S.evRoll[day] = (S.evRoll[day] || 0) + 1; save(); previewEvent(false); } } : null, { text: '好', cls: 'ghost', fn: () => (document.body.classList.contains('on-result') ? null : renderShop()) }].filter(Boolean) });
+  }
   // 舊存檔的結果沒有 tips 時，現場算一次
   const resultTips = (rt) => (rt.tips && rt.tips.length ? rt.tips : ['做得很好！明天試試更多菜色、更多鍋']).slice(0, 3);
   // 每道菜的失誤明細（燒焦／火候不完美／送錯桌／倒掉）
@@ -322,11 +383,11 @@
   function renderResult(x) {
     lastRes = x;
     const r = x.r, rt = x.rt, G = rt.grade, P = rt.part;
-    const canDouble = !x.doubled && x.earned > 0 && adsLeft('double') > 0;
     const bar = (name, v, note) => `<div class="rrow"><span>${name}</span><div class="bar"><i style="width:${Math.round(v * 100)}%"></i></div><small>${note}</small></div>`;
     $('#scr-result').innerHTML = `<div class="panel result"><div class="rbody">
       <div class="sign brush">${x.cfg.day === 1 ? '開張大吉！' : '今天打烊囉'}</div>
       <div class="couplet">${x.cfg.day === 1 ? '歡迎光臨・生意興隆' : '銘謝惠顧・明天請早'}</div><div class="dim">第 ${x.cfg.day} 天 · ${x.cfg.loc.name}</div>
+      ${x.cfg.event ? `<div class="evbox">${eventLine(x.cfg.event)}</div>` : ''}
       <div class="grade g${G.g}">${G.g}</div><div class="score-line">評分 ${rt.score}</div><div class="grade-txt">${G.text}</div>
       <div class="stars">${[0, 1, 2].map((i) => uico(i < G.stars ? 'ui_star' : 'ui_star_off', 'star')).join('')}</div>
       <div class="big-money">${coin}$${fmt(x.earned)} <small>營業額</small></div>
@@ -345,12 +406,16 @@
         ${bar('鑊氣', P.wokhei, `${r.wokhei} 次`)}
         ${bar('火候', P.noburn, r.burnt ? `燒焦 ${r.burnt}` : '沒燒焦')}
       </div>
-      <div class="dim">照順序出菜 ${r.inOrder || 0} 道 · 完美 ${r.perfect} · 最高連擊 x${r.maxCombo}</div>
+      <div class="dim">照順序出菜 ${r.inOrder || 0} 道 · 完美 ${r.perfect} · 最高連擊 x${r.maxCombo}${r.toasts ? ` · 整桌乾杯 ${r.toasts} 次` : ''}${r.draftPerfect ? ` · 完美生啤 ${r.draftPerfect} 杯` : ''}${r.washed ? ` · 洗碗 ${r.washed} 個` : ''}</div>
+      ${rt.sRule ? `<div class="dim">這家店的 S：零損耗、平均 ${rt.sRule.wait} 秒內上菜、連擊 ${rt.sRule.combo} 以上</div>` : ''}
+      ${(x.mastUps || []).length ? `<div class="unlock small">熟練度升級：${x.mastUps.join('、')}<br><span class="dim">星星越多售價越高、客人越常點</span></div>` : ''}
+      ${(x.newDishes || []).length && !x.rankUp ? `<div class="unlock">新食譜解鎖：${x.newDishes.join('、')}</div>` : ''}
       ${x.regLine || ''}
-      ${x.rankUp ? `<div class="unlock">升級成「${x.rankUp.name}」！${x.newDishes.length ? `<br>可以買新食譜：${x.newDishes.join('、')}` : ''}${x.newUps.length ? `<br>新升級：${x.newUps.join('、')}` : ''}${x.newLocs.length ? `<br>可以搬到：${x.newLocs.join('、')}` : ''}</div>` : ''}
+      ${x.rankUp ? `<div class="unlock">升級成「${x.rankUp.name}」！${x.newDishes.length ? `<br>新食譜解鎖：${x.newDishes.join('、')}` : ''}${x.newUps.length ? `<br>新升級：${x.newUps.join('、')}` : ''}${x.newLocs.length ? `<br>可以搬到：${x.newLocs.join('、')}` : ''}</div>` : ''}
       </div><div class="rfoot rfoot2">
         <button class="sbtn primary" data-act="next">${uico('wok')}開下一天</button>
-        ${canDouble ? `<button class="sbtn ad" data-act="double">${uico('tv')}${premium() ? '尊榮加碼' : '看廣告'} 營業額 +50%<b>+$${fmt(adBonus(x.earned))}</b></button>` : ''}
+        ${!x.doubled && x.envAmt ? `<button class="sbtn ad envelope" data-act="double">${uico('tv')}${premium() ? '尊榮紅包' : '看廣告拆紅包'} 營業額 +${Math.round(x.envPct * 100)}%<b>+$${fmt(x.envAmt)}</b></button>` : ''}
+        ${!x.doubled && !x.envAmt && x.envReward ? `<button class="sbtn ad" data-act="double">${uico('tv')}${premium() ? '尊榮好禮' : '看廣告'}：${D.AD_REWARDS.find((q) => q.id === x.envReward).name}<b>${D.AD_REWARDS.find((q) => q.id === x.envReward).desc}</b></button>` : ''}
         <div class="srow"><button class="sbtn" data-act="share">${uico('ui_share')}分享成就卡</button><button class="sbtn" data-act="shop">${uico('stove')}升級</button><button class="sbtn" data-act="home">${uico('chef')}回首頁</button></div>
       </div></div>`;
     show('result');
@@ -374,50 +439,91 @@
   };
   const yieldUI = () => new Promise((r) => setTimeout(r, 0));
   let lastCardUrl = null;
+  // v6 分享卡：台式熱炒招牌風（十六島標題圖＋LED 燈泡框＋白壓克力字條＋黃色價目牌＋菜單板）
+  // 卡片字型：原版書法字＋系統字，缺的字一律由隨包的 Noto Sans TC 子集補（不會出現方塊）
+  let cardFontsP = null;
+  function cardFonts() {
+    if (!cardFontsP) cardFontsP = Promise.all([['NMCardSans', 'card_sans']].map(([fam, f]) => {
+      try { const ff = new FontFace(fam, `url(assets/fonts/${f}.woff2?v=${D.ASSET_V})`); document.fonts.add(ff); return ff.load().catch(() => null); } catch (e) { return null; }
+    }));
+    return cardFontsP;
+  }
   async function makeShareCard(x) {
     const r = x.r, G = x.rt.grade, Wc = 1080, Hc = 1350;
     const cv = document.createElement('canvas'); cv.width = Wc; cv.height = Hc; const c = cv.getContext('2d');
-    try { await document.fonts.load('80px NMBrush'); } catch (e) {}
-    const BR = '"NMBrush", "PingFang TC", "Noto Sans TC", serif', SA = '"PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif';
-    const pal = { S: ['#7a1020', '#f5c242'], A: ['#7c2d12', '#fb923c'], B: ['#1e3a5f', '#60a5fa'], C: ['#3f3f46', '#a1a1aa'], D: ['#292524', '#78716c'] }[G.g] || ['#3a1606', '#ffd166'];
-    // 背景：店面圖（依店面等級）＋依評價換色
+    await cardFonts();
+    // 字型同遊戲原版的內文字：系統字（蘋方）；手機沒有的字由隨包的 Noto Sans TC 子集補上
+    // （書法子集只有 100 字，混在菜名裡會一個字書法、一個字黑體，所以卡片上全部用系統字，整齊）
+    const SA = '"PingFang TC", "NMCardSans", sans-serif', SE = SA;
+    const RED = '#c8141b', RED_D = '#6e0509', YEL = '#ffd400', CREAM = '#fffdf6', ALU = '#b0b6be';
+    // 文字：用實際墨跡外框上下置中（不靠字型 ascent），太長自動縮
+    const txt = (t, cx, cy, size, color, font, opt = {}) => {
+      let s = size; c.font = `${s}px ${font}`;
+      if (opt.maxW) while (c.measureText(t).width > opt.maxW && s > 12) { s -= 2; c.font = `${s}px ${font}`; }
+      c.textAlign = opt.align || 'center'; c.textBaseline = 'alphabetic';
+      const m = c.measureText(t), y = cy + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
+      if (opt.stroke) { c.lineJoin = 'round'; c.lineWidth = opt.sw || s / 6; c.strokeStyle = opt.stroke; c.strokeText(t, cx, y); }
+      c.fillStyle = color; c.fillText(t, cx, y);
+    };
+    const rrect = (x0, y0, w, h, rad) => { c.beginPath(); c.roundRect ? c.roundRect(x0, y0, w, h, rad) : c.rect(x0, y0, w, h); };
+    const alu = (x0, y0, w, h, rad, t) => { const g = c.createLinearGradient(0, y0, 0, y0 + h); g.addColorStop(0, '#eef1f4'); g.addColorStop(0.5, '#9aa1aa'); g.addColorStop(1, '#d4d9de'); c.fillStyle = g; rrect(x0 - t, y0 - t, w + 2 * t, h + 2 * t, rad + t); c.fill(); };
+    // 背景：店面圖壓暗＋暖色夜光
+    c.fillStyle = '#160a07'; c.fillRect(0, 0, Wc, Hc);
     const bg = await loadImg(`assets/${x.cfg.loc.bg || 'bg_stall'}.webp`);
-    if (bg) { const s = Hc * 0.62 / bg.height; c.drawImage(bg, (Wc - bg.width * s) / 2, 0, bg.width * s, bg.height * s); }
-    let gr = c.createLinearGradient(0, 0, 0, Hc); gr.addColorStop(0, 'rgba(0,0,0,0.15)'); gr.addColorStop(0.42, pal[0] + 'ee'); gr.addColorStop(1, pal[0]); c.fillStyle = gr; c.fillRect(0, 0, Wc, Hc);
-    // 光芒（S／A）
-    if (G.g === 'S' || G.g === 'A') { c.save(); c.translate(Wc / 2, 430); for (let i = 0; i < 24; i++) { c.rotate(Math.PI / 12); c.fillStyle = 'rgba(255,220,120,0.07)'; c.beginPath(); c.moveTo(0, 0); c.lineTo(-40, -900); c.lineTo(40, -900); c.fill(); } c.restore(); }
-    // 外框
-    c.strokeStyle = pal[1]; c.lineWidth = 14; c.strokeRect(28, 28, Wc - 56, Hc - 56); c.lineWidth = 3; c.strokeRect(50, 50, Wc - 100, Hc - 100);
-    const txt = (t, x0, y0, size, color, font, align = 'center', stroke) => { c.font = `${size}px ${font}`; c.textAlign = align; c.textBaseline = 'middle'; if (stroke) { c.lineWidth = size / 7; c.strokeStyle = stroke; c.strokeText(t, x0, y0); } c.fillStyle = color; c.fillText(t, x0, y0); };
-    txt('台式熱炒王', Wc / 2, 120, 96, '#fff3d6', BR, 'center', '#3a1606');
-    txt(`${x.cfg.loc.name} · 第 ${x.cfg.day} 天`, Wc / 2, 210, 46, '#ffe8b0', SA, 'center', '#3a1606');
-    // 大印章
-    c.save(); c.translate(Wc / 2, 430); c.rotate(-0.12);
-    c.fillStyle = 'rgba(193,18,31,0.92)'; c.beginPath(); c.arc(0, 0, 150, 0, Math.PI * 2); c.fill(); c.lineWidth = 12; c.strokeStyle = '#fff3d6'; c.stroke(); c.lineWidth = 4; c.beginPath(); c.arc(0, 0, 128, 0, Math.PI * 2); c.stroke();
-    txt(G.g, 0, 10, 220, '#fff3d6', BR); c.restore();
+    if (bg) { const s = Math.max(Wc / bg.width, Hc / bg.height); c.globalAlpha = 0.5; c.drawImage(bg, (Wc - bg.width * s) / 2, 0, bg.width * s, bg.height * s); c.globalAlpha = 1; }
+    let gr = c.createRadialGradient(Wc / 2, 380, 60, Wc / 2, 600, 900); gr.addColorStop(0, 'rgba(255,90,40,0.18)'); gr.addColorStop(1, 'rgba(10,4,2,0.82)'); c.fillStyle = gr; c.fillRect(0, 0, Wc, Hc);
+    // 外框：鋁框＋LED 燈泡
+    c.lineWidth = 10; c.strokeStyle = ALU; rrect(22, 22, Wc - 44, Hc - 44, 22); c.stroke();
+    c.lineWidth = 2; c.strokeStyle = '#5c636b'; rrect(16, 16, Wc - 32, Hc - 32, 26); c.stroke();
+    const bulb = (bx, by, i) => { c.fillStyle = i % 2 ? 'rgba(255,176,40,0.35)' : 'rgba(255,246,214,0.35)'; c.beginPath(); c.arc(bx, by, 9, 0, 7); c.fill(); c.fillStyle = i % 2 ? '#ffba34' : '#fffae4'; c.beginPath(); c.arc(bx, by, 4.5, 0, 7); c.fill(); };
+    let bi = 0; for (let bx = 52; bx <= Wc - 52; bx += 28) { bulb(bx, 42, bi); bulb(bx, Hc - 42, bi + 1); bi++; }
+    for (let by = 70; by <= Hc - 70; by += 28) { bulb(42, by, bi); bulb(Wc - 42, by, bi + 1); bi++; }
+    // 招牌標題圖
+    const logo = await loadImg(`assets/logo.webp?v=${D.ASSET_V}`);
+    if (logo) { const lw = 620, lh = (logo.height * lw) / logo.width; c.drawImage(logo, (Wc - lw) / 2, 62, lw, lh); }
+    // 白壓克力字條：店面・第幾天
+    const sy = 488; alu(240, sy, 600, 70, 8, 4); c.fillStyle = CREAM; rrect(240, sy, 600, 70, 8); c.fill();
+    c.fillStyle = '#168c46'; rrect(252, sy + 10, 150, 50, 6); c.fill(); txt(`第 ${x.cfg.day} 天`, 327, sy + 35, 30, '#fff', SA, { maxW: 136 });
+    txt(x.cfg.loc.name, 620, sy + 35, 38, RED, SA, { maxW: 400 });
+    // 評價：紅色圓印章＋星星＋分數
+    const gx = 330, gy = 700;
+    c.save(); c.translate(gx, gy); c.rotate(-0.1);
+    c.fillStyle = RED; c.beginPath(); c.arc(0, 0, 120, 0, 7); c.fill(); c.lineWidth = 10; c.strokeStyle = CREAM; c.stroke(); c.lineWidth = 3; c.beginPath(); c.arc(0, 0, 100, 0, 7); c.stroke();
+    txt(G.g, 0, 0, 170, CREAM, SE); c.restore();
     const starOn = await loadImg('assets/ui_star.webp'), starOff = await loadImg('assets/ui_star_off.webp');
-    if (starOn) { const sw = 88; for (let i = 0; i < 3; i++) { const im = i < G.stars ? starOn : starOff; if (im) c.drawImage(im, Wc / 2 - 1.5 * (sw + 8) + i * (sw + 8), 625 - sw / 2, sw, sw); } } 
-    txt(`評分 ${x.rt.score}`, Wc / 2, 690, 64, '#fff3d6', BR, 'center', '#3a1606');
-    txt(G.text, Wc / 2, 745, 40, '#ffffff', BR, 'center', '#3a1606');
-    const tip0 = resultTips(x.rt)[0]; if (tip0) txt(`明天的小目標：${tip0}`, Wc / 2, 787, tip0.length > 22 ? 24 : 28, '#ffe8b0', SA);
+    if (starOn) { const sw = 64; for (let i = 0; i < 3; i++) { const im = i < G.stars ? starOn : starOff; if (im) c.drawImage(im, 520 + i * (sw + 10), 610, sw, sw); } }
+    txt(`評分 ${x.rt.score}`, 520, 725, 66, '#fff', SA, { align: 'left', stroke: RED_D, sw: 10 });
+    c.fillStyle = YEL; rrect(520, 772, 400, 58, 6); c.fill(); c.fillStyle = RED; c.fillRect(520, 772, 12, 58);
+    txt(G.text, 726, 801, 34, RED, SA, { maxW: 370 });
     await yieldUI();
-    // 數字
-    const stat = (label, val, cx, cy) => { txt(val, cx, cy, 64, '#ffd166', SA, 'center', '#3a1606'); txt(label, cx, cy + 56, 32, '#fff3d6', SA); };
-    const sy = 860;
-    stat('營業額', `$${fmt(x.earned)}`, 270, sy); stat('鑊氣', `${r.wokhei} 次`, 540, sy); stat('完美出菜', `${r.perfect} 道`, 810, sy);
-    // 今日招牌菜
+    // 三張黃色價目牌：營業額／鑊氣／完美出菜
+    const tag = (label, val, cx) => {
+      c.save(); c.translate(cx, 900); c.rotate(-0.025);
+      alu(-140, -52, 280, 104, 8, 4); c.fillStyle = YEL; rrect(-140, -52, 280, 104, 8); c.fill();
+      c.strokeStyle = RED; c.lineWidth = 3; rrect(-130, -42, 260, 84, 5); c.stroke();
+      txt(val, 0, 0, 56, RED, SA, { maxW: 240 }); c.restore();
+      txt(label, cx, 984, 30, CREAM, SA);
+    };
+    tag('營業額', `$${fmt(x.earned)}`, 230); tag('鑊氣', `${r.wokhei} 次`, 540); tag('完美出菜', `${r.perfect} 道`, 850);
+    // 今日招牌：白壓克力菜單板＋手繪菜圖
     const ds = Object.entries(r.dishStats || {}).sort((a, b) => b[1].n - a[1].n)[0];
+    const by = 1018, bh = 166, bx = 110, bw = Wc - 220;
     if (ds && D.DISH[ds[0]]) {
       const d = D.DISH[ds[0]], im = await loadImg(`assets/${D.dishImg(d)}.webp`);
-      c.fillStyle = 'rgba(255,243,214,0.94)'; const bx = 110, by = 940, bw = Wc - 220, bh = 210; c.beginPath(); c.roundRect ? c.roundRect(bx, by, bw, bh, 26) : c.rect(bx, by, bw, bh); c.fill();
-      if (im) { const s = Math.min(240 / im.width, 180 / im.height); c.drawImage(im, bx + 20, by + bh / 2 - (im.height * s) / 2, im.width * s, im.height * s); }
-      txt('今日招牌', bx + 300, by + 60, 40, '#c1121f', BR, 'left');
-      txt(d.name, bx + 300, by + 125, 64, '#3a1606', BR, 'left');
-      txt(`賣出 ${ds[1].n} 道 · 完美 ${ds[1].perfect}`, bx + 300, by + 180, 32, '#7c4a1e', SA, 'left');
+      alu(bx, by, bw, bh, 10, 5); c.fillStyle = CREAM; rrect(bx, by, bw, bh, 10); c.fill();
+      c.fillStyle = RED; c.fillRect(bx, by, 14, bh);
+      if (im) { const s = Math.min(230 / im.width, 150 / im.height); c.drawImage(im, bx + 34 + (230 - im.width * s) / 2, by + (bh - im.height * s) / 2, im.width * s, im.height * s); }
+      c.fillStyle = RED; rrect(bx + 290, by + 18, 150, 44, 6); c.fill(); txt('今日招牌', bx + 365, by + 40, 28, YEL, SA);
+      txt(d.name, bx + 290, by + 100, 58, RED, SE, { align: 'left', maxW: bw - 310 });
+      txt(`賣出 ${ds[1].n} 道 · 完美 ${ds[1].perfect}`, bx + 290, by + 145, 28, '#5a3a24', SA, { align: 'left' });
     }
+    // 常客＋金句（紅燈箱字條）
     const regs = (r.regVisits || []).map((v) => (D.REGULARS.find((g) => g.id === v.id) || {}).name).filter(Boolean);
-    if (regs.length) txt(`常客來訪：${regs.join('、')}`, Wc / 2, 1190, 36, '#fff3d6', SA);
-    const qs = QUOTES[G.g] || QUOTES.B; txt(`「${qs[(x.cfg.day + x.earned) % qs.length]}」`, Wc / 2, 1255, 46, '#ffe8b0', BR, 'center', '#3a1606');
+    const qs = QUOTES[G.g] || QUOTES.B, q = qs[(x.cfg.day + x.earned) % qs.length];
+    const qy = regs.length ? 1226 : 1214;
+    if (regs.length) txt(`常客來訪：${regs.join('、')}`, Wc / 2, 1210, 30, CREAM, SA, { maxW: 860 });
+    c.fillStyle = RED; rrect(150, qy + 8, Wc - 300, 62, 8); c.fill(); c.strokeStyle = YEL; c.lineWidth = 2; rrect(158, qy + 16, Wc - 316, 46, 5); c.stroke();
+    txt(`「${q}」`, Wc / 2, qy + 39, 36, YEL, SE, { maxW: Wc - 340 });
     await yieldUI();
     return new Promise((res) => cv.toBlob((b) => { if (lastCardUrl) URL.revokeObjectURL(lastCardUrl); lastCardUrl = b ? URL.createObjectURL(b) : ''; res({ blob: b, url: lastCardUrl }); }, 'image/png'));
   }
@@ -450,7 +556,7 @@
     return img ? `<img class="thumb" src="assets/${img}.webp" alt="">` : '';
   }
   function upgradeCard(id) {
-    const u = D.UPGRADES[id], lv = S.up[id];
+    const u = D.UPGRADES[id], lv = S.up[id] || 0;
     let max = u.max;
     if (id === 'woks') max = Math.min(u.max, 4 - 1 - (S.iap.starter ? 1 : 0) - (S.iap.deluxe ? 1 : 0));
     const maxed = lv >= max;
@@ -458,8 +564,8 @@
     const th = upThumb(id, lv, maxed);
     if (maxed) return `<div class="card"><div class="item">${th}<div class="grow"><h4>${u.name} <span class="lv">${pips}</span></h4><div class="dim">已滿級</div></div><span class="done">✓</span></div></div>`;
     const c = u.cost(lv), rk = u.rank(lv), lockR = rk > rankIdx(), capMsg = u.capReq ? u.capReq(lv, S) : '', lockN = (u.needs && !S.up[u.needs]) || !!capMsg;
-    const disc = Math.round((c * (1 - D.ADS.discountPct)) / 50) * 50;
-    const adOk = u.ad && adsLeft('discount') > 0 && !lockR && !lockN;
+    // v6：升級一律沒有廣告折扣；使用者指定的例外＝「自動裝盤」（adPct），沿用 v5 的看廣告 75 折，不限次數
+    const disc = u.adPct ? Math.round((c * (1 - u.adPct)) / 50) * 50 : 0, adOk = !!u.adPct && !lockR && !lockN;
     return `<div class="card ${lockR || lockN ? 'lock' : ''}" data-up="${id}"><div class="item">${th}<div class="grow">
       <h4>${u.name} <span class="lv">${pips}</span></h4><div class="dim">${u.desc(lv)}</div>
       ${lockR ? `<div class="req">需要階級「${D.RANKS[rk].name}」</div>` : lockN ? `<div class="req">${capMsg || `需要先買「${D.UPGRADES[u.needs].name}」`}</div>` : ''}</div>
@@ -471,17 +577,18 @@
     let body = '';
     if (shopTab === 'market') {
       body += `<div class="dim" style="margin:4px 2px 10px">行銷活動只對「下一天營業」有效：客人變多、小費變多，也會比較忙！</div>`;
-      body += D.MARKETING.map((m) => { const lockR = m.rank > rankIdx(), on = S.boost && S.boost.id === m.id, disc = Math.round((m.cost * (1 - D.ADS.discountPct)) / 50) * 50, adOk = m.ad && adsLeft('discount') > 0 && !lockR && !S.boost;
+      body += D.MARKETING.map((m) => { const lockR = m.rank > rankIdx(), on = S.boost && S.boost.id === m.id;
         return `<div class="card ${lockR ? 'lock' : ''}"><div class="item"><div class="grow"><h4>${m.name}</h4><div class="dim">${m.desc}</div>${lockR ? `<div class="req">需要階級「${D.RANKS[m.rank].name}」</div>` : ''}</div>
-        <div class="buy-col">${on ? '<span class="done">明天生效</span>' : `<button class="btn gold small" data-mkt="${m.id}" ${lockR || S.boost || S.coins < m.cost ? 'disabled' : ''}>${coin}${fmt(m.cost)}</button>${adOk ? `<button class="btn green small" data-mktad="${m.id}" ${S.coins < disc ? 'disabled' : ''}>${premium() ? '尊榮價' : '看廣告'} ${coin}${fmt(disc)}</button>` : ''}`}</div></div></div>`; }).join('');
+        <div class="buy-col">${on ? '<span class="done">明天生效</span>' : `<button class="btn gold small" data-mkt="${m.id}" ${lockR || S.boost || S.coins < m.cost ? 'disabled' : ''}>${coin}${fmt(m.cost)}</button>`}</div></div></div>`; }).join('');
     } else if (UP_CATS.includes(shopTab)) {
       body += Object.keys(D.UPGRADES).filter((k) => D.UPGRADES[k].cat === shopTab && !D.UPGRADES[k].hidden).map(upgradeCard).join('');
       if (shopTab === 'helper') body += `<div class="dim" style="margin:4px 2px 10px">幫手很強但很貴；手炒的菜永遠拿最高分和鍋氣小費。</div>`;
       if (shopTab === 'dining') body += `<div class="dim" style="margin:4px 2px 10px">桌椅越大，一桌坐越多人、點越多菜（一桌一張點菜單）。</div>`;
-      body += `<div class="dim center">看廣告打 75 折：今日剩 ${adsLeft('discount')} 次</div>`;
     } else if (shopTab === 'recipes') {
       const groups = [['wok', '炒鍋料理'], ['fryer', '炸鍋料理'], ['steamer', '蒸籠料理'], ['stew', '燉鍋料理']];
-      body += groups.map(([st, title]) => `<div class="sec">${title}${st !== 'wok' && !S.up[st] ? `（需要${D.STATIONS[st].name}）` : ''}</div>` + D.DISHES.filter((d) => (d.station || 'wok') === st && !d.beer && !d.drink).map(recipeCard).join('')).join('');
+      body += `<div class="dim" style="margin:4px 2px 10px">食譜不用買：升階級、常客傳授、把基本菜練熟就會解鎖。每天最多上 ${D.menuCap({ woks: nWoks(), stations: ['fryer', 'steamer', 'stew'].filter((k) => S.up[k] > 0).length })} 道（最划算的優先，最新學的一定上）。同一道菜做越多、越完美，熟練度星星越多 → 售價越高、客人越常點。</div>`;
+      body += groups.map(([st, title]) => `<div class="sec">${title}${st !== 'wok' && !S.up[st] ? `（需要${D.STATIONS[st].name}）` : ''}</div>` + D.DISHES.filter((d) => (d.station || 'wok') === st && !d.beer && !d.drink && !d.kungfu).map(recipeCard).join('')).join('');
+      body += `<div class="sec">功夫菜（4～5 種料，最貴）</div>` + D.DISHES.filter((d) => d.kungfu).map(recipeCard).join('');
       if (D.DISH.beer) body += `<div class="sec">飲料</div>` + recipeCard(D.DISH.beer);
     } else if (shopTab === 'regulars') {
       const metN = D.REGULARS.filter((g) => (S.regulars[g.id] || {}).visits).length;
@@ -496,15 +603,17 @@
           <div class="stamps">${hearts}</div>${met ? `<div class="dim">「${g.lines[Math.min(g.lines.length - 1, Math.floor(o.aff / 4))]}」</div>${chap}` : ''}</div></div></div>`;
       }).join('');
     } else {
-      body += `<div class="card"><div class="item"><div class="grow"><h4>免費金幣</h4><div class="dim">看一支廣告 +$${D.ADS.coinsAmt}（今日剩 ${adsLeft('coins')} 次）</div></div><button class="btn green small" data-act="adcoins" ${adsLeft('coins') ? '' : 'disabled'}>${premium() ? '領取' : '看廣告'}</button></div></div>`;
+      body += checkinHtml();
+      // v6：看廣告領的是好禮（不是金幣）、沒有每日上限
+      body += `<div class="sec">看廣告領好禮</div>` + D.AD_REWARDS.map((R) => `<div class="card"><div class="item"><div class="grow"><h4>${R.name}</h4><div class="dim">${R.desc}${R.id === 'shards' ? `（目前 ${S.shards || 0}/${D.SHARDS_PER_THEME}）` : R.id === 'mastx2' && S.mastX2 ? '（已生效：下一天）' : ''}</div></div><button class="btn green small" data-adr="${R.id}" ${R.id === 'mastx2' && S.mastX2 ? 'disabled' : ''}>${premium() ? '領取' : '看廣告'}</button></div></div>`).join('');
       body += Object.entries(D.PRODUCTS).map(([id, p]) => {
         const own = p.once && ((id.startsWith('decor_') && S.iap.decor.includes(id.slice(6))) || S.iap[id]);
         return `<div class="card ${id === 'deluxe' ? 'hot' : ''}"><div class="item"><div class="grow"><h4>${p.name}</h4><div class="dim">${p.desc}</div></div>${own ? '<span class="done">已擁有</span>' : `<button class="btn gold small" data-iap="${id}">${p.price}</button>`}</div></div>`;
       }).join('');
-      body += `<div class="sec">店面主題</div><div class="card">${D.THEMES.map((t) => `<button class="btn small ${S.theme === t.id ? 'gold' : 'ghost'}" data-settheme="${t.id}" ${hasTheme(t.id) ? '' : 'disabled'}>${t.name}</button>`).join(' ')}</div>`;
+      body += `<div class="sec">店面主題</div><div class="card themes">${D.THEMES.map((t) => `<button class="btn small ${S.theme === t.id ? 'gold' : 'ghost'}" data-settheme="${t.id}" ${hasTheme(t.id) ? '' : 'disabled'}>${t.name}</button>`).join('')}</div>`;
       body += `<button class="btn ghost wide" data-act="restore">恢復購買</button><p class="dim center">所有內購都不影響公平：不買也能玩到全部內容，只是慢一點。</p>`;
     }
-    $('#scr-shop').innerHTML = header('升級商店') + `<div class="tabs">${TABS.map(([k, n]) => `<button data-tab="${k}" class="${shopTab === k ? 'on' : ''}">${n}</button>`).join('')}</div><div class="scroll">${body}</div>`;
+    $('#scr-shop').innerHTML = header('升級商店') + `<div class="tabs">${TABS.map(([k, n]) => `<button data-tab="${k}" class="${shopTab === k ? 'on' : ''}">${n}${k === 'iap' && !checkinState().done ? '<span class="dot"></span>' : ''}</button>`).join('')}</div><div class="scroll">${body}</div>`;
     show('shop');
   }
   function signatureDish() { let best = null, n = 4; Object.entries(S.dishStats || {}).forEach(([k, v]) => { const dd = D.DISH[k]; if (dd && !dd.drink && !dd.beer && v.n > n) { n = v.n; best = k; } }); return best; }
@@ -512,21 +621,24 @@
     const s = dishState(d);
     const right = s === 'menu' ? `<button class="btn small ghost" data-practice="${d.id}">練習</button>`
       : s === 'lesson' ? `<button class="btn small green" data-lesson="${d.id}">上教學</button>`
-      : s === 'buy' ? `<button class="btn small gold" data-recipe="${d.id}" ${S.coins < d.cost ? 'disabled' : ''}>${coin}${fmt(d.cost)}</button>`
-      : s === 'rank' ? `<span class="req">${D.RANKS[d.rank].name}${d.premium ? '<br>或海港名菜包' : ''}</span>`
+      : s === 'locked' ? `<span class="req">${lockWhy(d)}</span>`
       : s === 'loc' ? `<span class="req">需要店面「${D.LOCS[D.DISH_LOC[d.id]].name}」</span>`
-      : `<span class="req">需要炸鍋</span>`;
-    const ms = S.dishStats[d.id] || { n: 0, perfect: 0 }, stars = d.beer ? 0 : ms.perfect >= 10 ? 3 : ms.n >= 10 ? 2 : ms.n >= 1 ? 1 : 0;
-    const steps = d.drink && d.id !== 'beer' ? '冰箱拿出 → 上桌' : d.beer ? '啤酒箱 → 開瓶 → 上桌' : d.station === 'steamer' || d.station === 'stew' ? `${D.ING[d.ing].name} → 放進${D.STATIONS[d.station].name}${d.season ? ' → ' + D.SEASON[d.season].name : ''} → ${d.station === 'steamer' ? '蒸' : '燉'}到綠色 → 裝盤` : d.station === 'fryer' ? `${D.ING[d.ing].name} → 下鍋炸 → 甩油${d.season ? ' → ' + D.SEASON[d.season].name : ''}` : `（+沙拉油）→ ${D.ING[d.ing].name}${d.add ? ' → ' + D.ING[d.add].name : ''}${d.season ? ' → ' + D.SEASON[d.season].name : ''} → 翻炒`;
+      : `<span class="req">需要${(D.STATIONS[d.station] || { name: '設備' }).name}</span>`;
+    const ms = S.dishStats[d.id] || { n: 0, perfect: 0 }, lv = d.beer ? 0 : D.masteryLv(ms), nx = D.masteryNext(ms);
+    const P = D.dishParts(d);
+    const steps = d.drink && d.id !== 'beer' ? '冰箱拿出 → 上桌' : d.beer ? '啤酒箱 → 開瓶 → 上桌（或生啤拉霸）' : d.station === 'steamer' || d.station === 'stew' ? `${D.ING[d.ing].name} → 放進${D.STATIONS[d.station].name}${P.seasons.map((x) => ' → ' + D.SEASON[x].name).join('')} → ${d.station === 'steamer' ? '蒸' : '燉'}到綠色 → 裝盤` : d.station === 'fryer' ? `${D.ING[d.ing].name} → 下鍋炸 → 甩油${P.seasons.map((x) => ' → ' + D.SEASON[x].name).join('')}` : `（+沙拉油）→ ${D.ING[d.ing].name}${P.adds.map((x) => ' → ' + D.ING[x].name).join('')}${P.seasons.map((x) => ' → ' + D.SEASON[x].name).join('')} → 翻炒`;
     // v5.3.1：最常做（至少 5 盤）的那道菜掛「本店招牌」
     const sig = signatureDish() === d.id ? ' <span class="tag sigtag">本店招牌</span>' : '';
-    return `<div class="card ${s === 'rank' || s === 'station' || s === 'loc' ? 'lock' : ''}${sig ? ' hot' : ''}"><div class="item">${dishIcon(d)}<div class="grow"><h4>${d.name}${sig}${d.beer ? '' : ` <span class="mstar">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</span>`}</h4><div class="dim">售價 $${d.price}${s === 'menu' ? ' · 已上菜單' : s === 'lesson' ? ' · 待教學' : ''}</div><div class="steps">${steps}</div>${d.beer ? '' : `<div class="dim">做過 ${ms.n} 道 · 完美 ${ms.perfect}</div>`}</div>${right}</div></div>`;
+    const kf = d.kungfu ? ' <span class="tag kftag">功夫菜</span>' : '';
+    const price = d.beer ? d.price : D.priceOf(d.id, { [d.id]: lv });
+    const mline = d.beer ? '' : `<div class="dim">熟練度「${D.MASTERY.names[lv]}」· 做過 ${ms.n} 道 · 完美 ${ms.perfect}${nx ? ` · 再 ${nx} 點升星` : ' · 滿星！'}</div>`;
+    return `<div class="card ${s === 'locked' || s === 'station' || s === 'loc' ? 'lock' : ''}${sig ? ' hot' : ''}"><div class="item">${dishIcon(d)}<div class="grow"><h4>${d.name}${sig}${kf}${d.beer ? '' : ` <span class="mstar">${'★'.repeat(lv)}${'☆'.repeat(5 - lv)}</span>`}</h4><div class="dim">售價 $${price}${lv ? `（基本 $${d.price}，熟練 +${Math.round(lv * D.MASTERY.priceStep * 100)}%）` : ''} · ${D.dishSteps(d)} 步${s === 'menu' ? (todayMenu(S.day).includes(d.id) ? ' · 今日供應' : ' · 今天休息') : s === 'lesson' ? ' · 待教學' : ''}</div><div class="steps">${steps}</div>${mline}</div>${right}</div></div>`;
   }
   function buyUpgrade(id, discounted) {
-    const u = D.UPGRADES[id], lv = S.up[id];
-    let c = u.cost(lv); if (discounted) c = Math.round((c * (1 - D.ADS.discountPct)) / 50) * 50;
+    const u = D.UPGRADES[id], lv = S.up[id] || 0;
+    let c = u.cost(lv); if (discounted && u.adPct) c = Math.round((c * (1 - u.adPct)) / 50) * 50;
     if (S.coins < c || u.rank(lv) > rankIdx()) return false;
-    S.coins -= c; S.up[id]++;
+    S.coins -= c; S.up[id] = lv + 1;
     const FIRST = { fryer: 'f_shrimp_pepsalt', steamer: 's_clam', stew: 'st_clam_garlic' };
     if (FIRST[id]) S.owned[FIRST[id]] = 1;
     save(); Sfx.coin(); toast(`${u.name} ${S.up[id] > 1 ? '升級' : '購買'}成功！`);
@@ -602,18 +714,17 @@
       const id = ds.mkt || ds.mktad, m = D.MARKETING.find((x) => x.id === id);
       const go = (price) => { if (S.coins < price || S.boost) return; S.coins -= price; S.boost = { id, mul: m.mul, tip: m.tip || 0 }; save(); Sfx.coin && Sfx.coin(); toast(`${m.name}：明天生效！`); renderShop(); };
       if (ds.mkt) go(m.cost);
-      else (premium() ? Promise.resolve(true) : Monet.showRewarded('marketing_discount')).then((ok) => { if (ok) { S.daily.ads.discount++; go(Math.round((m.cost * (1 - D.ADS.discountPct)) / 50) * 50); } });
       return;
     }
     if (ds.buy) { buyUpgrade(ds.buy, false); renderShop(); return; }
     if (ds.buyad) {
-      if (!adsLeft('discount')) return;
       const ok = premium() ? true : await Monet.showRewarded('upgrade_discount');
-      if (ok) { S.daily.ads.discount++; buyUpgrade(ds.buyad, true); }
+      if (ok) buyUpgrade(ds.buyad, true);
       renderShop();
       return;
     }
-    if (ds.recipe) { const d = D.DISH[ds.recipe]; if (dishState(d) === 'buy' && S.coins >= d.cost) { S.coins -= d.cost; S.owned[d.id] = 1; save(); Sfx.coin(); modal({ title: '買到新食譜！', body: `${dishIcon(d, 'big')}<p><b>${d.name}</b><br>要先上一次教學才會出現在菜單。</p>`, buttons: [{ text: '現在就學', cls: 'gold', fn: () => startLesson(d.id, () => renderShop('recipes')) }, { text: '開店前再學', cls: 'ghost', fn: () => renderShop('recipes') }] }); renderShop('recipes'); } return; }
+    if (ds.adr) { const ok = premium() ? true : await Monet.showRewarded('reward_' + ds.adr); if (ok) { giveAdReward(ds.adr); if (ds.adr !== 'preview') renderShop(); } return; }
+    // v6：食譜不再用金幣買
     if (ds.lesson) return startLesson(ds.lesson, () => renderShop('recipes'));
     if (ds.practice) return startPractice(ds.practice);
     if (ds.iap) { const ok = await Monet.purchase(ds.iap); if (ok) { grant(ds.iap); Sfx.win(); toast('購買成功！謝謝支持'); renderShop(); } return; }
@@ -628,6 +739,7 @@
       case 'play': case 'next': return startDay();
       case 'home': NMPlay.stop(); closeModal(); return renderHome();
       case 'shop': return renderShop();
+      case 'checkin': if (claimCheckin()) renderShop(); return;
       case 'recipes': return renderShop('recipes');
       case 'practice': return practiceMenu(false);
       case 'loc': return renderLoc();
@@ -635,8 +747,14 @@
       case 'help': return showHelp();
       case 'settings': return settings();
       case 'restore': { const ids = await Monet.restore(); ids.forEach((id) => grant(id, true)); toast(ids.length ? '已恢復購買' : '沒有可恢復的項目'); return renderShop(); }
-      case 'adcoins': if (!adsLeft('coins')) return; if (premium() || (await Monet.showRewarded('bonus_coins'))) { S.daily.ads.coins++; S.coins += D.ADS.coinsAmt; save(); Sfx.coin(); toast(`+$${D.ADS.coinsAmt}`); } return renderShop();
-      case 'double': if (!lastRes || lastRes.doubled || lastRes.earned <= 0 || !adsLeft('double')) return; if (premium() || (await Monet.showRewarded('double_earnings'))) { S.daily.ads.double++; lastRes.doubled = true; S.coins += adBonus(lastRes.earned); save(); Sfx.coin(); toast(`營業額 +50%：+$${fmt(adBonus(lastRes.earned))}`); renderResult(lastRes); } return;
+      case 'double': {   // v6 打烊紅包：顯示的金額＝入帳金額；同一天看越多次越少，之後改送非金錢好禮
+        const x = lastRes; if (!x || x.doubled) return;
+        if (!(premium() || (await Monet.showRewarded(x.envAmt ? 'end_envelope' : 'end_reward')))) return;
+        x.doubled = true;
+        if (x.envAmt) { S.daily.ads.env = (S.daily.ads.env || 0) + 1; S.coins += x.envAmt; save(); Sfx.coin(); toast(`紅包 +$${fmt(x.envAmt)}`); }
+        else if (x.envReward) { giveAdReward(x.envReward); save(); }
+        renderResult(x); return;
+      }
     }
   }
   document.addEventListener('visibilitychange', () => { const sc = window.NMPlay && NMPlay.scene && NMPlay.scene(); if (document.hidden && document.body.classList.contains('playing') && sc && sc.st && !sc.st.over && !sc.paused && sc.mode === 'day') pauseMenu(); });
