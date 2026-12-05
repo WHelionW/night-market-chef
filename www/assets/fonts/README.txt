@@ -10,10 +10,11 @@ nmsign.woff2 — 招牌字（v5.3.1 起；首頁招牌、按鈕、標題、結�
 製作腳本：/workspace/nmc-art/fonts/compose_reggae.py、subset_sign.py；/workspace/nmc-art/v531/logo.py、paper.py（tools/v531/ 有副本）
 v5.3 以前使用的 Yuji Boku（OFL 1.1）子集 nmbrush.woff 已移除。
 
-首頁招牌標題候選（目前上線的是 Reggae One 版；平田／宇竜候選圖在 tools/v531/logo_*_candidate.webp，等使用者選）：
-  字型 IZUMOJI 平田（隷書）0.3.7，合同会社Robse，https://izumoji.robse.jp/fonts/hirata
-  利用條件 https://izumoji.robse.jp/license ：商用免費、可用於ロゴ／Web 圖片；字型檔不可再散布、不可改造散布；
+首頁招牌標題「台式 熱炒王」與「開店！」按鈕（assets/logo.webp、assets/btn_open.webp，v5.3.3 起）：
+  字型 IZUMOJI 十六島（太筆の勢い字）0.3.7，合同会社Robse，https://izumoji.robse.jp/fonts/uppurui
+  利用條件 https://izumoji.robse.jp/license ：商用免費、可用於ロゴ／圖片、不需署名；字型檔不可再散布、不可改造散布；
   嵌入 App／遊戲讓使用者能輸入文字的用法需另洽。→ 本專案只放「預先畫好的圖片」，不附字型檔。
-  產生腳本 tools/v531/lightbox_hirata.py（字型請自行從 https://izumoji.robse.jp/download 下載）。
-  舊版（Reggae One 標題）備份：/workspace/nmc-art/v532/logo_v532_reggae.webp
-  另一候選：IZUMOJI 宇竜（江戸文字・勘亭流）0.5.7，https://izumoji.robse.jp/fonts/uryu，授權同上。
+  招牌上的小字（現炒／宵夜／營業中／生猛海鮮・冰啤酒）用 Reggae One（OFL，見上）。
+  產生腳本 tools/v531/signboard.py（字型請自行從 https://izumoji.robse.jp/download 下載）：
+    python3 tools/v531/signboard.py www/assets/logo.webp <IzumojiUppurui-Regular.ttf> www/assets/btn_open.webp
+  還原舊版：tools/v531/logo_reggae_lightbox_revert.webp（v5.3.2 Reggae 亮面燈箱）

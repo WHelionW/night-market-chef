@@ -383,3 +383,4 @@ body[data-theme="neon"] .screen:not(#scr-title), body[data-theme="retro"] .scree
 .menu-row .btn.small:not(.ghost) { color: #c0141a; }
 .logo-img { filter: drop-shadow(0 10px 16px rgba(0,0,0,.6)) drop-shadow(0 0 18px rgba(255,60,40,.25)); }
 @media (max-height: 700px) { .logo-img { width: min(62vw, 246px); } }
+@media (max-height: 700px) { .logo-img { width: min(70vw, 276px); } .btn-open img { width: min(50vw, 200px); } }   /* v5.3.3：拿掉標語條後，招牌放大一點 */
