@@ -1,0 +1,96 @@
+# 台式熱炒王 交接清單（HANDOFF）
+
+更新時間：2026-12-06 凌晨（台北時間）
+分支：`v6-wip`（從正式版 `main` 93750e6／v5.3.4 開出來，**還沒合併**）
+
+---
+
+## 一、已經完成、已上線（正式版 https://whelionw.github.io/night-market-chef/ ）
+
+目前正式版：**v5.3.4**（Service Worker `nmchef-v5-3-4`，素材 `?v=534`）
+
+| 項目 | 狀態 |
+|---|---|
+| 改名「台式熱炒王」（存檔、App ID、網址不變） | ✅ 上線 |
+| 拿掉所有松枝裝飾 | ✅ 上線 |
+| 首頁招牌用 **十六島（IZUMOJI Uppurui）**，做成圖片（不隨包字型）；「開店！」按鈕也是十六島圖片 | ✅ v5.3.3 上線 |
+| 招牌更台式：紅色壓克力燈箱、鋁框、LED 跑馬燈泡、黃色直式側牌「現炒／宵夜」、白字＋深紅＋黃雙層描邊、下掛白條「營業中｜生猛海鮮・冰啤酒」 | ✅ 上線 |
+| 字上下左右置中：用字的「實際墨跡範圍」量出來置中（不是字框），標題上 30／下 31 px，按鈕左右 92／93、上下 23／23 | ✅ 上線 |
+| 拿掉標語「一盤一百…」，首頁重新排版（小螢幕 ≤700px 高另外縮） | ✅ 上線 |
+| 除了首頁招牌和開店按鈕以外，**所有文字換回 v5.3.1 以前的原版字型**（書法標題＝Yuji Boku 子集、其餘＝系統字蘋方）；Reggae One 不再載入（留在 tools/）；Yuji 裡日本字形的「值、房、練」拿掉改用系統字 → 「幫手」等不再有怪字 | ✅ v5.3.4 上線 |
+| 店面背景分級：路邊攤 < 夜市攤位（不鏽鋼推車、壓克力燈箱、帳篷、燈串、折疊桌、人潮）< 熱炒店 < 連鎖分店（明亮品牌門市、同款桌椅、開放式出菜口）< 飯店中餐廳（沒有燈籠：水晶燈、雕花屏風、白桌巾、轉盤圓桌、水墨畫、金色） | ✅ v5.3.4 上線 |
+
+截圖：`/workspace/night-market-chef-shots/v5_3/`（box 上）：`v533_home_before_after.png`、`v534_before/after_shop_*.png`、`v534_location_tiers_montage.png`、`v534_locations_before_after.png`
+
+---
+
+## 二、做好了，但只在這個分支（v6），還沒上正式版
+
+試玩版網址：https://whelionw.github.io/night-market-chef/beta/ （左上角有綠色「試玩版 v6」標籤、存檔 `nmchef_save_v6beta` 跟正式版分開、不裝 Service Worker；正式版的 SW 會略過 `/beta/`）
+
+| 功能 | 怎麼玩到 |
+|---|---|
+| 熟練度：同一道菜做越多越熟，星星越多、售價一階一階往上 | 食譜書看每道菜的星星 |
+| 功夫菜（4～5 樣料）：塔香三鮮、三杯…、海鮮總匯炒飯、避風塘炒蟹等 | 把基本菜練熟就解鎖（例：塔香三鮮要塔香中卷 3 星＋塔香蛤蜊 2 星） |
+| 洗碗：乾淨盤子有數量，要洗碗工 | 第 3 天起 |
+| 特殊日活動 | 第 6 天起，每 4 天一次（day%4==2） |
+| 生啤拉霸、整桌乾杯 | 第 4 天起 |
+| 解鎖改成靠階級／常客／挑戰，不用金幣買食譜 | 食譜書 |
+| 廣告：營業中不再跳救援廣告、沒有每日上限、獎勵大多不是錢；紅包「看到多少就拿多少」、次數越多越少 | 結算畫面 |
+| S 評價依店面等級更嚴格 | 結算 |
+| **炸鍋不會自動裝盤**：炸好甩油 3 下後要自己拖到盤子；點一下只會提示「拖到盤子上裝盤」 | 炸鍋 |
+| **新升級「自動裝盤」**（廚房分頁）：9000 金幣×升級倍率、階級 2、要先有炸鍋；買了之後點一下炸籃就放到空的乾淨盤子（會看洗碗的乾淨盤子數） | 升級商店 → 廚房 |
+| **每日簽到**（加值分頁最上面）：取代原本自動送的登入金幣；7 天日曆、今天亮黃、簽過蓋「已簽」；一天只能領一次；連續天數、尊榮版 ×2；沒簽時加值分頁和首頁「升級」按鈕有紅點；「天天來店」任務照樣算 | 升級 → 加值 |
+| **分享成就卡重做**：台式招牌風、十六島招牌圖、店面背景、手繪菜圖、沒有 emoji／松枝；字全部用系統字＋隨包 Noto Sans TC 補字子集（`card_sans.woff2`），檢查過 0 缺字 | 結算 → 分享 |
+
+截圖：`/workspace/night-market-chef-shots/v6/`（sharecard_before_after.png、after_cards_all.png、checkin_unclaimed/claimed.png、beta_home.png）
+
+---
+
+## 三、使用者交辦項目的狀態（含未完成）
+
+| # | 項目 | 狀態 | 檔案 | 下一步 |
+|---|---|---|---|---|
+| 1 | v5.3.3 首頁十六島招牌＋開店按鈕、置中、更台式的框 | ✅ 上線 | `tools/v531/signboard.py`、`www/assets/logo.webp`、`btn_open.webp` | 字型檔不進 repo（授權不能散布），在 box `/workspace/nmc-art/uppurui/` |
+| 2 | 拿掉「一盤一百…」 | ✅ 上線 | `www/index.html`、`www/css/style.css` | — |
+| 3 | 首頁以外的字全部換回原版字型（幫手怪字） | ✅ 上線（正式＋試玩） | `www/assets/fonts/nmbrush.woff`、style.css 最後的覆寫段 | 有些書法標題裡不在子集的字會變系統字（原版就這樣）；要更整齊可以把那些標題改純系統字 |
+| 4 | 分享成就卡重做＋缺字 | ✅ 試玩版／分支；**正式版還是舊卡** | `www/js/meta.js`（shareCard）、`tools/v6/card_fonts.sh`、`tests/v6share.js` | 新卡依賴 v6 資料（功夫菜、常客等），合併 v6 時一起上線；加新菜／新常客要重跑 card_fonts.sh |
+| 5 | 店面背景分級 | ✅ 上線 | `www/assets/bg_market/bg_chain/bg_hotel.webp`、`data.js` LOCS | 海產餐廳（bg_harbor）沒換；舊圖備份在 `tools/v531/` |
+| 6 | 炸鍋拖曳裝盤＋「自動裝盤」升級 | ✅ 分支／試玩版 | `tools/play-src/p4.js`（fryTap）、`data.js` UPGRADES.autoPlate、`meta.js` baseCfg | **沒做「看廣告折扣」按鈕**：v6 依廣告規則（不在營業中救援、獎勵大多不是錢）已經拿掉所有廣告折價，跟這個要求衝突，請使用者決定。蒸籠／燉鍋仍是點一下裝盤（原設計，有提示）；炒鍋：點一下是翻炒，裝盤只能拖 |
+| 7 | 每日簽到取代自動登入獎勵 | ✅ 分支／試玩版 | `meta.js`（checkinState／claimCheckin／checkinHtml）、style.css「v6 每日簽到」、`tests/v6checkin.js` | 新玩家第一天開始是 0 金幣，要簽到才有 80；v6 已沒有「免費金幣」廣告（換成「看廣告領好禮」非金錢獎勵） |
+| 8 | 每日菜單上限 vs「不限每日出菜」規則 | ✅ 檢查完：**只限制菜單上能列幾道**（`NM.menuCap` = min(14, 5＋2×鍋數＋2×其他爐台)），出菜、做菜數量不限 → 保留 | `data.js` menuCap/pickMenu、`meta.js` todayMenu | 使用者若連菜單數也不要限制，把 todayMenu 的 cap 拿掉即可 |
+| 9 | 功夫菜燒焦修正驗證 | ✅ 分支：加料／第二樣調味會降溫並拉長時間；海鮮總匯炒飯另外補第一樣料的時間 | `p4.js` addIng／addSeason | 測試能過，但功夫菜品質多半是「過熟」→ 平衡時再放寬一點 |
+| 10 | 試玩版 /beta/ 部署、獨立存檔 | ✅（見第二節） | `tools/build-beta.sh` → `docs/beta/` | 更新試玩版：`bash tools/build-beta.sh <正式 repo>/docs/beta`，改 `BETA_V` |
+| 11 | 經濟模擬＋重新平衡 | ❌ **未做**（試玩版刻意跳過，只確認錢沒有爆掉） | `tools/kitchen_sim.py`、`V6_PLAN.md` | 跑完整模擬：每天收入 vs 升級／店面價格、熟練度售價曲線、紅包遞減；再調 UP_COST_MUL 與 LOCS 價格 |
+| 12 | 完整測試 | ⚠️ 只做了冒煙測試 | `tests/` | 已過：練習模式 51/51、正式營業模式 51/51（分兩次跑完）、2 天 soak 無卡住、0 個頁面錯誤。還要：多天 soak、iPhone Safari 實機、Android（Capacitor）實機 |
+| 13 | 「台式熱炒王」商標檢查 | ❌ **未完成** | — | 到經濟部智慧局商標檢索（https://twtmsearch.tipo.gov.tw/ ）查第 9／41 類（遊戲軟體、線上遊戲）與第 43 類；也查 App Store／Google Play 同名 |
+| 14 | 多語系 | 📋 Backlog（使用者說先不做） | — | — |
+| 15 | 十六島沒有「螃、螣」 | 已知 | — | 招牌只用圖片、遊戲內用系統字，所以不影響 |
+
+---
+
+## 四、固定設計原則（brief 裡的）
+
+- 台式熱炒招牌風（紅黃綠、燈箱、跑馬燈、鋁框），不要松枝、不要 emoji 當裝飾
+- 不限制每天能做／能賣幾道菜
+- 營業中不跳救援廣告、廣告沒有每日上限、廣告獎勵大多不是錢；紅包顯示多少就給多少，次數越多越少
+- 解鎖靠階級／常客／挑戰，不用金幣買
+- S 評價依店面等級變嚴格
+- 首頁招牌與按鈕用十六島「圖片」，不隨包字型（IZUMOJI 授權：可商用、可做 Logo／圖片，不可散布或修改字型檔）
+- 其他文字用原版字型；一定要檢查缺字與日本字形
+- 每次發版：bump Service Worker 版本＋`?v=`＋`NM.ASSET_V`，截圖前後對照，常 commit
+- 先不做多語系
+
+---
+
+## 技術備註
+
+- `www/js/play.js` 是組出來的：改 `tools/play-src/p1..p9.js` 後跑 `bash tools/build-play.sh`
+- 正式部署：`cp -a www/. docs/` → `npx cap sync` → `git checkout -- android/capacitor.settings.gradle` → commit → push main；驗證線上 `sw.js` 與素材 md5
+- 試玩版：`bash tools/build-beta.sh docs/beta`（換存檔 key、移除 SW 註冊、加標籤、`?v=6b1`）
+- 測試（本機 server 例：`python3 -m http.server 8765` 在 www）：
+  - `node tests/e2e_dishes.js`（練習模式全部菜）；`DAY=1 VW=375 VH=667 node tests/e2e_dishes.js`（正式營業版面）
+  - `DAYS=2 node tests/soak.js`；`node tests/v6checkin.js`；`URL=… OUT=dir/ TAG=after node tests/v6share.js`
+- 分享卡字型子集：`bash tools/v6/card_fonts.sh`（Noto Sans CJK TC Bold → `www/assets/fonts/card_sans.woff2`）
+- 招牌圖：`python3 tools/v531/signboard.py www/assets/logo.webp <十六島 ttf> www/assets/btn_open.webp`
+- 舊 SW（v5.3.3 以前）可能還會快取 /beta/，下次開正式版更新後就好
