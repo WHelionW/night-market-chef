@@ -5,6 +5,31 @@
 
 ---
 
+## ⏳ 待部署：v6.0.1 首頁修正（分支 `v6-1-home-fix`）
+
+- 問題：iPhone Safari（約 390×664 可視）首頁底部按鈕列（升級／食譜／練習廚房／店面／任務／設定）被切掉。
+- 修正：
+  - 拿掉首頁的「今日菜單：…」文字（`www/js/meta.js` renderHome）
+  - 下面的招牌、營業中牌、廚師、開店按鈕、底部按鈕整組往上移
+  - 矮螢幕（≤700／≤640／≤580px 高）再縮一點，見 `www/css/style.css` 最後的「v6.0.1 首頁」段
+- 已檢查：特殊日橫幅出現時（第 10 天），390×664、390×600、390×560 底部按鈕都在畫面內（664 高時按鈕底在 650），0 錯誤。測試：`tests/home_ev_shot.js`。截圖在 box 的 `/workspace/night-market-chef-shots/v6/v601_home_event_390x664.png`。
+- **部署步驟**（不要動 `docs/beta/`）：
+  1. 合併這個 PR 到 main
+  2. 改版本號：
+     - `grep -rl "v=600" www | xargs sed -i 's/v=600/v=601/g'`
+     - `sed -i "s/NM.ASSET_V = '600'/NM.ASSET_V = '601'/" www/js/data.js`
+     - `sed -i "s/nmchef-v6-0-0/nmchef-v6-0-1/" www/sw.js`
+     - 再跑 `grep -rho "v=600\|nmchef-v6-0-0" www`，應該沒有輸出
+  3. 建置與推送：
+     - `bash tools/build-play.sh`
+     - `cp -a www/. docs/`
+     - `git add -A && git commit -m "v6.0.1" && git push origin main`
+  4. 線上驗證：
+     - `curl -s https://whelionw.github.io/night-market-chef/sw.js | grep VER` → `nmchef-v6-0-1`
+     - iPhone 開一次首頁，確認底部按鈕完整
+
+---
+
 ## ✅ v6 正式版已上線（2026-12-06 凌晨 1:55 左右，台北時間）
 
 - 網址：https://whelionw.github.io/night-market-chef/

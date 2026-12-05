@@ -178,7 +178,6 @@
     $('#home-info').innerHTML = `<div class="rank"><b>${rk.name}</b><div class="bar"><i style="width:${pct}%"></i></div><small>${nx ? `再 ${nx.xp - S.xp} XP 升「${nx.name}」` : '最高階級！'}</small></div>
       <div class="meta"><span>第 <b>${S.day}</b> 天 · ${loc.name}</span><span>${coin}${fmt(S.coins)}</span></div>
       ${eventOf(S.day) ? `<div class="evchip">今天是特殊日　${eventLine(eventOf(S.day))}</div>` : ''}
-      <div class="today-menu">今日菜單：${todayMenu(S.day).map((k) => D.DISH[k].name).join('、')}</div>
 `;
     { const bs = $('#badge-s'); if (bs) bs.classList.toggle('hidden', checkinState().done); }   // 升級鈕紅點＝今天還沒簽到
     $('#badge-m').classList.toggle('hidden', !claimable());
