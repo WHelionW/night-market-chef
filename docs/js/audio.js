@@ -22,42 +22,63 @@
     g.gain.exponentialRampToValueAtTime(peak, t + a);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   }
+  // v5：同時最多 24 個短音效（太多就丟掉新的），避免 WebAudio 節點越堆越多
+  const ST = { live: 0, dropped: 0, loops: 0 };
+  A.stats = () => ({ live: ST.live, dropped: ST.dropped, loops: ST.loops });
+  const VOICE_CAP = 24;
+  const track = (src) => { ST.live++; src.onended = () => { ST.live--; try { src.disconnect(); } catch (e) {} }; };
   function noise(dur, filterType, freq, q, peak, opts = {}) {
     if (!init()) return;
+    if (ST.live >= VOICE_CAP || !A.on) { ST.dropped++; return; }
     const t = now() + (opts.delay || 0);
     const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
     const f = ctx.createBiquadFilter(); f.type = filterType; f.frequency.setValueAtTime(freq, t); f.Q.value = q || 1;
     if (opts.sweep) f.frequency.exponentialRampToValueAtTime(opts.sweep, t + dur);
     const g = ctx.createGain(); env(g, t, opts.attack || 0.01, peak, dur);
     s.connect(f); f.connect(g); g.connect(master);
-    s.start(t, Math.random()); s.stop(t + dur + 0.05);
+    track(s); s.start(t, Math.random()); s.stop(t + dur + 0.05);
   }
   function tone(freq, dur, type, peak, opts = {}) {
     if (!init()) return;
+    if (ST.live >= VOICE_CAP || !A.on) { ST.dropped++; return; }
     const t = now() + (opts.delay || 0);
     const o = ctx.createOscillator(); o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t);
     if (opts.to) o.frequency.exponentialRampToValueAtTime(opts.to, t + dur);
     const g = ctx.createGain(); env(g, t, opts.attack || 0.005, peak, dur);
-    o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.05);
+    o.connect(g); g.connect(master); track(o); o.start(t); o.stop(t + dur + 0.05);
   }
 
   // 持續的爆炒聲（每口鍋一個）：回傳 {set(level)}
-  A.sizzle = function () {
-    if (!init()) return { set() {}, stop() {} };
-    const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
-    const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 2200;
-    const pk = ctx.createBiquadFilter(); pk.type = 'peaking'; pk.frequency.value = 5200; pk.gain.value = 8;
-    const g = ctx.createGain(); g.gain.value = 0;
-    s.connect(hp); hp.connect(pk); pk.connect(g); g.connect(master); s.start();
-    let lvl = 0;
+  // v5 持續音（爆炒滋滋、炸油、蒸燉）：要出聲才建立節點、安靜 1.5 秒就拆掉；set() 每 0.1 秒最多排程一次
+  function lazyLoop(build, gainOf) {
+    let v0 = 0, lastT = -1, quietSince = -1, node = null;
+    const kill = () => { if (!node) return; const n = node; node = null; ST.loops--; try { n.g.gain.setTargetAtTime(0, now(), 0.05); n.s.stop(now() + 0.3); n.s.onended = () => { try { n.s.disconnect(); n.g.disconnect(); } catch (e) {} }; } catch (e) {} };
     return {
-      set(v) { // v 0..1；加一點隨機「劈啪」
-        lvl = v;
-        const crackle = v > 0 ? (Math.random() < 0.25 ? 1.8 : 0.7 + Math.random() * 0.5) : 0;
-        g.gain.setTargetAtTime(0.07 * v * crackle, now(), 0.03);
+      set(v) {
+        if (!ctx) { if (v <= 0) return; if (!init()) return; }
+        const t = now();
+        if (v > 0 && A.on) {
+          quietSince = -1;
+          if (!node) { node = build(); ST.loops++; lastT = -1; }
+          if (t - lastT < 0.1 && Math.abs(v - v0) < 0.15) return;
+          lastT = t; v0 = v; node.g.gain.setTargetAtTime(gainOf(v), t, 0.03);
+        } else if (node) {
+          if (v0 !== 0) { v0 = 0; node.g.gain.setTargetAtTime(0, t, 0.05); quietSince = t; }
+          else if (quietSince >= 0 && t - quietSince > 1.5) kill();
+        }
       },
-      stop() { try { g.gain.setTargetAtTime(0, now(), 0.05); s.stop(now() + 0.3); } catch (e) {} },
+      stop: kill,
     };
+  }
+  A.sizzle = function () {
+    return lazyLoop(() => {
+      const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
+      const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 2200;
+      const pk = ctx.createBiquadFilter(); pk.type = 'peaking'; pk.frequency.value = 5200; pk.gain.value = 8;
+      const g = ctx.createGain(); g.gain.value = 0;
+      s.connect(hp); hp.connect(pk); pk.connect(g); g.connect(master); s.start(0, Math.random());
+      return { s, g };
+    }, (v) => 0.07 * v * (Math.random() < 0.25 ? 1.8 : 0.7 + Math.random() * 0.5));
   };
   // 夜市人聲背景
   let amb = null;
@@ -113,15 +134,13 @@
   A.stamp = () => { tone(120, 0.2, 'square', 0.18, { to: 60 }); noise(0.12, 'lowpass', 1200, 1, 0.35); };
   // 炸鍋持續的冒泡聲
   A.fryLoop = function () {
-    if (!init()) return { set() {}, stop() {} };
-    const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
-    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1400; bp.Q.value = 0.6;
-    const g = ctx.createGain(); g.gain.value = 0;
-    s.connect(bp); bp.connect(g); g.connect(master); s.start();
-    return {
-      set(v) { const c = v > 0 ? 0.6 + Math.random() * 0.8 : 0; g.gain.setTargetAtTime(0.09 * v * c, now(), 0.02); },
-      stop() { try { g.gain.setTargetAtTime(0, now(), 0.05); s.stop(now() + 0.3); } catch (e) {} },
-    };
+    return lazyLoop(() => {
+      const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
+      const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1400; bp.Q.value = 0.6;
+      const g = ctx.createGain(); g.gain.value = 0;
+      s.connect(bp); bp.connect(g); g.connect(master); s.start(0, Math.random());
+      return { s, g };
+    }, (v) => 0.09 * v * (0.6 + Math.random() * 0.8));
   };
   A.meow = () => { tone(620, 0.32, 'triangle', 0.08, { to: 880 }); tone(900, 0.25, 'sine', 0.05, { delay: 0.28, to: 600 }); };
   A.bell = () => [1568, 2093].forEach((f, i) => tone(f, 0.6, 'sine', 0.12, { delay: i * 0.12 }));

@@ -172,3 +172,54 @@ img.thumb.char { height: 64px; width: 48px; object-fit: contain; }
 
 .score-line { font-size: 28px; font-weight: 700; color: #ffd166; margin: 4px 0 2px; letter-spacing: 1px; }
 .waste-line { color: #ff8a7a; background: rgba(193,18,31,0.2); border-radius: 10px; padding: 6px 10px; margin: 8px 0; font-size: 15px; }
+/* v5 冰箱分階小圖：越高階越大、越亮 */
+.thumb.fr { width: 62px; height: 70px; flex: none; }
+.thumb.fr0 { transform: scale(.82); }
+.thumb.fr1 { transform: scale(.9); filter: drop-shadow(0 0 3px rgba(160, 220, 255, .55)); }
+.thumb.fr2 { filter: drop-shadow(0 0 5px rgba(160, 220, 255, .75)); }
+.thumb.fr3 { transform: scale(1.06); filter: drop-shadow(0 0 7px rgba(255, 214, 120, .85)); }
+.thumb.fr4 { transform: scale(1.14); filter: drop-shadow(0 0 9px rgba(255, 200, 90, 1)); }
+
+/* v5 結算頁按鈕：夜市木招牌風、小一點；開下一天是主要按鈕，廣告加碼看得到但不搶戲，其他放一排 */
+.result .rfoot2 { display: flex; flex-direction: column; gap: 8px; }
+.sbtn { font: inherit; position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer;
+  min-height: 38px; padding: 6px 12px; border-radius: 10px; font-size: 15px; font-weight: 800; letter-spacing: .5px;
+  color: #fbeccb; background: linear-gradient(#7a4520, #5a2f12); border: 1px solid #b07a3a;
+  box-shadow: inset 0 1px 0 rgba(255,230,180,.25), 0 2px 0 #2a130b, 0 4px 8px rgba(0,0,0,.35); }
+.sbtn::after { content: ''; position: absolute; inset: -5px -3px; } /* 觸控區比看得到的大一圈（≥44px） */
+.sbtn i { font-style: normal; font-size: 15px; line-height: 1; }
+.sbtn:active { transform: translateY(2px); box-shadow: inset 0 1px 0 rgba(255,230,180,.15), 0 0 0 #2a130b, 0 2px 4px rgba(0,0,0,.3); }
+.sbtn:disabled { filter: grayscale(.7) brightness(.8); }
+.sbtn.primary { min-height: 46px; font-size: 19px; letter-spacing: 3px; color: #fff3d6; background: linear-gradient(#d83a2e, #9b1b1b);
+  border: 1px solid #f2c14e; box-shadow: inset 0 0 0 2px rgba(242,193,78,.35), inset 0 1px 0 rgba(255,255,255,.3), 0 3px 0 #5e0f0f, 0 6px 12px rgba(0,0,0,.4); }
+.sbtn.primary::after { inset: -2px; }
+.sbtn.ad { align-self: center; min-height: 32px; padding: 4px 12px; font-size: 13px; border-radius: 999px; color: #d9f7d0;
+  background: rgba(35,115,58,.35); border: 1px solid rgba(110,210,130,.7); box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+.sbtn.ad::after { inset: -7px -4px; }
+.sbtn.ad b { color: #ffe07a; margin-left: 4px; }
+.srow { display: flex; gap: 8px; } .srow .sbtn { flex: 1; font-size: 14px; padding: 6px 6px; }
+.tips { margin: 8px 0 4px; display: flex; flex-direction: column; gap: 6px; text-align: left; }
+.tip { display: flex; gap: 8px; align-items: flex-start; background: rgba(255,243,214,.1); border: 1px solid rgba(255,209,102,.35); border-radius: 10px; padding: 7px 10px; font-size: 15px; color: #fff3d6; line-height: 1.35; }
+.tip i { font-style: normal; }
+
+/* v5 結果頁：小費、客人留言、失誤明細 */
+.rsec{margin:8px auto 0;max-width:420px;background:rgba(255,243,214,.07);border:1px solid rgba(255,209,102,.28);color:#fff3d6;border-radius:10px;padding:6px 10px;text-align:left}
+.rsec-h{font-size:13px;font-weight:900;color:#ffd166;letter-spacing:1px;margin-bottom:3px}
+.tipsum{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.tipsum b{font-size:20px;color:#ffd166}.tipsum small{font-size:12px;opacity:.75;width:100%}
+.cmt{font-size:14px;line-height:1.45;padding:2px 0;display:flex;gap:6px}.cmt i{font-style:normal}.cmt.bad{color:#ffb3a8}
+table.mist{width:100%;border-collapse:collapse;font-size:13px}table.mist th{font-size:11px;font-weight:700;opacity:.7;padding:2px 3px;text-align:center}
+table.mist td{text-align:center;padding:3px;border-top:1px solid rgba(255,243,214,.14)}table.mist td.dn{text-align:left;font-weight:700}table.mist td.bad{color:#ff7a6b;font-weight:900}
+
+/* v5 常客圖鑑／結果頁常客 */
+.dex-h{font-weight:900;font-size:16px;margin:4px 2px 8px}.dex-h b{color:#c1121f;margin-left:6px}.dex-h small{display:block;font-weight:400;font-size:12px;opacity:.75;margin-top:2px}
+.card.dex .chap{font-size:12.5px;line-height:1.5;margin-top:4px;padding:4px 6px;border-left:3px solid #d6a648;background:rgba(214,166,72,.1);border-radius:4px}
+.card.dex .chap b{margin-right:6px;color:#ffd166}.card.dex .chap.lock{opacity:.5;border-left-color:#999}
+.tag{font-size:11px;background:#3a1606;color:#ffd166;border-radius:6px;padding:1px 5px;vertical-align:middle}
+.stamp.on{color:#e0315a}
+.regv{display:flex;gap:8px;align-items:center;padding:4px 0;border-top:1px solid rgba(255,243,214,.12)}.regv:first-of-type{border-top:0}
+.regv img{height:54px;width:40px;object-fit:contain}.regv b{font-size:14px}.regv em{font-style:normal;font-size:11px;color:#3a1606;background:#ffd166;border-radius:6px;padding:0 4px;margin-left:4px}
+.regv small{display:block;font-size:12px;opacity:.85}.regv small.ok{color:#7ee2a0;font-weight:700}.regv small.ng{color:#ffb3a8}
+.unlock.small{font-size:13px;padding:4px 8px;margin-top:4px}
+.req.ok{color:#7ee2a0}
+
+.srow .sbtn{white-space:nowrap;font-size:13px;padding-left:6px;padding-right:6px;letter-spacing:0}
