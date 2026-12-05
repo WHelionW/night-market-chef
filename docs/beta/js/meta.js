@@ -610,7 +610,7 @@
         const own = p.once && ((id.startsWith('decor_') && S.iap.decor.includes(id.slice(6))) || S.iap[id]);
         return `<div class="card ${id === 'deluxe' ? 'hot' : ''}"><div class="item"><div class="grow"><h4>${p.name}</h4><div class="dim">${p.desc}</div></div>${own ? '<span class="done">已擁有</span>' : `<button class="btn gold small" data-iap="${id}">${p.price}</button>`}</div></div>`;
       }).join('');
-      body += `<div class="sec">店面主題</div><div class="card">${D.THEMES.map((t) => `<button class="btn small ${S.theme === t.id ? 'gold' : 'ghost'}" data-settheme="${t.id}" ${hasTheme(t.id) ? '' : 'disabled'}>${t.name}</button>`).join(' ')}</div>`;
+      body += `<div class="sec">店面主題</div><div class="card themes">${D.THEMES.map((t) => `<button class="btn small ${S.theme === t.id ? 'gold' : 'ghost'}" data-settheme="${t.id}" ${hasTheme(t.id) ? '' : 'disabled'}>${t.name}</button>`).join('')}</div>`;
       body += `<button class="btn ghost wide" data-act="restore">恢復購買</button><p class="dim center">所有內購都不影響公平：不買也能玩到全部內容，只是慢一點。</p>`;
     }
     $('#scr-shop').innerHTML = header('升級商店') + `<div class="tabs">${TABS.map(([k, n]) => `<button data-tab="${k}" class="${shopTab === k ? 'on' : ''}">${n}${k === 'iap' && !checkinState().done ? '<span class="dot"></span>' : ''}</button>`).join('')}</div><div class="scroll">${body}</div>`;

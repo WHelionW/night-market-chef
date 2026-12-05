@@ -9,9 +9,9 @@
 <link rel="icon" href="icon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="assets/bg_street.webp" as="image">
-<link rel="preload" href="assets/logo.webp?v=6b1" as="image">
-<link rel="preload" href="assets/fonts/nmbrush.woff?v=6b1" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=6b1">
+<link rel="preload" href="assets/logo.webp?v=6b3" as="image">
+<link rel="preload" href="assets/fonts/nmbrush.woff?v=6b3" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="css/style.css?v=6b3">
 </head>
 <body data-theme="lantern">
 <div id="beta-badge" style="position:fixed;right:6px;top:calc(env(safe-area-inset-top,0px) + 3px);z-index:9999;pointer-events:none;background:#168c46;color:#fff;font:700 11px/1 sans-serif;padding:3px 7px;border-radius:4px;box-shadow:0 0 0 1.5px #fff,0 2px 6px rgba(0,0,0,.5);opacity:.92">試玩版 v6</div>
@@ -23,11 +23,11 @@
     <div class="title-bg"></div>
     <div class="title-top" id="home-info"></div>
     <div class="logo-wrap">
-      <img class="logo-img" src="assets/logo.webp?v=6b1" alt="台式熱炒王">
+      <img class="logo-img" src="assets/logo.webp?v=6b3" alt="台式熱炒王">
     </div>
     <img class="chef" src="assets/chef.webp" alt="">
     <div class="title-bottom">
-      <button id="btn-start" class="btn-open loading" data-act="play" disabled aria-label="開店"><img src="assets/btn_open.webp?v=6b1" alt="開店！"></button>
+      <button id="btn-start" class="btn-open loading" data-act="play" disabled aria-label="開店"><img src="assets/btn_open.webp?v=6b3" alt="開店！"></button>
       <div id="loadbar"><i></i></div>
       <div class="menu-row">
         <button class="btn small" data-act="shop">升級<span id="badge-s" class="badge dot hidden"></span></button>
@@ -50,10 +50,10 @@
   <div id="mock" class="hidden"></div>
   <div id="toast"></div>
 </div>
-<script src="js/data.js?v=6b1"></script>
-<script src="js/audio.js?v=6b1"></script>
-<script src="js/monetization.js?v=6b1"></script>
-<script src="js/meta.js?v=6b1"></script>
+<script src="js/data.js?v=6b3"></script>
+<script src="js/audio.js?v=6b3"></script>
+<script src="js/monetization.js?v=6b3"></script>
+<script src="js/meta.js?v=6b3"></script>
 <script>
 (function () {
   function isNativeCap() {
@@ -74,7 +74,7 @@
   }
   function boot() { if (window.NMGame && NMGame.bootPlay) NMGame.bootPlay(); }
   function startPlay() {
-    loadScript('js/phaser.min.js').then(function () { return loadScript('js/play.js?v=6b1'); }).then(boot).catch(function (e) { console.error(e); });
+    loadScript('js/phaser.min.js').then(function () { return loadScript('js/play.js?v=6b3'); }).then(boot).catch(function (e) { console.error(e); });
   }
   if (document.readyState === 'complete') startPlay();
   else window.addEventListener('load', startPlay);
