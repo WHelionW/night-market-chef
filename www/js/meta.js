@@ -1,6 +1,8 @@
 /* 夜市熱炒王 v3 — 存檔、進度、選單（首頁/升級商店/食譜/練習/場地/任務/結算） */
 (function () {
   'use strict';
+  // play.js 延後載入：先放一個空殼，避免首屏就出現 NMPlay is not defined
+  if (!window.NMPlay) window.NMPlay = { ready: false, boot() {}, start() {}, stop() {}, pause() {}, resume() {}, sleep() {}, wake() {}, scene() { return null; }, ensure(k) { return Promise.resolve(); }, hasTex() { return false; } };
   const D = window.NM;
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -198,7 +200,7 @@
   // ---------- 開店（先上新菜教學） ----------
   let curCfg = null, pendingStart = false;
   function startDay(skipLessons) {
-    if (!NMPlay.ready) { toast('素材載入中…'); pendingStart = true; return; }
+    if (!window.NMPlay || !NMPlay.ready) { toast('素材載入中…'); pendingStart = true; return; }
     Sfx.unlock(); closeModal(); ensureDaily();
     const pend = pendingLessons();
     if (pend.length && !skipLessons) {
@@ -217,7 +219,7 @@
     });
   }
   function startLesson(id, then) {
-    if (!NMPlay.ready) { toast('素材載入中…'); return; }
+    if (!window.NMPlay || !NMPlay.ready) { toast('素材載入中…'); return; }
     closeModal(); show('play');
     const d = D.DISH[id];
     NMPlay.start(soloConfig('lesson', id), {
@@ -634,14 +636,18 @@
       case 'double': if (!lastRes || lastRes.doubled || lastRes.earned <= 0 || !adsLeft('double')) return; if (premium() || (await Monet.showRewarded('double_earnings'))) { S.daily.ads.double++; lastRes.doubled = true; S.coins += adBonus(lastRes.earned); save(); Sfx.coin(); toast(`營業額 +50%：+$${fmt(adBonus(lastRes.earned))}`); renderResult(lastRes); } return;
     }
   }
-  document.addEventListener('visibilitychange', () => { const sc = NMPlay.scene(); if (document.hidden && document.body.classList.contains('playing') && sc && sc.st && !sc.st.over && !sc.paused && sc.mode === 'day') pauseMenu(); });
+  document.addEventListener('visibilitychange', () => { const sc = window.NMPlay && NMPlay.scene && NMPlay.scene(); if (document.hidden && document.body.classList.contains('playing') && sc && sc.st && !sc.st.over && !sc.paused && sc.mode === 'day') pauseMenu(); });
 
   // ---------- 啟動 ----------
+  function bootPlay() {
+    if (!window.NMPlay || NMPlay.game) return;
+    NMPlay.onProgress = (p) => { const b = $('#loadbar i'); if (b) b.style.width = Math.round(p * 100) + '%'; };
+    NMPlay.onReady = () => { const bar = $('#loadbar'); if (bar) bar.classList.add('done'); const bs = $('#btn-start'); if (bs) { bs.disabled = false; bs.classList.remove('loading'); } if (pendingStart) { pendingStart = false; startDay(); } };
+    NMPlay.boot('stage');
+  }
   load(); applyTheme();
-  NMPlay.onProgress = (p) => { const b = $('#loadbar i'); if (b) b.style.width = Math.round(p * 100) + '%'; };
-  NMPlay.onReady = () => { $('#loadbar').classList.add('done'); const bs = $('#btn-start'); bs.disabled = false; bs.classList.remove('loading'); if (pendingStart) { pendingStart = false; startDay(); } };
-  NMPlay.boot('stage');
   Monet.init();
   renderHome();
-  window.NMGame = { get S() { return S; }, lastResult: () => lastRes, save, startDay, renderHome, startLesson, startPractice, renderShop, dishState, menuDishes, dayConfig };
+  if (window.NMPlay) bootPlay();
+  window.NMGame = { get S() { return S; }, lastResult: () => lastRes, save, startDay, renderHome, startLesson, startPractice, renderShop, dishState, menuDishes, dayConfig, bootPlay };
 })();

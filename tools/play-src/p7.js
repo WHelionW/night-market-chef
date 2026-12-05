@@ -26,12 +26,12 @@
       // 幸運紅燈籠：背景燈籠發出暖光
       if (cfg.lantern) { const g = this.add.rectangle(W / 2, L.hud + 60, W, 90, 0xff6a3d, 0.08 * cfg.lantern).setDepth(2).setBlendMode('ADD'); this.tweens.add({ targets: g, alpha: { from: 0.6, to: 1 }, duration: 1400, yoyo: true, repeat: -1 }); }
       if (cfg.cardpay) fitTo(this.add.image(W - 34, L.stallBot - 3, 'cardpay').setOrigin(0.5, 1), 54, L.counterH - 4).setDepth(24);
-      if (cfg.waiter) { this.U.waiter = fitTo(this.add.image(-60, L.floorY + 12, 'h_waiter'), 400, L.seatH).setOrigin(0.5, 1).setDepth(33); }
+      if (cfg.waiter) { this.U.waiter = this.fitChar(this.add.image(-60, L.floorY + 12, 'h_waiter'), 'h_waiter').setDepth(33); }
       // 二廚：接手最後一口炒鍋
       if (cfg.cook2 && this.woks.length >= 2) {
         const w = this.woks[this.woks.length - 1]; w.npc = true;
         const allow = D.COOK2_DISHES[Math.min(cfg.cook2, D.COOK2_DISHES.length) - 1].filter((k) => cfg.menu.includes(k));
-        const im = fitTo(this.add.image(w.x + 70, w.y + 40, 'h_cook2'), 110, 170).setDepth(48).setOrigin(0.5, 1);
+        const im = this.fitChar(this.add.image(w.x + 70, w.y + 40, 'h_cook2'), 'h_cook2').setDepth(48); im.setScale(im.scaleX * 0.72);
         const lb = T(this, w.x, w.y - 110, '二廚', 18, '#ffffff', { backgroundColor: '#3a1606', padding: { x: 6, y: 2 }, strokeThickness: 0 }).setOrigin(0.5).setDepth(72);
         const food = this.add.image(w.x, w.y - 6, 'plate').setDepth(47).setVisible(false);
         const bar = this.add.rectangle(w.x - 50, w.y - 86, 0, 8, 0x4ade80).setOrigin(0, 0.5).setDepth(72);

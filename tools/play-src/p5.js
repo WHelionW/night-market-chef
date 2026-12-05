@@ -223,17 +223,52 @@
     }
     // ---------- 客人立繪：全身、走路有步伐彈跳、坐在板凳上 ----------
     standH() { return Math.round(this.L.seatH * 1.1); }
-    // v4b 客人大小一致：所有立繪都是 400px 高、頭身比例相同，所以走路／坐／吃都用「同一個倍率」，
-    // 不再用寬度上限（之前寬的角色被縮小）。未成年（高中生）約 90%。
-    charScale(c) { const minor = (D.CHAR_INFO[c] || {}).minor; return (this.L.seatH / 400) * (minor ? 0.9 : 1); }
+    // 可見身高：以走姿（或已正規化的 CHAR_BODY_H）為準，坐／吃用同一個倍率；未成年約 90%。
+    texBodyH(key) {
+      const cache = (this._bodyH = this._bodyH || {});
+      if (cache[key]) return cache[key];
+      const target = D.CHAR_BODY_H || 380;
+      const tex = this.textures.get(key);
+      if (!tex || tex.key === '__MISSING') return target;
+      const img = tex.getSourceImage && tex.getSourceImage();
+      if (img && img.height === (D.CHAR_CANVAS_H || 480)) return (cache[key] = target);
+      if (!img || !img.width) return target;
+      try {
+        const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+        const x = c.getContext('2d'); x.drawImage(img, 0, 0);
+        const d = x.getImageData(0, 0, c.width, c.height).data;
+        let y0 = c.height, y1 = 0;
+        for (let y = 0; y < c.height; y++) {
+          for (let i = 0; i < c.width; i++) { if (d[(y * c.width + i) * 4 + 3] >= 16) { y0 = Math.min(y0, y); y1 = Math.max(y1, y); break; } }
+        }
+        cache[key] = y1 >= y0 ? y1 - y0 + 1 : target;
+      } catch (e) { cache[key] = target; }
+      return cache[key];
+    }
+    charScale(c) {
+      const minor = (D.CHAR_INFO[c] || {}).minor;
+      const h = this.texBodyH(`c_${c}_walk`);
+      return (this.L.seatH / h) * (minor ? 0.9 : 1);
+    }
+    fitChar(img, key) {
+      const h = this.texBodyH(key || img.texture.key);
+      img.setOrigin(0.5, 1).setScale(this.L.seatH / h);
+      return img;
+    }
     mkPerson(c, x) {
-      const s = this.add.image(x, this.L.floorY + 12, `c_${c}_walk`).setOrigin(0.5, 1).setDepth(30);
+      const k = `c_${c}_walk`;
+      const has = window.NMPlay && NMPlay.hasTex && NMPlay.hasTex(k);
+      const s = this.add.image(x, this.L.floorY + 12, has ? k : 'soft').setOrigin(0.5, 1).setDepth(30);
       s.charId = c; s.setScale(this.charScale(c));
+      const apply = () => { if (!s.scene || !s.texture) return; if (NMPlay.hasTex(k)) { s.setTexture(k); s.setScale(this.charScale(c)); } };
+      if (has) apply(); else if (window.NMPlay && NMPlay.ensure) NMPlay.ensure(k).then(apply);
       return s;
     }
     setPose(m, pose) {
-      m.setTexture(`c_${m.charId}_${pose}`);
-      m.setScale(this.charScale(m.charId));
+      const k = `c_${m.charId}_${pose}`;
+      const apply = () => { if (!m.scene || !m.texture) return; if (NMPlay.hasTex(k)) { m.setTexture(k); m.setScale(this.charScale(m.charId)); } };
+      if (window.NMPlay && NMPlay.hasTex && NMPlay.hasTex(k)) apply();
+      else if (window.NMPlay && NMPlay.ensure) NMPlay.ensure(k).then(apply);
     }
     spawnParty(party) {
       party = party || this.makeParty();

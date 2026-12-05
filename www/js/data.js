@@ -310,6 +310,8 @@
   });
   NM.CHARS = Object.keys(NM.CHAR_INFO).filter((k) => !NM.CHAR_INFO[k].reg);   // 隨機客人池
   NM.ALL_CHARS = Object.keys(NM.CHAR_INFO);                                   // 預載用（含常客專屬立繪）
+  // 全身立繪統一畫布（tools/normalize_chars.py）：可見身高 CHAR_BODY_H，腳在畫布底部
+  NM.CHAR_CANVAS_W = 300; NM.CHAR_CANVAS_H = 480; NM.CHAR_BODY_H = 380; NM.CHAR_FOOT_PAD = 8;
   NM.isMinor = (c) => !!(NM.CHAR_INFO[c] && NM.CHAR_INFO[c].minor);
   // 常客（具名、會回訪、記得最愛的菜；好感度給小獎勵）
   NM.REGULARS = [

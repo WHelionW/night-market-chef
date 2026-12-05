@@ -176,7 +176,41 @@
 
   // ===================== 對外介面 =====================
   const NMPlay = (window.NMPlay = {
-    ready: false, game: null,
+    ready: false, game: null, bgLoaded: false,
+    hasTex(k) {
+      const t = NMPlay.game && NMPlay.game.textures;
+      return !!(k && t && t.exists(k) && t.get(k) && t.get(k).key !== '__MISSING');
+    },
+    ensure(keys) {
+      const list = [...new Set([].concat(keys || []).filter((k) => k && !NMPlay.hasTex(k)))];
+      if (!list.length) return Promise.resolve();
+      if (NMPlay._ensuring) return NMPlay._ensuring.then(() => NMPlay.ensure(list));
+      const scene = (NMPlay.game && (NMPlay.game.scene.getScene('Boot') || NMPlay.scene() || (NMPlay.game.scene.getScenes(true) || [])[0]));
+      if (!scene || !scene.load) return Promise.resolve();
+      NMPlay._ensuring = new Promise((res) => {
+        const load = scene.load;
+        load.setPath('assets/');
+        list.forEach((n) => load.image(n, n + '.webp'));
+        const finish = () => { try { load.off('complete', finish); } catch (e) {} NMPlay._ensuring = null; res(); };
+        load.once('complete', finish);
+        if (!load.isLoading()) load.start();
+      });
+      return NMPlay._ensuring;
+    },
+    startBgLoad(already) {
+      if (NMPlay._bgStarted) return;
+      NMPlay._bgStarted = true;
+      const waves = [];
+      const rest = restKeys(already || []);
+      for (let i = 0; i < rest.length; i += 10) waves.push(rest.slice(i, i + 10));
+      let i = 0;
+      const tick = () => {
+        if (i >= waves.length) { NMPlay.bgLoaded = true; return; }
+        NMPlay.ensure(waves[i++]).then(() => setTimeout(tick, 30));
+      };
+      setTimeout(tick, 80);
+    },
+    keysForCfg, firstWaveKeys,
     boot(parent) {
       const r = window.innerHeight / Math.max(1, window.innerWidth);
       H = Math.round(clamp(W * r, 1240, 1600));
@@ -190,9 +224,14 @@
     },
     scene() { return NMPlay.game && NMPlay.game.scene.getScene('Play'); },
     start(cfg, cb) {
-      const g = NMPlay.game; NMPlay.wake();
-      if (g.scene.isActive('Play') || g.scene.isPaused('Play')) g.scene.stop('Play');
-      g.scene.start('Play', { cfg, cb });
+      const go = () => {
+        const g = NMPlay.game; NMPlay.wake();
+        if (g.scene.isActive('Play') || g.scene.isPaused('Play')) g.scene.stop('Play');
+        g.scene.start('Play', { cfg, cb });
+      };
+      const S = window.NMGame && NMGame.S;
+      const need = keysForCfg(cfg, S, { lean: false });
+      NMPlay.ensure(need).then(go);
     },
     pause() { const s = NMPlay.scene(); if (s && s.cancelDrag) s.cancelDrag(true); if (s && s.sys.isActive()) { s.paused = true; NMPlay.game.scene.pause('Play'); s.allUnits && s.allUnits().forEach((u) => u.snd.set(0)); } NMPlay.sleep(); },
     resume() { NMPlay.wake(); const s = NMPlay.scene(); if (s) { s.paused = false; NMPlay.game.scene.resume('Play'); } },

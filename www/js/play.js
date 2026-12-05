@@ -10,15 +10,101 @@
   const W = 720;
   let H = 1400;
   const FIRE = [{ n: '小火', m: 0.6, c: 0x3b82f6 }, { n: '中火', m: 1.0, c: 0xf59e0b }, { n: '大火', m: 1.5, c: 0xef4444 }];
-  const ASSETS = ['steamer', 'steamer_lid', 'stewpot', 'stewpot_lid', 'fr0_cooler', 'fr1_single', 'fr2_double', 'fr3_tower', 'fr4_craft', 'wok', 'stove', 'plate', 'bin', 'crate', 'beer', 'beer_open', 'opener', 'oil', 'coin', 'tank', 'basket',
-    'table1', 'table2', 'table4', 'table6', 'mess', 'spill', 'rag', 'fan', 'tea', 'tv', 'fryer', 'fbasket', 'helper', 'chef', 'cat_sit', 'cat_purr', 'bg_stall', 'tbl1', 'tbl2', 'tbl3', 'tbl4', 'claypot', 'bg_market', 'bg_rechao', 'bg_harbor', 'luckycat', 'ricecooker', 'cardpay', 'automachine', 'h_cook2', 'h_waiter', 'h_cashier', 'd_soda', 'd_grasstea', 'd_melontea', 'd_goldbeer', 'd_cola'];
+  const CORE_KIT = ['wok', 'stove', 'plate', 'bin', 'crate', 'beer', 'beer_open', 'opener', 'oil', 'coin', 'tank', 'basket',
+    'table1', 'table2', 'mess', 'spill', 'rag', 'bg_stall', 'tbl1', 'tbl2'];
+  const EXTRA_KIT = ['steamer', 'steamer_lid', 'stewpot', 'stewpot_lid', 'fr0_cooler', 'fr1_single', 'fr2_double', 'fr3_tower', 'fr4_craft',
+    'table4', 'table6', 'fan', 'tea', 'tv', 'fryer', 'fbasket', 'helper', 'chef', 'cat_sit', 'cat_purr', 'tbl3', 'tbl4', 'claypot',
+    'bg_market', 'bg_rechao', 'bg_harbor', 'luckycat', 'ricecooker', 'cardpay', 'automachine', 'h_cook2', 'h_waiter', 'h_cashier',
+    'd_soda', 'd_grasstea', 'd_melontea', 'd_goldbeer', 'd_cola', 'c_uncle_a', 'c_uncle_h', 'c_lady_w'];
+  const ASSETS = CORE_KIT.concat(EXTRA_KIT);
   Object.keys(D.SEASON).forEach((s) => ASSETS.push(s));
   Object.keys(D.ING).forEach((k) => { ['raw', 'ok', 'burnt'].forEach((s) => ASSETS.push(`${k}_${s}`)); if (D.ING[k].fry) ASSETS.push(`${k}_fried`); });
   D.DISH_ART.forEach((k) => ASSETS.push(`dish_${k}`));
-  // 水族箱裡的活海鮮（拿出來才變成料理用的部位）
   Object.keys(D.ING).forEach((k) => { if (D.ING[k].box === 'tank') ASSETS.push(`${k}_live`); });
   D.ALL_CHARS.forEach((c) => ['walk', 'sit', 'eat'].forEach((e) => ASSETS.push(`c_${c}_${e}`)));
-  ASSETS.push('c_uncle_a', 'c_uncle_h', 'c_lady_w');
+
+  const ingKeys = (k) => {
+    if (!k || !D.ING[k]) return [];
+    const out = [`${k}_raw`, `${k}_ok`, `${k}_burnt`];
+    if (D.ING[k].fry) out.push(`${k}_fried`);
+    if (D.ING[k].box === 'tank') out.push(`${k}_live`);
+    return out;
+  };
+  const isFreshDay1 = (S) => {
+    if (!S || (S.day || 1) > 1) return false;
+    if (S.locs && S.locs.length > 1) return false;
+    if (S.iap && (S.iap.starter || S.iap.deluxe || S.iap.pack_fry || S.iap.pack_harbor)) return false;
+    if (S.up && Object.values(S.up).some((v) => v > 0)) return false;
+    return true;
+  };
+  const keysForCfg = (cfg, S, opt) => {
+    const lean = !!(opt && opt.lean);
+    const set = new Set(CORE_KIT);
+    Object.keys(D.SEASON).forEach((s) => set.add(s));
+    ['c_uncle_a', 'c_uncle_h', 'c_lady_w'].forEach((k) => set.add(k));
+    const ings = new Set();
+    const addDish = (id) => {
+      const d = D.DISH[id]; if (!d) return;
+      if (d.ing) ings.add(d.ing); if (d.add) ings.add(d.add);
+      const img = D.dishImg(d); if (img) set.add(img);
+      if (d.drink && d.img) set.add(d.img);
+    };
+    (cfg && cfg.menu || []).forEach(addDish);
+    if (S) {
+      Object.keys(S.owned || {}).forEach(addDish);
+      Object.keys(S.learned || {}).forEach(addDish);
+    }
+    ings.forEach((k) => ingKeys(k).forEach((x) => set.add(x)));
+    const poses = lean ? ['walk'] : ['walk', 'sit', 'eat'];
+    D.CHARS.forEach((c) => poses.forEach((p) => set.add(`c_${c}_${p}`)));
+    if (lean) ['office', 'auntie', 'worker', 'lady'].forEach((c) => ['sit', 'eat'].forEach((p) => set.add(`c_${c}_${p}`)));
+    ((cfg && cfg.regulars) || []).forEach((g) => ['walk', 'sit', 'eat'].forEach((p) => set.add(`c_${g.char}_${p}`)));
+    if (cfg) {
+      if (cfg.fryer || cfg.nFry) { set.add('fryer'); set.add('fbasket'); set.add('oil'); }
+      if (cfg.nSteam) { set.add('steamer'); set.add('steamer_lid'); }
+      if (cfg.nStew) { set.add('stewpot'); set.add('stewpot_lid'); set.add('claypot'); }
+      if (cfg.helper) set.add('helper');
+      if (cfg.waiter) set.add('h_waiter');
+      if (cfg.cook2) set.add('h_cook2');
+      if (cfg.automachine) set.add('automachine');
+      if (cfg.fan) set.add('fan');
+      if (cfg.tea) set.add('tea');
+      if (cfg.tv) set.add('tv');
+      if (cfg.rice) set.add('ricecooker');
+      if (cfg.luckycat) set.add('luckycat');
+      if (cfg.cardpay) set.add('cardpay');
+      if (cfg.bg) set.add(cfg.bg);
+      (cfg.drinks || []).forEach((id) => { const d = D.DISH[id]; if (d && d.img) set.add(d.img); else if (id) set.add(id); });
+      const nT = cfg.nTables || 3, lv = cfg.tableLv || 0;
+      if (nT >= 4 || lv >= 2) { set.add('table4'); set.add('tbl3'); }
+      if (nT >= 6 || lv >= 3) { set.add('table6'); set.add('tbl4'); }
+    }
+    const fridgeLv = S && S.up ? (S.up.fridge || 0) : 0;
+    if (fridgeLv >= 1) set.add('fr1_single');
+    if (fridgeLv >= 2) set.add('fr2_double');
+    if (fridgeLv >= 3) set.add('fr3_tower');
+    if (fridgeLv >= 4) set.add('fr4_craft');
+    if (!fridgeLv) set.add('fr0_cooler');
+    return [...set].filter(Boolean);
+  };
+  const firstWaveKeys = () => {
+    const S = window.NMGame && NMGame.S;
+    let cfg = null;
+    try { cfg = S && NMGame.dayConfig && NMGame.dayConfig(); } catch (e) { cfg = null; }
+    if (cfg && S && !isFreshDay1(S)) return keysForCfg(cfg, S, { lean: false });
+    return keysForCfg(cfg || { mode: 'day', day: 1, menu: ['veg', 'clam', 'beer'], nWoks: 1, bg: 'bg_stall', regulars: [], nTables: 3 }, S, { lean: true });
+  };
+  const restKeys = (already) => {
+    const have = new Set(already || []);
+    const pri = [];
+    ['shrimp', 'squid', 'hardclam', 'oyster', 'cabbage', 'rice', 'chive', 'lamb'].forEach((k) => ingKeys(k).forEach((x) => pri.push(x)));
+    (D.DISH_ART || []).forEach((k) => pri.push(`dish_${k}`));
+    D.ALL_CHARS.forEach((c) => ['sit', 'eat', 'walk'].forEach((p) => pri.push(`c_${c}_${p}`)));
+    ['fryer', 'fbasket', 'steamer', 'steamer_lid', 'helper', 'h_waiter', 'bg_market'].forEach((k) => pri.push(k));
+    const ordered = [], seen = new Set();
+    pri.concat(ASSETS).forEach((k) => { if (k && !have.has(k) && !seen.has(k)) { seen.add(k); ordered.push(k); } });
+    return ordered;
+  };
 
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const rnd = (a, b) => a + Math.random() * (b - a);
@@ -38,8 +124,10 @@
     constructor() { super('Boot'); }
     preload() {
       this.load.setPath('assets/');
-      ASSETS.forEach((n) => this.load.image(n, n + '.webp'));
+      this._first = firstWaveKeys();
+      this._first.forEach((n) => this.load.image(n, n + '.webp'));
       this.load.on('progress', (p) => NMPlay.onProgress && NMPlay.onProgress(p));
+      this.load.on('loaderror', (f) => { try { console.warn('[nm] asset fail', f && (f.src || f.key || f)); } catch (e) {} });
     }
     create() {
       const c = this.textures.createCanvas('soft', 64, 64), x = c.getContext();
@@ -58,7 +146,7 @@
       gr.fillRoundedRect(8, 36, 50, 44, 16); gr.strokeRoundedRect(8, 36, 50, 44, 16);
       gr.fillRoundedRect(22, 4, 18, 40, 9);
       gr.generateTexture('hand', 66, 86); gr.destroy();
-      const done = () => { NMPlay.ready = true; NMPlay.onReady && NMPlay.onReady(); };
+      const done = () => { NMPlay.ready = true; NMPlay.onReady && NMPlay.onReady(); if (NMPlay.startBgLoad) NMPlay.startBgLoad(this._first || []); };
       if (document.fonts && document.fonts.load) Promise.race([document.fonts.load('40px NMBrush'), new Promise((r) => setTimeout(r, 1500))]).then(done, done);
       else done();
     }
@@ -177,7 +265,7 @@
         TB(this, W / 2, L.hud + 40, this.mode === 'lesson' ? '新菜教學' : '練習廚房', 40, '#ffd166').setOrigin(0.5).setDepth(5);
       }
       if (cfg.helper) {
-        this.helper = fitTo(this.add.image(-60, L.floorY + 12, 'helper'), 400, L.seatH).setOrigin(0.5, 1).setDepth(31);
+        this.helper = this.fitChar(this.add.image(-60, L.floorY + 12, 'helper'), 'helper').setDepth(31);
         this.helperBusy = false;
       }
     }
@@ -1728,17 +1816,52 @@
     }
     // ---------- 客人立繪：全身、走路有步伐彈跳、坐在板凳上 ----------
     standH() { return Math.round(this.L.seatH * 1.1); }
-    // v4b 客人大小一致：所有立繪都是 400px 高、頭身比例相同，所以走路／坐／吃都用「同一個倍率」，
-    // 不再用寬度上限（之前寬的角色被縮小）。未成年（高中生）約 90%。
-    charScale(c) { const minor = (D.CHAR_INFO[c] || {}).minor; return (this.L.seatH / 400) * (minor ? 0.9 : 1); }
+    // 可見身高：以走姿（或已正規化的 CHAR_BODY_H）為準，坐／吃用同一個倍率；未成年約 90%。
+    texBodyH(key) {
+      const cache = (this._bodyH = this._bodyH || {});
+      if (cache[key]) return cache[key];
+      const target = D.CHAR_BODY_H || 380;
+      const tex = this.textures.get(key);
+      if (!tex || tex.key === '__MISSING') return target;
+      const img = tex.getSourceImage && tex.getSourceImage();
+      if (img && img.height === (D.CHAR_CANVAS_H || 480)) return (cache[key] = target);
+      if (!img || !img.width) return target;
+      try {
+        const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+        const x = c.getContext('2d'); x.drawImage(img, 0, 0);
+        const d = x.getImageData(0, 0, c.width, c.height).data;
+        let y0 = c.height, y1 = 0;
+        for (let y = 0; y < c.height; y++) {
+          for (let i = 0; i < c.width; i++) { if (d[(y * c.width + i) * 4 + 3] >= 16) { y0 = Math.min(y0, y); y1 = Math.max(y1, y); break; } }
+        }
+        cache[key] = y1 >= y0 ? y1 - y0 + 1 : target;
+      } catch (e) { cache[key] = target; }
+      return cache[key];
+    }
+    charScale(c) {
+      const minor = (D.CHAR_INFO[c] || {}).minor;
+      const h = this.texBodyH(`c_${c}_walk`);
+      return (this.L.seatH / h) * (minor ? 0.9 : 1);
+    }
+    fitChar(img, key) {
+      const h = this.texBodyH(key || img.texture.key);
+      img.setOrigin(0.5, 1).setScale(this.L.seatH / h);
+      return img;
+    }
     mkPerson(c, x) {
-      const s = this.add.image(x, this.L.floorY + 12, `c_${c}_walk`).setOrigin(0.5, 1).setDepth(30);
+      const k = `c_${c}_walk`;
+      const has = window.NMPlay && NMPlay.hasTex && NMPlay.hasTex(k);
+      const s = this.add.image(x, this.L.floorY + 12, has ? k : 'soft').setOrigin(0.5, 1).setDepth(30);
       s.charId = c; s.setScale(this.charScale(c));
+      const apply = () => { if (!s.scene || !s.texture) return; if (NMPlay.hasTex(k)) { s.setTexture(k); s.setScale(this.charScale(c)); } };
+      if (has) apply(); else if (window.NMPlay && NMPlay.ensure) NMPlay.ensure(k).then(apply);
       return s;
     }
     setPose(m, pose) {
-      m.setTexture(`c_${m.charId}_${pose}`);
-      m.setScale(this.charScale(m.charId));
+      const k = `c_${m.charId}_${pose}`;
+      const apply = () => { if (!m.scene || !m.texture) return; if (NMPlay.hasTex(k)) { m.setTexture(k); m.setScale(this.charScale(m.charId)); } };
+      if (window.NMPlay && NMPlay.hasTex && NMPlay.hasTex(k)) apply();
+      else if (window.NMPlay && NMPlay.ensure) NMPlay.ensure(k).then(apply);
     }
     spawnParty(party) {
       party = party || this.makeParty();
@@ -2455,12 +2578,12 @@
       // 幸運紅燈籠：背景燈籠發出暖光
       if (cfg.lantern) { const g = this.add.rectangle(W / 2, L.hud + 60, W, 90, 0xff6a3d, 0.08 * cfg.lantern).setDepth(2).setBlendMode('ADD'); this.tweens.add({ targets: g, alpha: { from: 0.6, to: 1 }, duration: 1400, yoyo: true, repeat: -1 }); }
       if (cfg.cardpay) fitTo(this.add.image(W - 34, L.stallBot - 3, 'cardpay').setOrigin(0.5, 1), 54, L.counterH - 4).setDepth(24);
-      if (cfg.waiter) { this.U.waiter = fitTo(this.add.image(-60, L.floorY + 12, 'h_waiter'), 400, L.seatH).setOrigin(0.5, 1).setDepth(33); }
+      if (cfg.waiter) { this.U.waiter = this.fitChar(this.add.image(-60, L.floorY + 12, 'h_waiter'), 'h_waiter').setDepth(33); }
       // 二廚：接手最後一口炒鍋
       if (cfg.cook2 && this.woks.length >= 2) {
         const w = this.woks[this.woks.length - 1]; w.npc = true;
         const allow = D.COOK2_DISHES[Math.min(cfg.cook2, D.COOK2_DISHES.length) - 1].filter((k) => cfg.menu.includes(k));
-        const im = fitTo(this.add.image(w.x + 70, w.y + 40, 'h_cook2'), 110, 170).setDepth(48).setOrigin(0.5, 1);
+        const im = this.fitChar(this.add.image(w.x + 70, w.y + 40, 'h_cook2'), 'h_cook2').setDepth(48); im.setScale(im.scaleX * 0.72);
         const lb = T(this, w.x, w.y - 110, '二廚', 18, '#ffffff', { backgroundColor: '#3a1606', padding: { x: 6, y: 2 }, strokeThickness: 0 }).setOrigin(0.5).setDepth(72);
         const food = this.add.image(w.x, w.y - 6, 'plate').setDepth(47).setVisible(false);
         const bar = this.add.rectangle(w.x - 50, w.y - 86, 0, 8, 0x4ade80).setOrigin(0, 0.5).setDepth(72);
@@ -2694,7 +2817,41 @@
   });
   // ===================== 對外介面 =====================
   const NMPlay = (window.NMPlay = {
-    ready: false, game: null,
+    ready: false, game: null, bgLoaded: false,
+    hasTex(k) {
+      const t = NMPlay.game && NMPlay.game.textures;
+      return !!(k && t && t.exists(k) && t.get(k) && t.get(k).key !== '__MISSING');
+    },
+    ensure(keys) {
+      const list = [...new Set([].concat(keys || []).filter((k) => k && !NMPlay.hasTex(k)))];
+      if (!list.length) return Promise.resolve();
+      if (NMPlay._ensuring) return NMPlay._ensuring.then(() => NMPlay.ensure(list));
+      const scene = (NMPlay.game && (NMPlay.game.scene.getScene('Boot') || NMPlay.scene() || (NMPlay.game.scene.getScenes(true) || [])[0]));
+      if (!scene || !scene.load) return Promise.resolve();
+      NMPlay._ensuring = new Promise((res) => {
+        const load = scene.load;
+        load.setPath('assets/');
+        list.forEach((n) => load.image(n, n + '.webp'));
+        const finish = () => { try { load.off('complete', finish); } catch (e) {} NMPlay._ensuring = null; res(); };
+        load.once('complete', finish);
+        if (!load.isLoading()) load.start();
+      });
+      return NMPlay._ensuring;
+    },
+    startBgLoad(already) {
+      if (NMPlay._bgStarted) return;
+      NMPlay._bgStarted = true;
+      const waves = [];
+      const rest = restKeys(already || []);
+      for (let i = 0; i < rest.length; i += 10) waves.push(rest.slice(i, i + 10));
+      let i = 0;
+      const tick = () => {
+        if (i >= waves.length) { NMPlay.bgLoaded = true; return; }
+        NMPlay.ensure(waves[i++]).then(() => setTimeout(tick, 30));
+      };
+      setTimeout(tick, 80);
+    },
+    keysForCfg, firstWaveKeys,
     boot(parent) {
       const r = window.innerHeight / Math.max(1, window.innerWidth);
       H = Math.round(clamp(W * r, 1240, 1600));
@@ -2708,9 +2865,14 @@
     },
     scene() { return NMPlay.game && NMPlay.game.scene.getScene('Play'); },
     start(cfg, cb) {
-      const g = NMPlay.game; NMPlay.wake();
-      if (g.scene.isActive('Play') || g.scene.isPaused('Play')) g.scene.stop('Play');
-      g.scene.start('Play', { cfg, cb });
+      const go = () => {
+        const g = NMPlay.game; NMPlay.wake();
+        if (g.scene.isActive('Play') || g.scene.isPaused('Play')) g.scene.stop('Play');
+        g.scene.start('Play', { cfg, cb });
+      };
+      const S = window.NMGame && NMGame.S;
+      const need = keysForCfg(cfg, S, { lean: false });
+      NMPlay.ensure(need).then(go);
     },
     pause() { const s = NMPlay.scene(); if (s && s.cancelDrag) s.cancelDrag(true); if (s && s.sys.isActive()) { s.paused = true; NMPlay.game.scene.pause('Play'); s.allUnits && s.allUnits().forEach((u) => u.snd.set(0)); } NMPlay.sleep(); },
     resume() { NMPlay.wake(); const s = NMPlay.scene(); if (s) { s.paused = false; NMPlay.game.scene.resume('Play'); } },
