@@ -179,7 +179,7 @@
     $('#home-info').innerHTML = `<div class="rank hm"><div class="rk-l"><div class="rk-t"><b>${rk.name}</b><small>${nx ? `再 ${fmt(nx.xp - S.xp)} XP 升「${nx.name}」` : '最高階級！'}</small></div><div class="bar"><i style="width:${pct}%"></i></div>
       <div class="rk-money">${coin}<span>${fmt(S.coins)}</span></div></div>
       <div class="cal" aria-label="第 ${S.day} 天，${loc.name}"><div class="cal-h">${loc.name}</div><div class="cal-d"><b>${S.day}</b><small>天</small></div></div></div>
-      ${eventOf(S.day) ? `<div class="evchip">今天是特殊日　${eventLine(eventOf(S.day))}</div>` : ''}
+      ${eventOf(S.day) ? `<div class="evchip"><b class="ev1">今天是特殊日：${eventOf(S.day).name}</b><div class="ev2">${eventOf(S.day).fx || eventOf(S.day).desc}</div></div>` : ''}
 `;
     { const bs = $('#badge-s'); if (bs) bs.classList.toggle('hidden', checkinState().done); }   // 升級鈕紅點＝今天還沒簽到
     $('#badge-m').classList.toggle('hidden', !claimable());

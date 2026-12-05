@@ -642,12 +642,12 @@
 
   // ---- 特殊日事件（第 6 天起，約每 4 天一次；可以看廣告預覽／重抽明天）----
   NM.EVENTS = [
-    { id: 'typhoon', name: '颱風天',     icon: '🌀', desc: '客人少一半，但來的都是大胃王：每桌多點一道', rateMul: 0.62, itemsAdd: 1 },
-    { id: 'payday',  name: '發薪日',     icon: '💰', desc: '下班人潮！客人多 35%、比較沒耐心，小費 +5%', rateMul: 1.35, patMul: 0.9, tipAdd: 0.05 },
-    { id: 'temple',  name: '廟會大拜拜', icon: '🏮', desc: '會來 2 團大桌客，一次點很多菜', rateMul: 1.08, bigGroups: 2 },
-    { id: 'live',    name: '網紅直播',   icon: '📱', desc: '直播中！小費 +25%，但失誤扣分加倍', tipAdd: 0.25, mistakeMul: 2 },
-    { id: 'outage',  name: '停電',       icon: '🕯️', desc: '中途會停電 15 秒，爐火全熄，鍋子先別放料', outageAt: 70, outageLen: 15 },
-    { id: 'critic',  name: '評論家突擊', icon: '📝', desc: '羅老師今天一定會來，做得好有大額小費', forceCritic: true, criticTip: 0.5 },
+    { id: 'typhoon', fx: '客人 -38%，每桌多點 1 道', name: '颱風天',     icon: '🌀', desc: '客人少一半，但來的都是大胃王：每桌多點一道', rateMul: 0.62, itemsAdd: 1 },
+    { id: 'payday', fx: '客人 +35%，耐心 -10%，小費 +5%',  name: '發薪日',     icon: '💰', desc: '下班人潮！客人多 35%、比較沒耐心，小費 +5%', rateMul: 1.35, patMul: 0.9, tipAdd: 0.05 },
+    { id: 'temple', fx: '客人 +8%，最多來 2 團坐滿的大桌客',  name: '廟會大拜拜', icon: '🏮', desc: '會來 2 團大桌客，一次點很多菜', rateMul: 1.08, bigGroups: 2 },
+    { id: 'live', fx: '小費 +25%，丟食材、送錯菜扣分加倍',    name: '網紅直播',   icon: '📱', desc: '直播中！小費 +25%，但失誤扣分加倍', tipAdd: 0.25, mistakeMul: 2 },
+    { id: 'outage', fx: '開店第 70 秒停電 15 秒：爐火全熄、爐具暫停',  name: '停電',       icon: '🕯️', desc: '中途會停電 15 秒，爐火全熄，鍋子先別放料', outageAt: 70, outageLen: 15 },
+    { id: 'critic', fx: '評論家羅老師必來；他那桌做得好，帳單加 50% 小費',  name: '評論家突擊', icon: '📝', desc: '羅老師今天一定會來，做得好有大額小費', forceCritic: true, criticTip: 0.5 },
   ];
   NM.eventFor = (day, roll) => {
     if (day < 6 || (day % 4) !== 2) return null;
