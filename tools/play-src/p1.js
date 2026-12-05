@@ -18,6 +18,7 @@
   // 水族箱裡的活海鮮（拿出來才變成料理用的部位）
   Object.keys(D.ING).forEach((k) => { if (D.ING[k].box === 'tank') ASSETS.push(`${k}_live`); });
   D.ALL_CHARS.forEach((c) => ['walk', 'sit', 'eat'].forEach((e) => ASSETS.push(`c_${c}_${e}`)));
+  ASSETS.push('c_uncle_a', 'c_uncle_h', 'c_lady_w');
 
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const rnd = (a, b) => a + Math.random() * (b - a);

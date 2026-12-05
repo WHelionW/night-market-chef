@@ -15,6 +15,7 @@
   const KEY = 'nmchef_save_v3';
   const fmt = (n) => Math.round(n).toLocaleString('en-US');
   const coin = '<img class="ic" src="assets/coin.webp" alt="">';
+  const uico = (n, cls) => `<img class="uico ${cls || ''}" src="assets/${n}.webp" alt="">`;
 
   // ---------- 存檔 ----------
   let S;
@@ -302,7 +303,7 @@
     save(); checkAch();
     G.stars >= 2 ? Sfx.win() : Sfx.coin();
     const regLine = (r.regVisits || []).length ? `<div class="rsec"><div class="rsec-h">常客來訪</div>${r.regVisits.map((v) => { const g = D.REGULARS.find((x) => x.id === v.id); if (!g) return ''; const o = S.regulars[g.id] || {};
-      return `<div class="regv"><img src="assets/c_${g.char}_walk.webp" alt=""><div><b>${g.name}</b>${v.friends ? '<em>帶朋友來</em>' : ''}<small>來過 ${o.visits || 1} 次 · 好感 ${'♥'.repeat(Math.min(10, o.aff || 0))}${'♡'.repeat(10 - Math.min(10, o.aff || 0))}</small>${v.ch ? `<small class="${v.chOk ? 'ok' : 'ng'}">挑戰「${D.REG_CHALLENGE[v.ch].name}」${v.chOk ? '成功！' : '失敗'}</small>` : ''}${v.critic ? `<small class="${v.good ? 'ok' : 'ng'}">${v.good ? '評論家給了好評 ✍' : '評論家搖搖頭…（要沒送錯、一半以上完美火候）'}</small>` : ''}</div></div>`; }).join('')}${regNews.map((t) => `<div class="unlock small">${t}</div>`).join('')}</div>` : '';
+      return `<div class="regv"><img src="assets/c_${g.char}_walk.webp" alt=""><div><b>${g.name}</b>${v.friends ? '<em>帶朋友來</em>' : ''}<small>來過 ${o.visits || 1} 次 · 好感 ${Array.from({ length: 10 }, (_, i) => uico(i < (o.aff || 0) ? 'ui_heart' : 'ui_heart_off', 'heart')).join('')}</small>${v.ch ? `<small class="${v.chOk ? 'ok' : 'ng'}">挑戰「${D.REG_CHALLENGE[v.ch].name}」${v.chOk ? '成功！' : '失敗'}</small>` : ''}${v.critic ? `<small class="${v.good ? 'ok' : 'ng'}">${v.good ? '評論家給了好評 ' : '評論家搖搖頭…（要沒送錯、一半以上完美火候）'}</small>` : ''}</div></div>`; }).join('')}${regNews.map((t) => `<div class="unlock small">${t}</div>`).join('')}</div>` : '';
     renderResult({ cfg, earned, tip, takeout, r, rt, xpGain, rankUp: ri1 > ri0 ? D.RANKS[ri1] : null, newDishes, newUps, newLocs, doubled: false, regLine });
   }
   const adBonus = (e) => Math.round((e * D.ADS.double) / 10) * 10;
@@ -313,7 +314,7 @@
     const rows = Object.keys(m || {}).filter((k) => D.DISH[k]).map((k) => ({ k, o: m[k], n: (m[k].burnt || 0) + (m[k].wrong || 0) + (m[k].meh || 0) + (m[k].waste || 0) })).filter((x) => x.n).sort((a, b) => b.n - a.n).slice(0, 8);
     if (!rows.length) return '<div class="rsec"><div class="rsec-h">失誤明細</div><div class="dim">今天零失誤，太強了！</div></div>';
     const cell = (v) => `<td class="${v ? 'bad' : ''}">${v || '–'}</td>`;
-    return `<div class="rsec"><div class="rsec-h">失誤明細</div><table class="mist"><tr><th>菜色</th><th>燒焦</th><th>不完美</th><th>送錯</th><th>倒掉</th></tr>${rows.map((x) => `<tr><td class="dn">${D.DISH[x.k].name}</td>${cell(x.o.burnt)}${cell(x.o.meh)}${cell(x.o.wrong)}${cell(x.o.waste)}</tr>`).join('')}</table></div>`;
+    return `<div class="rsec"><div class="rsec-h">失誤明細</div><table class="mist"><tr><th>菜色</th><th>燒焦</th><th>不完美</th><th>送錯</th><th>倒掉</th></tr>${rows.map((x) => `<tr><td class="dn">${uico(D.dishImg(D.DISH[x.k]), 'dish')} ${D.DISH[x.k].name}</td>${cell(x.o.burnt)}${cell(x.o.meh)}${cell(x.o.wrong)}${cell(x.o.waste)}</tr>`).join('')}</table></div>`;
   };
   function renderResult(x) {
     lastRes = x;
@@ -324,14 +325,14 @@
       <div class="sign brush">${x.cfg.day === 1 ? '開張大吉！' : '今天打烊囉'}</div>
       <div class="dim">第 ${x.cfg.day} 天 · ${x.cfg.loc.name}</div>
       <div class="grade g${G.g}">${G.g}</div><div class="score-line">評分 ${rt.score}</div><div class="grade-txt">${G.text}</div>
-      <div class="stars">${[0, 1, 2].map((i) => `<span class="st ${i < G.stars ? 'on' : ''}" style="animation-delay:${i * 0.22}s">★</span>`).join('')}</div>
+      <div class="stars">${[0, 1, 2].map((i) => uico(i < G.stars ? 'ui_star' : 'ui_star_off', 'star')).join('')}</div>
       <div class="big-money">${coin}$${fmt(x.earned)} <small>營業額</small></div>
       <div class="dim">評價＋加成小費：<b>+$${fmt(x.tip)}</b>${x.takeout ? ` · 外帶 +$${fmt(x.takeout)}` : ''} · XP +${x.xpGain}</div>
       ${(rt.wasteN || r.wasteN) ? `<div class="waste-line">食材損耗 ${rt.wasteN || r.wasteN} 次 −$${fmt(rt.waste || r.waste || 0)}（評分 −${rt.wasteScore || r.wasteScore || 0}）</div>` : ''}
       ${rt.wrongN ? `<div class="waste-line">送錯菜 ${rt.wrongN} 次（評分 −${rt.wrongScore}）</div>` : ''}
-      <div class="tips">${resultTips(rt).map((t) => `<div class="tip"><i>💡</i>${t}</div>`).join('')}</div>
+      <div class="tips">${resultTips(rt).map((t) => `<div class="tip">${uico('spatula')} ${t}</div>`).join('')}</div>
       <div class="rsec"><div class="rsec-h">今日小費</div><div class="tipsum">${coin}<b>$${fmt((x.tip || 0) + (r.tipIn || 0))}</b><small>評價小費 $${fmt(x.tip || 0)}${r.tipIn ? ` ＋ 鑊氣／好菜小費 $${fmt(r.tipIn)}` : ''}</small></div></div>
-      ${(rt.comments || []).length ? `<div class="rsec"><div class="rsec-h">客人留言</div>${rt.comments.map((c) => `<div class="cmt ${c.good ? 'good' : 'bad'}"><i>${c.good ? '😋' : '😕'}</i>「${c.t}」</div>`).join('')}</div>` : ''}
+      ${(rt.comments || []).length ? `<div class="rsec"><div class="rsec-h">客人留言</div>${rt.comments.map((c) => `<div class="cmt ${c.good ? 'good' : 'bad'}"><img class="cface" src="assets/${c.good ? 'c_uncle_h' : 'c_lady_w'}.webp" alt="">「${c.t}」</div>`).join('')}</div>` : ''}
       ${mistTable(r.mist)}
       <div class="rating">
         ${bar('出菜', P.service, `${r.served}/${r.ordered} 道`)}
@@ -345,9 +346,9 @@
       ${x.regLine || ''}
       ${x.rankUp ? `<div class="unlock">升級成「${x.rankUp.name}」！${x.newDishes.length ? `<br>可以買新食譜：${x.newDishes.join('、')}` : ''}${x.newUps.length ? `<br>新升級：${x.newUps.join('、')}` : ''}${x.newLocs.length ? `<br>可以搬到：${x.newLocs.join('、')}` : ''}</div>` : ''}
       </div><div class="rfoot rfoot2">
-        <button class="sbtn primary" data-act="next"><i>🔥</i>開下一天</button>
-        ${canDouble ? `<button class="sbtn ad" data-act="double"><i>▶</i>${premium() ? '尊榮加碼' : '看廣告'} 營業額 +50%<b>+$${fmt(adBonus(x.earned))}</b></button>` : ''}
-        <div class="srow"><button class="sbtn" data-act="share"><i>📷</i>分享成就卡</button><button class="sbtn" data-act="shop"><i>🛠</i>升級</button><button class="sbtn" data-act="home"><i>🏠</i>回首頁</button></div>
+        <button class="sbtn primary" data-act="next">${uico('wok')}開下一天</button>
+        ${canDouble ? `<button class="sbtn ad" data-act="double">${uico('tv')}${premium() ? '尊榮加碼' : '看廣告'} 營業額 +50%<b>+$${fmt(adBonus(x.earned))}</b></button>` : ''}
+        <div class="srow"><button class="sbtn" data-act="share">${uico('ui_share')}分享成就卡</button><button class="sbtn" data-act="shop">${uico('stove')}升級</button><button class="sbtn" data-act="home">${uico('chef')}回首頁</button></div>
       </div></div>`;
     show('result');
   }
@@ -391,7 +392,8 @@
     c.save(); c.translate(Wc / 2, 430); c.rotate(-0.12);
     c.fillStyle = 'rgba(193,18,31,0.92)'; c.beginPath(); c.arc(0, 0, 150, 0, Math.PI * 2); c.fill(); c.lineWidth = 12; c.strokeStyle = '#fff3d6'; c.stroke(); c.lineWidth = 4; c.beginPath(); c.arc(0, 0, 128, 0, Math.PI * 2); c.stroke();
     txt(G.g, 0, 10, 220, '#fff3d6', BR); c.restore();
-    txt('★'.repeat(G.stars) + '☆'.repeat(3 - G.stars), Wc / 2, 625, 84, '#ffd166', SA, 'center', '#3a1606');
+    const starOn = await loadImg('assets/ui_star.webp'), starOff = await loadImg('assets/ui_star_off.webp');
+    if (starOn) { const sw = 88; for (let i = 0; i < 3; i++) { const im = i < G.stars ? starOn : starOff; if (im) c.drawImage(im, Wc / 2 - 1.5 * (sw + 8) + i * (sw + 8), 625 - sw / 2, sw, sw); } } 
     txt(`評分 ${x.rt.score}`, Wc / 2, 690, 64, '#fff3d6', BR, 'center', '#3a1606');
     txt(G.text, Wc / 2, 745, 40, '#ffffff', BR, 'center', '#3a1606');
     const tip0 = resultTips(x.rt)[0]; if (tip0) txt(`明天的小目標：${tip0}`, Wc / 2, 787, tip0.length > 22 ? 24 : 28, '#ffe8b0', SA);
@@ -482,7 +484,7 @@
       body += `<div class="dex-h">常客圖鑑 <b>${metN}/${D.REGULARS.length}</b><small>服務得好 +1 好感、完成特別點單再 +1。好感 3／6／9 解鎖故事；每 2 點好感 +3% 小費（最多 +15%）；好感 6 以上會帶朋友來。</small></div>`;
       body += D.REGULARS.map((g) => {
         const o = S.regulars[g.id] || { visits: 0, aff: 0 }, met = o.visits > 0, fav = D.DISH[g.fav];
-        const hearts = Array.from({ length: 10 }, (_, i) => `<i class="stamp ${i < o.aff ? 'on' : ''}">♥</i>`).join('');
+        const hearts = Array.from({ length: 10 }, (_, i) => uico(i < o.aff ? 'ui_heart' : 'ui_heart_off', 'heart')).join('');
         const chap = (g.story || []).map((t, ci) => o.aff >= D.REG_CHAPTER_AT[ci] ? `<div class="chap"><b>第${ci + 1}章</b>${t}</div>` : `<div class="chap lock"><b>第${ci + 1}章</b>好感 ${D.REG_CHAPTER_AT[ci]} 解鎖</div>`).join('');
         const chs = (g.ch || []).map((c) => D.REG_CHALLENGE[c].name).join('、');
         return `<div class="card dex ${met ? '' : 'lock'}"><div class="item"><img class="thumb char" src="assets/c_${g.char}_walk.webp" alt="" ${met ? '' : 'style="filter:brightness(0) opacity(.45)"'}><div class="grow"><h4>${met ? g.name : '？？？'}${g.critic ? ' <span class="tag">評論家</span>' : ''}${D.CHAR_INFO[g.char] && D.CHAR_INFO[g.char].minor ? ' <span class="tag">未成年・不點酒</span>' : ''}</h4>

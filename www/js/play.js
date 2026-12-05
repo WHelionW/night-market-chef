@@ -18,6 +18,7 @@
   // 水族箱裡的活海鮮（拿出來才變成料理用的部位）
   Object.keys(D.ING).forEach((k) => { if (D.ING[k].box === 'tank') ASSETS.push(`${k}_live`); });
   D.ALL_CHARS.forEach((c) => ['walk', 'sit', 'eat'].forEach((e) => ASSETS.push(`c_${c}_${e}`)));
+  ASSETS.push('c_uncle_a', 'c_uncle_h', 'c_lady_w');
 
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const rnd = (a, b) => a + Math.random() * (b - a);
@@ -1813,7 +1814,7 @@
       // 人數多於畫面上坐得下的：桌邊顯示「4位」
       if (p.size > p.members.length) p.sizeTag = T(this, t.x, this.L.tableY + 26, `${p.size}位`, 18, '#ffffff', { backgroundColor: '#3a1606', padding: { x: 6, y: 2 }, strokeThickness: 0 }).setOrigin(0.5).setDepth(26);
       if (p.reg) {
-        p.regTag = T(this, t.x, this.headY(p) - 6, `常客 ${p.reg.name}${p.reg.withFriends ? '＋朋友' : ''}${p.chal ? '\n⚡' + p.chal.label : ''}`, 17, '#3a1606', { backgroundColor: p.chal ? '#ffb347' : '#ffd166', padding: { x: 6, y: 2 }, strokeThickness: 0, align: 'center' }).setOrigin(0.5, 1).setDepth(31);
+        p.regTag = T(this, t.x, this.headY(p) - 6, `常客 ${p.reg.name}${p.reg.withFriends ? '＋朋友' : ''}${p.chal ? '\n挑戰 ' + p.chal.label : ''}`, 17, '#3a1606', { backgroundColor: p.chal ? '#ffb347' : '#ffd166', padding: { x: 6, y: 2 }, strokeThickness: 0, align: 'center' }).setOrigin(0.5, 1).setDepth(31);
         this.floatTxt(pick(p.reg.lines), t.x, this.headY(p) - 40, '#fff3b0', 22);
       }
       const day = this.cfg.day || 1;
@@ -1911,7 +1912,7 @@
       });
     }
     refreshTicket(p) { p.icons.forEach((ic, k) => { ic.check.setVisible(p.got[k]); ic.parts.forEach((x) => x.setAlpha(p.got[k] ? 0.3 : 1)); }); this.dirtyRecipe = true; }
-    // v5 送錯菜：評分 −5、客人擺臭臉（頭上冒 😠）、耐心下降、這桌之後的菜少給一點；菜退回盤子，不另外扣錢
+    // v5 送錯菜：評分 −5、客人擺臭臉（頭上冒生氣立繪）、耐心下降、這桌之後的菜少給一點；菜退回盤子，不另外扣錢
     wrongDish(party, table, dish) {
       if (this.mode !== 'day' || !party) return;
       const st = this.st, now = st.time;
@@ -1926,9 +1927,10 @@
       party.members.forEach((m) => m.active && this.tweens.add({ targets: m, x: m.x + 5, duration: 60, yoyo: true, repeat: 3 }));
       const y = this.headY(party) - 10;
       const em = this.add.container(table.x, y + 20).setDepth(90);
-      const bg = this.add.graphics(); bg.fillStyle(0xffffff, 1); bg.fillRoundedRect(-62, -26, 124, 44, 18); bg.lineStyle(3, 0xc1121f, 1); bg.strokeRoundedRect(-62, -26, 124, 44, 18);
-      bg.fillStyle(0xffffff, 1); bg.fillTriangle(-8, 17, 8, 17, 0, 30);
-      em.add([bg, T(this, 0, -4, '😠 臭臉', 22, '#c1121f', { strokeThickness: 0 }).setOrigin(0.5)]);
+      const bg = this.add.graphics(); bg.fillStyle(0xffffff, 1); bg.fillRoundedRect(-70, -32, 140, 56, 18); bg.lineStyle(3, 0xc1121f, 1); bg.strokeRoundedRect(-70, -32, 140, 56, 18);
+      bg.fillStyle(0xffffff, 1); bg.fillTriangle(-8, 22, 8, 22, 0, 36);
+      const face = this.add.image(-32, -4, 'c_uncle_a'); face.setDisplaySize(48, 52);
+      em.add([bg, face, T(this, 24, -4, '臭臉', 22, '#c1121f', { strokeThickness: 0 }).setOrigin(0.5)]);
       this.tweens.add({ targets: em, y, duration: 220, ease: 'Back.out' });
       this.tweens.add({ targets: em, alpha: 0, delay: 1500, duration: 300, onComplete: () => em.destroy() });
       this.floatTxt(`送錯菜 −${D.WRONG.score} 分`, table.x, this.L.tableY - 110, '#ff5a4f', 24);
@@ -1992,8 +1994,8 @@
       this._chalT = (this._chalT || 0) + 1; if (this._chalT % 15) return;
       this.parties.forEach((p) => {
         if (!p.chal || !p.regTag || !p.regTag.active || p.state === 'eat') return;
-        let t = `常客 ${p.reg.name}${p.reg.withFriends ? '＋朋友' : ''}\n⚡${p.chal.label}`;
-        if (p.chal.type === 'fast') { const left = Math.max(0, Math.ceil(p.chal.limit - (this.st.time - (p.seatT || 0)))); t = `常客 ${p.reg.name}\n⚡${left > 0 ? left + '秒內上菜' : '超時了…'}`; }
+        let t = `常客 ${p.reg.name}${p.reg.withFriends ? '＋朋友' : ''}\n挑戰 ${p.chal.label}`;
+        if (p.chal.type === 'fast') { const left = Math.max(0, Math.ceil(p.chal.limit - (this.st.time - (p.seatT || 0)))); t = `常客 ${p.reg.name}\n挑戰 ${left > 0 ? left + '秒內上菜' : '超時了…'}`; }
         if (p.regTag.text !== t) p.regTag.setText(t);
       });
     }

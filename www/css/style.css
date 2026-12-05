@@ -223,3 +223,16 @@ table.mist td{text-align:center;padding:3px;border-top:1px solid rgba(255,243,21
 .req.ok{color:#7ee2a0}
 
 .srow .sbtn{white-space:nowrap;font-size:13px;padding-left:6px;padding-right:6px;letter-spacing:0}
+
+/* v5.1 結果頁：不用 emoji，改用遊戲內插畫 */
+.uico { width: 1.3em; height: 1.3em; object-fit: contain; flex: 0 0 auto; vertical-align: -0.2em; }
+.stars { display: flex; justify-content: center; align-items: center; gap: 4px; }
+.stars .uico.star { width: 34px; height: 34px; }
+.result .stars .uico.star { width: 30px; height: 30px; }
+.sbtn .uico { width: 20px; height: 20px; }
+.sbtn.primary .uico { width: 24px; height: 24px; }
+.tip .uico { width: 26px; height: 26px; margin-top: 1px; }
+.cmt .cface { width: 36px; height: 36px; object-fit: cover; object-position: 50% 12%; border-radius: 50%; background: #fff3d6; flex: 0 0 auto; border: 1.5px solid rgba(255,209,102,.45); }
+table.mist .uico.dish { width: 28px; height: 28px; margin-right: 4px; vertical-align: middle; }
+.stamps { display: flex; flex-wrap: wrap; gap: 2px; align-items: center; }
+.uico.heart, .regv .uico.heart { width: 14px; height: 14px; }
