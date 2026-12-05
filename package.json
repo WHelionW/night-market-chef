@@ -1,7 +1,7 @@
 {
   "name": "night-market-chef",
   "version": "1.0.0",
-  "description": "夜市熱炒王 — 原創夜市熱炒時間管理遊戲（HTML5 + Capacitor）",
+  "description": "台式熱炒王 — 原創夜市熱炒時間管理遊戲（HTML5 + Capacitor）",
   "private": true,
   "scripts": {
     "serve": "python3 -m http.server 8080 --directory www",

@@ -1,4 +1,4 @@
-// 夜市熱炒王 v3 自動測試：真實滑鼠 + CDP 觸控，玩數天、教學、練習、升級、桌椅、檢查點菜單不重疊
+// 台式熱炒王 v3 自動測試：真實滑鼠 + CDP 觸控，玩數天、教學、練習、升級、桌椅、檢查點菜單不重疊
 const { chromium } = require('playwright-core');
 const fs = require('fs');
 const URL = process.env.URL || 'http://localhost:8765/index.html';

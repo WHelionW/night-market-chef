@@ -1,6 +1,6 @@
 {
   "appId": "tw.nightmarket.chef",
-  "appName": "夜市熱炒王",
+  "appName": "台式熱炒王",
   "webDir": "www",
   "backgroundColor": "#1b1030",
   "ios": { "contentInset": "never" },

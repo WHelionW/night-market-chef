@@ -1,4 +1,4 @@
-// 夜市熱炒王 v2 自動測試：用真實的滑鼠拖曳 + CDP 觸控事件玩完整一天
+// 台式熱炒王 v2 自動測試：用真實的滑鼠拖曳 + CDP 觸控事件玩完整一天
 const { chromium } = require('playwright-core');
 const fs = require('fs');
 const URL = process.env.URL || 'http://localhost:8765/index.html';

@@ -1,4 +1,4 @@
-/* 夜市熱炒王 v3 — 存檔、進度、選單（首頁/升級商店/食譜/練習/場地/任務/結算） */
+/* 台式熱炒王 v3 — 存檔、進度、選單（首頁/升級商店/食譜/練習/場地/任務/結算） */
 (function () {
   'use strict';
   // play.js 延後載入：先放一個空殼，避免首屏就出現 NMPlay is not defined
@@ -389,7 +389,7 @@
     // 外框
     c.strokeStyle = pal[1]; c.lineWidth = 14; c.strokeRect(28, 28, Wc - 56, Hc - 56); c.lineWidth = 3; c.strokeRect(50, 50, Wc - 100, Hc - 100);
     const txt = (t, x0, y0, size, color, font, align = 'center', stroke) => { c.font = `${size}px ${font}`; c.textAlign = align; c.textBaseline = 'middle'; if (stroke) { c.lineWidth = size / 7; c.strokeStyle = stroke; c.strokeText(t, x0, y0); } c.fillStyle = color; c.fillText(t, x0, y0); };
-    txt('夜市熱炒王', Wc / 2, 120, 96, '#fff3d6', BR, 'center', '#3a1606');
+    txt('台式熱炒王', Wc / 2, 120, 96, '#fff3d6', BR, 'center', '#3a1606');
     txt(`${x.cfg.loc.name} · 第 ${x.cfg.day} 天`, Wc / 2, 210, 46, '#ffe8b0', SA, 'center', '#3a1606');
     // 大印章
     c.save(); c.translate(Wc / 2, 430); c.rotate(-0.12);
@@ -428,10 +428,10 @@
     toast('製作分享卡…');
     let blob, url; try { ({ blob, url } = await makeShareCard(lastRes)); } finally { shareBusy = false; }
     if (!blob) { toast('分享卡製作失敗，再試一次'); return; }
-    const name = `夜市熱炒王_第${lastRes.cfg.day}天.png`;
+    const name = `台式熱炒王_第${lastRes.cfg.day}天.png`;
     try {
       const file = new File([blob], name, { type: 'image/png' });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: '夜市熱炒王', text: `我在夜市熱炒王第 ${lastRes.cfg.day} 天拿到 ${lastRes.rt.grade.g} 評價！` }); return; }
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: '台式熱炒王', text: `我在台式熱炒王第 ${lastRes.cfg.day} 天拿到 ${lastRes.rt.grade.g} 評價！` }); return; }
     } catch (e) { if (e && e.name === 'AbortError') return; }
     // 不支援分享：顯示圖片＋下載
     const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
