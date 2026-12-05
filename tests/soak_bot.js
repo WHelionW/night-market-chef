@@ -1,0 +1,77 @@
+// 在頁面裡跑的「虛擬雙手」：直接呼叫場景的動作（拖食材、翻炒、裝盤、上菜、開瓶、收桌）
+// 目的：讓整天都有客人、有火、有油煙、有粒子，才量得到真實的效能；不是測遊戲平衡
+(function () {
+  if (window.__bot) return;
+  const B = (window.__bot = { on: false, t: 0, served: 0, errors: [], ticks: 0 });
+  const D = () => window.NM;
+  function tick() {
+    const s = window.NMPlay && NMPlay.scene();
+    B.ticks++;
+    if (!s || !s.st || s.st.over || s.paused || !s.sys.isActive() || !s.woks) return;
+    try { act(s); } catch (e) { B.errors.push(String(e && e.stack || e).slice(0, 300)); }
+  }
+  function act(s) {
+    const d = D();
+    // 1) 收桌／收錢
+    s.tables.forEach((t) => { if (t.dirty > 0 && Math.random() < 0.7) s.cleanTable(t); });
+    // 2) 上菜
+    for (const pl of s.plates) {
+      if (!pl.dish) continue;
+      const party = s.parties.find((x) => x.state === 'wait' && x.order.some((o, i) => o === pl.dish.key && !x.got[i]));
+      if (party) { if (s.serve(s.tables[party.t], pl.dish, () => s.clearPlate(pl), pl)) B.served++; }
+      else if (pl.dish.unknown || Math.random() < 0.02) s.trashPlate(pl);
+    }
+    // 3) 想做的菜（還沒上、還沒在做）
+    const making = {};
+    const mark = (k) => { making[k] = (making[k] || 0) + 1; };
+    s.plates.forEach((p) => p.dish && mark(p.dish.key));
+    s.woks.forEach((w) => { if (w.food) mark(d.dishKey('wok', w.food.ing, w.food.season) in d.DISH ? d.dishKey('wok', w.food.ing, w.food.season) : d.dishKey('wok', w.food.ing, null)); });
+    if (s.fryer && s.fryer.food) mark(d.dishKey('fryer', s.fryer.food.ing, s.fryer.food.season));
+    s.beerSlots.forEach((b) => b.state === 'open' && mark('beer'));
+    const wants = [];
+    s.parties.filter((x) => x.state === 'wait').forEach((x) => x.order.forEach((o, i) => { if (!x.got[i]) wants.push(o); }));
+    for (const k of wants) {
+      if (making[k] > 0) { making[k]--; continue; }
+      const dd = d.DISH[k]; if (!dd) continue;
+      if (dd.beer && !dd.drink) {
+        const b = s.beerSlots.find((q) => !q.state); if (b && s.placeBeer(b)) { if (!s.cfg.beertower) s.openBeer(b); }
+        continue;
+      }
+      if (dd.drink) { const x = s.parties.find((q) => q.state === 'wait' && q.order.some((o, i) => o === k && !q.got[i])); if (x && s.serve(s.tables[x.t], { key: k, beer: true }, () => {}, { x: 360, y: 700 })) B.served++; continue; }
+      if (dd.station === 'fryer') { if (s.fryer && !s.fryer.food) s.fryLoad(dd.ing); continue; }
+      const w = s.woks.find((q) => !q.food && !q.npc && !q.burnt);
+      if (w) s.addIng(w, dd.ing);
+    }
+    // 開好的啤酒送去
+    s.beerSlots.forEach((b) => {
+      if (b.state === 'closed') s.openBeer(b);
+      if (b.state === 'open') { const x = s.parties.find((q) => q.state === 'wait' && q.order.some((o, i) => o === 'beer' && !q.got[i])); if (x && s.serve(s.tables[x.t], { key: 'beer', beer: true }, () => s.clearBeer(b), b)) B.served++; else if (Math.random() < 0.01) s.trashBeer(b); }
+    });
+    // 4) 推進炒鍋
+    s.woks.forEach((w) => {
+      if (!w.food || w.npc) return;
+      if (w.burnt) { s.dumpWok(w); return; }
+      const f = w.food, key0 = d.dishKey('wok', f.ing, f.season);
+      const wantSeason = wants.map((k) => d.DISH[k]).find((q) => q && q.station !== 'fryer' && q.ing === f.ing && q.season);
+      if (wantSeason && !f.season && f.p > 0.25) s.addSeason(w, wantSeason.season);
+      if (Math.random() < 0.5 && f.p < 1.1) s.toss(w);
+      if (f.p >= 1 && f.p <= f.pEnd * 0.97) { const p = s.plates.find((q) => !q.dish); if (p) s.plateFood(w, p); }
+      else if (f.p > f.pEnd * 1.1 && Math.random() < 0.3) s.dumpWok(w);
+    });
+    const fr = s.fryer;
+    if (fr && fr.food) {
+      const f = fr.food;
+      if (fr.burnt) s.dumpFry();
+      else if (fr.state === 'loaded') s.fryTap();
+      else if (fr.state === 'frying' && f.p >= 1) s.fryTap();
+      else if (fr.state === 'up') {
+        const ws = wants.map((k) => d.DISH[k]).find((q) => q && q.station === 'fryer' && q.ing === f.ing && q.season);
+        if (ws && !f.season) s.frySeason(ws.season);
+        else if (f.shakes < 3) s.fryTap();
+        else { const p = s.plates.find((q) => !q.dish); if (p) s.plateFry(p); }
+      }
+    }
+  }
+  B.start = () => { if (B.on) return; B.on = true; B.iv = setInterval(tick, 150); };
+  B.stop = () => { B.on = false; clearInterval(B.iv); };
+})();

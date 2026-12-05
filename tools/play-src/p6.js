@@ -53,7 +53,9 @@
         st.slotT -= dt; if (st.slotT <= 0) { st.slotT = 0.4; this.refreshTabBadges(); }
       }
       this.woks.forEach((w) => this.stepWok(w, dt));
-      if (this.fryer) this.stepFryer(this.fryer, dt);
+      for (const fr of this.fryers) this.stepFryer(fr, dt);
+      for (const u of this.pots.steamer) this.stepPot(u, dt);
+      for (const u of this.pots.stew) this.stepPot(u, dt);
       st.hintT -= dt;
       if (st.hintT <= 0 && !st.over) {
         st.hintT = 0.25;
@@ -139,7 +141,7 @@
         f.p += (dt / f.t) * speed * (this.cfg.cookMul || 1);
         fr.bubbles.setFrequency(Math.round(120 - 90 * fr.temp), 2);
         if (this.view === 'fryer' && Math.random() < dt * 3) this.oil.explode(2, fr.potX + rnd(-50, 50), fr.potY - 50);
-        if (f.p >= f.pBurn) { fr.burnt = true; this.st.burnt++; Sfx.burnt(); this.floatTxt('炸焦了！', fr.x, fr.y - 120, '#ff5a4f'); fr.bImg.setTint(0x777777); this.fryUp(); }
+        if (f.p >= f.pBurn) { fr.burnt = true; this.st.burnt++; Sfx.burnt(); this.floatTxt('炸焦了！', fr.x, fr.y - 120, '#ff5a4f'); fr.bImg.setTint(0x777777); this.fryUp(fr); }
         fr.snd.set(0.6 + 0.4 * fr.temp);
       } else fr.snd.set(0);
       const p = f.p, rawA = 1 - clamp((p - 0.2) / 0.8, 0, 1), burnA = fr.burnt ? 1 : clamp((p - f.pEnd) / (f.pBurn - f.pEnd), 0, 1);
@@ -157,7 +159,7 @@
       this.time.delayedCall(900, () => this.collectAll());
       this.time.delayedCall(1700, () => {
         st.closed = true;
-        this.woks.forEach((w) => w.snd.set(0)); if (this.fryer) this.fryer.snd.set(0);
+        this.allUnits().forEach((u) => u.snd.set(0));
         Sfx.ambience(false);
         const rating = D.rate(st);
         this.cb.onEnd && this.cb.onEnd({ rating, ordered: st.ordered, food: st.food, inOrder: st.inOrder, pets: st.pets, avgWait: rating.avgWait, earned: st.earned, served: st.served, perfect: st.perfect, burnt: st.burnt, lost: st.lost, xp: st.xp, maxCombo: st.maxCombo, beer: st.beer, season: st.season, tosses: st.tosses, wokhei: st.wokhei, clean: st.clean, fried: st.fried, group6: st.group6, parties: st.totalParties, early: st.time < st.len, dishStats: st.dishStats || {}, regVisits: st.regVisits || [], waste: st.waste || 0, wasteN: st.wasteN || 0, wasteScore: st.wasteScore || 0 });
@@ -186,7 +188,7 @@
       if (g.scene.isActive('Play') || g.scene.isPaused('Play')) g.scene.stop('Play');
       g.scene.start('Play', { cfg, cb });
     },
-    pause() { const s = NMPlay.scene(); if (s && s.cancelDrag) s.cancelDrag(true); if (s && s.sys.isActive()) { s.paused = true; NMPlay.game.scene.pause('Play'); s.woks && s.woks.forEach((w) => w.snd.set(0)); s.fryer && s.fryer.snd.set(0); } },
+    pause() { const s = NMPlay.scene(); if (s && s.cancelDrag) s.cancelDrag(true); if (s && s.sys.isActive()) { s.paused = true; NMPlay.game.scene.pause('Play'); s.allUnits && s.allUnits().forEach((u) => u.snd.set(0)); } },
     resume() { const s = NMPlay.scene(); if (s) { s.paused = false; NMPlay.game.scene.resume('Play'); } },
     stop() { const g = NMPlay.game; if (g && (g.scene.isActive('Play') || g.scene.isPaused('Play'))) g.scene.stop('Play'); },
     setSpeed(x) { const s = NMPlay.scene(); if (s) { s.timeScale = x; s.time.timeScale = x; s.tweens.timeScale = x; } },

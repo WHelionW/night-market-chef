@@ -56,7 +56,7 @@
   function rng(seed) { return function () { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
   const rankIdx = (xp = S.xp) => { let r = 0; D.RANKS.forEach((x, i) => { if (xp >= x.xp) r = i; }); return r; };
-  const hasStation = (st) => !st || st === 'wok' || (st === 'fryer' && S.up.fryer > 0);
+  const hasStation = (st) => !st || st === 'wok' || S.up[st] > 0;
   const nWoks = () => Math.min(4, 1 + S.up.woks + (S.iap.starter ? 1 : 0) + (S.iap.deluxe ? 1 : 0));
   const hasTheme = (id) => id === 'lantern' || S.iap.decor.includes(id);
   const totalStars = () => Object.values(S.stars).reduce((a, b) => a + b, 0);
@@ -65,7 +65,7 @@
   // 料理狀態：menu（可上菜）/ lesson（買了還沒教）/ buy（可以買）/ rank（階級不夠）/ station（缺設備）
   function dishState(d) {
     if (S.owned[d.id]) return !hasStation(d.station) ? 'station' : S.learned[d.id] ? 'menu' : 'lesson';
-    if (d.station === 'fryer' && !S.up.fryer) return 'station';
+    if (d.station && d.station !== 'wok' && !S.up[d.station]) return 'station';
     if (d.premium && S.iap.pack_harbor) return 'buy';
     if (d.rank > rankIdx()) return 'rank';
     if (D.DISH_LOC[d.id] && Math.max(...S.locs) < D.DISH_LOC[d.id]) return 'loc';
@@ -119,7 +119,7 @@
   function closeModal() { const m = $('#modal'); m.classList.add('hidden'); m.innerHTML = ''; }
   const header = (title) => `<div class="topbar"><button class="btn ghost small" data-act="home">返回</button><h2>${title}</h2><div class="coins">${coin}${fmt(S.coins)}</div></div>`;
   function applyTheme() { document.body.dataset.theme = S.theme; Sfx.setOn(S.sound); }
-  const dishIcon = (d, cls = '') => `<div class="dimg ${cls}"><img src="assets/${D.dishImg(d)}.webp" alt="">${d.season ? `<img class="s" src="assets/${d.season}.webp" alt="">` : ''}${d.station === 'fryer' ? '<i class="fry">炸</i>' : ''}</div>`;
+  const dishIcon = (d, cls = '') => `<div class="dimg ${cls}"><img src="assets/${D.dishImg(d)}.webp" alt="">${d.season ? `<img class="s" src="assets/${d.season}.webp" alt="">` : ''}${{ fryer: '炸', steamer: '蒸', stew: '燉' }[d.station] ? `<i class="fry">${{ fryer: '炸', steamer: '蒸', stew: '燉' }[d.station]}</i>` : ''}</div>`;
 
   // ---------- 首頁 ----------
   function renderHome() {
@@ -161,7 +161,7 @@
     const loc = D.LOCS[S.loc], day = S.day;
     return Object.assign(baseCfg(), {
       mode: 'day', day, dayLen: D.DAY_LEN,
-      nWoks: nWoks(), fryer: S.up.fryer > 0,
+      nWoks: nWoks(), fryer: S.up.fryer > 0, nFry: S.up.fryer, nSteam: S.up.steamer, nStew: S.up.stew,
       winMul: D.curve.winMul(day),
       priceMul: loc.price * (1 + 0.05 * S.up.sign) * (premium() ? 1.1 : 1),
       menu: D.pickMenu(menuDishes(), day).concat(fridgeCfg().drinks), hints: S.hints,
@@ -174,7 +174,7 @@
     const d = D.DISH[dish];
     return Object.assign(baseCfg(), {
       mode, day: Math.max(1, S.day), dish, menu: [dish],
-      nWoks: d.station === 'wok' ? 1 : 0, fryer: d.station === 'fryer',
+      nWoks: d.station === 'wok' ? 1 : 0, fryer: d.station === 'fryer', nFry: d.station === 'fryer' ? 1 : 0, nSteam: d.station === 'steamer' ? 1 : 0, nStew: d.station === 'stew' ? 1 : 0,
       winMul: mode === 'lesson' ? 1.2 : 1, priceMul: 1, helper: false, hints: S.hints,
     });
   }
@@ -387,17 +387,24 @@
   let shopTab = 'kitchen';
   const TABS = [...D.SHOP_TABS, ['recipes', '食譜書'], ['regulars', '常客簿'], ['iap', '加值']];
   const UP_CATS = D.SHOP_TABS.map((t) => t[0]).filter((c) => c !== 'market');
+  // 商店卡片的小圖：冰箱顯示「下一階」長什麼樣（滿級顯示目前的）；炸鍋／蒸籠／燉鍋顯示設備圖
+  function upThumb(id, lv, maxed) {
+    if (id === 'fridge') { const k = maxed ? lv : Math.min(D.FRIDGE_IMG.length - 1, lv + 1); return `<img class="thumb fr fr${k}" src="assets/${D.FRIDGE_IMG[k]}.webp" alt="${D.FRIDGE[k].name}">`; }
+    const img = { fryer: 'fryer', steamer: 'steamer', stew: 'stewpot' }[id];
+    return img ? `<img class="thumb" src="assets/${img}.webp" alt="">` : '';
+  }
   function upgradeCard(id) {
     const u = D.UPGRADES[id], lv = S.up[id];
     let max = u.max;
     if (id === 'woks') max = Math.min(u.max, 4 - 1 - (S.iap.starter ? 1 : 0) - (S.iap.deluxe ? 1 : 0));
     const maxed = lv >= max;
     const pips = '●'.repeat(lv) + '○'.repeat(Math.max(0, u.max - lv));
-    if (maxed) return `<div class="card"><div class="item"><div class="grow"><h4>${u.name} <span class="lv">${pips}</span></h4><div class="dim">已滿級</div></div><span class="done">✓</span></div></div>`;
+    const th = upThumb(id, lv, maxed);
+    if (maxed) return `<div class="card"><div class="item">${th}<div class="grow"><h4>${u.name} <span class="lv">${pips}</span></h4><div class="dim">已滿級</div></div><span class="done">✓</span></div></div>`;
     const c = u.cost(lv), rk = u.rank(lv), lockR = rk > rankIdx(), lockN = u.needs && !S.up[u.needs];
     const disc = Math.round((c * (1 - D.ADS.discountPct)) / 50) * 50;
     const adOk = u.ad && adsLeft('discount') > 0 && !lockR && !lockN;
-    return `<div class="card ${lockR || lockN ? 'lock' : ''}" data-up="${id}"><div class="item"><div class="grow">
+    return `<div class="card ${lockR || lockN ? 'lock' : ''}" data-up="${id}"><div class="item">${th}<div class="grow">
       <h4>${u.name} <span class="lv">${pips}</span></h4><div class="dim">${u.desc(lv)}</div>
       ${lockR ? `<div class="req">需要階級「${D.RANKS[rk].name}」</div>` : lockN ? `<div class="req">需要先買「${D.UPGRADES[u.needs].name}」</div>` : ''}</div>
       <div class="buy-col"><button class="btn gold small" data-buy="${id}" ${lockR || lockN || S.coins < c ? 'disabled' : ''}>${coin}${fmt(c)}</button>
@@ -414,12 +421,11 @@
     } else if (UP_CATS.includes(shopTab)) {
       body += Object.keys(D.UPGRADES).filter((k) => D.UPGRADES[k].cat === shopTab && !D.UPGRADES[k].hidden).map(upgradeCard).join('');
       if (shopTab === 'helper') body += `<div class="dim" style="margin:4px 2px 10px">幫手很強但很貴；手炒的菜永遠拿最高分和鍋氣小費。</div>`;
-      if (shopTab === 'kitchen') body += `<div class="sec">更多設備（開發中）</div>` + Object.entries(D.STATIONS).filter(([, s]) => s.roadmap).map(([k, s]) => `<div class="card lock"><div class="item"><img class="thumb" src="assets/${k}.webp" alt=""><div class="grow"><h4>${s.name} <span class="tag">開發中</span></h4><div class="dim">${s.desc}</div></div></div></div>`).join('');
       if (shopTab === 'dining') body += `<div class="dim" style="margin:4px 2px 10px">桌椅越大，一桌坐越多人、點越多菜（一桌一張點菜單）。</div>`;
       body += `<div class="dim center">看廣告打 75 折：今日剩 ${adsLeft('discount')} 次</div>`;
     } else if (shopTab === 'recipes') {
-      const groups = [['wok', '炒鍋料理'], ['fryer', '炸鍋料理']];
-      body += groups.map(([st, title]) => `<div class="sec">${title}${st === 'fryer' && !S.up.fryer ? '（需要炸鍋）' : ''}</div>` + D.DISHES.filter((d) => d.station === st).map(recipeCard).join('')).join('');
+      const groups = [['wok', '炒鍋料理'], ['fryer', '炸鍋料理'], ['steamer', '蒸籠料理'], ['stew', '燉鍋料理']];
+      body += groups.map(([st, title]) => `<div class="sec">${title}${st !== 'wok' && !S.up[st] ? `（需要${D.STATIONS[st].name}）` : ''}</div>` + D.DISHES.filter((d) => d.station === st).map(recipeCard).join('')).join('');
     } else if (shopTab === 'regulars') {
       body += `<div class="dim" style="margin:4px 2px 10px">常客會在之後的日子再回來，記得他們最愛的菜！服務得好會加好感：每 2 點好感 +3% 小費（最多 +15%）。</div>`;
       body += D.REGULARS.map((g) => {
@@ -450,7 +456,7 @@
       : s === 'loc' ? `<span class="req">需要店面「${D.LOCS[D.DISH_LOC[d.id]].name}」</span>`
       : `<span class="req">需要炸鍋</span>`;
     const ms = S.dishStats[d.id] || { n: 0, perfect: 0 }, stars = d.beer ? 0 : ms.perfect >= 10 ? 3 : ms.n >= 10 ? 2 : ms.n >= 1 ? 1 : 0;
-    const steps = d.beer ? '啤酒箱 → 開瓶 → 上桌' : d.station === 'fryer' ? `${D.ING[d.ing].name} → 下鍋炸 → 甩油${d.season ? ' → ' + D.SEASON[d.season].name : ''}` : `（+沙拉油）→ ${D.ING[d.ing].name}${d.season ? ' → ' + D.SEASON[d.season].name : ''} → 翻炒`;
+    const steps = d.beer ? '啤酒箱 → 開瓶 → 上桌' : d.station === 'steamer' || d.station === 'stew' ? `${D.ING[d.ing].name} → 放進${D.STATIONS[d.station].name}${d.season ? ' → ' + D.SEASON[d.season].name : ''} → ${d.station === 'steamer' ? '蒸' : '燉'}到綠色 → 裝盤` : d.station === 'fryer' ? `${D.ING[d.ing].name} → 下鍋炸 → 甩油${d.season ? ' → ' + D.SEASON[d.season].name : ''}` : `（+沙拉油）→ ${D.ING[d.ing].name}${d.season ? ' → ' + D.SEASON[d.season].name : ''} → 翻炒`;
     return `<div class="card ${s === 'rank' || s === 'station' || s === 'loc' ? 'lock' : ''}"><div class="item">${dishIcon(d)}<div class="grow"><h4>${d.name}${d.beer ? '' : ` <span class="mstar">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</span>`}</h4><div class="dim">售價 $${d.price}${s === 'menu' ? ' · 已上菜單' : s === 'lesson' ? ' · 待教學' : ''}</div><div class="steps">${steps}</div>${d.beer ? '' : `<div class="dim">做過 ${ms.n} 道 · 完美 ${ms.perfect}</div>`}</div>${right}</div></div>`;
   }
   function buyUpgrade(id, discounted) {
@@ -458,9 +464,12 @@
     let c = u.cost(lv); if (discounted) c = Math.round((c * (1 - D.ADS.discountPct)) / 50) * 50;
     if (S.coins < c || u.rank(lv) > rankIdx()) return false;
     S.coins -= c; S.up[id]++;
-    if (id === 'fryer') S.owned.f_shrimp_pepsalt = 1;
+    const FIRST = { fryer: 'f_shrimp_pepsalt', steamer: 's_clam', stew: 'st_clam_garlic' };
+    if (FIRST[id]) S.owned[FIRST[id]] = 1;
     save(); Sfx.coin(); toast(`${u.name} ${S.up[id] > 1 ? '升級' : '購買'}成功！`);
-    if (id === 'fryer') modal({ title: '新設備：炸鍋！', body: `<img class="thumb big" src="assets/fryer.webp" alt=""><p>放籃下鍋 → 看油溫 → 金黃時起鍋 → 甩油 → 撒胡椒鹽。<br>先來學第一道炸物「鹹酥溪蝦」！</p>`, buttons: [{ text: '開始教學', cls: 'gold', fn: () => startLesson('f_shrimp_pepsalt', () => renderShop()) }, { text: '晚點再學', cls: 'ghost', fn: () => renderShop() }] });
+    if (id === 'steamer' && lv === 0) modal({ title: '新設備：蒸籠！', body: `<img class="thumb big" src="assets/steamer.webp" alt=""><p>把食材拖進蒸籠 → 自動開始蒸（不用翻）→ 進度到綠色時點一下裝盤。<br>先來學第一道「清蒸蛤蜊」！</p>`, buttons: [{ text: '開始教學', cls: 'gold', fn: () => startLesson('s_clam', () => renderShop()) }, { text: '晚點再學', cls: 'ghost', fn: () => renderShop() }] });
+    if (id === 'stew' && lv === 0) modal({ title: '新設備：燉鍋！', body: `<img class="thumb big" src="assets/stewpot.webp" alt=""><p>把食材拖進燉鍋 → 慢慢燉（時間比較長，可以先去炒別的）→ 燉到綠色時點一下裝盤。<br>先來學第一道「蒜頭蛤蜊湯」！</p>`, buttons: [{ text: '開始教學', cls: 'gold', fn: () => startLesson('st_clam_garlic', () => renderShop()) }, { text: '晚點再學', cls: 'ghost', fn: () => renderShop() }] });
+    if (id === 'fryer' && lv === 0) modal({ title: '新設備：炸鍋！', body: `<img class="thumb big" src="assets/fryer.webp" alt=""><p>放籃下鍋 → 看油溫 → 金黃時起鍋 → 甩油 → 撒胡椒鹽。<br>先來學第一道炸物「鹹酥溪蝦」！</p>`, buttons: [{ text: '開始教學', cls: 'gold', fn: () => startLesson('f_shrimp_pepsalt', () => renderShop()) }, { text: '晚點再學', cls: 'ghost', fn: () => renderShop() }] });
     return true;
   }
   function grant(id, silent) {
@@ -576,5 +585,5 @@
   NMPlay.boot('stage');
   Monet.init();
   renderHome();
-  window.NMGame = { get S() { return S; }, save, startDay, renderHome, startLesson, startPractice, renderShop, dishState, menuDishes, dayConfig };
+  window.NMGame = { get S() { return S; }, lastResult: () => lastRes, save, startDay, renderHome, startLesson, startPractice, renderShop, dishState, menuDishes, dayConfig };
 })();

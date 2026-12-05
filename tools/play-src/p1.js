@@ -10,7 +10,7 @@
   const W = 720;
   let H = 1400;
   const FIRE = [{ n: '小火', m: 0.6, c: 0x3b82f6 }, { n: '中火', m: 1.0, c: 0xf59e0b }, { n: '大火', m: 1.5, c: 0xef4444 }];
-  const ASSETS = ['wok', 'stove', 'plate', 'bin', 'crate', 'beer', 'beer_open', 'opener', 'oil', 'coin', 'tank', 'basket',
+  const ASSETS = ['steamer', 'steamer_lid', 'stewpot', 'stewpot_lid', 'fr0_cooler', 'fr1_single', 'fr2_double', 'fr3_tower', 'fr4_craft', 'wok', 'stove', 'plate', 'bin', 'crate', 'beer', 'beer_open', 'opener', 'oil', 'coin', 'tank', 'basket',
     'table1', 'table2', 'table4', 'table6', 'mess', 'spill', 'rag', 'fan', 'tea', 'tv', 'fryer', 'fbasket', 'helper', 'chef', 'cat_sit', 'cat_purr', 'bg_stall', 'tbl1', 'tbl2', 'tbl3', 'tbl4', 'claypot', 'bg_market', 'bg_rechao', 'bg_harbor', 'luckycat', 'ricecooker', 'cardpay', 'automachine', 'h_cook2', 'h_waiter', 'h_cashier', 'd_soda', 'd_grasstea', 'd_melontea', 'd_goldbeer', 'd_cola'];
   Object.keys(D.SEASON).forEach((s) => ASSETS.push(s));
   Object.keys(D.ING).forEach((k) => { ['raw', 'ok', 'burnt'].forEach((s) => ASSETS.push(`${k}_${s}`)); if (D.ING[k].fry) ASSETS.push(`${k}_fried`); });
@@ -106,15 +106,16 @@
       const L = (this.L = {});
       const ex = H - 1240;
       L.hud = 76;
-      L.stallH = Math.round(326 + ex * 0.4);
+      // v5：上方攤位、點單列、做法列、出菜檯都縮一點，料理台變高（iPhone 每欄可放 4 格食材不用翻頁）
+      L.stallH = Math.round(250 + ex * 0.4);
       L.stallBot = L.hud + L.stallH;
       L.floorY = L.stallBot - 16;                        // 客人腳底／椅腳
-      L.seatH = Math.round(L.stallH * 0.66);             // 坐姿立繪高度
-      L.tkTop = L.stallBot; L.tkH = 150;                 // 點單列
-      L.rcTop = L.tkTop + L.tkH; L.rcH = 60;             // 目前做法列
-      L.passTop = L.rcTop + L.rcH; L.passH = 104;        // 出菜檯（盤子、垃圾桶）
+      L.seatH = Math.round(L.stallH * 0.7);             // 坐姿立繪高度
+      L.tkTop = L.stallBot; L.tkH = 124;                 // 點單列
+      L.rcTop = L.tkTop + L.tkH; L.rcH = 50;             // 目前做法列
+      L.passTop = L.rcTop + L.rcH; L.passH = 92;        // 出菜檯（盤子、垃圾桶）
       L.counterY = L.passTop + L.passH / 2;
-      L.tabH = 96; L.tabTop = H - L.tabH;                // 分頁列
+      L.tabH = 86; L.tabTop = H - L.tabH;                // 分頁列
       L.workTop = L.passTop + L.passH; L.workBot = L.tabTop;
       L.tableXs = [104, 306, 508];
       L.queueX = 666;

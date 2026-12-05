@@ -19,18 +19,18 @@
   // box：tank 水族箱 / basket 竹籃；fry：可以下炸鍋
   NM.ING = {
     veg:      { name: '空心菜', t: 3.0, wp: 6.0, wo: 4.0, box: 'basket' },
-    clam:     { name: '蛤蜊',   t: 3.8, wp: 6.0, wo: 4.0, box: 'tank' },
+    clam:     { name: '蛤蜊',   t: 3.8, wp: 6.0, wo: 4.0, steam: true, stew: true, box: 'tank' },
     cabbage:  { name: '高麗菜', t: 3.4, wp: 6.0, wo: 4.0, box: 'basket' },
-    shrimp:   { name: '鮮蝦',   t: 3.4, wp: 5.5, wo: 4.0, box: 'tank', fry: true },
-    hardclam: { name: '海瓜子', t: 3.6, wp: 5.5, wo: 3.8, box: 'tank' },
-    squid:    { name: '中卷',   t: 4.0, wp: 5.0, wo: 3.6, box: 'basket' },
+    shrimp:   { name: '鮮蝦',   t: 3.4, wp: 5.5, wo: 4.0, steam: true, box: 'tank', fry: true },
+    hardclam: { name: '海瓜子', t: 3.6, wp: 5.5, wo: 3.8, steam: true, box: 'tank' },
+    squid:    { name: '中卷',   t: 4.0, wp: 5.0, wo: 3.6, steam: true, box: 'basket' },
     chive:    { name: '韭菜花絞肉', t: 3.6, wp: 5.0, wo: 3.6, box: 'basket' },
-    oyster:   { name: '蚵仔',   t: 3.6, wp: 5.0, wo: 3.4, box: 'basket', fry: true },
+    oyster:   { name: '蚵仔',   t: 3.6, wp: 5.0, wo: 3.4, stew: true, box: 'basket', fry: true },
     loofah:   { name: '絲瓜',   t: 3.8, wp: 5.0, wo: 3.4, box: 'basket' },
-    lamb:     { name: '羊肉',   t: 4.2, wp: 4.6, wo: 3.2, box: 'basket' },
+    lamb:     { name: '羊肉',   t: 4.2, wp: 4.6, wo: 3.2, stew: true, box: 'basket' },
     hakka:    { name: '客家小炒料', t: 4.4, wp: 4.6, wo: 3.2, box: 'basket' },
     cuttle:   { name: '花枝',   t: 4.2, wp: 4.6, wo: 3.2, box: 'basket', fry: true },
-    crab:     { name: '螃蟹',   t: 5.0, wp: 4.6, wo: 3.2, box: 'tank' },
+    crab:     { name: '螃蟹',   t: 5.0, wp: 4.6, wo: 3.2, steam: true, box: 'tank' },
     lobster:  { name: '龍蝦',   t: 5.6, wp: 4.4, wo: 3.0, box: 'tank' },
   };
   // 調味料
@@ -48,8 +48,8 @@
   NM.STATIONS = {
     wok:     { name: '炒鍋', desc: '翻炒、火候、鑊氣。熱炒的靈魂。' },
     fryer:   { name: '炸鍋', desc: '放籃下鍋 → 看油溫冒泡 → 金黃時起鍋 → 甩油 → 撒胡椒鹽。' },
-    steamer: { name: '蒸籠', desc: '清蒸魚、蒸蝦、蒸蛋（開發中）', roadmap: true },
-    claypot: { name: '煲鍋', desc: '三杯雞煲、羊肉爐（開發中）', roadmap: true },
+    steamer: { name: '蒸籠', desc: '食材放進蒸籠 → 蓋上蓋子等蒸氣 → 看到綠色區間打開、裝盤。不用翻，但蒸過頭會乾掉。' },
+    stew:    { name: '燉鍋', desc: '食材放進砂鍋慢慢燉 → 時間比較長、可以同時照顧其他鍋 → 燉好再端出。' },
   };
 
   // 料理：station 設備；cost＝食譜價（0＝開店就會）；rank＝需要階級；premium＝付費食譜包可提前解鎖
@@ -77,14 +77,25 @@
     { id: 'crab_chili',     station: 'wok',   ing: 'crab',     season: 'chili',   name: '辣炒螃蟹',   price: 240, rank: 4, cost: 24000, premium: true },
     { id: 'lobster',        station: 'wok',   ing: 'lobster',  season: null,      name: '炒龍蝦',     price: 295, rank: 5, cost: 36000, premium: true },
     { id: 'lobster_garlic', station: 'wok',   ing: 'lobster',  season: 'garlic',  name: '蒜蓉龍蝦',   price: 335, rank: 5, cost: 48000, premium: true },
+    // v5 蒸籠：贈送「清蒸蛤蜊」；其餘靠階級＋食譜費
+    { id: 's_clam',          station: 'steamer', ing: 'clam',   season: null,      name: '清蒸蛤蜊',   price: 125, rank: 1, cost: 0, needs: 'steamer' },
+    { id: 's_shrimp_garlic', station: 'steamer', ing: 'shrimp', season: 'garlic',  name: '蒜蓉蒸蝦',   price: 160, rank: 2, cost: 6000, needs: 'steamer' },
+    { id: 's_squid_wuwei',   station: 'steamer', ing: 'squid',  season: 'wuwei',   name: '五味中卷',   price: 150, rank: 2, cost: 6500, needs: 'steamer' },
+    { id: 's_crab',          station: 'steamer', ing: 'crab',   season: null,      name: '清蒸螃蟹',   price: 265, rank: 4, cost: 26000, needs: 'steamer', premium: true },
+    // v5 燉鍋：贈送「蒜頭蛤蜊湯」
+    { id: 'st_clam_garlic',  station: 'stew',  ing: 'clam',   season: 'garlic',  name: '蒜頭蛤蜊湯', price: 140, rank: 2, cost: 0, needs: 'stew' },
+    { id: 'st_oyster',       station: 'stew',  ing: 'oyster', season: null,      name: '鮮蚵湯',     price: 155, rank: 3, cost: 8000, needs: 'stew' },
+    { id: 'st_lamb',         station: 'stew',  ing: 'lamb',   season: null,      name: '羊肉爐',     price: 180, rank: 3, cost: 11000, needs: 'stew' },
+    { id: 'st_lamb_sesame',  station: 'stew',  ing: 'lamb',   season: 'sesame',  name: '麻油羊肉爐', price: 200, rank: 4, cost: 16000, needs: 'stew' },
   ];
   NM.DISH = {};
   NM.DISHES.forEach((d) => (NM.DISH[d.id] = d));
-  NM.dishKey = (station, ing, season) => (station === 'fryer' ? 'f_' : '') + ing + (season ? '_' + season : '');
+  NM.KEY_PREFIX = { fryer: 'f_', steamer: 's_', stew: 'st_' };
+  NM.dishKey = (station, ing, season) => (NM.KEY_PREFIX[station] || '') + ing + (season ? '_' + season : '');
   // v4：食譜費 ×1.3（四捨五入到 100）
   NM.DISHES.forEach((d) => (d.cost = Math.round((d.cost * 1.3) / 100) * 100));
   // 同食材不同調味的菜，用專屬圖示（點菜單上一眼分得出來）
-  NM.DISH_ART = ['clam', 'hardclam_basil', 'veg_garlic', 'shrimp_garlic', 'squid', 'squid_basil', 'crab', 'crab_chili', 'lobster'];
+  NM.DISH_ART = ['clam', 'hardclam_basil', 'veg_garlic', 'shrimp_garlic', 'squid', 'squid_basil', 'crab', 'crab_chili', 'lobster', 's_clam', 's_shrimp_garlic', 's_squid_wuwei', 's_crab', 'st_clam_garlic', 'st_oyster', 'st_lamb', 'st_lamb_sesame'];
   NM.dishImg = (d) => (d.drink ? d.img : NM.DISH_ART.includes(d.id) ? `dish_${d.id}` : d.beer ? 'beer_open' : d.station === 'fryer' ? `${d.ing}_fried` : `${d.ing}_ok`);
 
   // 場地
@@ -99,7 +110,7 @@
     { id: 'hotel',  name: '飯店中餐廳',   cost: 450000,  rank: 5, price: 2.6,  rate: 1.6,  tm: 2.6,  bg: 'bg_harbor', tint: 0xfff0c8, desc: '五星飯店的中餐廳，大客戶出手最闊綽。（專屬背景製作中）' },
   ];
   // 高級菜要有對應的店面才賣得出去
-  NM.DISH_LOC = { crab: 3, crab_chili: 3, lobster: 3, lobster_garlic: 3 };
+  NM.DISH_LOC = { crab: 3, crab_chili: 3, lobster: 3, lobster_garlic: 3, s_crab: 3 };
 
   // 飲料（買「飲料菜單」解鎖；未成年也有得喝）。alcohol＝酒精飲料，未成年不點
   NM.DRINKS = [
@@ -138,7 +149,9 @@
   NM.UPGRADES = {
     // 廚房
     woks:      { cat: 'kitchen', name: '加開炒鍋', max: 3, cost: L([2500, 9000, 24000]), rank: L([0, 1, 2]), desc: (lv) => `炒鍋 ${1 + lv} → ${2 + lv} 口`, ad: true },
-    fryer:     { cat: 'kitchen', name: '炸鍋', max: 1, cost: L([6000]), rank: L([1]), desc: () => '新設備！解鎖炸物（附送食譜「鹹酥溪蝦」）', ad: true },
+    fryer:     { cat: 'kitchen', name: '炸鍋', max: 4, cost: L([6000, 12000, 24000, 45000]), rank: L([1, 2, 3, 4]), desc: (lv) => (lv ? `炸鍋 ${lv} → ${lv + 1} 口（2×2 排列）` : '新設備！解鎖炸物（附送食譜「鹹酥溪蝦」）'), ad: true },
+    steamer:   { cat: 'kitchen', name: '蒸籠', max: 4, cost: L([10000, 14000, 26000, 48000]), rank: L([2, 3, 4, 4]), desc: (lv) => (lv ? `蒸籠 ${lv} → ${lv + 1} 座（2×2 排列）` : '新設備！清蒸海鮮不用翻鍋（附送食譜「清蒸蛤蜊」）'), ad: true },
+    stew:      { cat: 'kitchen', name: '燉鍋', max: 4, cost: L([14000, 18000, 32000, 56000]), rank: L([3, 4, 4, 5]), desc: (lv) => (lv ? `燉鍋 ${lv} → ${lv + 1} 口（2×2 排列）` : '新設備！慢燉湯品（附送食譜「蒜頭蛤蜊湯」）'), ad: true },
     stability: { cat: 'kitchen', name: '穩定火候', max: 5, cost: L([800, 1600, 3200, 6000, 11000]), rank: L([0, 0, 1, 2, 3]), desc: () => '完美熟度區間 +15%（比較不容易焦）', ad: true },
     stove:     { cat: 'kitchen', name: '快速爐', max: 4, cost: L([1500, 4000, 9000, 18000]), rank: L([0, 1, 2, 3]), desc: () => '所有料理熟得更快 +8%', ad: true },
     fryTemp:   { cat: 'kitchen', name: '恆溫炸鍋', max: 2, cost: L([3000, 8000]), rank: L([1, 2]), desc: () => '油溫更穩、金黃區間 +20%', needs: 'fryer', ad: true },
@@ -273,12 +286,16 @@
   NM.TABS = [
     { id: 'wok',    name: '炒鍋', icon: 'wok' },
     { id: 'fryer',  name: '炸物', icon: 'fryer', needs: 'fryer' },
+    { id: 'steamer', name: '蒸籠', icon: 'steamer', needs: 'steamer' },
+    { id: 'stew',   name: '燉鍋', icon: 'stewpot', needs: 'stew' },
     { id: 'drinks', name: '飲料', icon: 'beer' },
-    { id: 'soup',   name: '湯／燉物', icon: 'claypot', roadmap: true },
-    { id: 'cold',   name: '涼拌小菜', icon: 'cabbage_ok', roadmap: true },
   ];
   // 每個分頁最多幾個食材格（版面保證放得下，今日菜單會依此挑選）
-  NM.TRAY_CAP = { wok: 9, fryer: 6 };
+  NM.TRAY_CAP = { wok: 9, fryer: 6, steamer: 6, stew: 6 };
+  // 同一種設備最多幾口（炸鍋／蒸籠／燉鍋都是 2×2；炒鍋另外算）
+  NM.POT_MAX = 4;
+  // 炒鍋火力列：鍋子正下方獨立一條（h 高、gap 和翻鍋區的空隙、pad 觸控區多出的邊、每格寬 segMin～segMax）
+  NM.HEAT_STRIP = { h: 60, gap: 18, pad: 14, segMin: 78, segMax: 104 };
   const uniq = (a) => [...new Set(a)];
   // 某分頁需要的食材格：[{ kind: 'oil'|'ing'|'season', k }]（每樣只出現一次）
   NM.trayFor = (menu, station) => {
@@ -298,7 +315,7 @@
   NM.MENU_MAX = Infinity;
   // 版面最小尺寸（遊戲座標；最窄 375pt 寬時 1pt ≈ 1.92 單位）：菜籃／海鮮格 ≥64pt、調味料格 ≥48pt
   // 材料格約 48pt（390 寬手機仍好點）；海鮮櫃與炒鍋／炸鍋盡量大
-  NM.LAYOUT_MIN = { bin: 106, binW: 106, tank: 140, rack: 106, rackH: 96 };
+  NM.LAYOUT_MIN = { bin: 88, binW: 106, tank: 140, rack: 106, rackH: 88, pager: 60 };
   NM.pickMenu = (learned) => {
     const menu = learned.filter((k) => NM.DISH[k] && !NM.DISH[k].beer);
     if (learned.includes('beer')) menu.push('beer');
@@ -339,6 +356,7 @@
     { name: '啤酒塔',       slots: 4, drinks: 4, autoOpen: true,  autoServe: false, cold: 0.07, stock: 32, restock: 1.6, blurb: '4 個出餐位、自動開瓶、解鎖台啤金牌、冰鎮 +7%' },
     { name: '精釀生啤機',   slots: 5, drinks: 5, autoOpen: true,  autoServe: true,  cold: 0.1,  stock: 48, restock: 0.8, blurb: '5 個出餐位、自動把開好的酒端給客人、解鎖快樂水、冰鎮 +10%' },
   ];
+  NM.FRIDGE_IMG = ['fr0_cooler', 'fr1_single', 'fr2_double', 'fr3_tower', 'fr4_craft'];
   NM.fridgeOf = (up) => NM.FRIDGE[Math.max(0, Math.min(NM.FRIDGE.length - 1, up && up.fridge || 0))];
 
   // 食材損耗：丟掉食材或倒掉一盤菜，扣當天營業額（不會變成負的）＋扣評分；有任何損耗當天最高只能拿 A

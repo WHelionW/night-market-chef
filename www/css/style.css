@@ -172,3 +172,10 @@ img.thumb.char { height: 64px; width: 48px; object-fit: contain; }
 
 .score-line { font-size: 28px; font-weight: 700; color: #ffd166; margin: 4px 0 2px; letter-spacing: 1px; }
 .waste-line { color: #ff8a7a; background: rgba(193,18,31,0.2); border-radius: 10px; padding: 6px 10px; margin: 8px 0; font-size: 15px; }
+/* v5 冰箱分階小圖：越高階越大、越亮 */
+.thumb.fr { width: 62px; height: 70px; flex: none; }
+.thumb.fr0 { transform: scale(.82); }
+.thumb.fr1 { transform: scale(.9); filter: drop-shadow(0 0 3px rgba(160, 220, 255, .55)); }
+.thumb.fr2 { filter: drop-shadow(0 0 5px rgba(160, 220, 255, .75)); }
+.thumb.fr3 { transform: scale(1.06); filter: drop-shadow(0 0 7px rgba(255, 214, 120, .85)); }
+.thumb.fr4 { transform: scale(1.14); filter: drop-shadow(0 0 9px rgba(255, 200, 90, 1)); }

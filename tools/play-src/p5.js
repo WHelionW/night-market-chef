@@ -305,17 +305,17 @@
       const tt = T(this, -w / 2 + 40, -h / 2 + 15, `桌${p.t + 1}${p.reg ? '・' + p.reg.name : ''}`, 16, '#ffffff', { strokeThickness: 0 }).setOrigin(0, 0.5);
       const nextTag = T(this, w / 2 - 6, -h / 2 + 15, '先上這桌', 14, '#3a1606', { backgroundColor: '#ffd166', padding: { x: 4, y: 1 }, strokeThickness: 0 }).setOrigin(1, 0.5).setVisible(false);
       b.add([nb, nt, tt, nextTag]);
-      const two = n > 3, sz = two ? 50 : 66;
+      const two = n > 3, sz = two ? Math.min(50, Math.floor((h - 46) / 2) - 2) : Math.min(66, h - 58);
       p.icons = p.order.map((o, k) => {
         const row = two ? Math.floor(k / 3) : 0, rowCnt = two ? Math.min(3, n - row * 3) : n, col = two ? k % 3 : k;
         const cw = (w - 16) / Math.max(3, rowCnt);
-        const ix = (col - (rowCnt - 1) / 2) * cw, iy = two ? -h / 2 + 60 + row * 54 : -6;
+        const ix = (col - (rowCnt - 1) / 2) * cw, iy = two ? -h / 2 + 30 + sz / 2 + row * (sz + 3) : -h / 2 + 30 + sz / 2;
         const d = D.DISH[o], parts = [];
         const im = this.add.image(ix, iy, D.dishImg(d));
         if (d.beer) im.setScale((sz * 0.95) / im.height); else im.setScale(Math.min(sz / im.width, sz / im.height));
         parts.push(im);
-        if (d.station === 'fryer') parts.push(T(this, ix - sz / 2 + 4, iy - sz / 2 + 6, '炸', 13, '#fff', { backgroundColor: '#c1121f', padding: { x: 2, y: 0 }, strokeThickness: 0 }).setOrigin(0.5));
-        if (!two) parts.push(T(this, ix, iy + sz / 2 + 10, d.name, d.name.length > 4 ? 12 : 14, '#3a1606', { stroke: '#ffffff', strokeThickness: 2 }).setOrigin(0.5));
+        const stB = { fryer: '炸', steamer: '蒸', stew: '燉' }[d.station]; if (stB) parts.push(T(this, ix - sz / 2 + 4, iy - sz / 2 + 6, stB, 13, '#fff', { backgroundColor: '#c1121f', padding: { x: 2, y: 0 }, strokeThickness: 0 }).setOrigin(0.5));
+        if (!two) parts.push(T(this, ix, iy + sz / 2 + 8, d.name, d.name.length > 4 ? 12 : 14, '#3a1606', { stroke: '#ffffff', strokeThickness: 2 }).setOrigin(0.5));
         b.add(parts);
         const check = T(this, ix, iy, '✓', 52, '#22c55e', { stroke: '#ffffff', strokeThickness: 5 }).setOrigin(0.5).setVisible(false); b.add(check);
         const z = this.add.zone(ix, iy, cw, sz + 16).setInteractive(); z.role = { type: 'tkitem', p, k }; b.add(z);
@@ -507,7 +507,7 @@
       if (this.hudDish) this.hudDish.setText(D.DISH[key].name);
       const p = { size: 1, chars: [this.mode === 'lesson' ? 'grandpa' : pick(D.CHARS)], order: [key], got: [false], pat: 1e9, patMax: 1e9, qPat: 1e9, state: 'queue', members: [], t: -1, face: 'w' };
       this.spawnParty(p);
-      const d = D.DISH[key]; const sv = d.station === 'fryer' ? 'fryer' : 'wok'; if (this.views[sv]) this.switchView(sv, true);
+      const d = D.DISH[key]; const sv = d.station || 'wok'; if (this.views[sv]) this.switchView(sv, true);
     }
     lessonEvent(e) {
       (this.lessonLog = this.lessonLog || []).push(e);
@@ -529,7 +529,7 @@
         if (!p) return null;
         // 優先挑目前料理台能做的那一道
         const ks = p.order.map((o, k) => k).filter((k) => !p.got[k]);
-        const vOf = (o) => (D.DISH[o].beer ? 'drinks' : D.DISH[o].station === 'fryer' ? 'fryer' : 'wok');
+        const vOf = (o) => (D.DISH[o].beer ? 'drinks' : D.DISH[o].station || 'wok');
         const k = ks.find((k) => vOf(p.order[k]) === this.view);
         s = { p, k: k === undefined ? ks[0] : k, auto: true };
         if (s.k === undefined) return null;
@@ -549,16 +549,21 @@
       if (!d) {
         title = this.mode === 'day' ? (this.queue.length || this.parties.length ? '等客人點菜…' : '等客人上門…') : '';
       } else {
-        const s = this.curSel, vOf = d.beer ? 'drinks' : d.station === 'fryer' ? 'fryer' : 'wok';
+        const s = this.curSel, vOf = d.beer ? 'drinks' : d.station || 'wok';
         title = `#${s.p.no || ''} ${d.drink ? d.name : d.beer ? '啤酒' : d.name}`;
         if (d.drink) chips.push({ tex: d.id, t: '從冰箱拿', ok: false }, { t: '拖到客人桌上', ok: false });
         else if (d.beer) {
           const c = this.beerSlots.some((b) => b.state), o = this.beerSlots.some((b) => b.state === 'open');
           chips.push({ tex: 'beer', t: '放上檯', ok: c }, { tex: 'opener', t: '開瓶', ok: o }, { t: '上桌', ok: false });
         } else if (vOf === 'fryer') {
-          const fr = this.fryer, f = fr && fr.food && fr.food.ing === d.ing ? fr.food : null;
+          const fr = this.fryers.find((x) => x.food && x.food.ing === d.ing) || this.fryer, f = fr && fr.food && fr.food.ing === d.ing ? fr.food : null;
           chips.push({ tex: `${d.ing}_raw`, t: D.ING[d.ing].name, ok: !!f }, { t: '下鍋炸', ok: !!(f && f.p >= 1) }, { t: '甩油3下', ok: !!(f && f.shakes >= 3) });
           if (d.season) chips.push({ tex: d.season, t: D.SEASON[d.season].name, ok: !!(f && f.season === d.season) });
+        } else if (vOf === 'steamer' || vOf === 'stew') {
+          const u = this.pots[vOf].find((x) => x.food && x.food.ing === d.ing), f = u ? u.food : null;
+          chips.push({ tex: `${d.ing}_raw`, t: D.ING[d.ing].name, ok: !!f });
+          if (d.season) chips.push({ tex: d.season, t: D.SEASON[d.season].name, ok: !!(f && f.season === d.season) });
+          chips.push({ t: vOf === 'steamer' ? '蒸到綠色' : '燉到綠色', ok: !!(f && f.p >= 1) }, { t: '點一下裝盤', ok: false });
         } else {
           const w = this.woks.find((x) => x.food && !x.burnt && x.food.ing === d.ing && (!x.food.season || x.food.season === d.season)) || this.woks.find((x) => x.food && x.food.ing === d.ing);
           const f = w ? w.food : null;
