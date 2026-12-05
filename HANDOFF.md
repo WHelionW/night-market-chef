@@ -5,7 +5,14 @@
 
 ---
 
-## ⏳ 待部署：v6.0.1 首頁修正（分支 `v6-1-home-fix`）
+## ✅ v6.0.1 已上線（2026-12-06 凌晨 2:53 左右，台北時間）
+
+- 線上：https://whelionw.github.io/night-market-chef/ ，SW `nmchef-v6-0-1`、`?v=601`、`NM.ASSET_V='601'`，commit `74a4d2b`（PR #2 已合併）
+- 已驗證：線上 sw.js 是 v6-0-1；meta/play/data/style/index/sw 六個檔 md5 跟 docs/ 一致；線上首頁 390×664（特殊日）底部按鈕在畫面內（650/664）；「預覽明天」看廣告好禮按鈕可用、彈窗格式正確；0 頁面錯誤。`/beta/` 沒動
+- 部署插曲：第一次 GitHub Pages 部署遇到 GitHub 502 失敗、重跑卡在排隊；用 `gh api -X POST repos/WHelionW/night-market-chef/pages/builds` 重新要求建置就好了
+- 剩下待辦不變：經濟模擬與重新平衡、完整測試（實機、長 soak、尊榮版）、Android `npx cap sync`、「台式熱炒王」商標檢查、海產餐廳背景、多語系（backlog）
+
+### v6.0.1 內容（已上線）
 
 - 問題：iPhone Safari（約 390×664 可視）首頁底部按鈕列（升級／食譜／練習廚房／店面／任務／設定）被切掉。
 - 修正：
