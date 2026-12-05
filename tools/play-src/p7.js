@@ -1,21 +1,32 @@
 
   // ===================== v4b 升級：幫手、裝飾、飲料、付款（資料在 data.js 的 NM.UPGRADES） =====================
   Object.assign(Play.prototype, {
+    // v5：飯鍋、電扇、電視、招財貓都放在櫃檯左側（刷卡機在右側），有買才出現；櫃檯在客人腳下，不會擋到人、盤子或點單
+    buildCounterDecor() {
+      const cfg = this.cfg, L = this.L, base = L.stallBot - 3, h = L.counterH - 4;
+      const list = [cfg.rice && 'ricecooker', cfg.fan && 'fan', cfg.tv && 'tv', cfg.luckycat && 'luckycat'].filter(Boolean);
+      let x = 14;
+      this.counterDecor = list.map((k) => {
+        const im = fitTo(this.add.image(0, base, k).setOrigin(0.5, 1), k === 'tv' ? 56 : 44, h).setDepth(24);
+        im.x = x + im.displayWidth / 2; x += im.displayWidth + 10;
+        if (k === 'fan') this.tweens.add({ targets: im, angle: { from: -4, to: 4 }, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+        if (k === 'luckycat') this.tweens.add({ targets: im, angle: { from: -4, to: 4 }, duration: 520, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+        if (k === 'ricecooker') { const st = this.add.image(im.x, base - im.displayHeight, 'soft').setDepth(24).setAlpha(0.35).setScale(0.25); this.tweens.add({ targets: st, y: st.y - 14, alpha: 0, scale: 0.5, duration: 1500, repeat: -1 }); }
+        return { k, im };
+      });
+    },
     buildUpgrades() {
       const cfg = this.cfg, L = this.L;
       this.U = { npcs: [], cook: null, mach: null, waiterT: 2, busyPlates: new Set() };
       if (this.mode !== 'day') return;
       // 招財貓（裝飾：揮手）
       if (cfg.luckycat) {
-        const c = fitTo(this.add.image(W / 2 + 90, L.hud + 52, 'luckycat'), 40 + 6 * cfg.luckycat, 56 + 8 * cfg.luckycat).setDepth(4);
-        this.tweens.add({ targets: c, angle: { from: -5, to: 5 }, duration: 520, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
       }
+      this.buildCounterDecor();
       // 幸運紅燈籠：背景燈籠發出暖光
       if (cfg.lantern) { const g = this.add.rectangle(W / 2, L.hud + 60, W, 90, 0xff6a3d, 0.08 * cfg.lantern).setDepth(2).setBlendMode('ADD'); this.tweens.add({ targets: g, alpha: { from: 0.6, to: 1 }, duration: 1400, yoyo: true, repeat: -1 }); }
-      if (cfg.rice) { const r = fitTo(this.add.image(W / 2 - 90, L.hud + 56, 'ricecooker'), 52, 52).setDepth(4); this.tweens.add({ targets: r, y: r.y - 2, duration: 700, yoyo: true, repeat: -1 }); }
-      if (cfg.cardpay) fitTo(this.add.image(W - 30, L.stallBot - 24, 'cardpay'), 56, 40).setDepth(24);
-      if (cfg.cashier) { const c = fitTo(this.add.image(W - 22, L.floorY + 8, 'h_cashier'), 70, L.seatH * 0.92).setOrigin(0.5, 1).setDepth(29); this.U.cashierImg = c; }
-      if (cfg.waiter) { this.U.waiter = fitTo(this.add.image(-60, L.floorY + 8, 'h_waiter'), 90, L.seatH * 0.95).setOrigin(0.5, 1).setDepth(33); }
+      if (cfg.cardpay) fitTo(this.add.image(W - 34, L.stallBot - 3, 'cardpay').setOrigin(0.5, 1), 54, L.counterH - 4).setDepth(24);
+      if (cfg.waiter) { this.U.waiter = fitTo(this.add.image(-60, L.floorY + 12, 'h_waiter'), 400, L.seatH).setOrigin(0.5, 1).setDepth(33); }
       // 二廚：接手最後一口炒鍋
       if (cfg.cook2 && this.woks.length >= 2) {
         const w = this.woks[this.woks.length - 1]; w.npc = true;
@@ -71,21 +82,22 @@
       const cfg = this.cfg, U = this.U; if (!U || this.mode !== 'day') return;
       this.stepWorker(U.cook, dt); this.stepWorker(U.mach, dt);
       // 收錢／收桌
+      // v5：會收錢的有「清潔阿姨 2 級以上」「外場幫手」「刷卡機」；兩位幫手都有時收得更快
+      const ladyCash = (cfg.helper || 0) >= 2, waiterCash = (cfg.waiter || 0) >= 1;
+      const cashLim = ladyCash && waiterCash ? 0.6 : waiterCash ? 1.2 : ladyCash ? 1.8 : cfg.cardpay ? 3 : 1e9;
+      const cashWho = waiterCash ? '外場收錢' : ladyCash ? '阿姨收錢' : '刷卡';
       this.tables.forEach((t) => {
+        if (t.cash) { t.cashT = (t.cashT || 0) + dt; if (t.cashT >= cashLim) { t.cashT = 0; this.collectCash(t, cashWho); } } else t.cashT = 0;
         if (t.dirty <= 0) { t.upT = 0; return; }
         t.upT = (t.upT || 0) + dt;
-        if (t.cash) {
-          const lim = cfg.cashier >= 2 ? 0.3 : cfg.cashier ? 1.5 : cfg.cardpay ? 3 : 1e9;
-          if (t.upT >= lim) { const v = t.cash; t.cash = null; this.addMoney(v, t.x, this.L.tableY - 40, `${cfg.cashier ? '收銀員' : '刷卡'} +$${v}`); if (t.mess) t.mess.list.filter((o) => o.texture && o.texture.key === 'coin' || o.text).forEach((o) => o.setVisible(false)); }
-        }
-        const clr = cfg.cashier >= 2 ? 0.6 : cfg.dishwasher >= 2 ? 2 : cfg.dishwasher ? 5 : 1e9;
-        if (t.upT >= clr) this.cleanTable(t, true);
+        const clr = cfg.dishwasher >= 2 ? 2 : cfg.dishwasher ? 5 : 1e9;
+        if (t.upT >= clr) this.cleanTable(t, 'auto');
       });
       // 外場工讀生：把裝好盤的菜送到對的那桌
       if (U.waiter && !U.waiterBusy) {
         U.waiterT -= dt;
         if (U.waiterT <= 0) {
-          U.waiterT = 4;
+          U.waiterT = [4, 3.6, 3, 2.4][Math.min(3, cfg.waiter || 1)];
           for (const p of this.plates) {
             if (!p.dish || p.dish.unknown) continue;
             const party = this.parties.find((x) => x.state === 'wait' && x.order.some((o, i) => o === p.dish.key && !x.got[i]));

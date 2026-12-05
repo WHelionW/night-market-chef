@@ -28,7 +28,7 @@
         emitZone: { type: 'random', source: new Phaser.Geom.Ellipse(0, 0, 120 * sz, 16 * sz) },
       }).setDepth(70);
       const bar = this.add.graphics().setDepth(47);
-      const label = T(this, x, y + 104 * sz, `${sp.name} ${i + 1}`, 15, '#fff3d6').setOrigin(0.5).setDepth(47);
+      const label = T(this, x, y + 120 * sz, `${sp.name} ${i + 1}`, 15, '#fff3d6').setOrigin(0.5).setDepth(47);
       const warn = T(this, x, y - 120 * sz, '', 22, '#ff5a4f').setOrigin(0.5).setDepth(72);
       const zone = this.add.zone(x, y - 6 * sz, 236 * sz, 210 * sz).setInteractive().setDepth(61);
       zone.role = { type: 'pot', st: kind, i };
@@ -45,7 +45,7 @@
     },
     potLoad(u, k) {
       const ing = D.ING[k];
-      if (!ing || !ing[u.kind]) { this.say(`${ing ? ing.name : '這個'}不適合放進${u.sp.name}`, u.x, u.y - 120 * u.sz); return false; }
+      if (!ing || !ing[u.kind === 'steamer' ? 'steam' : 'stew']) { this.say(`${ing ? ing.name : '這個'}不適合放進${u.sp.name}`, u.x, u.y - 120 * u.sz); return false; }
       if (u.food) { this.say(u.burnt ? '先把乾掉的倒掉' : `${u.sp.name}裡已經有東西了`, u.x, u.y - 120 * u.sz); return false; }
       const wm = this.winMul(), t = ing.t * u.sp.tMul;
       u.food = { ing: k, season: null, p: 0, t, pEnd: 1 + (ing.wp * u.sp.wpMul * wm) / t, tosses: 3 };
@@ -103,7 +103,7 @@
       const food = u.food, burnt = u.burnt; let key = food ? D.dishKey(u.kind, food.ing, food.season) : null;
       this.clearPot(u); Sfx.trash();
       this.tweens.add({ targets: this.tools.bin.img, angle: { from: -10, to: 0 }, duration: 300, ease: 'Elastic.out' });
-      if (food) this.chargeWaste(D.WASTE.ofDish(key, burnt, !D.DISH[key]), burnt ? D.WASTE.scoreBurnt : D.WASTE.scoreDish);
+      if (food) { if (!burnt) this.mistake(key, 'waste'); this.chargeWaste(D.WASTE.ofDish(key, burnt, !D.DISH[key]), burnt ? D.WASTE.scoreBurnt : D.WASTE.scoreDish); }
       this.lessonEvent('dump');
     },
     stepPot(u, dt) {
@@ -113,7 +113,7 @@
       if (!u.burnt) {
         f.p += (dt / f.t) * (this.cfg.cookMul || 1);
         if (f.p >= f.pBurn) {
-          u.burnt = true; this.st.burnt++; Sfx.burnt(); this.floatTxt(u.sp.burnTxt, u.x, u.y - 110 * u.sz, '#ff5a4f');
+          u.burnt = true; this.st.burnt++; this.mistakeFood(u.kind, f, 'burnt'); Sfx.burnt(); this.floatTxt(u.sp.burnTxt, u.x, u.y - 110 * u.sz, '#ff5a4f');
           u.base.setTint(0x9a8a7a); u.imgs.burnt.setAlpha(1); u.imgs.ok.setAlpha(0); u.imgs.raw.setAlpha(0);
         } else {
           const rawA = 1 - clamp((f.p - 0.2) / 0.8, 0, 1), burnA = clamp((f.p - f.pEnd) / (f.pBurn - f.pEnd), 0, 1);
@@ -126,7 +126,7 @@
       u._bt -= dt;
       if (shown && u._bt <= 0) {
         u._bt = 0.1;
-        const bw = 170 * u.sz; this.drawBar(u.bar, u.x - bw / 2, u.y + 84 * u.sz, bw, Math.min(f.p, f.pBurn), f.pEnd, f.pBurn);
+        const bw = 150 * u.sz; this.drawBar(u.bar, u.x - bw / 2, u.y + 100 * u.sz, bw, Math.min(f.p, f.pBurn), f.pEnd, f.pBurn);
         u.warn.setText(u.burnt ? '倒掉重來' : f.p > f.pEnd ? '快起鍋！' : f.p >= 1 ? '好了！點一下裝盤' : '');
       }
     },

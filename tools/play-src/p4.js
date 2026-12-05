@@ -131,6 +131,13 @@
     dropTarget(x, y, d) {
       const r = d.r, v = this.view, inR = (cx, cy, w, h) => x > cx - w / 2 && x < cx + w / 2 && y > cy - h / 2 && y < cy + h / 2;
       if (Phaser.Geom.Rectangle.Contains(this.binRect, x, y) && r.item !== 'opener') return { kind: 'bin' };
+      // v5 修正「鹹酥溪蝦裝不了盤」：拖曳時菜是畫在手指上方 50px，玩家把「菜」對準盤子時手指其實在盤子下緣／料理台上，
+      // 以前會先被「炸鍋的放置範圍」（往上延伸到出菜檯）吃掉 → 變成丟回炸鍋。現在先判斷盤子（手指或菜的位置任一個在盤子上都算），
+      // 而且鍋子的放置範圍不會超過料理台上緣。
+      const gy = y - 50;
+      const cooked = r.type === 'wok' || r.type === 'fry' || r.type === 'pot';
+      if (r.type !== 'src' || !D.SEASON[r.item]) for (const q of this.plates) if (inR(q.x, q.y, 124, this.L.passH + 8) || (cooked && x > q.x - 62 && x < q.x + 62 && gy > q.y - this.L.passH / 2 && gy < q.y + this.L.passH / 2)) return { kind: 'plate', p: q };
+      if (y < this.L.workTop + 2 && y > this.L.passTop) return null;
       if (v === 'wok') for (const w of this.woks) if (inR(w.x, w.y, 270 * w.sz, 240 * w.sz)) return { kind: 'wok', w };
       if (v === 'fryer') for (const fr of this.fryers) if (inR(fr.x + 10 * fr.sz, fr.y - 20 * fr.sz, 340 * fr.sz, 270 * fr.sz)) return { kind: 'fry', fr };
       if (this.pots[v]) for (const u of this.pots[v]) if (inR(u.x, u.y - 10 * u.sz, 250 * u.sz, 240 * u.sz)) return { kind: 'pot', u };
@@ -242,7 +249,13 @@
     addIng(w, k) {
       if (w.npc) { this.say('這口鍋交給二廚了', w.x, w.y - 100); return false; }
       if (w.burnt) { this.say('先把燒焦的倒掉！', w.x, w.y - 90); return false; }
-      if (w.food) { this.say('這鍋還在炒', w.x, w.y - 90); return false; }
+      if (w.food && w.food.ing === 'rice' && !w.food.add && D.RICE_ADD.includes(k)) { // v5 炒飯：白飯在鍋裡 → 加料
+        w.food.add = k;
+        const ic = this.add.image(26 * w.sz, -18 * w.sz, `${k}_ok`); ic.setScale((70 * w.sz) / ic.width); w.foodLayer.add(ic); w.food.addImg = ic;
+        Sfx.drop(); this.oil.explode(8, w.x, w.y - 10); this.markHint('drag');
+        return true;
+      }
+      if (w.food) { this.say(w.food.ing === 'rice' && w.food.add ? '炒飯已經加過料了' : '這鍋還在炒', w.x, w.y - 90); return false; }
       const ing = D.ING[k], wm = this.winMul();
       w.food = { ing: k, season: null, p: 0, stick: 0, tosses: 0, bigTosses: 0, oilT: 0, pEnd: 1 + (ing.wp * wm) / ing.t, wokhei: false };
       w.food.pBurn = w.food.pEnd + (ing.wo * Math.max(0.85, wm)) / ing.t;
@@ -360,8 +373,9 @@
       const f = w.food;
       if (f.p < 0.8) { this.say('還沒熟！再炒一下', w.x, w.y - 100); return false; }
       const q = f.p < 1 ? '半熟' : f.p <= f.pEnd ? '完美' : '過熟';
-      const key = D.dishKey('wok', f.ing, f.season);
-      const dish = D.DISH[key] ? key : D.DISH[D.dishKey('wok', f.ing, null)] ? D.dishKey('wok', f.ing, null) : key;
+      const key = D.dishKey('wok', f.ing, f.season, f.add);
+      const dish = D.DISH[key] ? key : D.DISH[D.dishKey('wok', f.ing, null, f.add)] ? D.dishKey('wok', f.ing, null, f.add) : key;
+      if ((D.ING[f.ing].toss || 2) > f.tosses) this.say(`炒飯要翻 ${D.ING[f.ing].toss} 下才會粒粒分明`, w.x, w.y - 100);
       this.putOnPlate(p, { key: dish, ing: f.ing, season: f.season, q, tosses: f.tosses, wokhei: f.wokhei, img: D.DISH[dish] ? D.dishImg(D.DISH[dish]) : `${f.ing}_ok`, unknown: !D.DISH[dish] });
       this.clearWok(w);
       return true;
@@ -396,7 +410,7 @@
       this.clearWok(w); Sfx.trash();
       this.tweens.add({ targets: this.tools.bin.img, angle: { from: -10, to: 0 }, duration: 300, ease: 'Elastic.out' });
       if (burnt) this.markHint('burn');
-      if (food) this.chargeWaste(D.WASTE.ofDish(key, burnt, !D.DISH[key]), burnt ? D.WASTE.scoreBurnt : D.WASTE.scoreDish);
+      if (food) { if (!burnt) this.mistake(key, 'waste'); this.chargeWaste(D.WASTE.ofDish(key, burnt, !D.DISH[key]), burnt ? D.WASTE.scoreBurnt : D.WASTE.scoreDish); }
       this.lessonEvent('dump');
     }
 
@@ -424,6 +438,11 @@
       if (fr.burnt) { this.say('炸焦了！拖去垃圾桶', fr.x, fr.y - 120); Sfx.bad(); return; }
       if (fr.state === 'loaded' || (fr.state === 'up' && f.p < 0.8)) return this.fryDown(fr);
       if (fr.state === 'frying') return this.fryUp(fr);
+      if (fr.state === 'up' && f.shakes >= 3 && f.p >= 0.8) { // v5：甩完油再點一下＝直接裝到空盤子
+        const pl = this.plates.find((q) => !q.dish);
+        if (pl) { this.plateFry(pl, fr); return; }
+        this.say('出菜盤滿了', fr.x, fr.y - 120); return;
+      }
       if (fr.state === 'up') { // 甩油
         f.shakes++;
         this.tweens.killTweensOf(fr.basket);
@@ -489,12 +508,13 @@
       const fr = fr0 || this.fryer, food = fr && fr.food, burnt = fr && fr.burnt, key = food ? (D.dishKey('fryer', food.ing, food.season) || food.ing) : null;
       this.clearFry(fr); Sfx.trash();
       this.tweens.add({ targets: this.tools.bin.img, angle: { from: -10, to: 0 }, duration: 300, ease: 'Elastic.out' });
-      if (food) this.chargeWaste(D.WASTE.ofDish(key, burnt, !D.DISH[key]), burnt ? D.WASTE.scoreBurnt : D.WASTE.scoreDish);
+      if (food) { if (!burnt) this.mistake(key, 'waste'); this.chargeWaste(D.WASTE.ofDish(key, burnt, !D.DISH[key]), burnt ? D.WASTE.scoreBurnt : D.WASTE.scoreDish); }
       this.lessonEvent('dump');
     }
     trashPlate(p) {
       const dish = p.dish; this.clearPlate(p); Sfx.trash();
       this.tweens.add({ targets: this.tools.bin.img, angle: { from: -10, to: 0 }, duration: 300, ease: 'Elastic.out' });
+      if (dish) this.mistake(dish.key, 'waste');
       if (dish) this.chargeWaste(D.WASTE.ofDish(dish.key, false, dish.unknown), dish.unknown ? D.WASTE.scoreDish : D.WASTE.scoreDish);
     }
     trashBeer(b) {

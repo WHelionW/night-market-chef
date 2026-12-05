@@ -23,7 +23,7 @@
     cabbage:  { name: '高麗菜', t: 3.4, wp: 6.0, wo: 4.0, box: 'basket' },
     shrimp:   { name: '鮮蝦',   t: 3.4, wp: 5.5, wo: 4.0, steam: true, box: 'tank', fry: true },
     hardclam: { name: '海瓜子', t: 3.6, wp: 5.5, wo: 3.8, steam: true, box: 'tank' },
-    squid:    { name: '中卷',   t: 4.0, wp: 5.0, wo: 3.6, steam: true, box: 'basket' },
+    squid:    { name: '中卷',   t: 4.0, wp: 5.0, wo: 3.6, steam: true, box: 'basket', fry: true },
     chive:    { name: '韭菜花絞肉', t: 3.6, wp: 5.0, wo: 3.6, box: 'basket' },
     oyster:   { name: '蚵仔',   t: 3.6, wp: 5.0, wo: 3.4, stew: true, box: 'basket', fry: true },
     loofah:   { name: '絲瓜',   t: 3.8, wp: 5.0, wo: 3.4, box: 'basket' },
@@ -31,7 +31,9 @@
     hakka:    { name: '客家小炒料', t: 4.4, wp: 4.6, wo: 3.2, box: 'basket' },
     cuttle:   { name: '花枝',   t: 4.2, wp: 4.6, wo: 3.2, box: 'basket', fry: true },
     crab:     { name: '螃蟹',   t: 5.0, wp: 4.6, wo: 3.2, steam: true, box: 'tank' },
-    lobster:  { name: '龍蝦',   t: 5.6, wp: 4.4, wo: 3.0, box: 'tank' },
+    // v5 炒飯：白飯（從櫃檯飯鍋盛）先下鍋，再加一樣已有的料（蝦、高麗菜、羊肉、中卷、螃蟹）＋調味；要多翻 4 下
+    rice:     { name: '白飯',   t: 4.6, wp: 5.0, wo: 3.4, box: 'basket', toss: 4, binImg: 'ricecooker' },
+    lobster:  { name: '龍蝦',   t: 5.6, wp: 4.4, wo: 3.0, steam: true, box: 'tank' },
   };
   // 調味料
   NM.SEASON = {
@@ -77,6 +79,23 @@
     { id: 'crab_chili',     station: 'wok',   ing: 'crab',     season: 'chili',   name: '辣炒螃蟹',   price: 240, rank: 4, cost: 24000, premium: true },
     { id: 'lobster',        station: 'wok',   ing: 'lobster',  season: null,      name: '炒龍蝦',     price: 295, rank: 5, cost: 36000, premium: true },
     { id: 'lobster_garlic', station: 'wok',   ing: 'lobster',  season: 'garlic',  name: '蒜蓉龍蝦',   price: 335, rank: 5, cost: 48000, premium: true },
+    // v5 同食材多變化：用已有的食材＋調味料組出新菜（不增加食材種類，欄位不用多翻頁）
+    { id: 'cabbage_garlic', station: 'wok',   ing: 'cabbage',  season: 'garlic',  name: '蒜炒高麗菜', price: 90,  rank: 1, cost: 1800 },
+    { id: 'veg_sacha',      station: 'wok',   ing: 'veg',      season: 'sacha',   name: '沙茶空心菜', price: 95,  rank: 1, cost: 2000 },
+    { id: 'clam_basil',     station: 'wok',   ing: 'clam',     season: 'basil',   name: '塔香蛤蜊',   price: 120, rank: 1, cost: 2200 },
+    { id: 'hardclam_chili', station: 'wok',   ing: 'hardclam', season: 'chili',   name: '辛炒海瓜子', price: 135, rank: 2, cost: 4200 },
+    { id: 'squid_sacha',    station: 'wok',   ing: 'squid',    season: 'sacha',   name: '沙茶中卷',   price: 145, rank: 2, cost: 5000 },
+    { id: 'f_squid_pepsalt', station: 'fryer', ing: 'squid',   season: 'pepsalt', name: '椒鹽中卷',   price: 150, rank: 2, cost: 6000, needs: 'fryer' },
+    { id: 'lamb_basil',     station: 'wok',   ing: 'lamb',     season: 'basil',   name: '塔香羊肉',   price: 165, rank: 3, cost: 9000 },
+    { id: 'cuttle_basil',   station: 'wok',   ing: 'cuttle',   season: 'basil',   name: '塔香花枝',   price: 180, rank: 3, cost: 11000 },
+    { id: 's_lobster_garlic', station: 'steamer', ing: 'lobster', season: 'garlic', name: '蒜蓉蒸龍蝦', price: 360, rank: 5, cost: 52000, needs: 'steamer', premium: true },
+    // v5 炒飯家族（炒鍋）：白飯＋已有的料＋調味；翻炒要 4 下
+    { id: 'rice_garlic',      station: 'wok', ing: 'rice', season: 'garlic', name: '蒜香炒飯',     price: 85,  rank: 0, cost: 1200 },
+    { id: 'rice_cabbage',     station: 'wok', ing: 'rice', add: 'cabbage', season: null, name: '高麗菜炒飯', price: 95,  rank: 1, cost: 1600 },
+    { id: 'rice_shrimp',      station: 'wok', ing: 'rice', add: 'shrimp',  season: null, name: '蝦仁炒飯',   price: 120, rank: 1, cost: 2800 },
+    { id: 'rice_squid_basil', station: 'wok', ing: 'rice', add: 'squid',   season: 'basil', name: '塔香中卷炒飯', price: 140, rank: 2, cost: 4800 },
+    { id: 'rice_lamb_sacha',  station: 'wok', ing: 'rice', add: 'lamb',    season: 'sacha', name: '沙茶羊肉炒飯', price: 160, rank: 3, cost: 8500 },
+    { id: 'rice_crab',        station: 'wok', ing: 'rice', add: 'crab',    season: null, name: '蟹肉炒飯',   price: 230, rank: 4, cost: 22000, premium: true },
     // v5 蒸籠：贈送「清蒸蛤蜊」；其餘靠階級＋食譜費
     { id: 's_clam',          station: 'steamer', ing: 'clam',   season: null,      name: '清蒸蛤蜊',   price: 125, rank: 1, cost: 0, needs: 'steamer' },
     { id: 's_shrimp_garlic', station: 'steamer', ing: 'shrimp', season: 'garlic',  name: '蒜蓉蒸蝦',   price: 160, rank: 2, cost: 6000, needs: 'steamer' },
@@ -91,11 +110,12 @@
   NM.DISH = {};
   NM.DISHES.forEach((d) => (NM.DISH[d.id] = d));
   NM.KEY_PREFIX = { fryer: 'f_', steamer: 's_', stew: 'st_' };
-  NM.dishKey = (station, ing, season) => (NM.KEY_PREFIX[station] || '') + ing + (season ? '_' + season : '');
+  NM.dishKey = (station, ing, season, add) => (NM.KEY_PREFIX[station] || '') + ing + (add ? '_' + add : '') + (season ? '_' + season : '');
+  NM.RICE_ADD = ['shrimp', 'cabbage', 'lamb', 'squid', 'crab'];   // 可以加進炒飯的料（都是已有的食材）
   // v4：食譜費 ×1.3（四捨五入到 100）
   NM.DISHES.forEach((d) => (d.cost = Math.round((d.cost * 1.3) / 100) * 100));
   // 同食材不同調味的菜，用專屬圖示（點菜單上一眼分得出來）
-  NM.DISH_ART = ['clam', 'hardclam_basil', 'veg_garlic', 'shrimp_garlic', 'squid', 'squid_basil', 'crab', 'crab_chili', 'lobster', 's_clam', 's_shrimp_garlic', 's_squid_wuwei', 's_crab', 'st_clam_garlic', 'st_oyster', 'st_lamb', 'st_lamb_sesame'];
+  NM.DISH_ART = ['rice_garlic', 'rice_cabbage', 'rice_shrimp', 'rice_squid_basil', 'rice_lamb_sacha', 'rice_crab', 'cabbage_garlic', 'veg_sacha', 'clam_basil', 'hardclam_chili', 'squid_sacha', 'f_squid_pepsalt', 'lamb_basil', 'cuttle_basil', 's_lobster_garlic', 'clam', 'hardclam_basil', 'veg_garlic', 'shrimp_garlic', 'squid', 'squid_basil', 'crab', 'crab_chili', 'lobster', 's_clam', 's_shrimp_garlic', 's_squid_wuwei', 's_crab', 'st_clam_garlic', 'st_oyster', 'st_lamb', 'st_lamb_sesame'];
   NM.dishImg = (d) => (d.drink ? d.img : NM.DISH_ART.includes(d.id) ? `dish_${d.id}` : d.beer ? 'beer_open' : d.station === 'fryer' ? `${d.ing}_fried` : `${d.ing}_ok`);
 
   // 場地
@@ -132,11 +152,18 @@
 
   // 桌椅等級：cap＝每桌最多幾位客人（同桌一張點菜單，不會互相擋住）
   NM.TABLES = [
-    { name: '破舊小桌', tex: 'tbl1', cap: 1, w: 120 },
-    { name: '雙人桌',   tex: 'tbl2', cap: 2, w: 150 },
-    { name: '四人桌',   tex: 'tbl3', cap: 4, w: 168 },
-    { name: '六人圓桌', tex: 'tbl4', cap: 6, w: 180 },
+    { name: '折疊小桌',   tex: 'tbl1', cap: 1, w: 120 },
+    { name: '木桌',       tex: 'tbl2', cap: 2, w: 150 },
+    { name: '圓桌轉盤',   tex: 'tbl3', cap: 4, w: 168 },
+    { name: '包廂圓桌',   tex: 'tbl4', cap: 6, w: 180, booth: true },
   ];
+  // v5 桌椅三條升級線：樣子（上面 TABLES）、舒適度（椅子）、數量（依店面等級有上限）
+  NM.CHAIRS = ['塑膠凳', '木椅', '靠背椅', '沙發座'];
+  NM.CHAIR_FX = { pat: 0.06, tip: 0.02 };                 // 每級：耐心 +6%、小費 +2%
+  NM.TABLE_N_CAP = [4, 4, 5, 5, 5, 5];                    // 各店面最多幾張桌（路邊攤／夜市 4、熱炒店以上 5）
+  // v5 幫手：清潔阿姨（1 級只收桌；2 級起也收錢、小費 +5%→+10%）、外場幫手（1 級起收錢＋送菜、小費 +10%→+20%）
+  NM.HELPER_TIP = { helper: [0, 0, 0.05, 0.10], waiter: [0, 0.10, 0.15, 0.20], cap: 0.25 };
+  NM.helperTip = (up) => Math.min(NM.HELPER_TIP.cap, NM.HELPER_TIP.helper[up.helper || 0] + NM.HELPER_TIP.waiter[up.waiter || 0]);
 
   NM.THEMES = [
     { id: 'lantern', name: '紅燈籠（預設）', free: true },
@@ -158,28 +185,30 @@
     plates:    { cat: 'kitchen', name: '多一個出菜盤', max: 2, cost: L([1200, 5000]), rank: L([0, 1]), desc: (lv) => `出菜盤 ${2 + lv} → ${3 + lv} 個` },
     fridge:    { cat: 'drinks', name: '飲料冰箱', max: 4, cost: L([2500, 8000, 18000, 40000]), rank: L([0, 1, 2, 3]), desc: (lv) => { const n = NM.FRIDGE[lv + 1]; return `升級成「${n.name}」：${n.blurb}`; }, ad: true },
     // 外場
-    tables:    { cat: 'dining', name: '升級桌椅', max: 3, cost: L([3000, 9000, 24000]), rank: L([0, 1, 3]), desc: (lv) => `${NM.TABLES[lv].name} → ${NM.TABLES[lv + 1].name}（一桌最多 ${NM.TABLES[lv + 1].cap} 人，可接團體客）`, ad: true },
+    tables:    { cat: 'dining', name: '桌子樣式', max: 3, cost: L([3000, 9000, 24000]), rank: L([0, 1, 3]), desc: (lv) => `${NM.TABLES[lv].name} → ${NM.TABLES[lv + 1].name}（一桌最多 ${NM.TABLES[lv + 1].cap} 人，可接團體客${NM.TABLES[lv + 1].booth ? '，加屏風包廂' : ''}）`, ad: true },
+    chairs:    { cat: 'dining', name: '椅子舒適度', max: 3, cost: L([3000, 9000, 22000]), rank: L([0, 1, 3]), desc: (lv) => `${NM.CHAIRS[lv]} → ${NM.CHAIRS[lv + 1]}：客人耐心 +${Math.round(NM.CHAIR_FX.pat * 100 * (lv + 1))}%、小費 +${Math.round(NM.CHAIR_FX.tip * 100 * (lv + 1))}%（累計）`, ad: true },
+    tableN:    { cat: 'dining', name: '加開桌數', max: 2, cost: L([12000, 30000]), rank: L([2, 3]), desc: (lv) => `桌子 ${3 + lv} → ${4 + lv} 張（同時接更多組客人）`, capReq: (lv, S) => (4 + lv > NM.TABLE_N_CAP[S.loc || 0] ? `目前店面最多 ${NM.TABLE_N_CAP[S.loc || 0]} 張，搬到「熱炒店」以上才能再加` : '') },
     fan:       { cat: 'dining', name: '電風扇', max: 3, cost: L([1500, 4000, 9000]), rank: L([0, 1, 2]), desc: () => '客人涼快，耐心下降 -10%', ad: true },
     tea:       { cat: 'dining', name: '奉茶桶', max: 2, cost: L([2000, 6000]), rank: L([1, 2]), desc: () => '客人入座先喝茶，初始耐心 +12%' },
     tv:        { cat: 'dining', name: '棒球轉播電視', max: 1, cost: L([8000]), rank: L([2]), desc: () => '看球看到忘記等，耐心下降 -15%' },
     sign:      { cat: 'dining', name: '霓虹招牌', max: 4, cost: L([2500, 6000, 13000, 26000]), rank: L([0, 1, 2, 3]), desc: () => '每道菜售價 +5%' },
     // 清潔
     rag:       { cat: 'kitchen', name: '超細纖維抹布', max: 1, cost: L([800]), rank: L([0]), desc: () => '打翻的湯汁點 1 下就乾淨（原本要 2 下）' },
-    helper:    { cat: 'helper', name: '請清潔阿姨', max: 1, cost: L([15000]), rank: L([2]), desc: () => '阿姨會自動收桌、拖地' },
+    helper:    { cat: 'helper', name: '清潔阿姨', max: 3, cost: L([15000, 30000, 60000]), rank: L([2, 3, 4]), desc: (lv) => ['1 級：只收碗盤、擦桌子、拖地，桌子空得更快（不收錢）', '2 級：收桌時也收錢，小費 +5%', '3 級：收錢更勤快，小費 +10%'][lv] + '（和外場的小費加成相加，最多 +25%）' },
     // v4b 新增（資料驅動；ECONOMY.md / economy_sim.py 用同一份數值）
     porcelain: { cat: 'kitchen', name: '盤子升級', max: 2, cost: L([4000, 14000]), rank: L([1, 3]), desc: (lv) => (lv ? '高級瓷盤：出菜盤 +1、小費 +3%' : '美耐皿換瓷盤：出菜盤 +1、小費 +3%') },
     dishwasher:{ cat: 'kitchen', name: '洗碗機', max: 2, cost: L([7000, 18000]), rank: L([2, 3]), desc: (lv) => (lv ? '髒桌子自動收得更快（2 秒）' : '髒桌子放著會自己收（5 秒）') },
     rice:      { cat: 'dining', name: '自助白飯', max: 1, cost: L([5000]), rank: L([1]), desc: () => '電鍋白飯吃到飽：客人耐心下降 -10%' },
     menuboard: { cat: 'dining', name: '菜單看板', max: 1, cost: L([3500]), rank: L([1]), desc: () => '客人看板點菜，初始耐心 +8%' },
-    cardpay:   { cat: 'dining', name: '刷卡機／行動支付', max: 2, cost: L([6000, 16000]), rank: L([1, 3]), desc: (lv) => (lv ? '行動支付：小費再 +3%、結帳更快' : '刷卡機：小費 +3%、桌上的錢 3 秒後自動入帳') },
+    cardpay:   { cat: 'dining', name: '刷卡機／行動支付', max: 2, cost: L([6000, 16000]), rank: L([1, 3]), desc: (lv) => (lv ? '行動支付：小費再 +3%' : '刷卡機（付款方式，不是幫手）：沒人收的錢 3 秒後自動刷卡入帳，小費 +3%') },
     takeout:   { cat: 'dining', name: '外帶窗口', max: 1, cost: L([20000]), rank: L([3]), desc: () => '外帶客：每天收入 +8%（不佔桌位）' },
     fan2:      { cat: 'dining', name: '工業大風扇', max: 2, cost: L([9000, 20000]), rank: L([2, 4]), desc: () => '耐心下降再 -6%', needs: 'fan' },
     drinks:    { cat: 'drinks', name: '飲料菜單', max: 5, cost: L([2000, 4000, 7000, 12000, 18000]), rank: L([0, 1, 2, 3, 3]), desc: (lv) => `解鎖「${NM.DRINKS[lv].name}」`, hidden: true },
     beertower: { cat: 'drinks', name: '自動開瓶器', max: 1, cost: L([12000]), rank: L([2]), desc: () => '已併入飲料冰箱（啤酒塔）', hidden: true },
     luckycat:  { cat: 'decor', name: '招財貓', max: 3, cost: L([3000, 9000, 22000]), rank: L([0, 2, 4]), desc: () => '櫃檯招財貓揮手：小費 +2%' },
     lantern:   { cat: 'decor', name: '幸運紅燈籠', max: 2, cost: L([5000, 15000]), rank: L([1, 3]), desc: () => '好運滿滿：評價小費 +2%' },
-    cashier:   { cat: 'helper', name: '收銀員', max: 2, cost: L([30000, 70000]), rank: L([3, 4]), desc: (lv) => (lv ? '自動結帳：客人吃完直接付錢、桌子馬上空出來' : '自動收桌上的錢') },
-    waiter:    { cat: 'helper', name: '外場工讀生', max: 1, cost: L([90000]), rank: L([4]), desc: () => '裝好盤的菜會自動送到對的那桌（每 4 秒一盤）' },
+    cashier:   { cat: 'helper', name: '收銀員', max: 2, cost: L([30000, 70000]), rank: L([3, 4]), desc: () => '已併入外場幫手（收錢）', hidden: true },
+    waiter:    { cat: 'helper', name: '外場幫手', max: 3, cost: L([45000, 80000, 130000]), rank: L([3, 4, 5]), desc: (lv) => ['1 級：收錢＋把裝好盤的菜送到對的那桌（每 3.6 秒一盤），小費 +10%', '2 級：送菜更快（每 3 秒），小費 +15%', '3 級：送菜最快（每 2.4 秒），小費 +20%'][lv] + '（和清潔阿姨一起收錢更快；小費加成最多 +25%）' },
     cook2:     { cat: 'helper', name: '二廚', max: 3, cost: L([120000, 200000, 320000]), rank: L([4, 5, 5]), desc: (lv) => `二廚接手 1 口鍋，自動炒${['炒空心菜／炒蛤蜊', '＋高麗菜／蒜炒空心菜', '＋大部分不調味的菜'][lv]}（偶爾失手、沒有鍋氣）`, needs: 'woks' },
     automachine:{ cat: 'helper', name: '自動料理機', max: 2, cost: L([380000, 600000]), rank: L([5, 5]), desc: (lv) => `機器自動做 ${lv + 1} 道指定的菜：品質普通、沒有鍋氣（手炒才拿得到最高分）` },
   };
@@ -249,10 +278,10 @@
   NM.CHAR_INFO = {
     office:  { name: '上班族',   minor: false, beer: 1.3, pat: 0.95, fav: ['veg_garlic', 'shrimp'] },
     auntie:  { name: '菜市場阿姨', minor: false, beer: 0.4, pat: 1.1, fav: ['veg', 'cabbage', 'loofah_sesame'] },
-    taike:   { name: '台客',     minor: false, beer: 1.8, pat: 0.85, fav: ['clam', 'lamb_sacha', 'chive_chili'] },
-    student: { name: '高中生',   minor: true,  beer: 0,   pat: 1.0, fav: ['f_shrimp_pepsalt', 'squid', 'veg'] },
+    taike:   { name: '台客',     minor: false, beer: 1.8, pat: 0.85, fav: ['clam', 'lamb_sacha', 'chive_chili', 'rice_lamb_sacha'] },
+    student: { name: '高中生',   minor: true,  beer: 0,   pat: 1.0, fav: ['f_shrimp_pepsalt', 'squid', 'veg', 'rice_shrimp', 'rice_garlic'] },
     grandpa: { name: '老伯',     minor: false, beer: 0.8, pat: 1.25, fav: ['hakka', 'oyster', 'clam'] },
-    worker:  { name: '工人',     minor: false, beer: 1.6, pat: 0.9, fav: ['lamb_sacha', 'shrimp', 'cabbage'] },
+    worker:  { name: '工人',     minor: false, beer: 1.6, pat: 0.9, fav: ['lamb_sacha', 'shrimp', 'cabbage', 'rice_cabbage', 'rice_lamb_sacha'] },
     lady:    { name: '小資女',   minor: false, beer: 0.7, pat: 1.0, fav: ['hardclam_basil', 'loofah_sesame', 'squid_basil'] },
     uncle:   { name: '阿伯',     minor: false, beer: 1.4, pat: 1.05, fav: ['crab', 'clam', 'f_oyster_pepsalt'] },
     granny:  { name: '阿嬤',     minor: false, beer: 0,   pat: 1.3, fav: ['cabbage', 'loofah_sesame', 'veg'] },
@@ -267,7 +296,20 @@
     { name: '工地同事', chars: ['worker', 'taike', 'worker'] },
     { name: '觀光客', chars: ['tourist', 'tourist'] },
   ];
-  NM.CHARS = Object.keys(NM.CHAR_INFO);
+  // v5 新常客的專屬立繪（reg: true → 不會出現在一般隨機客人裡）
+  Object.assign(NM.CHAR_INFO, {
+    rtaxi:       { name: '運將',   reg: true, minor: false, beer: 0,   pat: 0.9,  fav: ['veg_sacha', 'rice_garlic'] },
+    rfisher:     { name: '漁夫',   reg: true, minor: false, beer: 1.6, pat: 1.1,  fav: ['f_shrimp_pepsalt', 'clam_basil'] },
+    rnurse:      { name: '護理師', reg: true, minor: false, beer: 0.3, pat: 0.95, fav: ['cabbage_garlic', 'st_clam_garlic'] },
+    rschoolgirl: { name: '國中生', reg: true, minor: true,  beer: 0,   pat: 1.1,  fav: ['rice_shrimp', 'f_shrimp_pepsalt'] },
+    rrider:      { name: '外送員', reg: true, minor: false, beer: 0,   pat: 0.8,  fav: ['rice_lamb_sacha', 'rice_cabbage'] },
+    rguard:      { name: '保全',   reg: true, minor: false, beer: 0.6, pat: 1.0,  fav: ['hardclam_chili', 'squid_sacha'] },
+    rama:        { name: '阿嬤',   reg: true, minor: false, beer: 0,   pat: 1.3,  fav: ['st_clam_garlic', 'cabbage_garlic'] },
+    rstudent:    { name: '大學生', reg: true, minor: false, beer: 1.1, pat: 1.0,  fav: ['rice_garlic', 'rice_squid_basil'] },
+    rcritic:     { name: '美食評論家', reg: true, minor: false, beer: 0.4, pat: 0.95, fav: ['f_squid_pepsalt', 'cuttle_basil'] },
+  });
+  NM.CHARS = Object.keys(NM.CHAR_INFO).filter((k) => !NM.CHAR_INFO[k].reg);   // 隨機客人池
+  NM.ALL_CHARS = Object.keys(NM.CHAR_INFO);                                   // 預載用（含常客專屬立繪）
   NM.isMinor = (c) => !!(NM.CHAR_INFO[c] && NM.CHAR_INFO[c].minor);
   // 常客（具名、會回訪、記得最愛的菜；好感度給小獎勵）
   NM.REGULARS = [
@@ -277,7 +319,49 @@
     { id: 'axiong',  char: 'taike',   name: '阿雄',   from: 12, fav: 'chive_chili',    lines: ['蒼蠅頭配啤酒，讚啦！', '兄弟，夠辣喔', '下次帶整團來捧場'] },
     { id: 'lin',     char: 'grandpa', name: '林伯',   from: 16, fav: 'hakka',          lines: ['客家小炒要有魷魚乾', '年輕人手藝不錯', '這味道跟以前一樣'] },
     { id: 'xiaowen', char: 'lady',    name: '小雯',   from: 20, fav: 'hardclam_basil', lines: ['九層塔多一點～', '我拍照上傳了！', '你們家是我心中第一名'] },
+    // ---- v5 新常客（專屬立繪、個性、多章故事、特別點單挑戰） ----
+    { id: 'azhong', char: 'rtaxi', name: '運將阿忠', from: 4, fav: 'veg_sacha', favs: ['veg_sacha', 'rice_garlic', 'veg'], ch: ['fast', 'fire'], persona: '開了二十年小黃，吃飯永遠趕時間，最怕等。',
+      lines: ['快快快，我車停紅線！', '老闆，照舊、要快！', '今天載到一個怪客人，聽我說…'],
+      story: ['阿忠每天收班都在這裡吃一盤再回家，說這是他一天唯一的「休息站」。', '他偷偷說，女兒考上台大了，學費就是一趟一趟載出來的。', '阿忠決定把小黃換成新車，第一趟「載」的是你——帶整車同事來捧場。'], friends: ['worker', 'office'] },
+    { id: 'haibo', char: 'rfisher', name: '海伯', from: 6, fav: 'f_shrimp_pepsalt', favs: ['f_shrimp_pepsalt', 'clam_basil', 'clam'], ch: ['fire', 'combo'], persona: '港口討海人，嘴很挑，海鮮不新鮮會直接念。',
+      lines: ['蝦要炸到殼都能吃！', '這蛤蜊是今天的吼？', '少年仔，火要夠大！'],
+      story: ['海伯年輕時在遠洋船上當廚工，最懂「海味」怎麼煮才不腥。', '他說颱風天船不能出，就是來你這裡看大家吃飯最開心。', '海伯把自家漁船抓的溪蝦介紹給你，說：「這樣才配得上你的手藝」。'], friends: ['uncle', 'worker'] },
+    { id: 'xiaofang', char: 'rnurse', name: '護理師小芳', from: 7, fav: 'cabbage_garlic', favs: ['cabbage_garlic', 'st_clam_garlic', 'cabbage'], ch: ['nobasil', 'fast'], persona: '大夜班護理師，下班只想吃清爽的，不吃九層塔。',
+      lines: ['九層塔不要喔，拜託～', '剛下大夜，好餓…', '你們的高麗菜是我的充電站'],
+      story: ['小芳值完十二小時的班，總是點一盤蒜炒高麗菜配白飯，說「吃到青菜才像活過來」。', '她說病房最難的不是累，是看著病人沒胃口——所以她特別珍惜好好吃一頓。', '小芳帶整個護理站的同事來慶功：「今天的病人全部順利出院！」'], friends: ['lady', 'office'] },
+    { id: 'xiaoan', char: 'rschoolgirl', name: '小安', from: 9, fav: 'rice_shrimp', favs: ['rice_shrimp', 'f_shrimp_pepsalt', 'rice_garlic'], ch: ['fast', 'combo'], persona: '補習班下課的國中生，零用錢不多，最愛蝦仁炒飯。（未成年，不點酒）',
+      lines: ['老闆，蝦仁炒飯一份！', '我今天考一百分！', '可以多一點蝦仁嗎？嘿嘿'],
+      story: ['小安說爸媽都上晚班，補習完就自己來吃炒飯，邊吃邊寫作業。', '她偷偷說長大想當廚師，問你炒飯要怎麼才會粒粒分明。', '小安帶爸媽一起來吃，爸爸說：「原來她天天講的就是這家！」'], friends: ['student', 'auntie'] },
+    { id: 'akai', char: 'rrider', name: '外送阿凱', from: 10, fav: 'rice_lamb_sacha', favs: ['rice_lamb_sacha', 'rice_cabbage', 'lamb_sacha'], ch: ['fast'], persona: '外送員，一邊吃一邊看單，每分鐘都是錢。',
+      lines: ['我下一單 10 分鐘後！', '沙茶羊肉炒飯，快！', '你們家外送評價超高的'],
+      story: ['阿凱一天跑四十單，只有在這裡吃飯時會把手機翻面放。', '他說存錢是為了開一家自己的小吃店，問你一開始最難的是什麼。', '阿凱的小吃店開幕了！他說招牌菜是跟你學的沙茶炒飯。'], friends: ['taike', 'worker'] },
+    { id: 'dege', char: 'rguard', name: '保全德哥', from: 11, fav: 'hardclam_chili', favs: ['hardclam_chili', 'squid_sacha', 'hardclam_basil'], ch: ['fire', 'nobasil'], persona: '大樓夜班保全，愛吃辣，喜歡跟老闆聊天。',
+      lines: ['要大火！要辣！', '今晚巡邏前補一下體力', '老闆，你這鑊氣有練過喔'],
+      story: ['德哥以前是職業軍人，退伍後當保全，說夜班最需要一盤夠辣的菜提神。', '他說社區有個獨居老人，他每天會多帶一份菜過去。', '德哥退休了，最後一班帶著整個保全隊來吃，說要謝謝你陪他們過每個夜班。'], friends: ['grandpa', 'uncle'] },
+    { id: 'xiulan', char: 'rama', name: '秀蘭阿嬤', from: 13, fav: 'st_clam_garlic', favs: ['st_clam_garlic', 'cabbage_garlic', 'cabbage'], ch: ['combo'], persona: '市場賣菜的阿嬤，什麼都要「剛剛好」。',
+      lines: ['湯要清，蛤蜊要開', '阿嬤賣的菜最新鮮', '少年仔，吃飽沒？'],
+      story: ['秀蘭阿嬤在市場賣了五十年的菜，你的高麗菜就是跟她批的。', '她說年輕時也開過小吃攤，後來為了照顧孫子才收起來。', '阿嬤把她的老鍋鏟送給你：「這支炒過幾萬盤，換你傳下去」。'], friends: ['granny', 'auntie'] },
+    { id: 'azhe', char: 'rstudent', name: '大學生阿哲', from: 14, fav: 'rice_garlic', favs: ['rice_garlic', 'rice_squid_basil', 'chive_chili'], ch: ['combo', 'fast'], persona: '宵夜之王，常常揪一整群同學。',
+      lines: ['宵夜時間到！', '三盤一起上，我們要開黑', '老闆，蒜香炒飯加大！'],
+      story: ['阿哲說期末考前一定要來吃蒜香炒飯，是他們系上的「考試保佑餐」。', '他在網路上幫你寫了一篇超長食記，按讚破千。', '阿哲畢業了，畢業典禮完第一個地方就是帶全班來你這裡。'], friends: ['student', 'tourist'] },
+    { id: 'luo', char: 'rcritic', name: '評論家羅老師', from: 8, fav: 'f_squid_pepsalt', favs: ['f_squid_pepsalt', 'cuttle_basil', 'shrimp_garlic'], ch: ['fire', 'nobasil', 'combo'], critic: true, persona: '美食專欄作家，每道菜都會記在小本子上。她的好評是搬到更大店面的門檻。',
+      lines: ['我只說一次：火候。', '擺盤…還可以。', '這道菜，我會寫進專欄。'],
+      story: ['羅老師第一次來只寫了一行：「鑊氣不錯，待觀察。」', '她說吃過上千家熱炒，最在意的是「每一盤都一樣好」。', '羅老師的專欄頭版：「夜市裡的熱炒王」——你的店上報了！'], friends: ['office', 'lady'] },
   ];
+  // 常客故事章節：好感到 3／6／9 解鎖第 1／2／3 章
+  NM.REG_CHAPTER_AT = [3, 6, 9];
+  // 特別點單挑戰（隨天數、店面變難）
+  NM.REG_CHALLENGE = {
+    minAff: 2, chance: 0.5,
+    fast: { name: '60秒內上菜', limit: (day, loc) => Math.round(Math.max(40, Math.min(75, 75 - 0.6 * day - 4 * loc))) },
+    fire: { name: '要大火（鑊氣）' },
+    nobasil: { name: '不要九層塔' },
+    combo: { name: '套餐一起上', n: (day) => (day >= 25 ? 4 : 3) },
+    reward: { aff: 1, tip: 0.25 },     // 成功：好感再 +1、這桌小費 +25%
+  };
+  // 評論家門檻：搬到第 i 個店面（i ≥ 2）需要評論家好評次數
+  NM.CRITIC_GATE = [0, 0, 1, 3, 5, 7];
+  NM.FRIEND_AFF = 6;                    // 好感 6 以上，常客有機會帶朋友來
   // 好感度：每次服務好 +1（最多 10）；每 3 點一張集點章 → 小費加成與台詞
   NM.regularBonus = (aff) => Math.min(0.15, 0.03 * Math.floor(aff / 2));
 
@@ -295,13 +379,13 @@
   // 同一種設備最多幾口（炸鍋／蒸籠／燉鍋都是 2×2；炒鍋另外算）
   NM.POT_MAX = 4;
   // 炒鍋火力列：鍋子正下方獨立一條（h 高、gap 和翻鍋區的空隙、pad 觸控區多出的邊、每格寬 segMin～segMax）
-  NM.HEAT_STRIP = { h: 60, gap: 18, pad: 14, segMin: 78, segMax: 104 };
+  NM.HEAT_STRIP = { h: 60, gap: 18, pad: 14, segMin: 60, segMax: 104 };
   const uniq = (a) => [...new Set(a)];
   // 某分頁需要的食材格：[{ kind: 'oil'|'ing'|'season', k }]（每樣只出現一次）
   NM.trayFor = (menu, station) => {
     const ds = menu.map((k) => NM.DISH[k]).filter((d) => d && !d.beer && d.station === station);
     if (!ds.length) return [];
-    const ings = uniq(ds.map((d) => d.ing));
+    const ings = uniq(ds.flatMap((d) => (d.add ? [d.ing, d.add] : [d.ing])));
     const seas = uniq(ds.map((d) => d.season).filter(Boolean));
     const out = [];
     if (station === 'wok') out.push({ kind: 'oil', k: 'oil' });
@@ -315,7 +399,8 @@
   NM.MENU_MAX = Infinity;
   // 版面最小尺寸（遊戲座標；最窄 375pt 寬時 1pt ≈ 1.92 單位）：菜籃／海鮮格 ≥64pt、調味料格 ≥48pt
   // 材料格約 48pt（390 寬手機仍好點）；海鮮櫃與炒鍋／炸鍋盡量大
-  NM.LAYOUT_MIN = { bin: 88, binW: 106, tank: 140, rack: 106, rackH: 88, pager: 60 };
+  NM.LAYOUT_MIN = { bin: 88, binW: 106, tank: 140, rack: 106, rackH: 88, pager: 52, binMin: 72, bin2W: 80, tankW: 108, gap: 3 };
+  // v5 版面規則：一個料理台的食材盡量「一次全部列出」— 一欄放得下就 1 欄，放不下就改 2 欄（格子小一點、字緊一點），真的不夠才翻頁
   NM.pickMenu = (learned) => {
     const menu = learned.filter((k) => NM.DISH[k] && !NM.DISH[k].beer);
     if (learned.includes('beer')) menu.push('beer');
@@ -391,12 +476,68 @@
     };
     let score = 0;
     for (const k in NM.RATING.weights) score += part[k] * NM.RATING.weights[k];
-    score = Math.max(0, Math.round(score) - (st.wasteScore || 0));
-    // 有損耗就不能拿 S（就算分數還在 90 以上，當天最高 A）
+    score = Math.max(0, Math.round(score) - (st.wasteScore || 0) - (st.wrongScore || 0));
+    // 有損耗時當天最高 A（不在畫面上寫成禁止，而是用小提示鼓勵下次少丟一點）
     let grade = NM.RATING.grades.find((g) => score >= g.min);
     const sBlocked = (st.wasteN || 0) > 0;
     if (sBlocked && grade && grade.g === 'S') grade = NM.RATING.grades.find((g) => g.g === 'A');
     return { score, grade, part, avgWait: Math.round(avgWait), avgDirty: Math.round(avgDirty),
-      waste: st.waste || 0, wasteN: st.wasteN || 0, wasteScore: st.wasteScore || 0, sBlocked };
+      waste: st.waste || 0, wasteN: st.wasteN || 0, wasteScore: st.wasteScore || 0, wrongN: st.wrongN || 0, wrongScore: st.wrongScore || 0, sBlocked,
+      tips: NM.tips(st, part, { avgWait, score, sBlocked }), comments: NM.comments(st, part, { avgWait }) };
+  };
+  // v5 送錯菜：評分 −5（一天最多扣 25）、耐心 −20%、這桌之後的菜少 10%（最多 −30%）
+  NM.WRONG = { score: 5, cap: 25, pat: 0.2, tipCut: 0.1, tipCutMax: 0.3 };
+  // v5 結算小提示：挑最弱的 1–3 項，用友善、具體的話說明下次怎麼做
+  // ---------- 結果頁「客人留言」：依今天的表現挑 2～3 句（好壞都有，具體點名菜色） ----------
+  NM.comments = (st, part, x) => {
+    const out = [], mist = st.mist || {}, ds = st.dishStats || {};
+    const nm = (k) => (NM.DISH[k] ? NM.DISH[k].name : '');
+    const best = Object.keys(ds).filter((k) => nm(k) && ds[k].perfect).sort((a, b) => ds[b].perfect - ds[a].perfect)[0];
+    const praise = (k) => { const d = NM.DISH[k]; const n = d.name;
+      if (d.station === 'fryer') return `${n.replace(/^(鹹酥|椒鹽|酥炸)/, '')}好酥！`;
+      if (d.station === 'steamer') return `${n}好鮮好嫩～`;
+      if (d.station === 'stew') return `${n}燉得好入味`;
+      if (/炒飯$/.test(n)) return `${n}粒粒分明，讚！`;
+      return `${n}鑊氣十足！`; };
+    if (best) out.push({ s: 1, t: praise(best) });
+    const wrong = Object.keys(mist).find((k) => mist[k].wrong);
+    if (st.wrongN) out.push({ s: 0, t: wrong && nm(wrong) ? `老闆，我沒點${nm(wrong)}啦…` : '老闆送錯菜了' });
+    if (part.wait < 0.7 || st.lost) out.push({ s: 0, t: x.avgWait > 70 ? '等好久…肚子好餓' : '下次可以快一點嗎？' });
+    const burnt = Object.keys(mist).find((k) => mist[k].burnt && nm(k));
+    if (burnt && !st.wrongN) out.push({ s: 0, t: `${nm(burnt)}今天有點焦焦的` });
+    if (part.clean < 0.7) out.push({ s: 0, t: '桌子有點髒，坐不太下去' });
+    if (st.wokhei >= 3) out.push({ s: 1, t: '這鑊氣，跟老店一樣香！' });
+    if (st.beer >= 3) out.push({ s: 1, t: '配啤酒剛剛好，乾啦！' });
+    if (part.calm >= 0.95 && part.wait >= 0.85) out.push({ s: 1, t: '上菜好快，下次再來！' });
+    if (out.length < 2) out.push({ s: 1, t: '老闆人很好，會再來～' });
+    // 好評、負評交錯，最多 3 句
+    const pos = out.filter((o) => o.s), neg = out.filter((o) => !o.s), res = [];
+    while (res.length < 3 && (pos.length || neg.length)) { if (pos.length) res.push(pos.shift()); if (res.length < 3 && neg.length) res.push(neg.shift()); }
+    return res.map((o) => ({ good: !!o.s, t: o.t }));
+  };
+
+  NM.tips = (st, part, x) => {
+    const c = [];
+    const add = (sev, t) => c.push({ sev, t });
+    if (st.wasteN) add(0.5 + 0.1 * st.wasteN, `今天丟了 ${st.wasteN} 次食材，下鍋前先看一眼點單和食譜順序`);
+    if (st.wrongN) add(0.55 + 0.1 * st.wrongN, `送錯菜 ${st.wrongN} 次，上菜前對一下點單上的桌號和菜色`);
+    if (st.burnt) add(0.45 + 0.1 * st.burnt, `火候太大燒焦了 ${st.burnt} 道，進度條到綠色就起鍋`);
+    if (st.lost) add(0.6 + 0.15 * st.lost, `有 ${st.lost} 組客人等不及先走了，先照顧耐心快沒的那桌`);
+    if (part.wait < 0.75) add(1 - part.wait, `有客人等太久（平均 ${x.avgWait} 秒），可以先出快的菜`);
+    if (part.clean < 0.75) add(0.9 - part.clean, '桌子髒比較久，客人走了記得點一下收桌');
+    if (part.service < 0.85 && st.ordered > 2) add(1 - part.service, '還有菜沒送到，從最左邊那張點單開始做');
+    if (part.wokhei < 0.5 && st.food > 4) add(0.35, '大火多翻幾下，有機會拿到鑊氣小費');
+    // 依「每道菜的失誤」給具體建議：哪一道最常燒焦／火候不完美／送錯
+    const mist = st.mist || {}, nm = (k) => (NM.DISH[k] ? NM.DISH[k].name : '');
+    const worst = (kind) => Object.keys(mist).filter((k) => nm(k) && mist[k][kind]).sort((a, b) => mist[b][kind] - mist[a][kind])[0];
+    const wb = worst('burnt'), wm = worst('meh'), ww = worst('wrong');
+    if (wb && mist[wb].burnt >= 1) { const i = c.findIndex((o) => o.t.includes('燒焦')); if (i >= 0) c[i].t = `「${nm(wb)}」燒焦 ${mist[wb].burnt} 次，${NM.DISH[wb].station === 'fryer' ? '炸鍋油溫高時早點撈起' : NM.DISH[wb].station && NM.DISH[wb].station !== 'wok' ? '蒸／燉好了就開蓋起鍋' : '進度條到綠色就起鍋'}`; }
+    if (wm && mist[wm].meh >= 2) add(0.4 + 0.05 * mist[wm].meh, `「${nm(wm)}」有 ${mist[wm].meh} 盤不夠完美，起鍋抓在綠色正中間`);
+    if (ww && mist[ww].wrong >= 1) { const i = c.findIndex((o) => o.t.includes('送錯菜')); if (i >= 0) c[i].t = `「${nm(ww)}」送錯桌 ${mist[ww].wrong} 次，上菜前對一下點單上的桌號`; }
+    c.sort((a, b) => b.sev - a.sev);
+    const out = c.slice(0, 3).map((o) => o.t);
+    if (x.sBlocked && x.score >= 90 && out.length < 3) out.push('差一點就 S 了！明天少丟一次食材試試看');
+    if (!out.length) out.push('做得很好！明天試試更多菜色、更多鍋');
+    return out;
   };
 })();

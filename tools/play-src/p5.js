@@ -8,16 +8,17 @@
       if (k < 0) {
         const wantSameIng = !dish.beer && party.order.some((o, i) => !party.got[i] && D.DISH[o].ing === dish.ing);
         this.say(dish.unknown ? '這道菜不在菜單上！' : wantSameIng ? '調味不對！看清楚點菜單' : '這桌沒點這個', table.x, this.L.tableY - 40);
+        this.wrongDish(party, table, dish);
         return false;
       }
       const next = this.nextParty(), inOrder = next === party;
       party.got[k] = true;
       const st = this.st, d = D.DISH[key];
-      let mult = this.cfg.priceMul || 1;
+      let mult = (this.cfg.priceMul || 1) * (1 - (party.tipCut || 0));
       const tags = [];
       if (!dish.beer) {
         if (dish.q === '完美') { st.perfect++; } else if (dish.q === '半熟') mult *= 0.7; else mult *= 0.75;
-        if (dish.station !== 'fryer' && dish.tosses < 2 && !dish.fried) mult *= 0.85;
+        if (dish.station !== 'fryer' && dish.tosses < ((D.ING[dish.ing] || {}).toss || 2) && !dish.fried) mult *= 0.85;
         if (dish.greasy) { mult *= 0.85; tags.push('油膩'); }
         if (dish.fried) st.fried++;
         if (dish.season) st.season++;
@@ -60,6 +61,10 @@
         this.floatTxt(`+$${base}${dish.q === '完美' ? ' 完美' : ''}${inOrder ? ' 照順序' : ''}${tags.includes('冰鎮') ? ' 冰鎮' : ''}`, table.x, this.L.tableY - 150, '#ffd166', 28);
         if (bonus) this.time.delayedCall(260, () => { this.floatTxt(`鑊氣 +$${bonus}`, table.x, this.L.tableY - 200, '#ff9a1f', 34); this.goldDust.explode(24, table.x, this.L.tableY - 120); });
         if (party.perfectAll !== false && dish.q !== '完美' && !dish.beer) party.perfectAll = false;
+        if (!dish.beer) { party.nServed = (party.nServed || 0) + 1; if (dish.q === '完美') party.nPerf = (party.nPerf || 0) + 1; }
+        if (party.chal && party.chal.type === 'fire' && !dish.beer && (d.station || 'wok') === 'wok') { if (bonus) party.chal.ok = true; else if (!party.chal.ok) party.chal.miss = true; }
+        if (!dish.beer && dish.q !== '完美') this.mistake(key, 'meh');
+        if (bonus) st.tipIn = (st.tipIn || 0) + bonus;
         if (!dish.beer) { const ds = (st.dishStats = st.dishStats || {}); ds[key] = ds[key] || { n: 0, perfect: 0 }; ds[key].n++; if (dish.q === '完美') ds[key].perfect++; }
       } else this.practiceReport(dish);
       if (st.combo >= 2) { this.comboTxt.setText(`連擊 x${st.combo}`).setAlpha(1).setScale(1.4); this.tweens.add({ targets: this.comboTxt, scale: 1, duration: 200, ease: 'Back.out' }); this.tweens.add({ targets: this.comboTxt, alpha: 0, delay: 1300, duration: 400 }); Sfx.combo(st.combo); }
@@ -131,13 +136,21 @@
       let reg = null;
       if (this.mode === 'day' && this.st.parties >= 1 && cfg.regulars && cfg.regulars.length) {
         const cand = cfg.regulars.filter((r) => !(this.regSeen || []).includes(r.id));
-        if (cand.length && Math.random() < 0.3) { reg = pick(cand); (this.regSeen = this.regSeen || []).push(reg.id); size = 1; }
+        const boost = cand.find((r) => r.boost);   // 評論家門檻卡關時，評論家比較常來
+        if (boost && Math.random() < 0.45) reg = boost;
+        else if (cand.length && Math.random() < 0.3) reg = pick(cand);
+        if (reg) {
+          (this.regSeen = this.regSeen || []).push(reg.id); size = 1;
+          // 好感夠高：帶朋友來（一桌坐得下才帶）
+          if ((reg.aff || 0) >= D.FRIEND_AFF && cap >= 2 && Math.random() < 0.4) { size = Math.min(cap, 2 + (Math.random() < 0.4 ? 1 : 0)); reg.withFriends = true; } else reg.withFriends = false;
+        }
       }
       const used = [];
       const grp = !reg && size >= 2 && Math.random() < 0.45 ? pick(D.GROUPS.filter((g) => g.chars.length <= size)) : null;
       if (grp) used.push(...grp.chars.slice(0, size));
       const chars = grp ? grp.chars.slice(0, size).concat(Array.from({ length: size - grp.chars.length }, () => { const pool = D.CHARS.filter((x) => !used.includes(x)); const c = pick(pool.length ? pool : D.CHARS); used.push(c); return c; })) : Array.from({ length: size }, (_, i) => {
         if (i === 0 && reg) { used.push(reg.char); return reg.char; }
+        if (reg && reg.friends) { const fp = reg.friends.filter((x) => !used.includes(x)); if (fp.length) { const c = pick(fp); used.push(c); return c; } }
         const pool = D.CHARS.filter((x) => !used.includes(x));
         const c = pick(pool.length ? pool : D.CHARS); used.push(c); return c;
       });
@@ -161,14 +174,52 @@
           order.push(k);
         }
       }
-      if (reg && foods.includes(reg.fav)) { const fi = order.findIndex((o) => o !== 'beer'); if (fi >= 0) order[fi] = reg.fav; else order.unshift(reg.fav); }
+      let chal = null;
+      if (reg) {
+        const fav = [reg.fav].concat(reg.favs || []).find((k) => foods.includes(k));
+        if (fav) { const fi = order.findIndex((o) => o !== 'beer'); if (fi >= 0) order[fi] = fav; else order.unshift(fav); }
+        chal = this.pickChallenge(reg, order, foods, day);
+      }
       if (this.st.parties === 0 && day === 1) order[0] = foods[0];
       order.sort((a, b) => (a === 'beer') - (b === 'beer'));
       const patW = info.reduce((a, x) => a + (x.pat || 1), 0) / info.length;
       let pat = C.patience(day, order.length) * (cfg.patMul || 1) * patW * rnd(0.94, 1.06);
       if (day === 1 && this.st.parties < 2) pat *= 1.3;
       this.st.parties++;
-      return { size, chars, order, got: order.map(() => false), pat, patMax: pat, qPat: D.curve.queuePatience, state: 'queue', members: [], t: -1, face: 'w', reg, bill: 0 };
+      if (chal && chal.type === 'combo') pat *= 1.15;
+      return { size, chars, order, got: order.map(() => false), pat, patMax: pat, qPat: D.curve.queuePatience, state: 'queue', members: [], t: -1, face: 'w', reg, bill: 0, chal };
+    }
+    // 常客特別點單挑戰：依常客個性挑一種；天數越多、店面越大越難
+    pickChallenge(reg, order, foods, day) {
+      const RC = D.REG_CHALLENGE, loc = this.cfg.locIdx || 0;
+      if ((reg.aff || 0) < RC.minAff || day < 5 || Math.random() > RC.chance || !(reg.ch || []).length) return null;
+      const opts = reg.ch.slice().sort(() => Math.random() - 0.5);
+      for (const type of opts) {
+        if (type === 'fast') return { type, limit: RC.fast.limit(day, loc), label: `${RC.fast.limit(day, loc)}秒內上菜` };
+        if (type === 'fire') {
+          const wk = order.findIndex((k) => D.DISH[k] && !D.DISH[k].beer && (D.DISH[k].station || 'wok') === 'wok');
+          const alt = foods.filter((k) => (D.DISH[k].station || 'wok') === 'wok');
+          if (wk < 0 && !alt.length) continue;
+          if (wk < 0) order.unshift(pick(alt));
+          return { type, label: '要大火！' };
+        }
+        if (type === 'nobasil') {
+          // 找一道「有九層塔版本」的菜，點沒有九層塔的那一道
+          const plain = foods.filter((k) => { const d = D.DISH[k]; return !d.beer && d.season !== 'basil' && foods.some((b) => D.DISH[b].season === 'basil' && D.DISH[b].ing === d.ing && (D.DISH[b].station || 'wok') === (d.station || 'wok')); });
+          if (!plain.length) continue;
+          const k = pick(plain), fi = order.findIndex((o) => !D.DISH[o].beer);
+          if (fi >= 0) order[fi] = k; else order.unshift(k);
+          return { type, key: k, label: '不要九層塔' };
+        }
+        if (type === 'combo') {
+          const n = RC.combo.n(day), pool = foods.filter((k) => !order.includes(k));
+          let food = order.filter((k) => !D.DISH[k].beer);
+          while (food.length < n && pool.length) { const k = pool.splice(Math.floor(Math.random() * pool.length), 1)[0]; order.push(k); food.push(k); }
+          if (food.length < n) continue;
+          return { type, n, label: `${n}道一起上` };
+        }
+      }
+      return null;
     }
     // ---------- 客人立繪：全身、走路有步伐彈跳、坐在板凳上 ----------
     standH() { return Math.round(this.L.seatH * 1.1); }
@@ -186,7 +237,7 @@
     }
     spawnParty(party) {
       party = party || this.makeParty();
-      const vis = Math.min(party.size, this.tableCap() === 1 ? 1 : 2);
+      const vis = Math.min(party.size, this.tableCap() === 1 || this.tables.length > 3 ? 1 : 2); // 4 張桌以上一桌只畫 1 位（人數看「N位」標籤），才不會擠在一起
       party.members = party.chars.slice(0, vis).map((c, i) => this.mkPerson(c, W + 70 + i * 60));
       this.queue.push(party);
       party.qRing = this.add.graphics().setDepth(36);
@@ -258,7 +309,7 @@
       // 人數多於畫面上坐得下的：桌邊顯示「4位」
       if (p.size > p.members.length) p.sizeTag = T(this, t.x, this.L.tableY + 26, `${p.size}位`, 18, '#ffffff', { backgroundColor: '#3a1606', padding: { x: 6, y: 2 }, strokeThickness: 0 }).setOrigin(0.5).setDepth(26);
       if (p.reg) {
-        p.regTag = T(this, t.x, this.headY(p) - 6, `常客 ${p.reg.name}`, 17, '#3a1606', { backgroundColor: '#ffd166', padding: { x: 6, y: 2 }, strokeThickness: 0 }).setOrigin(0.5, 1).setDepth(31);
+        p.regTag = T(this, t.x, this.headY(p) - 6, `常客 ${p.reg.name}${p.reg.withFriends ? '＋朋友' : ''}${p.chal ? '\n⚡' + p.chal.label : ''}`, 17, '#3a1606', { backgroundColor: p.chal ? '#ffb347' : '#ffd166', padding: { x: 6, y: 2 }, strokeThickness: 0, align: 'center' }).setOrigin(0.5, 1).setDepth(31);
         this.floatTxt(pick(p.reg.lines), t.x, this.headY(p) - 40, '#fff3b0', 22);
       }
       const day = this.cfg.day || 1;
@@ -356,6 +407,39 @@
       });
     }
     refreshTicket(p) { p.icons.forEach((ic, k) => { ic.check.setVisible(p.got[k]); ic.parts.forEach((x) => x.setAlpha(p.got[k] ? 0.3 : 1)); }); this.dirtyRecipe = true; }
+    // v5 送錯菜：評分 −5、客人擺臭臉（頭上冒 😠）、耐心下降、這桌之後的菜少給一點；菜退回盤子，不另外扣錢
+    wrongDish(party, table, dish) {
+      if (this.mode !== 'day' || !party) return;
+      const st = this.st, now = st.time;
+      if (party._wrongT !== undefined && now - party._wrongT < 1.2) return; // 同一次拖放只算一次
+      party._wrongT = now;
+      if (dish && dish.key) this.mistake(dish.key, 'wrong');
+      st.wrongN = (st.wrongN || 0) + 1; st.wrongScore = Math.min(D.WRONG.cap, (st.wrongScore || 0) + D.WRONG.score);
+      party.pat = Math.max(1, party.pat - party.patMax * D.WRONG.pat);
+      party.tipCut = Math.min(D.WRONG.tipCutMax, (party.tipCut || 0) + D.WRONG.tipCut);
+      Sfx.angry();
+      this.setFace(party, 'a');
+      party.members.forEach((m) => m.active && this.tweens.add({ targets: m, x: m.x + 5, duration: 60, yoyo: true, repeat: 3 }));
+      const y = this.headY(party) - 10;
+      const em = this.add.container(table.x, y + 20).setDepth(90);
+      const bg = this.add.graphics(); bg.fillStyle(0xffffff, 1); bg.fillRoundedRect(-62, -26, 124, 44, 18); bg.lineStyle(3, 0xc1121f, 1); bg.strokeRoundedRect(-62, -26, 124, 44, 18);
+      bg.fillStyle(0xffffff, 1); bg.fillTriangle(-8, 17, 8, 17, 0, 30);
+      em.add([bg, T(this, 0, -4, '😠 臭臉', 22, '#c1121f', { strokeThickness: 0 }).setOrigin(0.5)]);
+      this.tweens.add({ targets: em, y, duration: 220, ease: 'Back.out' });
+      this.tweens.add({ targets: em, alpha: 0, delay: 1500, duration: 300, onComplete: () => em.destroy() });
+      this.floatTxt(`送錯菜 −${D.WRONG.score} 分`, table.x, this.L.tableY - 110, '#ff5a4f', 24);
+      this.time.delayedCall(1800, () => { if (party.state === 'wait' && party.pat / party.patMax > 0.25) this.setFace(party, 'w'); });
+    }
+    // v5 每道菜的失誤紀錄（結算頁「哪道菜出錯」＋小提示用）：burnt 燒焦、wrong 送錯桌、meh 沒做到完美、waste 倒掉
+    mistake(key, kind) {
+      if (this.mode !== 'day' || !key) return;
+      const M = (this.st.mist = this.st.mist || {}); const o = (M[key] = M[key] || { burnt: 0, wrong: 0, meh: 0, waste: 0 }); o[kind]++;
+    }
+    mistakeFood(station, f, kind) {
+      if (!f) return; let key = D.dishKey(station, f.ing, f.season);
+      if (!D.DISH[key] && D.DISH[D.dishKey(station, f.ing, null)]) key = D.dishKey(station, f.ing, null);
+      this.mistake(key, kind);
+    }
     setFace(p, f) {
       if (p.face === f) return; p.face = f;
       p.members.forEach((m) => { if (f === 'a') m.setTint(0xffb3a8); else m.clearTint(); });
@@ -373,10 +457,41 @@
       p.members.forEach((m, i) => { this.setPose(m, 'eat'); this.tweens.add({ targets: m, y: m.y - 4, duration: 200, yoyo: true, repeat: Math.round(dur / 400), delay: i * 80 }); });
       this.floatTxt(pick(['好吃！', '讚啦！', '夠味！', '再來一盤！', '好呷！']), this.tables[p.t].x, this.headY(p) - 20, '#ffffff', 26);
       if (p.reg) {
-        const good = p.pat / p.patMax > 0.35;
-        (this.st.regVisits = this.st.regVisits || []).push({ id: p.reg.id, good });
-        if (good) this.floatTxt(`${p.reg.name}好感 +1`, this.tables[p.t].x, this.headY(p) - 60, '#ffd166', 22);
+        let good = p.pat / p.patMax > 0.35;
+        // 評論家比較嚴格：沒送錯、至少一半的菜是完美火候
+        if (p.reg.critic) good = good && p._wrongT === undefined && (p.nPerf || 0) * 2 >= (p.nServed || 1);
+        const ch = p.chal, chOk = ch ? this.chalResult(p) : null;
+        (this.st.regVisits = this.st.regVisits || []).push({ id: p.reg.id, good, ch: ch ? ch.type : null, chOk, friends: !!p.reg.withFriends, critic: !!p.reg.critic });
+        const tx = this.tables[p.t].x;
+        if (ch) {
+          if (chOk) {
+            const add = Math.round(((p.bill || 0) * D.REG_CHALLENGE.reward.tip) / 5) * 5;
+            if (add > 0) { this.addMoney(add, tx, this.headY(p) - 90, `挑戰成功 +$${add}`); this.st.tipIn = (this.st.tipIn || 0) + add; }
+            else this.floatTxt('挑戰成功！', tx, this.headY(p) - 90, '#ffd166', 26);
+            this.goldDust.explode(30, tx, this.headY(p) - 40);
+          } else this.floatTxt('挑戰失敗…', tx, this.headY(p) - 90, '#ffb3a8', 24);
+        }
+        if (good) this.floatTxt(`${p.reg.name}好感 +${1 + (chOk ? D.REG_CHALLENGE.reward.aff : 0)}`, tx, this.headY(p) - 60, '#ffd166', 22);
       }
+    }
+    chalResult(p) {
+      const ch = p.chal, el = this.st.time - (p.seatT || 0);
+      if (ch.type === 'fast') return el <= ch.limit;
+      if (ch.type === 'fire') return !!ch.ok && !ch.miss;
+      if (ch.type === 'nobasil') return p._wrongT === undefined;
+      if (ch.type === 'combo') return p.pat / p.patMax > 0.3;
+      return false;
+    }
+    // 常客頭上的挑戰標籤（60 秒挑戰顯示倒數）
+    chalTick() {
+      if (this.mode !== 'day') return;
+      this._chalT = (this._chalT || 0) + 1; if (this._chalT % 15) return;
+      this.parties.forEach((p) => {
+        if (!p.chal || !p.regTag || !p.regTag.active || p.state === 'eat') return;
+        let t = `常客 ${p.reg.name}${p.reg.withFriends ? '＋朋友' : ''}\n⚡${p.chal.label}`;
+        if (p.chal.type === 'fast') { const left = Math.max(0, Math.ceil(p.chal.limit - (this.st.time - (p.seatT || 0)))); t = `常客 ${p.reg.name}\n⚡${left > 0 ? left + '秒內上菜' : '超時了…'}`; }
+        if (p.regTag.text !== t) p.regTag.setText(t);
+      });
     }
     partyLeave(p, angry) {
       const t = p.t >= 0 ? this.tables[p.t] : null;
@@ -425,17 +540,35 @@
       t.mess.setAlpha(0); this.tweens.add({ targets: t.mess, alpha: 1, duration: 250 });
       if (this.cfg.helper) this.helperQueue();
     }
-    cleanTable(t, byHelper) {
+    // v5 收桌和收錢分開：who＝undefined（玩家自己點）／'end'（打烊）／'waiter'（外場）會收錢；
+    // 'lady'（清潔阿姨）2 級以上才收錢；'auto'（洗碗機）只收碗盤。沒收的錢留在桌角，點一下或幫手經過就收
+    collectCash(t, label) {
+      if (!t.cash) return; const v = t.cash; t.cash = null;
+      this.addMoney(v, t.x, this.L.tableY - 40, `${label || '收錢'} +$${v}`);
+      if (t.coinObj) { const c = t.coinObj; t.coinObj = null; this.tweens.killTweensOf(c); this.tweens.add({ targets: c, y: c.y - 30, alpha: 0, duration: 260, onComplete: () => c.destroy() }); }
+      if (t.mess) t.mess.list.filter((o) => (o.texture && o.texture.key === 'coin') || o.text).forEach((o) => o.setVisible(false));
+    }
+    leaveCoins(t) {
+      if (!t.cash || t.coinObj) return;
+      const tw = Math.min(D.TABLES[this.cfg.tableLv || 0].w, this.L.tableW);
+      const c = this.add.container(t.x + tw * 0.32, this.L.tableY - 4).setDepth(24);
+      for (let k = 0; k < 2; k++) c.add(this.add.image(k * 7, -k * 6, 'coin').setDisplaySize(28, 28));
+      c.add(T(this, 4, -34, `$${t.cash}`, 18, '#ffd166').setOrigin(0.5));
+      t.coinObj = c; this.tweens.add({ targets: c, scale: { from: 0.95, to: 1.08 }, duration: 520, yoyo: true, repeat: -1 });
+    }
+    cleanTable(t, who) {
+      if (who === undefined && t.cash && t.dirty <= 0) { this.collectCash(t); Sfx.coin && Sfx.coin(); return; }
       if (t.dirty <= 0) { if (t.party && t.party.state === 'wait') this.say('把菜拖到這桌就好', t.x, this.L.tableY - 40); return; }
       t.dirty = 0;
       Sfx.wipe(); this.glitter.explode(10, t.x + rnd(-40, 40), this.L.tableY - 10);
-      if (t.cash) { const v = t.cash; t.cash = null; this.addMoney(v, t.x, this.L.tableY - 40, `收錢 +$${v}`); }
+      const takes = who === undefined || who === 'end' || who === 'waiter' || (who === 'lady' && (this.cfg.helper || 0) >= 2);
+      if (t.cash) { if (takes) this.collectCash(t, who === 'lady' ? '阿姨收錢' : who === 'waiter' ? '外場收錢' : '收錢'); else this.leaveCoins(t); }
       this.st.clean++; Sfx.sparkle();
       if (t.mess) { const m = t.mess; t.mess = null; this.tweens.killTweensOf(m); this.tweens.add({ targets: m, alpha: 0, scale: 0.6, duration: 220, onComplete: () => m.destroy() }); }
       this.markHint('clean');
       this.trySeat();
     }
-    collectAll() { this.tables.forEach((t) => { if (t.dirty > 0) this.cleanTable(t, true); }); }
+    collectAll() { this.tables.forEach((t) => { if (t.dirty > 0) this.cleanTable(t, 'end'); else if (t.cash) this.collectCash(t); }); }
     helperQueue() {
       if (!this.helper || this.helperBusy) return;
       const t = this.tables.find((x) => x.dirty > 0) || null;
@@ -445,7 +578,7 @@
       const tx = t ? t.x + 70 : sp.x;
       this.walk(this.helper, tx, this.helper.y, 300 + Math.abs(this.helper.x - tx) * 2, () => {
         this.tweens.add({ targets: this.helper, angle: { from: -10, to: 10 }, duration: 150, yoyo: true, repeat: 3 });
-        this.time.delayedCall(1000, () => { if (t) this.cleanTable(t, true); else this.cleanSpill(sp, true); this.helperBusy = false; this.helperQueue(); });
+        this.time.delayedCall(1000, () => { if (t) this.cleanTable(t, 'lady'); else this.cleanSpill(sp, true); this.helperBusy = false; this.helperQueue(); });
       });
     }
     spawnSpill() {
@@ -566,11 +699,12 @@
           chips.push({ t: vOf === 'steamer' ? '蒸到綠色' : '燉到綠色', ok: !!(f && f.p >= 1) }, { t: '點一下裝盤', ok: false });
         } else {
           const w = this.woks.find((x) => x.food && !x.burnt && x.food.ing === d.ing && (!x.food.season || x.food.season === d.season)) || this.woks.find((x) => x.food && x.food.ing === d.ing);
-          const f = w ? w.food : null;
+          const f = w ? w.food : null, need = D.ING[d.ing].toss || 2;
           chips.push({ opt: true, tex: 'oil', t: '+沙拉油', ok: !!(f && f.oiled) });
           chips.push({ tex: `${d.ing}_raw`, t: D.ING[d.ing].name, ok: !!f });
+          if (d.add) chips.push({ tex: `${d.add}_raw`, t: '+' + D.ING[d.add].name, ok: !!(f && f.add === d.add) });
           if (d.season) chips.push({ tex: d.season, t: D.SEASON[d.season].name, ok: !!(f && f.season === d.season) });
-          chips.push({ t: `翻炒${f ? ' ' + Math.min(f.tosses, 2) + '/2' : ''}`, ok: !!(f && f.tosses >= 2) }, { t: '熟了裝盤', ok: !!(f && f.p >= 1) });
+          chips.push({ t: `翻炒${f ? ' ' + Math.min(f.tosses, need) + '/' + need : need > 2 ? ' ' + need + '下' : ''}`, ok: !!(f && f.tosses >= need) }, { t: '熟了裝盤', ok: !!(f && f.p >= 1) });
         }
         if (vOf !== this.view && this.views[vOf]) sub = `→ 切到「${D.TABS.find((t) => t.id === vOf).name}」`;
       }

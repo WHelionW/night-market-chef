@@ -17,7 +17,7 @@
   D.DISH_ART.forEach((k) => ASSETS.push(`dish_${k}`));
   // 水族箱裡的活海鮮（拿出來才變成料理用的部位）
   Object.keys(D.ING).forEach((k) => { if (D.ING[k].box === 'tank') ASSETS.push(`${k}_live`); });
-  D.CHARS.forEach((c) => ['walk', 'sit', 'eat'].forEach((e) => ASSETS.push(`c_${c}_${e}`)));
+  D.ALL_CHARS.forEach((c) => ['walk', 'sit', 'eat'].forEach((e) => ASSETS.push(`c_${c}_${e}`)));
 
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const rnd = (a, b) => a + Math.random() * (b - a);
@@ -77,7 +77,7 @@
       this.spills = []; this.cat = null; this.helper = null; this.helperBusy = false; this.fryer = null; this._left = -1; this.drag = null;
       this.st = {
         time: 0, len: this.mode === 'day' ? cfg.dayLen : 1e9, earned: 0, served: 0, perfect: 0, burnt: 0, lost: 0, xp: 0,
-        combo: 0, lastServe: -99, maxCombo: 0, beer: 0, season: 0, tosses: 0, wokhei: 0, clean: 0, fried: 0, group6: 0, parties: 0, waste: 0, wasteN: 0, wasteScore: 0,
+        combo: 0, lastServe: -99, maxCombo: 0, beer: 0, season: 0, tosses: 0, wokhei: 0, clean: 0, fried: 0, group6: 0, parties: 0, waste: 0, wasteN: 0, wasteScore: 0, wrongN: 0, wrongScore: 0,
         lastOrderT: -99, catT: rnd(35, 70), catDone: false, pets: 0, ticketNo: 0, ordered: 0, food: 0, inOrder: 0, waitSum: 0, waitN: 0, messes: 0, dirtySec: 0, spillT: rnd(35, 55), over: false, hintT: 0, closed: false, slotT: 0, queueT: 0,
       };
       this.sounds = [];
@@ -107,22 +107,27 @@
       const ex = H - 1240;
       L.hud = 76;
       // v5：上方攤位、點單列、做法列、出菜檯都縮一點，料理台變高（iPhone 每欄可放 4 格食材不用翻頁）
-      L.stallH = Math.round(250 + ex * 0.4);
+      L.stallH = Math.round(262 + ex * 0.4);
       L.stallBot = L.hud + L.stallH;
-      L.floorY = L.stallBot - 16;                        // 客人腳底／椅腳
-      L.seatH = Math.round(L.stallH * 0.7);             // 坐姿立繪高度
+      L.counterH = 40;                                   // v5：攤位最下方一條櫃檯（刷卡機、飯鍋、電扇、電視、招財貓放這裡）
+      L.floorY = L.stallBot - L.counterH - 12;                        // 客人腳底／椅腳
+      L.seatH = Math.round(L.stallH * 0.64);             // 坐姿立繪高度
       L.tkTop = L.stallBot; L.tkH = 124;                 // 點單列
-      L.rcTop = L.tkTop + L.tkH; L.rcH = 50;             // 目前做法列
-      L.passTop = L.rcTop + L.rcH; L.passH = 92;        // 出菜檯（盤子、垃圾桶）
+      L.rcTop = L.tkTop + L.tkH; L.rcH = 46;             // 目前做法列
+      L.passTop = L.rcTop + L.rcH; L.passH = 88;        // 出菜檯（盤子、垃圾桶）
       L.counterY = L.passTop + L.passH / 2;
       L.tabH = 86; L.tabTop = H - L.tabH;                // 分頁列
       L.workTop = L.passTop + L.passH; L.workBot = L.tabTop;
-      L.tableXs = [104, 306, 508];
+      // v5 加開桌數：3 張（原本位置）／4 張／5 張平均排在候位區左邊；桌子依間距等比例縮小，不會擠在一起
+      const nT = this.mode === 'day' ? Math.max(3, Math.min(5, this.cfg.nTables || 3)) : 3;
+      L.tableXs = nT === 3 ? [104, 306, 508] : Array.from({ length: nT }, (_, i) => Math.round(70 + i * ((580 - 70) / (nT - 1))));
+      L.tableSp = nT === 3 ? 202 : (580 - 70) / (nT - 1);
       L.queueX = 666;
       const tl = D.TABLES[this.cfg.tableLv || 0], src = this.textures.get(tl.tex).getSourceImage();
       // 桌面大約在客人大腿的高度：擋住腿上方，腳和板凳露出來
       L.tableH = Math.round(Math.min((tl.w * src.height) / src.width, L.seatH * 0.48));
       L.tableW = Math.round(Math.max((L.tableH * src.width) / src.height, tl.w * 0.9));
+      if (L.tableW > L.tableSp - 12) { const k = (L.tableSp - 12) / L.tableW; L.tableW = Math.round(L.tableW * k); L.tableH = Math.round(L.tableH * Math.max(k, 0.8)); }
       L.tableY = L.floorY + 8 - L.tableH * 0.8;          // 桌面高度（放盤子）
       L.seatY = L.floorY;
       L.kTop = L.stallBot;                               // 舊名稱：廚房頂端
@@ -138,8 +143,13 @@
       g.fillStyle(0x000000, 0.22); g.fillRect(0, L.hud, W, L.stallH);
       g.fillStyle(0x000000, 0.25); g.fillRect(0, L.floorY - 30, W, L.stallBot - L.floorY + 30);
       // 設備：電風扇 / 電視 / 奉茶桶
-      if (cfg.fan) { const fan = fitTo(this.add.image(26, L.hud + 70, 'fan'), 50, 80).setDepth(3); this.tweens.add({ targets: fan, angle: { from: -6, to: 6 }, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.inOut' }); }
-      if (cfg.tv) fitTo(this.add.image(W / 2, L.hud + 46, 'tv'), 80, 64).setDepth(3);
+      // 櫃檯木條（客人、桌子都在它上面，櫃檯上的小設備不會擋到人）
+      const cg = this.add.graphics().setDepth(23), cy0 = L.stallBot - L.counterH;
+      cg.fillStyle(0x000000, 0.3); cg.fillRect(0, cy0 - 4, W, 4);
+      cg.fillStyle(0x7a4520, 1); cg.fillRect(0, cy0, W, 12);
+      cg.fillStyle(0xa8642e, 1); cg.fillRect(0, cy0, W, 4);
+      cg.fillStyle(0x4a2511, 1); cg.fillRect(0, cy0 + 12, W, L.counterH - 12);
+      cg.lineStyle(1, 0x2a130b, 0.6); for (let x = 40; x < W; x += 80) cg.lineBetween(x, cy0 + 14, x, L.stallBot);
       if (cfg.tea) fitTo(this.add.image(W - 22, L.floorY - 30, 'tea'), 40, 60).setDepth(4);
       // 入口候位（用圖示表示，文字只留在小標籤）
       const qg = this.add.graphics().setDepth(3);
@@ -151,7 +161,13 @@
       this.tables = L.tableXs.map((x, i) => {
         const img = this.add.image(x, L.floorY + 8, tl.tex).setOrigin(0.5, 1).setDepth(22);
         img.setDisplaySize(L.tableW, L.tableH);
-        const zone = this.add.zone(x, (L.hud + L.floorY) / 2 + 20, 196, L.floorY - L.hud).setInteractive().setDepth(25);
+        const zone = this.add.zone(x, (L.hud + L.floorY) / 2 + 20, Math.min(196, L.tableSp - 4), L.floorY - L.hud).setInteractive().setDepth(25);
+        if (tl.booth && this.mode === 'day') { // 包廂：桌子後面一片紅漆屏風（在客人後面，不擋人）
+          const bw = Math.min(L.tableSp - 10, 190), g = this.add.graphics().setDepth(19).setAlpha(0.92), top = Math.max(L.hud + 70, L.floorY - L.seatH * 0.92);
+          g.fillStyle(0x000000, 0.25); g.fillRoundedRect(x - bw / 2 + 3, top + 4, bw, L.floorY - top - 6, 8);
+          g.fillStyle(0x7a1515, 1); g.fillRoundedRect(x - bw / 2, top, bw, L.floorY - top - 10, 8);
+          g.lineStyle(2, 0xd6a648, 1); for (let k = 0; k < 3; k++) g.strokeRoundedRect(x - bw / 2 + 4 + (k * (bw - 8)) / 3, top + 4, (bw - 8) / 3 - 2, L.floorY - top - 18, 5);
+        }
         zone.role = { type: 'table', i };
         return { i, x, img, zone, party: null, reserved: false, dirty: 0, mess: null, spill: null, food: [], cash: null };
       });
@@ -160,7 +176,7 @@
         TB(this, W / 2, L.hud + 40, this.mode === 'lesson' ? '新菜教學' : '練習廚房', 40, '#ffd166').setOrigin(0.5).setDepth(5);
       }
       if (cfg.helper) {
-        this.helper = fitTo(this.add.image(-60, L.floorY + 4, 'helper'), 64, L.seatH).setOrigin(0.5, 1).setDepth(31);
+        this.helper = fitTo(this.add.image(-60, L.floorY + 12, 'helper'), 400, L.seatH).setOrigin(0.5, 1).setDepth(31);
         this.helperBusy = false;
       }
     }
