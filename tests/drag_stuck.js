@@ -10,7 +10,7 @@ const assert = (c, m) => { if (!c) { console.error('FAIL', m); throw new Error(m
   const run = async (vw, vh, tag) => {
     const ctx = await b.newContext({ viewport: { width: vw, height: vh }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
     const p = await ctx.newPage();
-    p.on('pageerror', (e) => errs.push(e.message));
+    p.on('pageerror', (e) => errs.push(e.message + ' @ ' + String(e.stack || '').split('\n').slice(1, 4).join(' | ')));
     await p.goto(URL); await p.evaluate(() => localStorage.clear()); await p.reload();
     await p.waitForFunction(() => window.NMPlay && NMPlay.ready, { timeout: 30000 });
     await p.evaluate(() => {
@@ -85,7 +85,7 @@ const assert = (c, m) => { if (!c) { console.error('FAIL', m); throw new Error(m
     await p.evaluate(() => {
       const c = NMPlay.game.canvas;
       c.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true, cancelable: true }));
-      c.dispatchEvent(new Event('touchcancel', { bubbles: true, cancelable: true }));
+      const ev = new Event('touchcancel', { bubbles: true, cancelable: true }); ['changedTouches', 'touches', 'targetTouches'].forEach((k) => Object.defineProperty(ev, k, { value: [] })); c.dispatchEvent(ev); // 真的瀏覽器一定帶 changedTouches
     });
     await p.mouse.up().catch(() => {});
     await p.waitForTimeout(250);
@@ -137,7 +137,7 @@ const assert = (c, m) => { if (!c) { console.error('FAIL', m); throw new Error(m
         const ty = st.wok ? st.wok.y + rand(-30, 30) : rand(200, 300);
         await downMoveUp(bin.x, bin.y, tx, ty, 5);
       }
-      await p.waitForTimeout(260);  // 等彈回動畫結束
+      await p.waitForTimeout(480);  // 等彈回動畫結束（180ms 補間；軟體繪圖較慢，給足時間）
       const after = await info();
       if (after.drag || after.ghosts) {
         if (!stuckShot) {
@@ -178,7 +178,7 @@ const assert = (c, m) => { if (!c) { console.error('FAIL', m); throw new Error(m
   };
 
   const out = [];
-  for (const [vw, vh] of [[390, 844], [375, 667], [375, 560]]) {
+  for (const [vw, vh] of (process.env.ONLY ? [process.env.ONLY.split('x').map(Number)] : [[390, 844], [375, 667], [375, 560]])) {
     out.push(await run(vw, vh, `${vw}x${vh}`));
   }
   console.log(JSON.stringify({ out, errs, ok: true }));

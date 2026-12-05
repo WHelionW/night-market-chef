@@ -48,62 +48,70 @@ D.DISHES.forEach((d) => ok(has(D.dishImg(d)), `dish icon ${d.id}`));
 D.DISHES.forEach((a) => D.DISHES.forEach((b) => { if (a.id < b.id && a.station === b.station && !a.beer && !b.beer) ok(D.dishImg(a) !== D.dishImg(b), `look-alike icons ${a.id} / ${b.id}`); }));
 ok(D.dishImg(D.DISH.clam) !== D.dishImg(D.DISH.hardclam_basil), '炒蛤蜊 vs 塔香海瓜子 icons differ');
 
-// 2) 版面模擬（跟 p2.js buildWokView / pagedRow / buildFryView 同樣的規則；最矮畫面 H=1240、也測 1600）
-const M = D.LAYOUT_MIN, W = 720;
+// 2) 版面模擬（跟 p2.js stationLayout / pagedGrid / pagedRow 同一套規則）
+// v5：一個料理台的食材盡量一次全部列出 — 1 欄放不下就 2 欄；390x844（H=1558）一定一頁，375x667（H=1281）最多 2 頁
+const M = D.LAYOUT_MIN, W = 720, STATIONS = ['wok', 'fryer', 'steamer', 'stew'];
 function rowGeom(n, avail, minW, maxW) {
   if (!n) return { per: 0, w: 0, pages: 0 };
   let per = n, aw = 0;
   if (avail / n < minW) { aw = 56; per = Math.max(1, Math.floor((avail - 2 * aw) / minW)); }
   return { per, w: Math.min(maxW, Math.floor((avail - 2 * aw) / per) - 4), pages: Math.ceil(n / per) };
 }
+function colGeom(n, colH, rows1) {
+  if (!n) return { cols: 0, w: 0, h: 999, pages: 0, width: 0 };
+  const G = M.gap, cols = n <= rows1 ? 1 : 2, cw = cols === 2 ? M.bin2W : M.binW, width = cols === 2 ? 2 * M.bin2W + G : M.binW;
+  let rows = rows1, pg = false;
+  if (n > rows * cols) { pg = true; rows = Math.max(1, Math.floor((colH - M.pager - 4 + G) / (M.binMin + G))); } else rows = Math.ceil(n / cols);
+  const h = Math.min(Math.floor((colH - (pg ? M.pager + 4 : 0) - G * (rows - 1)) / rows), 118);
+  return { cols, w: cw, h, pages: Math.ceil(n / (rows * cols)), width };
+}
+function stationGeom(items, H) {
+  const workTop = 596 + Math.round(0.4 * (H - 1240)), workBot = H - 86, top = workTop + 6, bot = workBot - 6;
+  const rack = items.filter((i) => i.kind !== 'ing'), tanks = items.filter((i) => i.kind === 'ing' && D.ING[i.k].box === 'tank'), baskets = items.filter((i) => i.kind === 'ing' && D.ING[i.k].box !== 'tank');
+  let midBot = bot, T = { pages: 0, w: 999 }, th = 0;
+  if (tanks.length) { th = Math.max(M.tank + 24, Math.min(200, Math.floor((bot - top) * 0.3))); midBot = bot - th - 6; T = rowGeom(tanks.length, W - 36, M.tankW, 200); }
+  const colH = midBot - top, rows1 = Math.floor((colH + M.gap) / (M.binMin + M.gap));
+  const B = colGeom(baskets.length, colH, rows1), R = colGeom(rack.length, colH, rows1);
+  const left = 6 + (baskets.length ? B.width : 0) + 6, right = W - 12 - R.width;
+  return { B, R, T, th, centerW: right - left, colH, keys: [...rack, ...baskets, ...tanks].map((i) => i.k), pages: Math.max(B.pages, R.pages, T.pages) };
+}
 function layout(menu, H) {
   const out = {};
-  const wok = D.trayFor(menu, 'wok');
-  if (!wok.some((i) => i.kind === 'oil')) wok.unshift({ kind: 'oil', k: 'oil' });
-  const rack = wok.filter((i) => i.kind !== 'ing'), tanks = wok.filter((i) => i.kind === 'ing' && D.ING[i.k].box === 'tank'), baskets = wok.filter((i) => i.kind === 'ing' && D.ING[i.k].box !== 'tank');
-  const ex = H - 1240, workTop = 76 + Math.round(326 + ex * 0.4) + 150 + 60 + 104, workBot = H - 96;
-  const top = workTop + 6, bot = workBot - 6;
-  // 跟 p2.js stationLayout / pagedGrid / pagedRow 同一套規則：左＝主食材、右＝調味料、下＝海鮮櫃
-  let midBot = bot, T = { per: 0, w: 999, pages: 0 }, th = 0;
-  if (tanks.length) { th = Math.max(M.tank + 24, Math.min(220, Math.floor((bot - top) * 0.42))); midBot = bot - th - 6; T = rowGeom(tanks.length, W - 36, M.tank, 200); }
-  const fit = (ch) => Math.max(1, Math.floor((midBot - top + 4) / (ch + 4)));
-  const grid = (n, cols, cw, ch) => { let rows = fit(ch), pg = false; if (n > rows * cols) { pg = true; rows = Math.max(1, Math.floor((midBot - top - 50 + 4) / (ch + 4))); } const h = Math.min(Math.floor((midBot - top - (pg ? 50 : 0) - 4 * (rows - 1)) / rows), ch + 40); return { per: rows * cols, h, w: cw, pages: Math.ceil(n / (rows * cols)) }; };
-  const lc = baskets.length ? 1 : 0, rc = rack.length ? 1 : 0;
-  const B = grid(baskets.length, lc, M.binW, M.bin), R = grid(rack.length, rc, M.rack, M.rack);
-  const lw = baskets.length ? lc * M.binW + (lc - 1) * 4 : 0, rw = rc * M.rack + (rc - 1) * 4;
-  out.geom = { rackW: R.w, rackH: rack.length ? R.h : 999, tankW: T.w, tankH: th ? th - 18 : 0, binW: M.binW, binH: baskets.length ? B.h : 999, wokW: (W - 12 - rw) - (6 + lw + 6), pagesB: B.pages, pagesT: T.pages, pagesR: R.pages };
-  out.wok = [...rack, ...baskets, ...tanks].map((i) => i.k); // 每一頁都翻得到 → 全部都拿得到
-  const fr = D.trayFor(menu, 'fryer');
-  if (!fr.some((i) => i.kind === 'oil')) fr.push({ kind: 'oil', k: 'oil' });
-  if (!fr.some((i) => i.kind === 'season')) fr.splice(fr.length - 1, 0, { kind: 'season', k: 'pepsalt' });
-  ok(fr.length <= 6, `fryer tray fits 6 columns (${fr.length})`);
-  out.fryer = fr.slice(0, 6).map((i) => i.k);
+  STATIONS.forEach((st) => {
+    const items = D.trayFor(menu, st);
+    if (!items.length) return;
+    if (st === 'fryer' && !items.some((i) => i.kind === 'season')) items.splice(items.length - 1, 0, { kind: 'season', k: 'pepsalt' });
+    out[st] = stationGeom(items, H);
+  });
   return out;
 }
-const PT = 720 / 375; // 最窄手機 375pt 寬：1pt ≈ 1.92 遊戲單位
+const PT = 375 / 720; // 375pt 寬手機：1 遊戲單位 ≈ 0.52pt
+const H_390x844 = 1558, H_375x667 = 1281, H_SAFARI = 1240;
 function auditMenu(menu, label, learned) {
   ok(new Set(menu).size === menu.length, `${label} duplicate dish in menu`);
   if (learned) learned.filter((k) => D.DISH[k]).forEach((k) => ok(menu.includes(k), `${label}: unlocked ${k} on today's menu (no daily cap)`));
-  for (const H of [1240, 1600]) {
-    const L = layout(menu, H), g = L.geom;
-    ['wok', 'fryer'].forEach((st) => { const ks = L[st]; ok(new Set(ks).size === ks.length, `${label} ${st} tray has duplicates: ${ks.join(',')}`); });
-    const pt48 = 48 * PT - 1, pt64 = 64 * PT - 1;
-    ok(g.rackW >= pt48 && g.rackH >= pt48, `${label} H${H} spice rack cell ${g.rackW}x${g.rackH} < 48pt`);
-    ok(g.binW >= pt48 && g.binH >= pt48, `${label} H${H} basket bin ${g.binW}x${g.binH} < 48pt`);
-    if (g.tankH) ok(g.tankW >= pt64 && g.tankH >= pt64, `${label} H${H} tank compartment ${g.tankW}x${g.tankH} < 64pt`);
-    ok(g.wokW >= 240, `${label} H${H} wok space ${g.wokW} too narrow for a large station`);
+  for (const H of [H_SAFARI, H_375x667, H_390x844]) {
+    const L = layout(menu, H);
+    Object.entries(L).forEach(([st, g]) => {
+      ok(new Set(g.keys).size === g.keys.length, `${label} ${st} tray has duplicates: ${g.keys.join(',')}`);
+      if (H === H_390x844) ok(g.pages <= 1, `${label} ${st} at 390x844 must fit one page (pages ${g.pages})`);
+      if (H === H_375x667) ok(g.pages <= 2, `${label} ${st} at 375x667 at most 2 pages (pages ${g.pages})`);
+      ok(!g.B.cols || g.B.w * PT >= 40 && (g.B.h === 999 || g.B.h * PT >= 36), `${label} H${H} ${st} basket bin ${g.B.w}x${g.B.h} too small`);
+      ok(!g.R.cols || g.R.w * PT >= 40 && (g.R.h === 999 || g.R.h * PT >= 36), `${label} H${H} ${st} rack bin ${g.R.w}x${g.R.h} too small`);
+      if (g.th) ok(g.T.w * PT >= 52 && (g.th - 18) * PT >= 70, `${label} H${H} ${st} tank compartment too small`);
+      ok(g.centerW >= 300, `${label} H${H} ${st} station space ${g.centerW} too narrow`);
+    });
     menu.forEach((k) => {
-      const d = D.DISH[k]; if (d.beer) return;
-      const ks = L[d.station];
-      ok(ks.filter((x) => x === d.ing).length === 1, `${label} ${k}: ${d.ing} must be reachable exactly once in ${d.station} (${ks.join(',')})`);
-      if (d.season) ok(ks.filter((x) => x === d.season).length === 1, `${label} ${k}: ${d.season} must be reachable exactly once in ${d.station}`);
+      const d = D.DISH[k]; if (d.beer || d.drink) return;
+      const g = L[d.station]; ok(g, `${label} ${k}: station ${d.station} has a tray`); if (!g) return;
+      [d.ing, d.add, d.season].filter(Boolean).forEach((x) => ok(g.keys.filter((y) => y === x).length === 1, `${label} ${k}: ${x} must be reachable exactly once in ${d.station} (${g.keys.join(',')})`));
     });
   }
 }
 // 客人只點今天菜單上的菜；熟客的最愛不在菜單上就不點
 const p5 = fs.readFileSync(path.join(__dirname, '..', 'tools/play-src/p5.js'), 'utf8');
 ok(/const foods = cfg\.menu\.filter/.test(p5), 'orders drawn from today\'s menu');
-ok(/reg && foods\.includes\(reg\.fav\)/.test(p5), 'regular fav only if on menu');
+ok(/\[reg\.fav\]\.concat\(reg\.favs \|\| \[\]\)\.find\(\(k\) => foods\.includes\(k\)\)/.test(p5), 'regular fav only if on menu');
 ok(/favs = .*filter\(\(k\) => foods\.includes\(k\)\)/.test(p5), 'type favourites filtered to menu');
 // 3) 所有菜（單獨、全部）
 D.DISHES.forEach((d) => auditMenu(D.pickMenu([d.id], 1), 'solo ' + d.id, [d.id]));
@@ -115,7 +123,7 @@ const order = D.DISHES.slice().sort((a, b) => a.rank - b.rank || a.cost - b.cost
 for (let n = 1; n <= order.length; n++) {
   const learned = order.slice(0, n);
   for (const fryer of [false, true]) {
-    const usable = learned.filter((k) => fryer || D.DISH[k].station !== 'fryer');
+    const usable = learned.filter((k) => fryer || D.DISH[k].station === 'wok' || D.DISH[k].beer);
     for (let day = 1; day <= 40; day++) {
       const m = D.pickMenu(usable, day);
       auditMenu(m, `unlock${n}${fryer ? '+fry' : ''} day${day}`, usable);
@@ -149,7 +157,33 @@ const meta = fs.readFileSync(path.join(__dirname, '..', 'www/js/meta.js'), 'utf8
 ok(/chargeWaste\(/.test(play) && /−\$\{pts\} 分/.test(play), 'in-game waste popup shows -N 分');
 ok(/mode !== 'day'/.test(play) && /Math.min\(amt, Math.max\(0, this.st.earned\)\)/.test(play), 'tutorial skipped; money never negative');
 ok(/kind: 'bin'/.test(play) && /r.item !== 'opener'/.test(play), 'raw ingredients can be trashed');
-ok(/評分 \$\{rt.score\}/.test(meta) && /有損耗，無法拿 S/.test(meta), 'result + share show 評分 and S-cap note');
+ok(/評分 \$\{rt.score\}/.test(meta) && !/有損耗/.test(meta) && !/有損耗/.test(play), 'result shows 評分; 「有損耗，無法拿 S」 removed everywhere');
+ok(/resultTips\(/.test(meta) && /今日小費/.test(meta) && /客人留言/.test(meta) && /失誤明細/.test(meta), 'result: tips, total tips, comments, mistakes');
 ok(/fridgeCfg\(/.test(meta) && /beertower && \(S.up.fridge \|\| 0\) < 3/.test(meta), 'old fridge upgrades migrate');
+// 7) v5：每道菜的圖示獨一無二、多槽工作站、火力條分開、炒飯、常客、幫手、送錯菜
+const imgs = D.DISHES.filter((d) => !d.beer && !d.drink).map((d) => D.dishImg(d));
+const dupArt = imgs.filter((x, i) => imgs.indexOf(x) !== i);
+ok(!dupArt.length, `every dish has its own icon (dupes: ${dupArt.join(',')})`);
+const bufs = {}; D.DISHES.filter((d) => !d.beer && !d.drink && has(D.dishImg(d))).forEach((d) => { const h = fs.readFileSync(path.join(root, 'assets', D.dishImg(d) + '.webp')).toString('base64'); ok(!bufs[h], `dish art file duplicated: ${d.id} = ${bufs[h]}`); bufs[h] = d.id; });
+['fryer', 'steamer', 'stew'].forEach((k) => ok(D.UPGRADES[k] && D.UPGRADES[k].max === 4, `${k} goes 1→4 slots`));
+ok(D.HEAT_STRIP && D.HEAT_STRIP.segMin >= 60 && D.HEAT_STRIP.gap >= 12, 'heat strip separated from wok (gap) with wide segments');
+ok(/role = \{ type: 'knob'/.test(p2) && !/toss[^\n]*setFire|shake[^\n]*fire =/.test(p4), 'heat only changes from the heat strip, never from tossing');
+ok(D.ING.rice && D.ING.rice.toss >= 4 && D.RICE_ADD.length >= 4, '白飯 ingredient needs more tosses; fried-rice add-ins');
+D.DISHES.filter((d) => d.ing === 'rice').forEach((d) => { ok(d.station === 'wok', `${d.id} on the wok`); if (d.add) ok(D.RICE_ADD.includes(d.add) && D.trayFor([d.id], 'wok').some((i) => i.k === d.add), `${d.id} add-in ${d.add} in tray`); });
+ok(D.DISHES.filter((d) => d.ing === 'rice').length >= 5, 'fried-rice family');
+ok(D.REGULARS.length >= 15, `15+ regulars (${D.REGULARS.length})`);
+const regChars = D.REGULARS.filter((g) => g.story).map((g) => g.char);
+ok(new Set(regChars).size === regChars.length, 'each new regular has own character art');
+D.REGULARS.forEach((g) => {
+  ['walk', 'sit', 'eat'].forEach((e) => ok(has(`c_${g.char}_${e}`), `regular ${g.id} art ${e}`));
+  if (g.story) { ok(g.story.length === 3 && g.persona && (g.ch || []).every((c) => D.REG_CHALLENGE[c]), `regular ${g.id} story/persona/challenges`); ok(!D.CHARS.includes(g.char), `regular ${g.id} art not in random pool`); }
+  [g.fav].concat(g.favs || []).forEach((k) => ok(D.DISH[k], `regular ${g.id} fav ${k} exists`));
+  if (D.isMinor(g.char)) [g.fav].concat(g.favs || []).forEach((k) => ok(!D.DISH[k].alcohol && !D.DISH[k].beer, `minor regular ${g.id} never orders alcohol`));
+});
+ok(D.REGULARS.some((g) => g.critic) && D.CRITIC_GATE.every((v, i) => !i || v >= D.CRITIC_GATE[i - 1]), 'critic gate for promotion');
+ok(D.helperTip({ helper: 1, waiter: 0 }) === 0 && Math.abs(D.helperTip({ helper: 3, waiter: 0 }) - 0.10) < 1e-9 && Math.abs(D.helperTip({ helper: 0, waiter: 1 }) - 0.10) < 1e-9 && D.helperTip({ helper: 3, waiter: 3 }) <= D.HELPER_TIP.cap + 1e-9, 'helper/waiter tip tiers + cap');
+ok(D.UPGRADES.cashier.hidden && /cashier > 0/.test(meta), 'cashier merged into 外場 (with save migration)');
+ok(D.WRONG.score === 5 && /wrongDish\(/.test(play) && /臭臉/.test(play), 'wrong dish −5 + 臭臉');
+ok(D.TABLE_N_CAP.every((v) => v >= 3 && v <= 5) && D.CHAIRS && D.CHAIRS.length === 4, 'tables count cap + chairs line');
 console.log(`tray audit: ${checks} checks, ${fails} failures`);
 process.exit(fails ? 1 : 0);

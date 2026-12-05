@@ -3,7 +3,9 @@
     update(time, delta) {
       if (this.st.over && this.st.closed) return;
       const dt = Math.min(0.05, delta / 1000) * this.timeScale;
-      this.step(dt);
+      // v5 全域防護：單一幀出錯不會讓整個遊戲卡死（記錄下來、放掉拖曳、下一幀繼続）
+      try { this.step(dt); this.chalTick(); } catch (e) { NMPlay.logError(e, 'update'); try { this.cancelDrag && this.cancelDrag(true); } catch (e2) {} }
+      if (NMPlay.debug) NMPlay.debugTick(this, delta);
     }
     step(dt) {
       const st = this.st, cfg = this.cfg, day = this.mode === 'day';
@@ -53,7 +55,9 @@
         st.slotT -= dt; if (st.slotT <= 0) { st.slotT = 0.4; this.refreshTabBadges(); }
       }
       this.woks.forEach((w) => this.stepWok(w, dt));
-      if (this.fryer) this.stepFryer(this.fryer, dt);
+      for (const fr of this.fryers) this.stepFryer(fr, dt);
+      for (const u of this.pots.steamer) this.stepPot(u, dt);
+      for (const u of this.pots.stew) this.stepPot(u, dt);
       st.hintT -= dt;
       if (st.hintT <= 0 && !st.over) {
         st.hintT = 0.25;
@@ -91,7 +95,7 @@
         f.stick += dt * 0.26 * fire;
         if (f.oilT > 0) f.oilT -= dt;
         if (f.p >= f.pBurn) {
-          w.burnt = true; this.st.burnt++; Sfx.burnt();
+          w.burnt = true; this.st.burnt++; this.mistakeFood('wok', f, 'burnt'); Sfx.burnt();
           this.floatTxt('燒焦了！', w.x, w.y - 100, '#ff5a4f'); this.vis(w).sparks.explode(30, w.x, w.y);
           w.warn.setVisible(false); w.glow.setAlpha(0); this.drawPips(w);
         }
@@ -109,7 +113,8 @@
         const warnOn = f.stick >= 0.75 || p > f.pEnd;
         w.warn.setText(p > f.pEnd ? '快起鍋！' : '快翻鍋！');
         w.warn.setVisible(warnOn && this.view === 'wok'); if (warnOn) w.warn.setAlpha(0.5 + 0.5 * Math.sin(this.st.time * 18));
-        const bw = 170 * w.sz; this.drawBar(w.bar, w.x - bw / 2, w.y + 98 * w.sz, bw, p, f.pEnd, f.pBurn);
+        w._bt = (w._bt || 0) - dt;
+        if (this.view === 'wok' && w._bt <= 0) { w._bt = 0.08; const bw = 160 * w.sz; this.drawBar(w.bar, w.x - bw / 2, w.y + 84 * w.sz, bw, p, f.pEnd, f.pBurn); }
         w.snd.set(clamp(0.35 + 0.35 * fire + (scorch ? 0.3 : 0), 0, 1));
       } else {
         w.flashT += dt;
@@ -126,12 +131,14 @@
       if (fr.state === 'frying') fr.temp += (target - fr.temp) * dt * (0.22 + 0.2 * ft);
       else fr.temp += (0.74 - fr.temp) * dt * 0.5;
       // 油溫計
-      const g = fr.gauge, gx = fr.potX - 112 * fr.sz, gy = fr.potY - 64 * fr.sz, gh = 120 * fr.sz;
+      // v5：油溫計貼著鍋子左邊（不擠到左邊食材欄）；只有看得到、而且溫度有變時才重畫（省電）
+      const g = fr.gauge, gx = fr.potX - 102 * fr.sz, gy = fr.potY - 60 * fr.sz, gh = 112 * fr.sz, shown = this.view === 'fryer', tq = Math.round(fr.temp * 100);
+      if (shown && tq !== fr._tq) { fr._tq = tq;
       g.clear(); g.fillStyle(0x000000, 0.55); g.fillRoundedRect(gx - 9, gy - 6, 18, gh + 12, 9);
       g.fillStyle(0x3b82f6, 1); g.fillRect(gx - 5, gy + gh * 0.45, 10, gh * 0.55);
       g.fillStyle(0x22c55e, 1); g.fillRect(gx - 5, gy + gh * 0.15, 10, gh * 0.3);
       g.fillStyle(0xef4444, 1); g.fillRect(gx - 5, gy, 10, gh * 0.15);
-      g.fillStyle(0xffffff, 1); g.fillRect(gx - 12, gy + gh * (1 - fr.temp) - 2, 24, 5);
+      g.fillStyle(0xffffff, 1); g.fillRect(gx - 12, gy + gh * (1 - fr.temp) - 2, 24, 5); }
       if (!f) { fr.snd.set(0); return; }
       const im = fr.imgs;
       if (fr.state === 'frying' && !fr.burnt) {
@@ -139,12 +146,13 @@
         f.p += (dt / f.t) * speed * (this.cfg.cookMul || 1);
         fr.bubbles.setFrequency(Math.round(120 - 90 * fr.temp), 2);
         if (this.view === 'fryer' && Math.random() < dt * 3) this.oil.explode(2, fr.potX + rnd(-50, 50), fr.potY - 50);
-        if (f.p >= f.pBurn) { fr.burnt = true; this.st.burnt++; Sfx.burnt(); this.floatTxt('炸焦了！', fr.x, fr.y - 120, '#ff5a4f'); fr.bImg.setTint(0x777777); this.fryUp(); }
+        if (f.p >= f.pBurn) { fr.burnt = true; this.st.burnt++; this.mistakeFood('fryer', f, 'burnt'); Sfx.burnt(); this.floatTxt('炸焦了！', fr.x, fr.y - 120, '#ff5a4f'); fr.bImg.setTint(0x777777); this.fryUp(fr); }
         fr.snd.set(0.6 + 0.4 * fr.temp);
       } else fr.snd.set(0);
       const p = f.p, rawA = 1 - clamp((p - 0.2) / 0.8, 0, 1), burnA = fr.burnt ? 1 : clamp((p - f.pEnd) / (f.pBurn - f.pEnd), 0, 1);
       im.raw.setAlpha(rawA); im.ok.setAlpha((1 - rawA) * (1 - burnA)); im.burnt.setAlpha(burnA);
-      const bw = 170 * fr.sz; this.drawBar(fr.bar, fr.potX - bw / 2 + 20 * fr.sz, fr.potY + 92 * fr.sz, bw, p, f.pEnd, f.pBurn);
+      fr._bt = (fr._bt || 0) - dt;
+      if (shown && fr._bt <= 0) { fr._bt = 0.08; const bw = 150 * fr.sz; this.drawBar(fr.bar, fr.potX - bw / 2, fr.potY + 66 * fr.sz, bw, p, f.pEnd, f.pBurn); }
       fr.tip.setText(fr.state === 'up' && p >= 0.8 && !fr.burnt ? (f.shakes < 3 ? `甩油 ${f.shakes}/3` : '可以裝盤') : fr.state === 'frying' && p >= 1 && p <= f.pEnd ? '起鍋！' : '');
     }
     // 隱藏中的工作站不要在畫面上噴粒子
@@ -157,10 +165,10 @@
       this.time.delayedCall(900, () => this.collectAll());
       this.time.delayedCall(1700, () => {
         st.closed = true;
-        this.woks.forEach((w) => w.snd.set(0)); if (this.fryer) this.fryer.snd.set(0);
+        this.allUnits().forEach((u) => u.snd.set(0));
         Sfx.ambience(false);
         const rating = D.rate(st);
-        this.cb.onEnd && this.cb.onEnd({ rating, ordered: st.ordered, food: st.food, inOrder: st.inOrder, pets: st.pets, avgWait: rating.avgWait, earned: st.earned, served: st.served, perfect: st.perfect, burnt: st.burnt, lost: st.lost, xp: st.xp, maxCombo: st.maxCombo, beer: st.beer, season: st.season, tosses: st.tosses, wokhei: st.wokhei, clean: st.clean, fried: st.fried, group6: st.group6, parties: st.totalParties, early: st.time < st.len, dishStats: st.dishStats || {}, regVisits: st.regVisits || [], waste: st.waste || 0, wasteN: st.wasteN || 0, wasteScore: st.wasteScore || 0 });
+        this.cb.onEnd && this.cb.onEnd({ rating, ordered: st.ordered, food: st.food, inOrder: st.inOrder, pets: st.pets, avgWait: rating.avgWait, earned: st.earned, served: st.served, perfect: st.perfect, burnt: st.burnt, lost: st.lost, xp: st.xp, maxCombo: st.maxCombo, beer: st.beer, season: st.season, tosses: st.tosses, wokhei: st.wokhei, clean: st.clean, fried: st.fried, group6: st.group6, parties: st.totalParties, early: st.time < st.len, dishStats: st.dishStats || {}, mist: st.mist || {}, tipIn: st.tipIn || 0, wrongN: st.wrongN || 0, regVisits: st.regVisits || [], waste: st.waste || 0, wasteN: st.wasteN || 0, wasteScore: st.wasteScore || 0 });
       });
     }
     refillPatience() { this.parties.forEach((p) => { if (p.state === 'wait') p.pat = p.patMax; }); this.queue.forEach((p) => (p.qPat = D.curve.queuePatience)); this.floatTxt('客人耐心回滿！', W / 2, this.L.stallBot - 120, '#4ade80', 32); Sfx.cheers(); }
@@ -182,12 +190,36 @@
     },
     scene() { return NMPlay.game && NMPlay.game.scene.getScene('Play'); },
     start(cfg, cb) {
-      const g = NMPlay.game;
+      const g = NMPlay.game; NMPlay.wake();
       if (g.scene.isActive('Play') || g.scene.isPaused('Play')) g.scene.stop('Play');
       g.scene.start('Play', { cfg, cb });
     },
-    pause() { const s = NMPlay.scene(); if (s && s.cancelDrag) s.cancelDrag(true); if (s && s.sys.isActive()) { s.paused = true; NMPlay.game.scene.pause('Play'); s.woks && s.woks.forEach((w) => w.snd.set(0)); s.fryer && s.fryer.snd.set(0); } },
-    resume() { const s = NMPlay.scene(); if (s) { s.paused = false; NMPlay.game.scene.resume('Play'); } },
+    pause() { const s = NMPlay.scene(); if (s && s.cancelDrag) s.cancelDrag(true); if (s && s.sys.isActive()) { s.paused = true; NMPlay.game.scene.pause('Play'); s.allUnits && s.allUnits().forEach((u) => u.snd.set(0)); } NMPlay.sleep(); },
+    resume() { NMPlay.wake(); const s = NMPlay.scene(); if (s) { s.paused = false; NMPlay.game.scene.resume('Play'); } },
+    // v5：不在遊戲畫面（結算、商店、首頁、暫停、彈窗）時讓 Phaser 整個睡覺，不再背景重畫畫布
+    // Phaser 3.90 的 TimeStep 用 running（沒有 sleeping 屬性）判斷是否在跑
+    sleep() { const g = NMPlay.game; if (!g || !NMPlay.ready || !g.loop || !g.loop.running) return; try { g.loop.sleep(); NMPlay.slept = (NMPlay.slept || 0) + 1; } catch (e) {} },
+    wake() { const g = NMPlay.game; if (!g || !g.loop || g.loop.running) return; try { g.loop.wake(); } catch (e) {} },
+    errors: [],
+    logError(e, where) {
+      const msg = `${where || ''} ${(e && (e.stack || e.message)) || e}`.slice(0, 400);
+      const E = (window.__nmErrors = window.__nmErrors || []);
+      const last = E[E.length - 1];
+      if (last && last.msg === msg) { last.n++; return; }
+      if (E.length < 60) E.push({ msg, n: 1, t: Date.now() });
+      if (E.length <= 3) console.warn('[nm] recovered from error:', msg);
+    },
+    debug: /[?&]debug=1/.test(location.search),
+    debugTick(s, delta) {
+      const d = (NMPlay._dbg = NMPlay._dbg || { el: null, f: [], t: 0 });
+      d.f.push(delta); if (d.f.length > 60) d.f.shift();
+      d.t += delta; if (d.t < 500) return; d.t = 0;
+      if (!d.el) { d.el = document.createElement('div'); d.el.id = 'nm-debug'; d.el.style.cssText = 'position:fixed;left:4px;top:4px;z-index:99;background:rgba(0,0,0,.7);color:#7CFC00;font:11px/1.3 monospace;padding:4px 6px;border-radius:6px;pointer-events:none;white-space:pre'; document.body.appendChild(d.el); }
+      const avg = d.f.reduce((a, b) => a + b, 0) / d.f.length, worst = Math.max(...d.f);
+      const mem = performance.memory ? (performance.memory.usedJSHeapSize / 1048576).toFixed(1) + 'MB' : '-';
+      const au = window.Sfx && Sfx.stats ? Sfx.stats() : {};
+      d.el.textContent = `FPS ${(1000 / avg).toFixed(0)}  ${avg.toFixed(1)}ms (max ${worst.toFixed(0)})\nheap ${mem}  obj ${s.children.list.length}\ntweens ${s.tweens.getTweens ? s.tweens.getTweens().length : '?'}  timers ${s.time._active ? s.time._active.length : '?'}\naudio live ${au.live ?? '-'} drop ${au.dropped ?? '-'}  err ${(window.__nmErrors || []).length}`;
+    },
     stop() { const g = NMPlay.game; if (g && (g.scene.isActive('Play') || g.scene.isPaused('Play'))) g.scene.stop('Play'); },
     setSpeed(x) { const s = NMPlay.scene(); if (s) { s.timeScale = x; s.time.timeScale = x; s.tweens.timeScale = x; } },
   });

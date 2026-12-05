@@ -6,20 +6,25 @@
       g.fillStyle(0xc1121f, 1); g.fillRect(0, L.hud - 6, W, 6);
       g.fillStyle(0xffd166, 1); for (let x = 8; x < W; x += 28) g.fillCircle(x, L.hud - 3, 2);
       const mk = (x, label, fn, w) => {
-        w = w || 56;
-        const c = this.add.container(x, 38).setDepth(203);
-        const bg = this.add.graphics(); bg.fillStyle(0x000000, 0.35); bg.fillRoundedRect(-w / 2, -28, w, 56, 28); bg.lineStyle(3, 0xffd166, 1); bg.strokeRoundedRect(-w / 2, -28, w, 56, 28);
-        const t = T(this, 0, 0, label, 20, '#ffd166').setOrigin(0.5);
-        c.add([bg, t]); c.setSize(w + 8, 64).setInteractive(); c.role = { type: 'btn', fn }; c.label = t;
+        // v5 精緻小漆牌：紅漆底＋細金線＋柔和陰影；看起來小、點擊範圍維持 ≥44pt（透明加大）
+        w = w || 46; const h = 40;
+        const c = this.add.container(x, 36).setDepth(203);
+        const bg = this.add.graphics();
+        bg.fillStyle(0x000000, 0.3); bg.fillRoundedRect(-w / 2 + 1, -h / 2 + 3, w, h, 10);
+        bg.fillStyle(0x8e1414, 1); bg.fillRoundedRect(-w / 2, -h / 2, w, h, 10);
+        bg.fillStyle(0xb51c1c, 1); bg.fillRoundedRect(-w / 2 + 2, -h / 2 + 2, w - 4, h / 2 - 2, { tl: 8, tr: 8, bl: 0, br: 0 });
+        bg.lineStyle(1.5, 0xd6a648, 1); bg.strokeRoundedRect(-w / 2 + 3, -h / 2 + 3, w - 6, h - 6, 7);
+        const t = T(this, 0, 0, label, label.length > 1 && label !== 'II' ? 16 : 18, '#ffe7a8', { stroke: '#4a0d0d', strokeThickness: 3 }).setOrigin(0.5);
+        c.add([bg, t]); c.setSize(Math.max(84, w + 30), 76).setInteractive(); c.role = { type: 'btn', fn }; c.label = t;
         return c;
       };
-      this.btnMute = mk(W - 100, '音', () => { Sfx.setOn(!Sfx.on); this.btnMute.label.setColor(Sfx.on ? '#ffd166' : '#777'); this.cb.onMute && this.cb.onMute(Sfx.on); });
+      this.btnMute = mk(W - 92, '音', () => { Sfx.setOn(!Sfx.on); this.btnMute.label.setColor(Sfx.on ? '#ffd166' : '#777'); this.cb.onMute && this.cb.onMute(Sfx.on); });
       this.btnMute.label.setColor(Sfx.on ? '#ffd166' : '#777');
       if (this.mode !== 'day') {
         TB(this, 18, L.hud / 2 - 2, this.mode === 'lesson' ? '教學' : '練習', 34, '#ffd166').setOrigin(0, 0.5).setDepth(201);
         this.hudDish = T(this, 110, L.hud / 2 - 2, '', 22, '#fff3d6').setOrigin(0, 0.5).setDepth(201);
-        this.btnExit = mk(W - 40, '離開', () => this.cb.onExit && this.cb.onExit(), 72);
-        if (this.mode === 'practice') this.btnMenu = mk(W - 180, '換菜', () => this.cb.onPracticeMenu && this.cb.onPracticeMenu(), 72);
+        this.btnExit = mk(W - 42, '離開', () => this.cb.onExit && this.cb.onExit(), 64);
+        if (this.mode === 'practice') this.btnMenu = mk(W - 170, '換菜', () => this.cb.onPracticeMenu && this.cb.onPracticeMenu(), 64);
         this.lessonCard = this.add.container(W / 2, L.hud + 120).setDepth(204).setVisible(false);
         this.lessonBg = this.add.graphics(); this.lessonTxt = T(this, 0, 0, '', 24, '#3a1606', { stroke: '#fff7e0', strokeThickness: 2, align: 'center', wordWrap: { width: W - 120 } }).setOrigin(0.5);
         this.lessonCard.add([this.lessonBg, this.lessonTxt]);
@@ -35,7 +40,7 @@
       this.hudMoney = T(this, 374, 30, '$0', 30, '#ffd166').setOrigin(0, 0.5).setDepth(201);
       this.goal = this.add.graphics().setDepth(201);
       this.hudGoal = T(this, 470, 61, '', 14, '#fff3d6').setOrigin(0.5).setDepth(202);
-      this.btnPause = mk(W - 36, 'II', () => this.cb.onPause && this.cb.onPause());
+      this.btnPause = mk(W - 34, 'II', () => this.cb.onPause && this.cb.onPause());
       this.adBtn = this.add.container(W / 2 + 30, L.hud + 34).setDepth(203);
       const ab = this.add.graphics(); ab.fillStyle(0xffd166, 1); ab.fillRoundedRect(-100, -24, 200, 48, 24); ab.lineStyle(3, 0x3a1606, 1); ab.strokeRoundedRect(-100, -24, 200, 48, 24);
       this.adBtn.add([ab, T(this, 0, 0, '看廣告 耐心回滿', 18, '#3a1606', { stroke: '#ffd166', strokeThickness: 1 }).setOrigin(0.5)]);
