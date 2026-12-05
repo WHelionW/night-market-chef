@@ -5,6 +5,29 @@
 
 ---
 
+## ✅ v6 正式版已上線（2026-12-06 凌晨 1:55 左右，台北時間）
+
+- 網址：https://whelionw.github.io/night-market-chef/
+- 版本：v6.0.0（SW `nmchef-v6-0-0`、素材 `?v=600`、`NM.ASSET_V = '600'`），commit `80aa0ed`（main）
+- 存檔 key 不變：`nmchef_save_v3`（舊玩家進度保留）；正式版沒有試玩版標籤；`/beta/` 凍結在 v=6b3 沒動
+
+**已驗證**
+- 線上 `sw.js` 是 `nmchef-v6-0-0`、標題「台式熱炒王」、meta/play/data/style/index 五個檔 md5 跟 docs/ 一致、線上 KEY＝nmchef_save_v3
+- 舊存檔轉換（`tests/v6migrate.js`）：在 v5.3.4 做一份存檔（金幣 12345、XP 5000、第 9 天、炸鍋、已擁有塔香中卷、連續登入 3 天）→ v6 讀進來全部保留、0 錯誤；v5.3.4 當天已自動領過登入獎勵，所以 v6 當天不會再出現簽到按鈕（不會重複領）
+- 正式營業一天做菜：蒜炒空心菜、塔香蛤蜊、鹹酥溪蝦、塔香三鮮 4/4 做好裝盤出菜、0 錯誤
+- 簽到（本機＋線上各跑一次）：一天一次、+80、紅點消失、重整後不能再領、0 錯誤
+- 上線前一輪（同一份程式）：練習 51/51、正式營業 51/51、2 天 soak 無卡住
+
+**還沒驗證**
+- iPhone Safari／Android 實機（字型、拖曳、分享卡、舊 SW 更新）
+- 長時間 soak（5～10 天）
+- 尊榮版流程
+- **Android App 沒有同步**：這次 `npx cap sync` 在主 repo 失敗（node_modules 連結壞掉），網頁版不受影響；要出 App 前到 `/workspace/nmc-v532` 或修好 node_modules 再跑 `npx cap sync` 並 build
+
+**剩下的待辦**：經濟模擬與重新平衡（含功夫菜常「過熟」）、完整測試（上面那些）、「台式熱炒王」商標檢查、海產餐廳背景要不要重畫、多語系（backlog）、上線穩定後可刪 `docs/beta/`
+
+---
+
 ## 一、已經完成、已上線（正式版 https://whelionw.github.io/night-market-chef/ ）
 
 目前正式版：**v5.3.4**（Service Worker `nmchef-v5-3-4`，素材 `?v=534`）
@@ -135,7 +158,7 @@
    - 去經濟部智慧局商標檢索系統查第 9、41、43 類。
    - 也查 App Store／Google Play 有沒有同名。
    - 結果寫回這份清單。
-4. **v6 正式上線**（照上面「正式版上線步驟」做）
+4. ~~v6 正式上線~~ ✅ 已完成（見最上面）；Android `npx cap sync` 還沒做
    - 合併 PR #1
    - 確認 `www/js/meta.js` 的存檔 key 還是 `nmchef_save_v3`（只有 build-beta.sh 會換成試玩版的 key）
    - bump SW `VER`、`?v=`、`NM.ASSET_V`，然後依「技術備註」部署
