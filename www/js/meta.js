@@ -32,7 +32,21 @@
     }
     return def;
   }
-  function load() { try { S = merge(defSave(), JSON.parse(localStorage.getItem(KEY) || 'null')); } catch (e) { S = defSave(); } }
+  function load() { try { S = merge(defSave(), JSON.parse(localStorage.getItem(KEY) || 'null')); } catch (e) { S = defSave(); }
+    // 舊的「啤酒冰箱／自動開瓶器／飲料菜單」併入新的冰箱分階
+    if (S.up) {
+      if (S.up.beertower && (S.up.fridge || 0) < 3) S.up.fridge = 3;
+      if (S.up.fridge === 1 && !S.up.beertower && !S._fridgeMigrated) { /* 舊冰箱只有 1 級＝現在的單門 */ S._fridgeMigrated = 1; }
+    }
+  }
+  function fridgeCfg() {
+    const F = D.fridgeOf(S.up);
+    // 若玩家以前買過飲料菜單，已解鎖的飲料保留
+    const fromMenu = D.DRINKS.filter((d) => d.lv <= (S.up.drinks || 0)).map((d) => d.id);
+    const fromFridge = D.DRINKS.filter((d) => d.lv <= F.drinks).map((d) => d.id);
+    const drinks = Array.from(new Set(fromMenu.concat(fromFridge)));
+    return { F, drinks, beerSlots: F.slots, beertower: F.autoOpen || S.up.beertower > 0, cold: F.cold, autoBeer: F.autoServe, drinkStock: F.stock, restock: F.restock, fridgeName: F.name };
+  }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 
   const pad = (n) => (n < 10 ? '0' + n : '' + n);
@@ -129,16 +143,15 @@
   function baseCfg() {
     const loc = D.LOCS[S.loc], th = D.THEMES.find((t) => t.id === S.theme);
     return {
-      loc, tableLv: S.up.tables, beerSlots: 1 + S.up.fridge,
+      loc, tableLv: S.up.tables,
       stability: S.up.stability, fryTemp: S.up.fryTemp, cookMul: 1 + 0.08 * S.up.stove,
       fan: S.up.fan, tea: S.up.tea, tv: S.up.tv > 0,
       patMul: 1 + 0.12 * S.up.tea + (S.up.menuboard ? 0.08 : 0), patDrain: (1 - 0.1 * S.up.fan - 0.06 * S.up.fan2) * (S.up.tv ? 0.85 : 1) * (S.up.rice ? 0.9 : 1),
       rag: S.up.rag > 0 || S.iap.starter, helper: S.up.helper > 0,
       plates: 2 + S.up.plates + S.up.porcelain, porcelain: S.up.porcelain,
       dishwasher: S.up.dishwasher, rice: S.up.rice > 0, menuboard: S.up.menuboard > 0, cardpay: S.up.cardpay, takeout: S.up.takeout > 0,
-      beertower: S.up.beertower > 0, luckycat: S.up.luckycat, lantern: S.up.lantern, cashier: S.up.cashier, waiter: S.up.waiter > 0,
+      ...((() => { const f = fridgeCfg(); return { beerSlots: f.beerSlots, beertower: f.beertower, drinks: f.drinks, cold: f.cold, autoBeer: f.autoBeer, drinkStock: f.drinkStock, restock: f.restock, fridgeName: f.fridgeName }; })()), luckycat: S.up.luckycat, lantern: S.up.lantern, cashier: S.up.cashier, waiter: S.up.waiter > 0,
       cook2: S.up.cook2, automachine: S.up.automachine, autoDishes: (S.autoDishes || []).slice(0, S.up.automachine),
-      drinks: D.DRINKS.filter((d) => d.lv <= S.up.drinks).map((d) => d.id),
       tipMul: 1 + 0.03 * S.up.porcelain + 0.03 * S.up.cardpay + 0.02 * S.up.luckycat + 0.02 * S.up.lantern,
       bg: loc.bg,
       decor: S.theme, decorTint: th && th.tint,
@@ -151,7 +164,7 @@
       nWoks: nWoks(), fryer: S.up.fryer > 0,
       winMul: D.curve.winMul(day),
       priceMul: loc.price * (1 + 0.05 * S.up.sign) * (premium() ? 1.1 : 1),
-      menu: D.pickMenu(menuDishes(), day).concat(D.DRINKS.filter((d) => d.lv <= S.up.drinks).map((d) => d.id)), hints: S.hints,
+      menu: D.pickMenu(menuDishes(), day).concat(fridgeCfg().drinks), hints: S.hints,
       rateMul: (loc.rate || 1) * (S.boost ? S.boost.mul : 1) * (S.up.takeout ? 1 : 1), boostTip: S.boost ? S.boost.tip : 0, boost: S.boost && S.boost.id,
       regulars: D.REGULARS.filter((g) => day >= g.from).map((g) => Object.assign({}, g, { aff: (S.regulars[g.id] || {}).aff || 0, visits: (S.regulars[g.id] || {}).visits || 0 })),
       adPatienceLeft: adsLeft('patience'),
@@ -241,6 +254,7 @@
     const ri0 = rankIdx();
     const tipRate = G.tip + ((cfg.tipMul || 1) - 1) + (cfg.boostTip || 0);
     const tip = Math.round((earned * tipRate) / 10) * 10;
+    const waste = r.waste || rt.waste || 0, wasteN = r.wasteN || rt.wasteN || 0, wasteScore = r.wasteScore || rt.wasteScore || 0;
     const takeout = cfg.takeout ? Math.round((earned * 0.08) / 10) * 10 : 0;
     S.coins += takeout; S.boost = null; // 行銷活動只有一天
     const xpGain = r.xp + G.xp;
@@ -275,10 +289,11 @@
     $('#scr-result').innerHTML = `<div class="panel result"><div class="rbody">
       <div class="sign brush">${x.cfg.day === 1 ? '開張大吉！' : '今天打烊囉'}</div>
       <div class="dim">第 ${x.cfg.day} 天 · ${x.cfg.loc.name}</div>
-      <div class="grade g${G.g}">${G.g}</div><div class="grade-txt">${G.text}（${rt.score} 分）</div>
+      <div class="grade g${G.g}">${G.g}</div><div class="score-line">評分 ${rt.score}</div><div class="grade-txt">${G.text}${rt.sBlocked ? ' · 有損耗，無法拿 S' : ''}</div>
       <div class="stars">${[0, 1, 2].map((i) => `<span class="st ${i < G.stars ? 'on' : ''}" style="animation-delay:${i * 0.22}s">★</span>`).join('')}</div>
       <div class="big-money">${coin}$${fmt(x.earned)} <small>營業額</small></div>
       <div class="dim">評價＋加成小費：<b>+$${fmt(x.tip)}</b>${x.takeout ? ` · 外帶 +$${fmt(x.takeout)}` : ''} · XP +${x.xpGain}</div>
+      ${(rt.wasteN || r.wasteN) ? `<div class="waste-line">食材損耗 ${rt.wasteN || r.wasteN} 次 −$${fmt(rt.waste || r.waste || 0)}（評分 −${rt.wasteScore || r.wasteScore || 0}）</div>` : ''}
       <div class="rating">
         ${bar('出菜', P.service, `${r.served}/${r.ordered} 道`)}
         ${bar('等待', P.wait, `平均 ${rt.avgWait} 秒`)}
@@ -331,10 +346,13 @@
     c.fillStyle = 'rgba(193,18,31,0.92)'; c.beginPath(); c.arc(0, 0, 150, 0, Math.PI * 2); c.fill(); c.lineWidth = 12; c.strokeStyle = '#fff3d6'; c.stroke(); c.lineWidth = 4; c.beginPath(); c.arc(0, 0, 128, 0, Math.PI * 2); c.stroke();
     txt(G.g, 0, 10, 220, '#fff3d6', BR); c.restore();
     txt('★'.repeat(G.stars) + '☆'.repeat(3 - G.stars), Wc / 2, 625, 84, '#ffd166', SA, 'center', '#3a1606');
-    txt(G.text, Wc / 2, 705, 54, '#ffffff', BR, 'center', '#3a1606');
+    txt(`評分 ${x.rt.score}`, Wc / 2, 690, 64, '#fff3d6', BR, 'center', '#3a1606');
+    txt(G.text + (x.rt.sBlocked ? '（有損耗，無法拿 S）' : ''), Wc / 2, 745, 40, '#ffffff', BR, 'center', '#3a1606');
+    if (x.rt.wasteN) txt(`食材損耗 ${x.rt.wasteN} 次 −$${fmt(x.rt.waste)}（評分 −${x.rt.wasteScore}）`, Wc / 2, 785, 28, '#ffb4a8', SA);
     // 數字
     const stat = (label, val, cx, cy) => { txt(val, cx, cy, 64, '#ffd166', SA, 'center', '#3a1606'); txt(label, cx, cy + 56, 32, '#fff3d6', SA); };
-    stat('營業額', `$${fmt(x.earned)}`, 270, 815); stat('鑊氣', `${r.wokhei} 次`, 540, 815); stat('完美出菜', `${r.perfect} 道`, 810, 815);
+    const sy = x.rt.wasteN ? 860 : 830;
+    stat('營業額', `$${fmt(x.earned)}`, 270, sy); stat('鑊氣', `${r.wokhei} 次`, 540, sy); stat('完美出菜', `${r.perfect} 道`, 810, sy);
     // 今日招牌菜
     const ds = Object.entries(r.dishStats || {}).sort((a, b) => b[1].n - a[1].n)[0];
     if (ds && D.DISH[ds[0]]) {
@@ -394,7 +412,7 @@
         return `<div class="card ${lockR ? 'lock' : ''}"><div class="item"><div class="grow"><h4>${m.name}</h4><div class="dim">${m.desc}</div>${lockR ? `<div class="req">需要階級「${D.RANKS[m.rank].name}」</div>` : ''}</div>
         <div class="buy-col">${on ? '<span class="done">明天生效</span>' : `<button class="btn gold small" data-mkt="${m.id}" ${lockR || S.boost || S.coins < m.cost ? 'disabled' : ''}>${coin}${fmt(m.cost)}</button>${adOk ? `<button class="btn green small" data-mktad="${m.id}" ${S.coins < disc ? 'disabled' : ''}>${premium() ? '尊榮價' : '看廣告'} ${coin}${fmt(disc)}</button>` : ''}`}</div></div></div>`; }).join('');
     } else if (UP_CATS.includes(shopTab)) {
-      body += Object.keys(D.UPGRADES).filter((k) => D.UPGRADES[k].cat === shopTab).map(upgradeCard).join('');
+      body += Object.keys(D.UPGRADES).filter((k) => D.UPGRADES[k].cat === shopTab && !D.UPGRADES[k].hidden).map(upgradeCard).join('');
       if (shopTab === 'helper') body += `<div class="dim" style="margin:4px 2px 10px">幫手很強但很貴；手炒的菜永遠拿最高分和鍋氣小費。</div>`;
       if (shopTab === 'kitchen') body += `<div class="sec">更多設備（開發中）</div>` + Object.entries(D.STATIONS).filter(([, s]) => s.roadmap).map(([k, s]) => `<div class="card lock"><div class="item"><img class="thumb" src="assets/${k}.webp" alt=""><div class="grow"><h4>${s.name} <span class="tag">開發中</span></h4><div class="dim">${s.desc}</div></div></div></div>`).join('');
       if (shopTab === 'dining') body += `<div class="dim" style="margin:4px 2px 10px">桌椅越大，一桌坐越多人、點越多菜（一桌一張點菜單）。</div>`;

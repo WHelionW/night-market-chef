@@ -11,13 +11,13 @@ const { chromium } = require('playwright-core');
     const all = NM.DISHES.map((d) => d.id);
     const out = { parties: 0, minorParties: 0, minorOnly: 0, beerTotal: 0, beerToMinorOnly: 0, beerOverAdults: 0, minorWithBeerParty: 0, tableLvs: [0, 1, 2, 3] };
     for (let day = 1; day <= 60; day++) for (const lv of [0, 1, 2, 3]) {
-      s.cfg.day = day; s.cfg.tableLv = lv; s.cfg.menu = D_menu(day); s.regSeen = [];
+      s.cfg.day = day; s.cfg.tableLv = lv; s.cfg.menu = D_menu(day); s.cfg.drinks = (NM.DRINKS || []).map((d) => d.id); s.regSeen = [];
       for (let i = 0; i < 100; i++) {
         const pt = s.makeParty(); out.parties++;
-        const minors = pt.chars.filter((c) => NM.isMinor(c)).length, adults = pt.chars.length - minors, beers = pt.order.filter((o) => o === 'beer').length;
+        const minors = pt.chars.filter((c) => NM.isMinor(c)).length, adults = pt.chars.length - minors, beers = pt.order.filter((o) => o === 'beer').length, alc = pt.order.filter((o) => o === 'beer' || (NM.DISH[o] && NM.DISH[o].alcohol)).length;
         out.beerTotal += beers;
         if (minors) out.minorParties++;
-        if (!adults) { out.minorOnly++; if (beers) out.beerToMinorOnly++; }
+        if (!adults) { out.minorOnly++; if (alc) out.beerToMinorOnly++; }
         if (beers > adults) out.beerOverAdults++;
         if (minors && beers) out.minorWithBeerParty++;
       }

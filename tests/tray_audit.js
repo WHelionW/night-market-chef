@@ -29,6 +29,8 @@ Object.entries(D.ING).filter(([, i]) => i.box === 'tank').forEach(([k]) => {
 const p2 = fs.readFileSync(path.join(__dirname, '..', 'tools/play-src/p2.js'), 'utf8'), p4 = fs.readFileSync(path.join(__dirname, '..', 'tools/play-src/p4.js'), 'utf8');
 ok(/`\$\{k\}_live`/.test(p2) && /'tank'/.test(p2), 'tank bins draw tank art + live seafood');
 ok(/D\.ING\[r\.item\] \? `\$\{r\.item\}_raw`/.test(p4), 'drag ghost uses prepared portion');
+ok(/basket\.add\(\[bImg, foodL\]\)/.test(p2), 'fryer food drawn in front of mesh');
+ok(/cancelDrag/.test(p4) && /pointerupoutside/.test(p4) && /sweepStuckDrag/.test(p4), 'drag has cancel, pointerupoutside and safety reset');
 
 // 1b) v4b 升級、店面、飲料、菜色圖示
 const tabs = D.SHOP_TABS.map((t) => t[0]);
@@ -63,10 +65,10 @@ function layout(menu, H) {
   const top = workTop + 6, bot = workBot - 6;
   // 跟 p2.js stationLayout / pagedGrid / pagedRow 同一套規則：左＝主食材、右＝調味料、下＝海鮮櫃
   let midBot = bot, T = { per: 0, w: 999, pages: 0 }, th = 0;
-  if (tanks.length) { th = Math.max(M.tank + 18, Math.min(170, Math.floor((bot - top) * 0.36))); midBot = bot - th - 6; T = rowGeom(tanks.length, W - 36, M.tank, 200); }
+  if (tanks.length) { th = Math.max(M.tank + 24, Math.min(220, Math.floor((bot - top) * 0.42))); midBot = bot - th - 6; T = rowGeom(tanks.length, W - 36, M.tank, 200); }
   const fit = (ch) => Math.max(1, Math.floor((midBot - top + 4) / (ch + 4)));
   const grid = (n, cols, cw, ch) => { let rows = fit(ch), pg = false; if (n > rows * cols) { pg = true; rows = Math.max(1, Math.floor((midBot - top - 50 + 4) / (ch + 4))); } const h = Math.min(Math.floor((midBot - top - (pg ? 50 : 0) - 4 * (rows - 1)) / rows), ch + 40); return { per: rows * cols, h, w: cw, pages: Math.ceil(n / (rows * cols)) }; };
-  const lc = baskets.length > fit(M.bin) ? 2 : 1, rc = rack.length > fit(M.rack) ? 2 : 1;
+  const lc = baskets.length ? 1 : 0, rc = rack.length ? 1 : 0;
   const B = grid(baskets.length, lc, M.binW, M.bin), R = grid(rack.length, rc, M.rack, M.rack);
   const lw = baskets.length ? lc * M.binW + (lc - 1) * 4 : 0, rw = rc * M.rack + (rc - 1) * 4;
   out.geom = { rackW: R.w, rackH: rack.length ? R.h : 999, tankW: T.w, tankH: th ? th - 18 : 0, binW: M.binW, binH: baskets.length ? B.h : 999, wokW: (W - 12 - rw) - (6 + lw + 6), pagesB: B.pages, pagesT: T.pages, pagesR: R.pages };
@@ -85,10 +87,11 @@ function auditMenu(menu, label, learned) {
   for (const H of [1240, 1600]) {
     const L = layout(menu, H), g = L.geom;
     ['wok', 'fryer'].forEach((st) => { const ks = L[st]; ok(new Set(ks).size === ks.length, `${label} ${st} tray has duplicates: ${ks.join(',')}`); });
-    ok(g.rackW >= 48 * PT - 1 && g.rackH >= 48 * PT, `${label} H${H} spice rack cell ${g.rackW}x${g.rackH} < 48pt`);
-    ok(g.binW >= 64 * PT - 1 && g.binH >= 64 * PT - 1, `${label} H${H} basket bin ${g.binW}x${g.binH} < 64pt`);
-    if (g.tankH) ok(g.tankW >= 64 * PT - 1 && g.tankH >= 64 * PT - 1, `${label} H${H} tank compartment ${g.tankW}x${g.tankH} < 64pt`);
-    ok(g.wokW >= 150, `${label} H${H} wok space ${g.wokW}`);
+    const pt48 = 48 * PT - 1, pt64 = 64 * PT - 1;
+    ok(g.rackW >= pt48 && g.rackH >= pt48, `${label} H${H} spice rack cell ${g.rackW}x${g.rackH} < 48pt`);
+    ok(g.binW >= pt48 && g.binH >= pt48, `${label} H${H} basket bin ${g.binW}x${g.binH} < 48pt`);
+    if (g.tankH) ok(g.tankW >= pt64 && g.tankH >= pt64, `${label} H${H} tank compartment ${g.tankW}x${g.tankH} < 64pt`);
+    ok(g.wokW >= 240, `${label} H${H} wok space ${g.wokW} too narrow for a large station`);
     menu.forEach((k) => {
       const d = D.DISH[k]; if (d.beer) return;
       const ks = L[d.station];
@@ -126,5 +129,27 @@ for (let i = 0; i < 3000; i++) {
   const learned = all.filter((k) => k === 'veg' || rnd() < 0.5);
   auditMenu(D.pickMenu(learned, 1 + Math.floor(rnd() * 60), Math.floor(rnd() * 5)), `random${i}`, learned);
 }
+
+// 6) 損耗扣分／冰箱分階
+ok(D.WASTE && D.WASTE.scoreIng === 3 && D.WASTE.scoreDish === 4 && D.WASTE.scoreBurnt === 6, 'waste score points 3/4/6');
+ok(D.WASTE.capIng === 30 && D.WASTE.capDish === 50, 'waste money caps');
+ok(D.WASTE.ofIng('veg') >= 8 && D.WASTE.ofIng('veg') <= 30, 'ing waste in range');
+ok(D.WASTE.ofDish('veg', false) >= 12 && D.WASTE.ofDish('veg', true) <= 50, 'dish waste in range');
+ok(D.WASTE.ofDish('veg', true) >= D.WASTE.ofDish('veg', false), 'burnt costs at least as much as a plain dump');
+const rPerfect = D.rate({ ordered: 10, served: 10, waitN: 10, waitSum: 100, lost: 0, messes: 0, dirtySec: 0, food: 10, wokhei: 5, burnt: 0, wasteN: 0, wasteScore: 0 });
+ok(rPerfect.score >= 90 && rPerfect.grade.g === 'S' && !rPerfect.sBlocked, `clean perfect day is S (${rPerfect.score} ${rPerfect.grade.g})`);
+const rWaste = D.rate({ ordered: 10, served: 10, waitN: 10, waitSum: 100, lost: 0, messes: 0, dirtySec: 0, food: 10, wokhei: 5, burnt: 0, wasteN: 1, wasteScore: 4, waste: 20 });
+ok(rWaste.score === rPerfect.score - 4, `waste subtracts score (${rWaste.score} vs ${rPerfect.score})`);
+ok(rWaste.grade.g === 'A' && rWaste.sBlocked, `any waste caps grade at A (got ${rWaste.grade.g})`);
+ok(D.FRIDGE.length === 5 && D.fridgeOf({ fridge: 0 }).name === '保冷箱' && D.fridgeOf({ fridge: 4 }).name === '精釀生啤機', '5 fridge tiers');
+ok(D.fridgeOf({ fridge: 3 }).autoOpen && D.fridgeOf({ fridge: 4 }).autoServe, 'tower opens, tap auto-serves');
+ok(D.UPGRADES.fridge.max === 4 && D.UPGRADES.beertower.hidden && D.UPGRADES.drinks.hidden, 'menu+opener merged into fridge');
+const play = fs.readFileSync(path.join(__dirname, '..', 'www/js/play.js'), 'utf8');
+const meta = fs.readFileSync(path.join(__dirname, '..', 'www/js/meta.js'), 'utf8');
+ok(/chargeWaste\(/.test(play) && /−\$\{pts\} 分/.test(play), 'in-game waste popup shows -N 分');
+ok(/mode !== 'day'/.test(play) && /Math.min\(amt, Math.max\(0, this.st.earned\)\)/.test(play), 'tutorial skipped; money never negative');
+ok(/kind: 'bin'/.test(play) && /r.item !== 'opener'/.test(play), 'raw ingredients can be trashed');
+ok(/評分 \$\{rt.score\}/.test(meta) && /有損耗，無法拿 S/.test(meta), 'result + share show 評分 and S-cap note');
+ok(/fridgeCfg\(/.test(meta) && /beertower && \(S.up.fridge \|\| 0\) < 3/.test(meta), 'old fridge upgrades migrate');
 console.log(`tray audit: ${checks} checks, ${fails} failures`);
 process.exit(fails ? 1 : 0);

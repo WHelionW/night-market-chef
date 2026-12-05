@@ -143,7 +143,7 @@
     stove:     { cat: 'kitchen', name: '快速爐', max: 4, cost: L([1500, 4000, 9000, 18000]), rank: L([0, 1, 2, 3]), desc: () => '所有料理熟得更快 +8%', ad: true },
     fryTemp:   { cat: 'kitchen', name: '恆溫炸鍋', max: 2, cost: L([3000, 8000]), rank: L([1, 2]), desc: () => '油溫更穩、金黃區間 +20%', needs: 'fryer', ad: true },
     plates:    { cat: 'kitchen', name: '多一個出菜盤', max: 2, cost: L([1200, 5000]), rank: L([0, 1]), desc: (lv) => `出菜盤 ${2 + lv} → ${3 + lv} 個` },
-    fridge:    { cat: 'drinks', name: '啤酒冰箱', max: 1, cost: L([1500]), rank: L([0]), desc: () => '出餐口多一個啤酒位' },
+    fridge:    { cat: 'drinks', name: '飲料冰箱', max: 4, cost: L([2500, 8000, 18000, 40000]), rank: L([0, 1, 2, 3]), desc: (lv) => { const n = NM.FRIDGE[lv + 1]; return `升級成「${n.name}」：${n.blurb}`; }, ad: true },
     // 外場
     tables:    { cat: 'dining', name: '升級桌椅', max: 3, cost: L([3000, 9000, 24000]), rank: L([0, 1, 3]), desc: (lv) => `${NM.TABLES[lv].name} → ${NM.TABLES[lv + 1].name}（一桌最多 ${NM.TABLES[lv + 1].cap} 人，可接團體客）`, ad: true },
     fan:       { cat: 'dining', name: '電風扇', max: 3, cost: L([1500, 4000, 9000]), rank: L([0, 1, 2]), desc: () => '客人涼快，耐心下降 -10%', ad: true },
@@ -161,8 +161,8 @@
     cardpay:   { cat: 'dining', name: '刷卡機／行動支付', max: 2, cost: L([6000, 16000]), rank: L([1, 3]), desc: (lv) => (lv ? '行動支付：小費再 +3%、結帳更快' : '刷卡機：小費 +3%、桌上的錢 3 秒後自動入帳') },
     takeout:   { cat: 'dining', name: '外帶窗口', max: 1, cost: L([20000]), rank: L([3]), desc: () => '外帶客：每天收入 +8%（不佔桌位）' },
     fan2:      { cat: 'dining', name: '工業大風扇', max: 2, cost: L([9000, 20000]), rank: L([2, 4]), desc: () => '耐心下降再 -6%', needs: 'fan' },
-    drinks:    { cat: 'drinks', name: '飲料菜單', max: 5, cost: L([2000, 4000, 7000, 12000, 18000]), rank: L([0, 1, 2, 3, 3]), desc: (lv) => `解鎖「${NM.DRINKS[lv].name}」${NM.DRINKS[lv].alcohol ? '' : '（未成年也能點）'}` },
-    beertower: { cat: 'drinks', name: '自動開瓶器', max: 1, cost: L([12000]), rank: L([2]), desc: () => '啤酒放上檯自動開好（不用拿開瓶器）' },
+    drinks:    { cat: 'drinks', name: '飲料菜單', max: 5, cost: L([2000, 4000, 7000, 12000, 18000]), rank: L([0, 1, 2, 3, 3]), desc: (lv) => `解鎖「${NM.DRINKS[lv].name}」`, hidden: true },
+    beertower: { cat: 'drinks', name: '自動開瓶器', max: 1, cost: L([12000]), rank: L([2]), desc: () => '已併入飲料冰箱（啤酒塔）', hidden: true },
     luckycat:  { cat: 'decor', name: '招財貓', max: 3, cost: L([3000, 9000, 22000]), rank: L([0, 2, 4]), desc: () => '櫃檯招財貓揮手：小費 +2%' },
     lantern:   { cat: 'decor', name: '幸運紅燈籠', max: 2, cost: L([5000, 15000]), rank: L([1, 3]), desc: () => '好運滿滿：評價小費 +2%' },
     cashier:   { cat: 'helper', name: '收銀員', max: 2, cost: L([30000, 70000]), rank: L([3, 4]), desc: (lv) => (lv ? '自動結帳：客人吃完直接付錢、桌子馬上空出來' : '自動收桌上的錢') },
@@ -297,7 +297,8 @@
   // 今日菜單：v4b 起不設上限——學會的菜每天都能點（料理台用調味料架＋翻頁放得下所有食材）
   NM.MENU_MAX = Infinity;
   // 版面最小尺寸（遊戲座標；最窄 375pt 寬時 1pt ≈ 1.92 單位）：菜籃／海鮮格 ≥64pt、調味料格 ≥48pt
-  NM.LAYOUT_MIN = { bin: 124, binW: 124, tank: 124, rack: 94, rackH: 96 };
+  // 材料格約 48pt（390 寬手機仍好點）；海鮮櫃與炒鍋／炸鍋盡量大
+  NM.LAYOUT_MIN = { bin: 106, binW: 106, tank: 140, rack: 106, rackH: 96 };
   NM.pickMenu = (learned) => {
     const menu = learned.filter((k) => NM.DISH[k] && !NM.DISH[k].beer);
     if (learned.includes('beer')) menu.push('beer');
@@ -329,6 +330,36 @@
   };
   const c01 = (v) => Math.max(0, Math.min(1, v));
   // st：play.js 結算資料（ordered 點了幾道、served、waitSum/waitN、wokhei、food、dirtySec/messes、burnt、lost）
+
+  // 飲料冰箱分階（0＝開店自備的保冷箱；升級 1～4）。slots 出餐位、drinks 解鎖飲料種數、cold 冰鎮加成、stock 每輪庫存
+  NM.FRIDGE = [
+    { name: '保冷箱',       slots: 1, drinks: 0, autoOpen: false, autoServe: false, cold: 0,    stock: 8,  restock: 5,   blurb: '最基本的保冷箱，1 個啤酒位' },
+    { name: '單門冰箱',     slots: 2, drinks: 1, autoOpen: false, autoServe: false, cold: 0.03, stock: 14, restock: 3.5, blurb: '2 個出餐位、解鎖汽水、飲料冰鎮小費 +3%' },
+    { name: '雙門玻璃冰箱', slots: 3, drinks: 3, autoOpen: false, autoServe: false, cold: 0.05, stock: 22, restock: 2.5, blurb: '3 個出餐位、再解鎖青草茶／冬瓜茶、冰鎮 +5%' },
+    { name: '啤酒塔',       slots: 4, drinks: 4, autoOpen: true,  autoServe: false, cold: 0.07, stock: 32, restock: 1.6, blurb: '4 個出餐位、自動開瓶、解鎖台啤金牌、冰鎮 +7%' },
+    { name: '精釀生啤機',   slots: 5, drinks: 5, autoOpen: true,  autoServe: true,  cold: 0.1,  stock: 48, restock: 0.8, blurb: '5 個出餐位、自動把開好的酒端給客人、解鎖快樂水、冰鎮 +10%' },
+  ];
+  NM.fridgeOf = (up) => NM.FRIDGE[Math.max(0, Math.min(NM.FRIDGE.length - 1, up && up.fridge || 0))];
+
+  // 食材損耗：丟掉食材或倒掉一盤菜，扣當天營業額（不會變成負的）＋扣評分；有任何損耗當天最高只能拿 A
+  NM.WASTE = {
+    capIng: 30, capDish: 50,
+    scoreIng: 3, scoreDish: 4, scoreBurnt: 6,
+    ofIng(k) {
+      const prices = NM.DISHES.filter((d) => d.ing === k && d.price).map((d) => d.price);
+      const base = prices.length ? Math.min.apply(null, prices) * 0.18 : 15;
+      return Math.max(8, Math.min(this.capIng, Math.round(base / 5) * 5));
+    },
+    ofSeason() { return 10; },
+    ofOil() { return 8; },
+    ofDrink(k) { const d = NM.DISH[k]; return Math.max(8, Math.min(25, Math.round(((d && d.price) || 35) * 0.25 / 5) * 5)); },
+    ofDish(key, burnt, unknown) {
+      const d = NM.DISH[key], price = d ? d.price : 40;
+      const mul = burnt ? 0.28 : unknown ? 0.22 : 0.2;
+      return Math.max(12, Math.min(this.capDish, Math.round(price * mul / 5) * 5));
+    },
+  };
+
   NM.rate = (st) => {
     const avgWait = st.waitN ? st.waitSum / st.waitN : 0;
     const avgDirty = st.messes ? st.dirtySec / st.messes : 0;
@@ -342,8 +373,12 @@
     };
     let score = 0;
     for (const k in NM.RATING.weights) score += part[k] * NM.RATING.weights[k];
-    score = Math.round(score);
-    const grade = NM.RATING.grades.find((g) => score >= g.min);
-    return { score, grade, part, avgWait: Math.round(avgWait), avgDirty: Math.round(avgDirty) };
+    score = Math.max(0, Math.round(score) - (st.wasteScore || 0));
+    // 有損耗就不能拿 S（就算分數還在 90 以上，當天最高 A）
+    let grade = NM.RATING.grades.find((g) => score >= g.min);
+    const sBlocked = (st.wasteN || 0) > 0;
+    if (sBlocked && grade && grade.g === 'S') grade = NM.RATING.grades.find((g) => g.g === 'A');
+    return { score, grade, part, avgWait: Math.round(avgWait), avgDirty: Math.round(avgDirty),
+      waste: st.waste || 0, wasteN: st.wasteN || 0, wasteScore: st.wasteScore || 0, sBlocked };
   };
 })();

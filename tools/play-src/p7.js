@@ -99,5 +99,22 @@
           }
         }
       }
+      // 冰箱補貨
+      if (this.restockT > 0) {
+        this.restockT -= dt;
+        if (this.restockT <= 0) { this.drinkStock = cfg.drinkStock || 8; this.restockT = 0; this.refreshStockLbl && this.refreshStockLbl(); this.floatTxt('補貨完成！', W - 110, this.L.workTop + 50, '#4ade80', 22); }
+      }
+      // 精釀生啤機：自動把開好的啤酒端給點了啤酒的客人
+      if (cfg.autoBeer && this.beerSlots) {
+        this._autoBeerT = (this._autoBeerT || 0.8) - dt;
+        if (this._autoBeerT <= 0) {
+          this._autoBeerT = 1.2;
+          const open = this.beerSlots.find((b) => b.state === 'open');
+          if (open) {
+            const party = this.parties.find((x) => x.state === 'wait' && x.order.some((o, i) => o === 'beer' && !x.got[i]));
+            if (party) this.serve(this.tables[party.t], { key: 'beer', beer: true }, () => this.clearBeer(open), open);
+          }
+        }
+      }
     },
   });

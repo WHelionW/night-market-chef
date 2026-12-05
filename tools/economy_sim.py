@@ -9,8 +9,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # 直接用 node 讀 data.js，避免兩份數值不同步
 js = """
 global.window = {}; require('%s/www/js/data.js'); const N = window.NM;
-const up = {}; for (const [k,u] of Object.entries(N.UPGRADES)) { up[k] = {cat:u.cat,name:u.name,max:u.max,cost:[...Array(u.max).keys()].map(u.cost),rank:[...Array(u.max).keys()].map(u.rank)}; }
+const up = {}; for (const [k,u] of Object.entries(N.UPGRADES)) { up[k] = {cat:u.cat,name:u.name,max:u.max,hidden:!!u.hidden,cost:[...Array(u.max).keys()].map(u.cost),rank:[...Array(u.max).keys()].map(u.rank)}; }
 console.log(JSON.stringify({dishloc:N.DISH_LOC,ranks:N.RANKS,dishes:N.DISHES,locs:N.LOCS,tables:N.TABLES,up,login:N.LOGIN_REWARDS,ads:N.ADS,products:N.PRODUCTS,
+  fridge:N.FRIDGE, waste:N.WASTE,
   curve:[...Array(150).keys()].map(i=>{const d=i+1;return {d,parties:N.curve.parties(d),itemsMax:N.curve.itemsMax(d),multi:N.curve.multiChance(d),beer:N.curve.beerChance(d),pat:N.curve.patience(1,d)}}), rating:N.RATING}));
 """ % ROOT
 D = json.loads(subprocess.check_output(['node', '-e', js]))
@@ -41,13 +42,15 @@ def simulate(days=120, ads=False, deluxe=False, starter=False, verbose=True, per
         capacity = 150 / per * lanes
         eff = min(0.97, EFF + 0.04 * U['waiter'] + 0.02 * U['cashier'] + 0.015 * U['dishwasher'])
         served_food = min(dishes, capacity) * eff
-        served_beer = beers * (0.9 if S['up']['fridge'] else 0.8) * (1.08 if S['up']['beertower'] else 1) + demand * 0.04 * S['up']['drinks']  # 飲料菜單：多賣一些飲料
+        F = D['fridge'][min(len(D['fridge']) - 1, S['up'].get('fridge', 0))]
+        served_beer = beers * (0.78 + 0.04 * F['slots']) * (1.06 if F['autoOpen'] else 1) * (1.04 if F['autoServe'] else 1) + demand * 0.05 * F['drinks']
         avg_price = sum(x['price'] for x in foods) / len(foods)
         helper_share = (0.35 * U['cook2'] + 0.3 * U['automachine']) / lanes
         q = (PERFECT * 1.0 + (1 - PERFECT) * 0.75) * (1 - helper_share) + 0.78 * helper_share
         pm = loc['price'] * (1 + 0.05 * S['up']['sign']) * (1.1 if deluxe else 1)
         stab = 1 + 0.03 * S['up']['stability']   # 穩定火候 → 完美率提高的等效
-        rev = served_food * avg_price * pm * q * stab * (1 + 0.25 * WOKHEI) * 1.08 + served_beer * next(x['price'] for x in D['dishes'] if x.get('beer')) * pm
+        beer_price = next(x['price'] for x in D['dishes'] if x.get('id') == 'beer')
+        rev = served_food * avg_price * pm * q * stab * (1 + 0.25 * WOKHEI) * 1.08 + served_beer * beer_price * pm * (1 + F['cold'])
         lost_frac = max(0, 1 - capacity / max(1, dishes))
         # 沒有過關門檻：用評價（服務、等待、心情、整潔、鑊氣、火候）決定小費。
         # 一般玩家：出不完的菜＝服務分與等待分下降；整潔 0.8、火候 0.8、鑊氣率 35%（≥30% 就滿分）
@@ -56,7 +59,15 @@ def simulate(days=120, ads=False, deluxe=False, starter=False, verbose=True, per
         part = dict(service=served_frac, wait=max(0, 0.75 - lost_frac), calm=max(0, 1 - 0.25 * lost_parties), clean=0.8 + 0.04 * S['up']['rag'],
                     wokhei=min(1, WOKHEI / 0.3), noburn=0.8)
         score = round(sum(part[k] * w for k, w in D['rating']['weights'].items()))
+        # 輕微損耗假設：前幾天教學期 0；之後偶爾丟錯菜／食材，扣分且不能拿 S
+        waste_n = 0 if d < 4 else (1 if d < 10 else 2)
+        waste_score = waste_n * (3 if d < 20 else 4)
+        waste_money = waste_n * (12 if d < 15 else 18)
+        rev = max(0, rev - waste_money)
+        score = max(0, score - waste_score)
         G = next(g for g in D['rating']['grades'] if score >= g['min'])
+        if waste_n and G['g'] == 'S':
+            G = next(g for g in D['rating']['grades'] if g['g'] == 'A')
         stars = G['g']
         tipx = 0.03 * U['porcelain'] + 0.03 * U['cardpay'] + 0.02 * U['luckycat'] + 0.02 * U['lantern']
         bonus = round(rev * (G['tip'] + tipx) / 10) * 10 + (round(rev * 0.08) if U['takeout'] else 0)
@@ -77,8 +88,8 @@ def simulate(days=120, ads=False, deluxe=False, starter=False, verbose=True, per
                 'stability', 'fan', 'sign', 'tables', 'hardclam_basil', 'fryer', 'woks', 'squid', 'chive_chili', 'stove', 'plates', 'fryTemp', 'loc1',
                 'tea', 'sign', 'oyster', 'loofah_sesame', 'f_oyster_pepsalt', 'stability', 'woks', 'shrimp_garlic', 'fan', 'lamb_sacha', 'tv', 'helper',
                 'stove', 'fryTemp', 'sign', 'tea', 'hakka', 'squid_basil', 'tables', 'cuttle_wuwei', 'f_cuttle_pepsalt', 'loc2', 'stability', 'stove', 'sign',
-                'drinks', 'luckycat', 'rice', 'menuboard', 'porcelain', 'drinks', 'cardpay', 'dishwasher', 'drinks', 'lantern', 'fan2', 'beertower', 'drinks',
-                'loc3', 'crab', 'crab_chili', 'takeout', 'cashier', 'porcelain', 'luckycat', 'drinks', 'cardpay', 'dishwasher', 'lobster', 'lobster_garlic',
+                'fridge', 'luckycat', 'rice', 'menuboard', 'porcelain', 'fridge', 'cardpay', 'dishwasher', 'lantern', 'fan2',
+                'loc3', 'crab', 'crab_chili', 'takeout', 'cashier', 'porcelain', 'luckycat', 'fridge', 'cardpay', 'dishwasher', 'lobster', 'lobster_garlic',
                 'waiter', 'cashier', 'loc4', 'cook2', 'lantern', 'fan2', 'luckycat', 'automachine', 'cook2', 'loc5', 'automachine', 'cook2']
         bought = []; seen = {}
         for it in prio:
@@ -91,6 +102,7 @@ def simulate(days=120, ads=False, deluxe=False, starter=False, verbose=True, per
                 S['coins'] -= L['cost']; S['loc'] = li; bought.append(L['name'] + f" ${L['cost']:,}"); continue
             if it in D['up']:
                 u = D['up'][it]; lv = S['up'][it]
+                if u.get('hidden'): continue
                 if lv >= seen[it] or lv >= u['max']: continue            # 這一級已經買過
                 if it == 'woks' and 1 + lv + starter + deluxe >= 4: continue
                 if u['rank'][lv] > r or (it == 'fryTemp' and not S['up']['fryer']) or (it == 'fan2' and not S['up']['fan']) or (it == 'cook2' and woks < 2): continue
@@ -119,7 +131,7 @@ if __name__ == '__main__':
     f2p, S1 = simulate()
     ad, S2 = simulate(ads=True)
     dx, S3 = simulate(deluxe=True, starter=True, ads=True)   # 尊榮版：獎勵免看廣告 → 等同每天都領廣告獎勵
-    total_sink = sum(sum(u['cost']) for u in D['up'].values()) + sum(x['cost'] for x in D['dishes']) + sum(l['cost'] for l in D['locs'])
+    total_sink = sum(sum(u['cost']) for u in D['up'].values() if not u.get('hidden')) + sum(x['cost'] for x in D['dishes']) + sum(l['cost'] for l in D['locs'])
     print('## F2P（不看廣告、不課金）\n'); print(table(f2p))
     print('\n## 每天看 4 支獎勵廣告（收入加倍 1 次 + 免費金幣 3 次）\n'); print(table(ad))
     print('\n## 新手禮包 + 尊榮版（NT$330，獎勵免看廣告）\n'); print(table(dx))

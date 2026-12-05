@@ -21,7 +21,10 @@
         if (dish.greasy) { mult *= 0.85; tags.push('油膩'); }
         if (dish.fried) st.fried++;
         if (dish.season) st.season++;
-      } else st.beer++;
+      } else {
+        st.beer++;
+        if (this.cfg.cold) { mult *= 1 + this.cfg.cold; tags.push('冰鎮'); }
+      }
       if (party.pat / party.patMax > 0.6) mult *= 1.1;
       // 照點單順序：最早入座、還沒上齊的那一桌是「下一桌」
       if (inOrder && this.mode === 'day') { mult *= 1.1; st.inOrder++; tags.push('照順序'); }
@@ -54,7 +57,7 @@
         const regB = party.reg ? 1 + D.regularBonus(party.reg.aff) : 1;
         const amt = Math.round(((base + bonus) * regB) / 5) * 5;
         party.bill = (party.bill || 0) + amt;
-        this.floatTxt(`+$${base}${dish.q === '完美' ? ' 完美' : ''}${inOrder ? ' 照順序' : ''}`, table.x, this.L.tableY - 150, '#ffd166', 28);
+        this.floatTxt(`+$${base}${dish.q === '完美' ? ' 完美' : ''}${inOrder ? ' 照順序' : ''}${tags.includes('冰鎮') ? ' 冰鎮' : ''}`, table.x, this.L.tableY - 150, '#ffd166', 28);
         if (bonus) this.time.delayedCall(260, () => { this.floatTxt(`鑊氣 +$${bonus}`, table.x, this.L.tableY - 200, '#ff9a1f', 34); this.goldDust.explode(24, table.x, this.L.tableY - 120); });
         if (party.perfectAll !== false && dish.q !== '完美' && !dish.beer) party.perfectAll = false;
         if (!dish.beer) { const ds = (st.dishStats = st.dishStats || {}); ds[key] = ds[key] || { n: 0, perfect: 0 }; ds[key].n++; if (dish.q === '完美') ds[key].perfect++; }
@@ -69,8 +72,24 @@
       this.lessonEvent('serve');
       return true;
     }
+    chargeWaste(amt, scorePts) {
+      // 教學／練習不扣；營業日扣錢（不會變成負的）並扣評分
+      if (this.mode !== 'day') return;
+      amt = Math.max(0, Math.round(amt || 0));
+      const pts = scorePts || D.WASTE.scoreIng;
+      const pay = Math.min(amt, Math.max(0, this.st.earned));
+      this.st.wasteN = (this.st.wasteN || 0) + 1;
+      this.st.wasteScore = (this.st.wasteScore || 0) + pts;
+      this.st.waste = (this.st.waste || 0) + pay;
+      if (pay) { this.st.earned = Math.max(0, this.st.earned - pay); this.dirtyHud = true; Sfx.bad(); }
+      const label = (pay ? `-$${pay} 食材損耗` : '食材損耗') + `  −${pts} 分`;
+      const x = W / 2, y = this.L.workTop + 80;
+      const t = T(this, x, y, label, 32, '#ff5a4f', { stroke: '#3a1606', strokeThickness: 7 }).setOrigin(0.5).setDepth(220);
+      this.tweens.add({ targets: t, y: y - 50, alpha: { from: 1, to: 0 }, duration: 2000, delay: 250, ease: 'Cubic.out', onComplete: () => t.destroy() });
+      if (!pay) Sfx.bad && Sfx.bad();
+    }
     addMoney(v, x, y, label, color, size) {
-      this.st.earned += v;
+      this.st.earned = Math.max(0, this.st.earned + v);
       this.floatTxt(label, x, y, color || (v >= 0 ? '#ffd166' : '#ff5a4f'), size || 30);
       if (v > 0) {
         Sfx.coin();
