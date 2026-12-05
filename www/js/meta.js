@@ -133,7 +133,8 @@
   function closeModal() { const m = $('#modal'); m.classList.add('hidden'); m.innerHTML = ''; }
   const header = (title) => `<div class="topbar"><button class="btn ghost small" data-act="home">返回</button><h2>${title}</h2><div class="coins">${coin}${fmt(S.coins)}</div></div>`;
   function applyTheme() { document.body.dataset.theme = S.theme; Sfx.setOn(S.sound); }
-  const dishIcon = (d, cls = '') => `<div class="dimg ${cls}"><img src="assets/${D.dishImg(d)}.webp" alt="">${d.season ? `<img class="s" src="assets/${d.season}.webp" alt="">` : ''}${{ fryer: '炸', steamer: '蒸', stew: '燉' }[d.station] ? `<i class="fry">${{ fryer: '炸', steamer: '蒸', stew: '燉' }[d.station]}</i>` : ''}</div>`;
+  const imgOnErr = 'this.onerror=null;this.src="assets/plate.webp"';
+  const dishIcon = (d, cls = '') => `<div class="dimg ${cls}"><img src="assets/${D.dishImg(d)}.webp" alt="${d.name || ''}" onerror="${imgOnErr}">${d.season ? `<img class="s" src="assets/${d.season}.webp" alt="" onerror="${imgOnErr}">` : ''}${{ fryer: '炸', steamer: '蒸', stew: '燉' }[d.station] ? `<i class="fry">${{ fryer: '炸', steamer: '蒸', stew: '燉' }[d.station]}</i>` : ''}</div>`;
 
   // ---------- 首頁 ----------
   function renderHome() {
@@ -478,7 +479,8 @@
       body += `<div class="dim center">看廣告打 75 折：今日剩 ${adsLeft('discount')} 次</div>`;
     } else if (shopTab === 'recipes') {
       const groups = [['wok', '炒鍋料理'], ['fryer', '炸鍋料理'], ['steamer', '蒸籠料理'], ['stew', '燉鍋料理']];
-      body += groups.map(([st, title]) => `<div class="sec">${title}${st !== 'wok' && !S.up[st] ? `（需要${D.STATIONS[st].name}）` : ''}</div>` + D.DISHES.filter((d) => d.station === st).map(recipeCard).join('')).join('');
+      body += groups.map(([st, title]) => `<div class="sec">${title}${st !== 'wok' && !S.up[st] ? `（需要${D.STATIONS[st].name}）` : ''}</div>` + D.DISHES.filter((d) => (d.station || 'wok') === st && !d.beer && !d.drink).map(recipeCard).join('')).join('');
+      if (D.DISH.beer) body += `<div class="sec">飲料</div>` + recipeCard(D.DISH.beer);
     } else if (shopTab === 'regulars') {
       const metN = D.REGULARS.filter((g) => (S.regulars[g.id] || {}).visits).length;
       body += `<div class="dex-h">常客圖鑑 <b>${metN}/${D.REGULARS.length}</b><small>服務得好 +1 好感、完成特別點單再 +1。好感 3／6／9 解鎖故事；每 2 點好感 +3% 小費（最多 +15%）；好感 6 以上會帶朋友來。</small></div>`;
@@ -487,8 +489,8 @@
         const hearts = Array.from({ length: 10 }, (_, i) => uico(i < o.aff ? 'ui_heart' : 'ui_heart_off', 'heart')).join('');
         const chap = (g.story || []).map((t, ci) => o.aff >= D.REG_CHAPTER_AT[ci] ? `<div class="chap"><b>第${ci + 1}章</b>${t}</div>` : `<div class="chap lock"><b>第${ci + 1}章</b>好感 ${D.REG_CHAPTER_AT[ci]} 解鎖</div>`).join('');
         const chs = (g.ch || []).map((c) => D.REG_CHALLENGE[c].name).join('、');
-        return `<div class="card dex ${met ? '' : 'lock'}"><div class="item"><img class="thumb char" src="assets/c_${g.char}_walk.webp" alt="" ${met ? '' : 'style="filter:brightness(0) opacity(.45)"'}><div class="grow"><h4>${met ? g.name : '？？？'}${g.critic ? ' <span class="tag">評論家</span>' : ''}${D.CHAR_INFO[g.char] && D.CHAR_INFO[g.char].minor ? ' <span class="tag">未成年・不點酒</span>' : ''}</h4>
-          <div class="dim">${met ? `${g.persona || ''}<br>來過 ${o.visits} 次 · 最愛：${fav ? fav.name : '—'} · 小費 +${Math.round(D.regularBonus(o.aff) * 100)}%${o.friends ? ` · 帶朋友 ${o.friends} 次` : ''}${chs ? `<br>特別點單：${chs}（完成 ${o.chOk || 0} 次）` : ''}${g.critic ? `<br>好評 ${o.critOk || 0} 次（搬大店面要用）` : ''}` : `第 ${g.from} 天後可能會出現`}</div>
+        return `<div class="card dex ${met ? '' : 'lock'}"><div class="item"><img class="thumb char" src="assets/c_${g.char}_walk.webp" alt="${met ? g.name : ''}" onerror="${imgOnErr}"><div class="grow"><h4>${met ? g.name : '？？？'}${g.critic ? ' <span class="tag">評論家</span>' : ''}${D.CHAR_INFO[g.char] && D.CHAR_INFO[g.char].minor ? ' <span class="tag">未成年・不點酒</span>' : ''}</h4>
+          <div class="dim">${met ? `${g.persona || ''}<br>來過 ${o.visits} 次 · 最愛：${fav ? dishIcon(fav, 'fav') + fav.name : '—'} · 小費 +${Math.round(D.regularBonus(o.aff) * 100)}%${o.friends ? ` · 帶朋友 ${o.friends} 次` : ''}${chs ? `<br>特別點單：${chs}（完成 ${o.chOk || 0} 次）` : ''}${g.critic ? `<br>好評 ${o.critOk || 0} 次（搬大店面要用）` : ''}` : `第 ${g.from} 天後可能會出現`}</div>
           <div class="stamps">${hearts}</div>${met ? `<div class="dim">「${g.lines[Math.min(g.lines.length - 1, Math.floor(o.aff / 4))]}」</div>${chap}` : ''}</div></div></div>`;
       }).join('');
     } else {
@@ -512,7 +514,7 @@
       : s === 'loc' ? `<span class="req">需要店面「${D.LOCS[D.DISH_LOC[d.id]].name}」</span>`
       : `<span class="req">需要炸鍋</span>`;
     const ms = S.dishStats[d.id] || { n: 0, perfect: 0 }, stars = d.beer ? 0 : ms.perfect >= 10 ? 3 : ms.n >= 10 ? 2 : ms.n >= 1 ? 1 : 0;
-    const steps = d.beer ? '啤酒箱 → 開瓶 → 上桌' : d.station === 'steamer' || d.station === 'stew' ? `${D.ING[d.ing].name} → 放進${D.STATIONS[d.station].name}${d.season ? ' → ' + D.SEASON[d.season].name : ''} → ${d.station === 'steamer' ? '蒸' : '燉'}到綠色 → 裝盤` : d.station === 'fryer' ? `${D.ING[d.ing].name} → 下鍋炸 → 甩油${d.season ? ' → ' + D.SEASON[d.season].name : ''}` : `（+沙拉油）→ ${D.ING[d.ing].name}${d.add ? ' → ' + D.ING[d.add].name : ''}${d.season ? ' → ' + D.SEASON[d.season].name : ''} → 翻炒`;
+    const steps = d.drink && d.id !== 'beer' ? '冰箱拿出 → 上桌' : d.beer ? '啤酒箱 → 開瓶 → 上桌' : d.station === 'steamer' || d.station === 'stew' ? `${D.ING[d.ing].name} → 放進${D.STATIONS[d.station].name}${d.season ? ' → ' + D.SEASON[d.season].name : ''} → ${d.station === 'steamer' ? '蒸' : '燉'}到綠色 → 裝盤` : d.station === 'fryer' ? `${D.ING[d.ing].name} → 下鍋炸 → 甩油${d.season ? ' → ' + D.SEASON[d.season].name : ''}` : `（+沙拉油）→ ${D.ING[d.ing].name}${d.add ? ' → ' + D.ING[d.add].name : ''}${d.season ? ' → ' + D.SEASON[d.season].name : ''} → 翻炒`;
     return `<div class="card ${s === 'rank' || s === 'station' || s === 'loc' ? 'lock' : ''}"><div class="item">${dishIcon(d)}<div class="grow"><h4>${d.name}${d.beer ? '' : ` <span class="mstar">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</span>`}</h4><div class="dim">售價 $${d.price}${s === 'menu' ? ' · 已上菜單' : s === 'lesson' ? ' · 待教學' : ''}</div><div class="steps">${steps}</div>${d.beer ? '' : `<div class="dim">做過 ${ms.n} 道 · 完美 ${ms.perfect}</div>`}</div>${right}</div></div>`;
   }
   function buyUpgrade(id, discounted) {

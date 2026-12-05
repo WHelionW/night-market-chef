@@ -57,8 +57,8 @@ h2, h3, h4 { margin: 0; }
 .thumb { width: 60px; height: 60px; object-fit: contain; } .thumb.big { width: 120px; height: 120px; }
 .card.hot { border-color: #ffd166; box-shadow: 0 0 0 2px #ffd166, 0 3px 8px rgba(0,0,0,.3); }
 .center { text-align: center; }
-.dimg { position: relative; width: 64px; height: 56px; flex: none; display: flex; align-items: center; justify-content: center; }
-.dimg img { max-width: 64px; max-height: 54px; object-fit: contain; }
+.dimg { position: relative; width: 72px; height: 64px; flex: none; display: flex; align-items: center; justify-content: center; }
+.dimg img { width: 72px; height: 64px; object-fit: contain; }
 .dimg img.s { position: absolute; right: -4px; top: -4px; width: 26px; height: 26px; }
 .dimg .fry { position: absolute; left: -2px; top: -2px; background: #c1121f; color: #fff; font-style: normal; font-size: 11px; border-radius: 5px; padding: 0 4px; }
 .dimg.big { width: 120px; height: 100px; margin: 0 auto 6px; } .dimg.big img { max-width: 120px; max-height: 100px; } .dimg.big img.s { width: 40px; height: 40px; }
@@ -167,7 +167,10 @@ body.on-result #toast { top: calc(8px + env(safe-area-inset-top)); bottom: auto;
 .mstar { color: #ffd166; font-size: 15px; letter-spacing: 1px; }
 .steps { font-size: 13px; color: #ffe8b8; margin-top: 2px; }
 .stamps { margin: 3px 0; } .stamp { font-style: normal; color: rgba(255,255,255,.2); font-size: 16px; } .stamp.on { color: #ffd166; }
-img.thumb.char { height: 64px; width: 48px; object-fit: contain; }
+img.thumb.char { height: 124px; width: 88px; object-fit: contain; object-position: center bottom; background: rgba(255,243,214,.1); border-radius: 12px; padding: 4px 0 0; flex: none; }
+.card.dex.lock img.thumb.char { opacity: .55; filter: none; }
+.dimg.fav { width: 32px; height: 28px; display: inline-flex; vertical-align: middle; margin: 0 4px 0 2px; }
+.dimg.fav img { max-width: 32px; max-height: 28px; }
 .sharewrap { max-height: 58vh; overflow-y: auto; touch-action: pan-y; }
 
 .score-line { font-size: 28px; font-weight: 700; color: #ffd166; margin: 4px 0 2px; letter-spacing: 1px; }
