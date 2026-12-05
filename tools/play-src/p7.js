@@ -71,6 +71,7 @@
       if (c.kind === 'cook' && c.t > c.T * 0.5) c.food.setTexture(`${D.DISH[c.key].ing}_ok`);
       if (c.t < c.T) return;
       const p = this.plates.find((q) => !q.dish); if (!p) return; // 等空盤
+      if (!this.havePlate(true)) return;   // v6：沒有乾淨盤子就等
       const d = D.DISH[c.key], r = Math.random();
       // 二廚：偶爾失手；料理機：穩定但普通。都沒有鍋氣
       const q = c.kind === 'mach' ? '普通' : r < 0.5 ? '完美' : r < 0.8 ? '過熟' : '半熟';
@@ -90,7 +91,7 @@
         if (t.cash) { t.cashT = (t.cashT || 0) + dt; if (t.cashT >= cashLim) { t.cashT = 0; this.collectCash(t, cashWho); } } else t.cashT = 0;
         if (t.dirty <= 0) { t.upT = 0; return; }
         t.upT = (t.upT || 0) + dt;
-        const clr = cfg.dishwasher >= 2 ? 2 : cfg.dishwasher ? 5 : 1e9;
+        const clr = cfg.platesOn ? 1e9 : cfg.dishwasher >= 2 ? 2 : cfg.dishwasher ? 5 : 1e9;   // v6：洗碗機改成洗盤子，收桌交給清潔阿姨
         if (t.upT >= clr) this.cleanTable(t, 'auto');
       });
       // 外場工讀生：把裝好盤的菜送到對的那桌
@@ -104,7 +105,7 @@
             if (!party) continue;
             const t = this.tables[party.t]; U.waiterBusy = true; const wt = U.waiter;
             this.tweens.add({ targets: wt, x: t.x + 60, duration: 600, ease: 'Sine.inOut', onComplete: () => {
-              if (p.dish) this.serve(t, p.dish, () => this.clearPlate(p), p);
+              if (p.dish) this.serve(t, p.dish, () => { this.clearPlate(p); this.plateOut(t); }, p);
               this.tweens.add({ targets: wt, x: -60, duration: 700, delay: 200, onComplete: () => (U.waiterBusy = false) });
             } });
             break;
@@ -124,7 +125,7 @@
           const open = this.beerSlots.find((b) => b.state === 'open');
           if (open) {
             const party = this.parties.find((x) => x.state === 'wait' && x.order.some((o, i) => o === 'beer' && !x.got[i]));
-            if (party) this.serve(this.tables[party.t], { key: 'beer', beer: true }, () => this.clearBeer(open), open);
+            if (party) this.serve(this.tables[party.t], { key: 'beer', beer: true, draft: open.draft }, () => this.clearBeer(open), open);
           }
         }
       }

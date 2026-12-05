@@ -83,6 +83,7 @@
       if (p.dish) { this.say('這個盤子有菜了', p.x, p.y - 60); return false; }
       const f = u.food; if (!f) return false;
       if (f.p < 0.8) { this.say('還沒好！再等一下', u.x, u.y - 120 * u.sz); return false; }
+      if (!this.havePlate()) return false;
       const q = f.p < 1 ? '半熟' : f.p <= f.pEnd ? '完美' : '過熟';
       let key = D.dishKey(u.kind, f.ing, f.season);
       if (!D.DISH[key] && D.DISH[D.dishKey(u.kind, f.ing, null)]) key = D.dishKey(u.kind, f.ing, null);

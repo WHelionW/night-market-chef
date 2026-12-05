@@ -13,8 +13,8 @@ const DAY = process.env.DAY === '1'; // 1＝用正式營業的版面（多鍋、
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   await p.goto(URL); await p.waitForFunction(() => window.NMPlay && NMPlay.ready, null, { timeout: 90000 });
   await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForFunction(() => window.NMPlay && NMPlay.ready, null, { timeout: 90000 });
-  await p.evaluate(() => { const S = NMGame.S; NM.DISHES.forEach((d) => { S.owned[d.id] = 1; S.learned[d.id] = 1; }); ['fryer', 'steamer', 'stew'].forEach((k) => { if (k in S.up) S.up[k] = 1; }); S.xp = 30000; S.day = 12; S.hints = Object.assign(S.hints || {}, {}); NMGame.save(); });
-  const dishes = await p.evaluate(() => NM.DISHES.filter((d) => !d.beer && !d.drink && d.station).map((d) => ({ id: d.id, st: d.station, ing: d.ing, add: d.add, season: d.season, name: d.name })));
+  await p.evaluate(() => { const S = NMGame.S; NM.DISHES.forEach((d) => { S.owned[d.id] = 1; S.learned[d.id] = 1; }); ['fryer', 'steamer', 'stew'].forEach((k) => { if (k in S.up) S.up[k] = 1; }); S.xp = 30000; S.day = 12; S.menuAll = true; S.hints = Object.assign(S.hints || {}, {}); NMGame.save(); });
+  const dishes = await p.evaluate(() => NM.DISHES.filter((d) => !d.beer && !d.drink && d.station).map((d) => { const P = NM.dishParts(d); return { id: d.id, st: d.station, ing: d.ing, adds: P.adds, seasons: P.seasons, season: P.seasons[0], name: d.name }; }));
   const sleep = (ms) => p.waitForTimeout(ms);
   const toPage = (x, y) => p.evaluate(([x, y]) => { const c = document.querySelector('#stage canvas'), r = c.getBoundingClientRect(), k = r.width / NMPlay.game.config.width; return [r.left + x * k, r.top + y * k]; }, [x, y]);
   const drag = async (a, z) => { const [x0, y0] = await toPage(a.x, a.y), [x1, y1] = await toPage(z.x, z.y); await p.mouse.move(x0, y0); await p.mouse.down(); await sleep(60); await p.mouse.move((x0 + x1) / 2, (y0 + y1) / 2, { steps: 6 }); await p.mouse.move(x1, y1, { steps: 6 }); await sleep(80); await p.mouse.up(); await sleep(250); };
@@ -40,12 +40,13 @@ const DAY = process.env.DAY === '1'; // 1＝用正式營業的版面（多鍋、
         await p.waitForFunction(() => { const s = NMPlay.scene(); return s && s.parties && s.parties.some((x) => x.state === 'wait'); }, null, { timeout: 30000 });
       }
       await sleep(400);
+      await p.evaluate(() => NMPlay.setSpeed(1));
       const v = d.st;
       if (v === 'wok') {
         await drag(await binPos(d.ing, 'wok'), await unit('wok')); r.steps.push('ing');
-        if (d.add) { await drag(await binPos(d.add, 'wok'), await unit('wok')); r.steps.push('add:' + d.add); }
+        for (const a of d.adds) { await drag(await binPos(a, 'wok'), await unit('wok')); r.steps.push('add:' + a); }
         await waitP('wok', 0.3);
-        if (d.season) { await drag(await binPos(d.season, 'wok'), await unit('wok')); r.steps.push('season'); }
+        for (const sn of d.seasons) { await drag(await binPos(sn, 'wok'), await unit('wok')); r.steps.push('season:' + sn); }
         for (let i = 0; i < 5; i++) await tap(await unit('wok'));
         await waitP('wok', 1.02);
       } else if (v === 'fryer') {
@@ -61,10 +62,12 @@ const DAY = process.env.DAY === '1'; // 1＝用正式營業的版面（多鍋、
         if (d.season) { await drag(await binPos(d.season, v), await unit(v)); r.steps.push('season'); }
         await waitP(v, 1.02);
       }
+      if (process.env.DBG) console.log('WOK', await p.evaluate(() => { const w = NMPlay.scene().woks[0]; return JSON.stringify(w.food ? Object.assign({}, w.food, { addImg: null }) : null); }));
       // 裝盤：從鍋子拖到第一個盤子（使用者回報的那一步）
       const plate = await p.evaluate(() => { const s = NMPlay.scene(), fr = s.plates.filter((x) => !x.dish), q = fr[fr.length - 1]; return { x: q.x, y: q.y }; }); // 最靠近鍋子的空盤
       // 玩家是把「菜」（畫在手指上方 50px）對準盤子，所以手指放開的位置在盤子下方約 48px
       await drag(await unit(v), { x: plate.x, y: plate.y + 48 });
+      if (process.env.DBG) console.log('AFTER', await p.evaluate(() => { const s = NMPlay.scene(), w = s.woks[0]; return JSON.stringify({ burnt: w.burnt, p: w.food && w.food.p, say: (s.lastSay || ''), plates: s.plates.map((q) => !!q.dish) }); }));
       const pl = await p.evaluate(() => { const s = NMPlay.scene(), q = s.plates.find((x) => x.dish); return q ? { key: q.dish.key, q: q.dish.q, x: q.x, y: q.y } : null; });
       r.plated = pl ? pl.key : null; r.q = pl && pl.q;
       if (SHOT && pl) await p.screenshot({ path: `${SHOT}e2e_${d.id}.png` });

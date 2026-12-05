@@ -453,6 +453,7 @@
       T(this, W / 2, L.workTop + 26, tip, 16, '#3a1606', { stroke: '#e5e7eb', strokeThickness: 3 }).setOrigin(0.5).setDepth(41);
       this.drinkStock = cfg.drinkStock || 8; this.restockT = 0;
       this.drawFridgeUnit(cfg, op);
+      if (cfg.draftTap) this.buildDraft(G.pos[1]);
     }
     drawFridgeUnit(cfg, op) {
       const lv = Math.max(0, Math.min(4, (D.FRIDGE.findIndex((f) => f.name === cfg.fridgeName) >= 0 ? D.FRIDGE.findIndex((f) => f.name === cfg.fridgeName) : 0)));

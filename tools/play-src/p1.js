@@ -181,7 +181,7 @@
       this.buildHints();
       this.setupInput();
       this.setupSchedule();
-      this.buildUpgrades();
+      this.buildUpgrades(); this.buildV6();
       Sfx.ambience(this.mode === 'day');
       this.events.once('shutdown', () => this.cleanup());
       if (this.mode === 'day') this.banner(`第 ${cfg.day} 天　開店囉！`, '#ffd166');

@@ -25,8 +25,10 @@
       } else {
         st.beer++;
         if (this.cfg.cold) { mult *= 1 + this.cfg.cold; tags.push('冰鎮'); }
+        if (dish.draft === 'perfect') { mult *= 1 + D.DRAFT.tip; tags.push('生啤'); } else if (dish.draft === 'low') mult *= 0.85;
       }
       if (party.pat / party.patMax > 0.6) mult *= 1.1;
+      if (this.mode === 'day' && this.cfg.event && this.cfg.event.tipAdd) mult *= 1 + this.cfg.event.tipAdd;
       // 照點單順序：最早入座、還沒上齊的那一桌是「下一桌」
       if (inOrder && this.mode === 'day') { mult *= 1.1; st.inOrder++; tags.push('照順序'); }
       st.waitSum += st.time - Math.max(party.seatT, party.lastServeT || 0); st.waitN++; party.lastServeT = st.time;
@@ -36,8 +38,9 @@
       if (st.time - st.lastServe < 8) st.combo++; else st.combo = 1;
       st.lastServe = st.time; st.maxCombo = Math.max(st.maxCombo, st.combo);
       mult *= 1 + 0.08 * Math.min(10, st.combo - 1);
-      const base = Math.round((d.price * mult) / 5) * 5;
-      const bonus = dish.wokhei ? Math.round((d.price * 0.25 * (this.cfg.priceMul || 1)) / 5) * 5 : 0;
+      const dp = this.mode === 'day' ? D.priceOf(key, this.cfg.mastery) : d.price;   // v6：步驟計價 × 熟練度
+      const base = Math.round((dp * mult) / 5) * 5;
+      const bonus = dish.wokhei ? Math.round((dp * 0.25 * (this.cfg.priceMul || 1)) / 5) * 5 : 0;
       st.served++; st.xp += dish.q === '完美' ? 4 : 3; if (dish.wokhei) st.xp += 1;
       onOk();
       // 菜裝在盤子上飛到桌上，留在桌上給客人吃
@@ -68,7 +71,7 @@
         if (!dish.beer) { const ds = (st.dishStats = st.dishStats || {}); ds[key] = ds[key] || { n: 0, perfect: 0 }; ds[key].n++; if (dish.q === '完美') ds[key].perfect++; }
       } else this.practiceReport(dish);
       if (st.combo >= 2) { this.comboTxt.setText(`連擊 x${st.combo}`).setAlpha(1).setScale(1.4); this.tweens.add({ targets: this.comboTxt, scale: 1, duration: 200, ease: 'Back.out' }); this.tweens.add({ targets: this.comboTxt, alpha: 0, delay: 1300, duration: 400 }); Sfx.combo(st.combo); }
-      if (dish.beer) { Sfx.cheers(); this.floatTxt('乾杯！', table.x, this.L.tableY - 190, '#ffd166'); this.foam.explode(12, tx, ty - 20); }
+      if (dish.beer) { Sfx.cheers(); this.floatTxt(dish.draft === 'perfect' ? '生啤讚！' : '乾杯！', table.x, this.L.tableY - 190, '#ffd166'); this.foam.explode(12, tx, ty - 20); this.drinkServed(party, table); }
       this.hearts.explode(12, table.x, this.L.seatY - 90);
       this.markHint(dish.beer ? 'beerserve' : 'serve');
       this.refreshTicket(party);
@@ -81,7 +84,7 @@
       // 教學／練習不扣；營業日扣錢（不會變成負的）並扣評分
       if (this.mode !== 'day') return;
       amt = Math.max(0, Math.round(amt || 0));
-      const pts = scorePts || D.WASTE.scoreIng;
+      const pts = (scorePts || D.WASTE.scoreIng) * ((this.cfg.event && this.cfg.event.mistakeMul) || 1);
       const pay = Math.min(amt, Math.max(0, this.st.earned));
       this.st.wasteN = (this.st.wasteN || 0) + 1;
       this.st.wasteScore = (this.st.wasteScore || 0) + pts;
@@ -127,6 +130,13 @@
       for (let i = 1; i < this.schedule.length; i++) this.schedule[i] = Math.max(this.schedule[i], this.schedule[i - 1] + gap);
       this.st.totalParties = n;
     }
+    // v6：客人比較常點你拿手的菜（熟練度星星越多越常點）；功夫菜少一點
+    pickFood(foods) {
+      const M = this.cfg.mastery || {}, w = foods.map((k) => (1 + D.MASTERY.orderW * (M[k] || 0)) * (D.DISH[k].kungfu ? 0.7 : 1));
+      let r = Math.random() * w.reduce((a, b) => a + b, 0);
+      for (let i = 0; i < foods.length; i++) { r -= w[i]; if (r <= 0) return foods[i]; }
+      return foods[foods.length - 1];
+    }
     tableCap() { return D.TABLES[this.cfg.tableLv || 0].cap; }
     makeParty() {
       const cfg = this.cfg, C = D.curve, day = cfg.day || 1, cap = this.tableCap();
@@ -137,7 +147,9 @@
       if (this.mode === 'day' && this.st.parties >= 1 && cfg.regulars && cfg.regulars.length) {
         const cand = cfg.regulars.filter((r) => !(this.regSeen || []).includes(r.id));
         const boost = cand.find((r) => r.boost);   // 評論家門檻卡關時，評論家比較常來
-        if (boost && Math.random() < 0.45) reg = boost;
+        const crit = cfg.event && cfg.event.forceCritic ? cand.find((r) => r.critic) : null;   // v6 評論家突擊
+        if (crit && this.st.parties >= 3 && Math.random() < 0.5) reg = crit;
+        else if (boost && Math.random() < 0.45) reg = boost;
         else if (cand.length && Math.random() < 0.3) reg = pick(cand);
         if (reg) {
           (this.regSeen = this.regSeen || []).push(reg.id); size = 1;
@@ -145,6 +157,9 @@
           if ((reg.aff || 0) >= D.FRIEND_AFF && cap >= 2 && Math.random() < 0.4) { size = Math.min(cap, 2 + (Math.random() < 0.4 ? 1 : 0)); reg.withFriends = true; } else reg.withFriends = false;
         }
       }
+      const ev0 = this.mode === 'day' ? cfg.event : null;
+      const big = !!(ev0 && ev0.bigGroups && !reg && (this.st.bigN || 0) < ev0.bigGroups && this.st.parties >= 3 && Math.random() < 0.35 && cap >= 2);
+      if (big) { this.st.bigN = (this.st.bigN || 0) + 1; size = cap; }
       const used = [];
       const grp = !reg && size >= 2 && Math.random() < 0.45 ? pick(D.GROUPS.filter((g) => g.chars.length <= size)) : null;
       if (grp) used.push(...grp.chars.slice(0, size));
@@ -160,6 +175,10 @@
       let items = 1;
       if (Math.random() < C.multiChance(day)) items = 1 + Math.ceil(Math.random() * (C.itemsMax(day) - 1));
       items = Math.min(5, items + Math.floor((size - 1) / 2));
+      const ev = this.mode === 'day' ? cfg.event : null;
+      if (ev && ev.itemsAdd) items = Math.min(6, items + ev.itemsAdd);
+      // 廟會：中段來 2 團坐滿的大桌客
+      if (big) items = Math.min(6, items + 2);
       const favs = [].concat(...info.map((x) => x.fav || [])).filter((k) => foods.includes(k));
       const order = [];
       let beers = 0;
@@ -169,8 +188,8 @@
         if (drinks.length && Math.random() < (info.some((x) => x.minor) ? 0.3 : 0.14)) { order.push(pick(drinks)); continue; }
         if (cfg.menu.includes('beer') && beers < Math.min(adults.length, Math.ceil(size / 2)) && Math.random() < C.beerChance(day) * beerW) { order.push('beer'); beers++; }
         else {
-          let k = favs.length && Math.random() < 0.35 ? pick(favs) : pick(foods);
-          if (order.includes(k) && foods.length > 2) k = pick(foods);
+          let k = favs.length && Math.random() < 0.35 ? pick(favs) : this.pickFood(foods);
+          if (order.includes(k) && foods.length > 2) k = this.pickFood(foods);
           order.push(k);
         }
       }
@@ -523,7 +542,8 @@
       if (party._wrongT !== undefined && now - party._wrongT < 1.2) return; // 同一次拖放只算一次
       party._wrongT = now;
       if (dish && dish.key) this.mistake(dish.key, 'wrong');
-      st.wrongN = (st.wrongN || 0) + 1; st.wrongScore = Math.min(D.WRONG.cap, (st.wrongScore || 0) + D.WRONG.score);
+      const mm = (this.cfg.event && this.cfg.event.mistakeMul) || 1;
+      st.wrongN = (st.wrongN || 0) + 1; st.wrongScore = Math.min(D.WRONG.cap * mm, (st.wrongScore || 0) + D.WRONG.score * mm);
       party.pat = Math.max(1, party.pat - party.patMax * D.WRONG.pat);
       party.tipCut = Math.min(D.WRONG.tipCutMax, (party.tipCut || 0) + D.WRONG.tipCut);
       Sfx.angry();
@@ -583,6 +603,8 @@
           } else this.floatTxt('挑戰失敗…', tx, this.headY(p) - 90, '#ffb3a8', 24);
         }
         if (good) this.floatTxt(`${p.reg.name}好感 +${1 + (chOk ? D.REG_CHALLENGE.reward.aff : 0)}`, tx, this.headY(p) - 60, '#ffd166', 22);
+        const ev = this.cfg.event;
+        if (good && p.reg.critic && ev && ev.criticTip) { const add = Math.round(((p.bill || 0) * ev.criticTip) / 5) * 5; if (add > 0) { p.bill += add; this.st.tipIn = (this.st.tipIn || 0) + add; this.time.delayedCall(500, () => this.floatTxt(`評論家大推！+$${add}`, tx, this.headY(p) - 120, '#ffd166', 28)); } }
       }
     }
     chalResult(p) {
@@ -670,7 +692,7 @@
     cleanTable(t, who) {
       if (who === undefined && t.cash && t.dirty <= 0) { this.collectCash(t); Sfx.coin && Sfx.coin(); return; }
       if (t.dirty <= 0) { if (t.party && t.party.state === 'wait') this.say('把菜拖到這桌就好', t.x, this.L.tableY - 40); return; }
-      t.dirty = 0;
+      t.dirty = 0; this.platesBack(t);
       Sfx.wipe(); this.glitter.explode(10, t.x + rnd(-40, 40), this.L.tableY - 10);
       const takes = who === undefined || who === 'end' || who === 'waiter' || (who === 'lady' && (this.cfg.helper || 0) >= 2);
       if (t.cash) { if (takes) this.collectCash(t, who === 'lady' ? '阿姨收錢' : who === 'waiter' ? '外場收錢' : '收錢'); else this.leaveCoins(t); }
@@ -813,8 +835,9 @@
           const f = w ? w.food : null, need = D.ING[d.ing].toss || 2;
           chips.push({ opt: true, tex: 'oil', t: '+沙拉油', ok: !!(f && f.oiled) });
           chips.push({ tex: `${d.ing}_raw`, t: D.ING[d.ing].name, ok: !!f });
-          if (d.add) chips.push({ tex: `${d.add}_raw`, t: '+' + D.ING[d.add].name, ok: !!(f && f.add === d.add) });
-          if (d.season) chips.push({ tex: d.season, t: D.SEASON[d.season].name, ok: !!(f && f.season === d.season) });
+          const P = D.dishParts(d), fa = (f && f.adds) || [], fs = f ? [f.season, f.season2] : [];
+          P.adds.forEach((a) => chips.push({ tex: `${a}_raw`, t: '+' + D.ING[a].name, ok: fa.includes(a) }));
+          P.seasons.forEach((s) => chips.push({ tex: s, t: D.SEASON[s].name, ok: fs.includes(s) }));
           chips.push({ t: `翻炒${f ? ' ' + Math.min(f.tosses, need) + '/' + need : need > 2 ? ' ' + need + '下' : ''}`, ok: !!(f && f.tosses >= need) }, { t: '熟了裝盤', ok: !!(f && f.p >= 1) });
         }
         if (vOf !== this.view && this.views[vOf]) sub = `→ 切到「${D.TABS.find((t) => t.id === vOf).name}」`;

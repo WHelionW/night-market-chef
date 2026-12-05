@@ -41,18 +41,14 @@
       this.goal = this.add.graphics().setDepth(201);
       this.hudGoal = T(this, 470, 61, '', 14, '#fff3d6').setOrigin(0.5).setDepth(202);
       this.btnPause = mk(W - 34, 'II', () => this.cb.onPause && this.cb.onPause());
-      this.adBtn = this.add.container(W / 2 + 30, L.hud + 34).setDepth(203);
-      const ab = this.add.graphics(); ab.fillStyle(0xffd166, 1); ab.fillRoundedRect(-100, -24, 200, 48, 24); ab.lineStyle(3, 0x3a1606, 1); ab.strokeRoundedRect(-100, -24, 200, 48, 24);
-      this.adBtn.add([ab, T(this, 0, 0, '看廣告 耐心回滿', 18, '#3a1606', { stroke: '#ffd166', strokeThickness: 1 }).setOrigin(0.5)]);
-      this.adBtn.setSize(200, 56).setInteractive(); this.adBtn.role = { type: 'btn', fn: () => this.cb.onAdPatience && this.cb.onAdPatience() };
-      this.adBtn.setVisible(false);
+      // v6：營業中不再有「看廣告救援」按鈕
       this.comboTxt = T(this, W / 2, L.hud + 90, '', 34, '#ffd166').setOrigin(0.5).setDepth(205).setAlpha(0);
     }
     // 即時服務評價（沒有過關門檻）
     drawGoal() {
       if (this.mode !== 'day') return;
       const st = this.st, g = this.goal;
-      const r = st.ordered ? D.rate(st) : null;
+      const r = st.ordered ? D.rate(st, this.cfg.locIdx || 0) : null;
       const n = r ? r.grade.stars : 0;
       g.clear(); g.fillStyle(0x000000, 0.45); g.fillRoundedRect(322, 50, 270, 22, 11);
       for (let i = 0; i < 3; i++) { g.fillStyle(i < n ? 0xffd166 : 0x6b5a4a, 1); this.star(g, 512 + i * 26, 61, 10); }
@@ -154,8 +150,11 @@
       }
       if (!h && v === 'wok' && wok) {
         const f = wok.food, d = nextFood && nextFood.station === 'wok' && nextFood.ing === f.ing ? nextFood : null;
-        const sb = d && d.season ? binOf(d.season, 'wok') : null, ob = binOf('oil', 'wok');
-        if (d && d.season && !f.season && sb && (!done('season') || lesson)) h = ['season', `「${d.name}」要加${D.SEASON[d.season].name}，拖進鍋裡！`, this.P(sb), this.P(wok)];
+        const P = d ? D.dishParts(d) : { adds: [], seasons: [] }, fs = [f.season, f.season2], fa = f.adds || [];
+        const needS = P.seasons.find((x) => !fs.includes(x)), needA = P.adds.find((x) => !fa.includes(x));
+        const sb = needS ? binOf(needS, 'wok') : null, ab = needA ? binOf(needA, 'wok') : null, ob = binOf('oil', 'wok');
+        if (d && needA && ab && (d.kungfu || lesson || !done('kf_add'))) h = ['kf_add', `「${d.name}」還要加${D.ING[needA].name}，拖進鍋裡！`, { x: ab.x, y: ab.y - 34 }, this.P(wok)];
+        else if (d && needS && sb && (!done('season') || lesson || d.kungfu)) h = ['season', `「${d.name}」要加${D.SEASON[needS].name}，拖進鍋裡！`, this.P(sb), this.P(wok)];
         else if (f.p >= 1 && emptyPlate && (!done('plate') || lesson)) h = ['plate', '變色就熟了！拖到盤子上', this.P(wok), { x: emptyPlate.x, y: emptyPlate.y }];
         else if (!lesson && ob && !done('oil') && f.p < 0.7 && !f.oiled) h = ['oil', '加分技巧：沙拉油拖進鍋 → 火力全開、熟更快、不黏鍋（可不加）', this.P(ob), this.P(wok)];
         else if (lesson && wok.fire !== 2 && !f.wokhei && f.p < 0.9) h = ['l_fire', '點右邊旋鈕轉成「大火」', { x: wok.x + 112 * wok.sz, y: wok.y + 52 * wok.sz }, null];

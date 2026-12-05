@@ -28,11 +28,14 @@
         const o = over && over.find((x) => x.role && !x._pageOff); if (!o) return;
         const r = o.role;
         if (r.type === 'btn') { Sfx.click(); r.fn(); return; }
+        if (r.type === 'hold') { r.down(p); return; }
         if (r.type === 'knob') { const w = this.woks[r.i]; w.fire = r.f !== undefined ? r.f : (w.fire + 1) % 3; this.drawKnob(w); Sfx.click(); this.tweens.add({ targets: w.knob, scale: { from: 1.25, to: 1 }, duration: 160 }); return; }
         if (r.type === 'spill') { this.cleanSpill(o); return; }
         if (r.type === 'cat') { this.petCat(); return; }
         this.drag = { r, x0: p.x, y0: p.y, id: p.id, moved: false, ghost: null, obj: o };
       });
+      const holdUp = () => { if (this.holdR) { const h = this.holdR; this.holdR = null; h.up(); } };
+      this.input.on('pointerup', holdUp); this.input.on('pointerupoutside', holdUp); this.input.on('gameout', holdUp);
       this.input.on('pointermove', (p) => {
         if (this.tkPtr && (this.tkPtr.id === undefined || p.id === this.tkPtr.id)) {
           const now = p.time || this.time.now, dx = p.x - this.tkPtr.x0;
@@ -274,13 +277,13 @@
         else if (t.kind === 'table') this.say('先裝盤再上菜！', t.t.x, this.L.tableY);
       } else if (r.type === 'plate') {
         const p = this.plates[r.i];
-        if (t.kind === 'table') ok = this.serve(t.t, p.dish, () => this.clearPlate(p), p);
+        if (t.kind === 'table') ok = this.serve(t.t, p.dish, () => { this.clearPlate(p); this.plateOut(t.t); }, p);
         else if (t.kind === 'bin') { this.trashPlate(p); ok = true; }
       } else if (r.type === 'beerslot') {
         const b = this.beerSlots[r.i];
         if (t.kind === 'table') {
           if (b.state !== 'open') this.say('先用開瓶器開瓶！', b.x, b.y - 80);
-          else ok = this.serve(t.t, { key: 'beer', beer: true }, () => this.clearBeer(b), b);
+          else ok = this.serve(t.t, { key: 'beer', beer: true, draft: b.draft }, () => this.clearBeer(b), b);
         } else if (t.kind === 'bin') { this.trashBeer(b); ok = true; }
       }
       if (!ok) { restore(); Sfx.bad(); }
@@ -307,13 +310,17 @@
     addIng(w, k) {
       if (w.npc) { this.say('這口鍋交給二廚了', w.x, w.y - 100); return false; }
       if (w.burnt) { this.say('先把燒焦的倒掉！', w.x, w.y - 90); return false; }
-      if (w.food && w.food.ing === 'rice' && !w.food.add && D.RICE_ADD.includes(k)) { // v5 炒飯：白飯在鍋裡 → 加料
-        w.food.add = k;
-        const ic = this.add.image(26 * w.sz, -18 * w.sz, `${k}_ok`); ic.setScale((70 * w.sz) / ic.width); w.foodLayer.add(ic); w.food.addImg = ic;
+      const have = w.food ? w.food.adds || [] : [];
+      // v5 炒飯：白飯在鍋裡 → 加料；v6 功夫菜：主料在鍋裡 → 再加 1～3 樣料
+      if (w.food && ((w.food.ing === 'rice' && !have.length && D.RICE_ADD.includes(k)) || D.isAddFor(this.cfg.menu, w.food.ing, have, k))) {
+        have.push(k); w.food.adds = have; w.food.add = have[0];
+        if (have.length > 1 || w.food.ing !== 'rice') { w.food.p = Math.max(0, w.food.p - 0.1); w.food.pEnd += 0.15; w.food.pBurn += 0.3; }   // v6 功夫菜：加料鍋溫降一點、完美區間拉長
+        const n = have.length - 1, ic = this.add.image((26 - 34 * n) * w.sz, (-18 + 10 * n) * w.sz, `${k}_ok`); ic.setScale((70 * w.sz) / ic.width); w.foodLayer.add(ic); w.food.addImg = ic;
         Sfx.drop(); this.oil.explode(8, w.x, w.y - 10); this.markHint('drag');
+        this.dirtyRecipe = true;
         return true;
       }
-      if (w.food) { this.say(w.food.ing === 'rice' && w.food.add ? '炒飯已經加過料了' : '這鍋還在炒', w.x, w.y - 90); return false; }
+      if (w.food) { this.say(have.length ? '這道菜不用再加這個' : '這鍋還在炒', w.x, w.y - 90); return false; }
       const ing = D.ING[k], wm = this.winMul();
       w.food = { ing: k, season: null, p: 0, stick: 0, tosses: 0, bigTosses: 0, oilT: 0, pEnd: 1 + (ing.wp * wm) / ing.t, wokhei: false };
       w.food.pBurn = w.food.pEnd + (ing.wo * Math.max(0.85, wm)) / ing.t;
@@ -332,9 +339,11 @@
     addSeason(w, s) {
       if (w.npc) { this.say('這口鍋交給二廚了', w.x, w.y - 100); return false; }
       if (!w.food || w.burnt) { this.say(w.burnt ? '燒焦了，倒掉吧' : '先放食材再調味', w.x, w.y - 90); return false; }
-      if (w.food.season) { this.say('已經調味過了', w.x, w.y - 90); return false; }
-      w.food.season = s;
-      const ic = this.add.image(46 * w.sz, -14 * w.sz, s); ic.setScale((50 * w.sz) / ic.width); w.foodLayer.add(ic); w.sIcon = ic;
+      if (w.food.season && (w.food.season2 || w.food.season === s || !D.canSeason2(this.cfg.menu, w.food.ing, [w.food.season], s))) { this.say('已經調味過了', w.x, w.y - 90); return false; }
+      const second = !!w.food.season;
+      if (second) { w.food.season2 = s; w.food.p = Math.max(0, w.food.p - 0.08); w.food.pEnd += 0.12; w.food.pBurn += 0.25; } else w.food.season = s;   // v6 第二樣調味：一樣降溫、拉長完美區間
+      const ic = this.add.image((46 - (second ? 22 : 0)) * w.sz, (-14 + (second ? 26 : 0)) * w.sz, s); ic.setScale((50 * w.sz) / ic.width); w.foodLayer.add(ic); w.sIcon = ic;
+      this.dirtyRecipe = true;
       Sfx.season(); this.glitter.explode(14, w.x, w.y - 30); this.sparks.explode(8, w.x, w.y);
       this.markHint('season');
       this.lessonEvent('season');
@@ -430,9 +439,10 @@
       if (p.dish) { this.say('這個盤子有菜了', p.x, p.y - 60); return false; }
       const f = w.food;
       if (f.p < 0.8) { this.say('還沒熟！再炒一下', w.x, w.y - 100); return false; }
+      if (!this.havePlate()) return false;
       const q = f.p < 1 ? '半熟' : f.p <= f.pEnd ? '完美' : '過熟';
-      const key = D.dishKey('wok', f.ing, f.season, f.add);
-      const dish = D.DISH[key] ? key : D.DISH[D.dishKey('wok', f.ing, null, f.add)] ? D.dishKey('wok', f.ing, null, f.add) : key;
+      const key = D.matchDish('wok', f.ing, [f.season, f.season2], f.adds || (f.add ? [f.add] : [])) || D.dishKey('wok', f.ing, f.season, f.add);
+      const dish = D.DISH[key] ? key : D.DISH[D.dishKey('wok', f.ing, null, f.add)] && !f.season2 && !(f.adds && f.adds.length > 1) ? D.dishKey('wok', f.ing, null, f.add) : key;
       if ((D.ING[f.ing].toss || 2) > f.tosses) this.say(`炒飯要翻 ${D.ING[f.ing].toss} 下才會粒粒分明`, w.x, w.y - 100);
       this.putOnPlate(p, { key: dish, ing: f.ing, season: f.season, q, tosses: f.tosses, wokhei: f.wokhei, img: D.DISH[dish] ? D.dishImg(D.DISH[dish]) : `${f.ing}_ok`, unknown: !D.DISH[dish] });
       this.clearWok(w);
@@ -496,7 +506,9 @@
       if (fr.burnt) { this.say('炸焦了！拖去垃圾桶', fr.x, fr.y - 120); Sfx.bad(); return; }
       if (fr.state === 'loaded' || (fr.state === 'up' && f.p < 0.8)) return this.fryDown(fr);
       if (fr.state === 'frying') return this.fryUp(fr);
-      if (fr.state === 'up' && f.shakes >= 3 && f.p >= 0.8) { // v5：甩完油再點一下＝直接裝到空盤子
+      if (fr.state === 'up' && f.shakes >= 3 && f.p >= 0.8) {
+        // v6：甩完油後「點一下」不再自動裝盤（常常誤觸）→ 要自己拖到盤子上；買了「自動裝盤」才會點一下就裝
+        if (!this.cfg.autoPlate) { this.say('拖到盤子上裝盤', fr.x, fr.y - 120); return; }
         const pl = this.plates.find((q) => !q.dish);
         if (pl) { this.plateFry(pl, fr); return; }
         this.say('出菜盤滿了', fr.x, fr.y - 120); return;
@@ -550,6 +562,7 @@
       if (fr.burnt) { this.say('焦掉了，倒進垃圾桶', fr.x, fr.y - 120); return false; }
       if (p.dish) { this.say('這個盤子有菜了', p.x, p.y - 60); return false; }
       if (f.p < 0.8) { this.say('還沒炸熟！', fr.x, fr.y - 120); return false; }
+      if (!this.havePlate()) return false;
       const q = f.p < 1 ? '半熟' : f.p <= f.pEnd ? '完美' : '過熟';
       const key = D.dishKey('fryer', f.ing, f.season);
       this.putOnPlate(p, { key, ing: f.ing, season: f.season, q, tosses: 3, wokhei: false, greasy: f.shakes < 3, img: `${f.ing}_fried`, unknown: !D.DISH[key], fried: true });
@@ -570,7 +583,7 @@
       this.lessonEvent('dump');
     }
     trashPlate(p) {
-      const dish = p.dish; this.clearPlate(p); Sfx.trash();
+      const dish = p.dish; this.clearPlate(p); Sfx.trash(); if (dish) this.plateDirty();
       this.tweens.add({ targets: this.tools.bin.img, angle: { from: -10, to: 0 }, duration: 300, ease: 'Elastic.out' });
       if (dish) this.mistake(dish.key, 'waste');
       if (dish) this.chargeWaste(D.WASTE.ofDish(dish.key, false, dish.unknown), dish.unknown ? D.WASTE.scoreDish : D.WASTE.scoreDish);
@@ -631,4 +644,4 @@
       this.markHint('open');
       return true;
     }
-    clearBeer(b) { b.state = null; if (b.img) b.img.destroy(); b.img = null; }
+    clearBeer(b) { b.state = null; b.draft = null; if (b.img) b.img.destroy(); b.img = null; }

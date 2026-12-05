@@ -40,6 +40,8 @@
           if (this.tkModal.timeTxt.text !== label) this.tkModal.timeTxt.setText(label);
         }
         if (day) this.stepUpgrades(dt);
+        if (day) this.stepV6(dt);
+        this.stepDraft(dt);
         // 桌上客人耐心
         this.parties.forEach((p) => {
           if (p.state === 'eat') { p.eatT -= dt; if (Math.random() < dt * 6) this.crumbs.explode(3, this.tables[p.t].x + rnd(-50, 50), this.L.floorY - this.L.seatH * 0.55); if (p.eatT <= 0) this.partyLeave(p, false); return; }
@@ -67,18 +69,18 @@
         if (day) st.dirtySec += dt * this.tables.filter((t) => t.dirty > 0).length;
         st.slotT -= dt; if (st.slotT <= 0) { st.slotT = 0.4; this.refreshTabBadges(); }
       }
-      this.woks.forEach((w) => this.stepWok(w, dt));
-      for (const fr of this.fryers) this.stepFryer(fr, dt);
-      for (const u of this.pots.steamer) this.stepPot(u, dt);
-      for (const u of this.pots.stew) this.stepPot(u, dt);
+      const sdt = this.outage > 0 ? 0 : dt;   // v6 停電：工作站全停
+      this.woks.forEach((w) => this.stepWok(w, sdt));
+      for (const fr of this.fryers) this.stepFryer(fr, sdt);
+      for (const u of this.pots.steamer) this.stepPot(u, sdt);
+      for (const u of this.pots.stew) this.stepPot(u, sdt);
       st.hintT -= dt;
       if (st.hintT <= 0 && !st.over) {
         st.hintT = 0.25;
         this.drawRecipe();
         if (!this.lessonDone) this.updateHints();
         if (day) {
-          const need = cfg.adPatienceLeft > 0 && this.parties.some((p) => p.state === 'wait' && p.pat / p.patMax < 0.45);
-          if (need !== this.adBtn.visible) { this.adBtn.setVisible(need); if (need) this.tweens.add({ targets: this.adBtn, scale: { from: 0.6, to: 1 }, duration: 220, ease: 'Back.out' }); }
+          // v6：營業中沒有救援廣告
         }
       }
       if (day) {
@@ -180,8 +182,8 @@
         st.closed = true;
         this.allUnits().forEach((u) => u.snd.set(0));
         Sfx.ambience(false);
-        const rating = D.rate(st);
-        this.cb.onEnd && this.cb.onEnd({ rating, ordered: st.ordered, food: st.food, inOrder: st.inOrder, pets: st.pets, avgWait: rating.avgWait, earned: st.earned, served: st.served, perfect: st.perfect, burnt: st.burnt, lost: st.lost, xp: st.xp, maxCombo: st.maxCombo, beer: st.beer, season: st.season, tosses: st.tosses, wokhei: st.wokhei, clean: st.clean, fried: st.fried, group6: st.group6, parties: st.totalParties, early: st.time < st.len, dishStats: st.dishStats || {}, mist: st.mist || {}, tipIn: st.tipIn || 0, wrongN: st.wrongN || 0, regVisits: st.regVisits || [], waste: st.waste || 0, wasteN: st.wasteN || 0, wasteScore: st.wasteScore || 0 });
+        const rating = D.rate(st, this.cfg.locIdx || 0);
+        this.cb.onEnd && this.cb.onEnd({ rating, ordered: st.ordered, food: st.food, inOrder: st.inOrder, pets: st.pets, avgWait: rating.avgWait, earned: st.earned, served: st.served, perfect: st.perfect, burnt: st.burnt, lost: st.lost, xp: st.xp, maxCombo: st.maxCombo, beer: st.beer, season: st.season, tosses: st.tosses, wokhei: st.wokhei, clean: st.clean, fried: st.fried, group6: st.group6, parties: st.totalParties, early: st.time < st.len, dishStats: st.dishStats || {}, mist: st.mist || {}, tipIn: st.tipIn || 0, wrongN: st.wrongN || 0, regVisits: st.regVisits || [], waste: st.waste || 0, wasteN: st.wasteN || 0, wasteScore: st.wasteScore || 0, toasts: st.toasts || 0, draftPerfect: st.draftPerfect || 0, washed: st.washed || 0, noPlate: st.noPlate || 0 });
       });
     }
     refillPatience() { this.parties.forEach((p) => { if (p.state === 'wait') p.pat = p.patMax; }); this.queue.forEach((p) => (p.qPat = D.curve.queuePatience)); this.floatTxt('客人耐心回滿！', W / 2, this.L.stallBot - 120, '#4ade80', 32); Sfx.cheers(); }
