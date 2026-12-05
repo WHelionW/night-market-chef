@@ -6,7 +6,25 @@
         Sfx.unlock();
         // 新的一觸：先清掉上一筆沒結束的拖曳（iPhone 有時收不到 pointerup）
         if (this.drag) this.cancelDrag();
+        if (this.tkPtr) { this.tkPtr = null; this.tkDragging = false; }
+        // 放大菜單開著：只處理關閉鈕／點外面關，不開始炒菜拖曳（遊戲不暫停）
+        if (this.tkModal) {
+          const o = over && over.find((x) => x.role && !x._pageOff);
+          if (o && o.role.type === 'btn') { Sfx.click(); o.role.fn(); return; }
+          if (o && o.role.type === 'tkitem') { this.tap(o.role); return; }
+          this.closeTicketModal();
+          return;
+        }
         if (this.st.over || this.paused) return;
+        const L = this.L;
+        const inTk = p.y >= L.tkTop && p.y <= L.tkTop + L.tkH;
+        if (inTk) {
+          const o = over && over.find((x) => x.role && x.role.type === 'tkitem' && !x._pageOff);
+          this.tkPtr = { x0: p.x, y0: p.y, scroll: this.tkScroll || 0, id: p.id, party: this.ticketAt(p.x, p.y), k: o ? o.role.k : -1 };
+          this.tkDragging = false; this.tkScrollV = 0; this._tkLastX = p.x; this._tkLastT = p.time || this.time.now; this._tkLastV = 0;
+          this.drag = { r: { type: 'tkscroll' }, x0: p.x, y0: p.y, id: p.id, moved: false, tk: true };
+          return;
+        }
         const o = over && over.find((x) => x.role && !x._pageOff); if (!o) return;
         const r = o.role;
         if (r.type === 'btn') { Sfx.click(); r.fn(); return; }
@@ -16,7 +34,20 @@
         this.drag = { r, x0: p.x, y0: p.y, id: p.id, moved: false, ghost: null, obj: o };
       });
       this.input.on('pointermove', (p) => {
+        if (this.tkPtr && (this.tkPtr.id === undefined || p.id === this.tkPtr.id)) {
+          const now = p.time || this.time.now, dx = p.x - this.tkPtr.x0;
+          const dtm = Math.max(0.008, (now - (this._tkLastT || now)) / 1000);
+          this._tkLastV = -(p.x - (this._tkLastX || p.x)) / dtm;
+          this._tkLastX = p.x; this._tkLastT = now;
+          if (!this.tkDragging && Math.abs(dx) > 10 && (this.tkMaxScroll || 0) > 0) this.tkDragging = true;
+          if (this.tkDragging) {
+            this.tkScroll = clamp(this.tkPtr.scroll - dx, 0, this.tkMaxScroll || 0);
+            this.applyTkScroll(false);
+          }
+          return;
+        }
         const d = this.drag; if (!d || (d.id !== undefined && p.id !== d.id)) return;
+        if (d.tk) return;
         if (!d.moved) {
           if (Math.hypot(p.x - d.x0, p.y - d.y0) < 14) return;
           if (!this.beginDrag(d)) { if (d.r.type !== 'table') this.drag = null; return; }
@@ -41,19 +72,31 @@
     }
     // 手指放開：有拖出去就放下去；沒拖就當點擊；一定清乾淨
     releaseDrag(p, drop) {
+      if (this.tkPtr && (!p || this.tkPtr.id === undefined || p.id === this.tkPtr.id)) {
+        const ptr = this.tkPtr; this.tkPtr = null;
+        const dragged = this.tkDragging; this.tkDragging = false;
+        this.drag = null; this.highlight(null);
+        if (dragged) { this.tkScrollV = clamp(this._tkLastV || 0, -2200, 2200); return; }
+        const party = (p && this.ticketAt(p.x, p.y)) || ptr.party;
+        if (party) this.openTicketModal(party, ptr.k);
+        return;
+      }
       const d = this.drag;
       if (!d) { this.highlight(null); return; }
       if (d.id !== undefined && p && p.id !== d.id) return;
       this.drag = null;
       this.highlight(null);
+      if (d.tk) return;
       if (!d.moved) { this.restoreDrag(d); return this.tap(d.r); }
       const t = drop && p ? this.dropTarget(p.x, p.y, d) : null;
       if (t) { this.killGhost(d, true); this.finishDrag(d, t); }
       else this.snapBack(d);
     }
     cancelDrag(instant) {
+      if (this.tkPtr) { this.tkPtr = null; this.tkDragging = false; this.tkScrollV = 0; }
       const d = this.drag; if (!d) { this.highlight(null); return; }
       this.drag = null; this.highlight(null);
+      if (d.tk) return;
       if (d.moved && !instant) this.snapBack(d);
       else { this.restoreDrag(d); this.killGhost(d, true); }
     }
@@ -98,6 +141,7 @@
       return null;
     }
     beginDrag(d) {
+      if (d.tk || (d.r && d.r.type === 'tkscroll')) return false;
       const r = d.r;
       if (r.type === 'table') return false;
       if (r.type === 'src' && !r.item) return false;

@@ -26,6 +26,19 @@
           if (gone.length) this.layoutQueue();
         }
         this.sweepStuckDrag && this.sweepStuckDrag();
+        // 點單列慣性
+        if (!this.tkDragging && (this.tkMaxScroll || 0) > 0 && this.tkScrollV) {
+          this.tkScroll = clamp((this.tkScroll || 0) + this.tkScrollV * dt, 0, this.tkMaxScroll);
+          this.tkScrollV *= Math.exp(-5.5 * dt);
+          if (this.tkScroll <= 0 || this.tkScroll >= this.tkMaxScroll) this.tkScrollV = 0;
+          if (Math.abs(this.tkScrollV) < 14) this.tkScrollV = 0;
+          this.applyTkScroll(false);
+        }
+        if (this.tkModal && this.tkModal.timeTxt && this.tkModal.p) {
+          const sec = Math.max(0, Math.ceil(this.tkModal.p.pat || 0));
+          const label = this.mode === 'day' ? `剩餘 ${sec} 秒` : '練習中';
+          if (this.tkModal.timeTxt.text !== label) this.tkModal.timeTxt.setText(label);
+        }
         if (day) this.stepUpgrades(dt);
         // 桌上客人耐心
         this.parties.forEach((p) => {

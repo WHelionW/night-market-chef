@@ -378,50 +378,124 @@
     }
     // ---------- 點單列：一組客人一張，照號碼由左到右，大圖示 ----------
     makeTicket(p) {
-      const n = p.order.length, w = 226, h = this.L.tkH - 14;
-      const b = this.add.container(W + 200, this.L.tkTop + 8 + h / 2).setDepth(50);
+      // 菜永遠橫排一行（名稱不藏）；插圖與字放大、內距收緊；寬度隨菜數變，超出由整列左右滑動
+      const n = p.order.length, h = this.L.tkH - 10, headerH = 22, nameH = 18;
+      const sz = Math.min(74, h - headerH - nameH - 12);
+      const cellW = Math.max(sz + 6, 82);
+      const w = Math.max(200, 10 + n * cellW + (p.reg ? 24 : 0));
+      const b = this.add.container(W + 200, this.L.tkTop + 5 + h / 2).setDepth(50);
+      if (this.tkLayer) this.tkLayer.add(b);
       const glow = this.add.graphics(); glow.lineStyle(7, 0xffd166, 1); glow.strokeRoundedRect(-w / 2 - 4, -h / 2 - 3, w + 8, h + 6, 16); glow.setVisible(false);
       const g = this.add.graphics();
       g.fillStyle(0xfffdf3, 1); g.lineStyle(4, 0x3a1606, 1);
-      g.fillRoundedRect(-w / 2, -h / 2, w, h, 14); g.strokeRoundedRect(-w / 2, -h / 2, w, h, 14);
-      g.fillStyle(0xc1121f, 1); g.fillRoundedRect(-w / 2 + 2, -h / 2 + 2, w - 4, 26, { tl: 12, tr: 12, bl: 0, br: 0 });
+      g.fillRoundedRect(-w / 2, -h / 2, w, h, 12); g.strokeRoundedRect(-w / 2, -h / 2, w, h, 12);
+      g.fillStyle(0xc1121f, 1); g.fillRoundedRect(-w / 2 + 2, -h / 2 + 2, w - 4, headerH, { tl: 10, tr: 10, bl: 0, br: 0 });
       b.add([glow, g]);
-      const nb = this.add.circle(-w / 2 + 18, -h / 2 + 15, 15, 0x3a1606).setStrokeStyle(2, 0xffd166);
-      const nt = T(this, -w / 2 + 18, -h / 2 + 15, String(p.no), 17, '#ffd166', { strokeThickness: 0 }).setOrigin(0.5);
-      const tt = T(this, -w / 2 + 40, -h / 2 + 15, `桌${p.t + 1}${p.reg ? '・' + p.reg.name : ''}`, 16, '#ffffff', { strokeThickness: 0 }).setOrigin(0, 0.5);
-      const nextTag = T(this, w / 2 - 6, -h / 2 + 15, '先上這桌', 14, '#3a1606', { backgroundColor: '#ffd166', padding: { x: 4, y: 1 }, strokeThickness: 0 }).setOrigin(1, 0.5).setVisible(false);
+      const nb = this.add.circle(-w / 2 + 16, -h / 2 + headerH / 2 + 1, 13, 0x3a1606).setStrokeStyle(2, 0xffd166);
+      const nt = T(this, -w / 2 + 16, -h / 2 + headerH / 2 + 1, String(p.no), 16, '#ffd166', { strokeThickness: 0 }).setOrigin(0.5);
+      const tt = T(this, -w / 2 + 32, -h / 2 + headerH / 2 + 1, `桌${p.t + 1}${p.reg ? '・' + p.reg.name : ''}`, 16, '#ffffff', { strokeThickness: 0 }).setOrigin(0, 0.5);
+      const nextTag = T(this, w / 2 - 5, -h / 2 + headerH / 2 + 1, '先上這桌', 13, '#3a1606', { backgroundColor: '#ffd166', padding: { x: 3, y: 0 }, strokeThickness: 0 }).setOrigin(1, 0.5).setVisible(false);
       b.add([nb, nt, tt, nextTag]);
-      const two = n > 3, sz = two ? Math.min(50, Math.floor((h - 46) / 2) - 2) : Math.min(66, h - 58);
       p.icons = p.order.map((o, k) => {
-        const row = two ? Math.floor(k / 3) : 0, rowCnt = two ? Math.min(3, n - row * 3) : n, col = two ? k % 3 : k;
-        const cw = (w - 16) / Math.max(3, rowCnt);
-        const ix = (col - (rowCnt - 1) / 2) * cw, iy = two ? -h / 2 + 30 + sz / 2 + row * (sz + 3) : -h / 2 + 30 + sz / 2;
+        const ix = -w / 2 + 5 + cellW * (k + 0.5), iy = -h / 2 + headerH + 2 + sz / 2;
         const d = D.DISH[o], parts = [];
         const im = this.add.image(ix, iy, D.dishImg(d));
         if (d.beer) im.setScale((sz * 0.95) / im.height); else im.setScale(Math.min(sz / im.width, sz / im.height));
         parts.push(im);
-        const stB = { fryer: '炸', steamer: '蒸', stew: '燉' }[d.station]; if (stB) parts.push(T(this, ix - sz / 2 + 4, iy - sz / 2 + 6, stB, 13, '#fff', { backgroundColor: '#c1121f', padding: { x: 2, y: 0 }, strokeThickness: 0 }).setOrigin(0.5));
-        if (!two) parts.push(T(this, ix, iy + sz / 2 + 8, d.name, d.name.length > 4 ? 12 : 14, '#3a1606', { stroke: '#ffffff', strokeThickness: 2 }).setOrigin(0.5));
+        const stB = { fryer: '炸', steamer: '蒸', stew: '燉' }[d.station]; if (stB) parts.push(T(this, ix - sz / 2 + 6, iy - sz / 2 + 7, stB, 14, '#fff', { backgroundColor: '#c1121f', padding: { x: 2, y: 0 }, strokeThickness: 0 }).setOrigin(0.5));
+        parts.push(T(this, ix, iy + sz / 2 + 7, d.name, d.name.length > 4 ? 14 : 16, '#3a1606', { stroke: '#ffffff', strokeThickness: 3 }).setOrigin(0.5));
         b.add(parts);
-        const check = T(this, ix, iy, '✓', 52, '#22c55e', { stroke: '#ffffff', strokeThickness: 5 }).setOrigin(0.5).setVisible(false); b.add(check);
-        const z = this.add.zone(ix, iy, cw, sz + 16).setInteractive(); z.role = { type: 'tkitem', p, k }; b.add(z);
+        const check = T(this, ix, iy, '✓', 56, '#22c55e', { stroke: '#ffffff', strokeThickness: 5 }).setOrigin(0.5).setVisible(false); b.add(check);
+        const z = this.add.zone(ix, iy, cellW, sz + 16).setInteractive(); z.role = { type: 'tkitem', p, k }; b.add(z);
         return { parts, check, im };
       });
-      const barBg = this.add.rectangle(0, h / 2 - 9, w - 24, 8, 0x000000, 0.25).setOrigin(0.5);
-      const bar = this.add.rectangle(-(w - 24) / 2, h / 2 - 9, w - 24, 8, 0x4ade80).setOrigin(0, 0.5);
+      const barBg = this.add.rectangle(0, h / 2 - 7, w - 16, 7, 0x000000, 0.25).setOrigin(0.5);
+      const bar = this.add.rectangle(-(w - 16) / 2, h / 2 - 7, w - 16, 7, 0x4ade80).setOrigin(0, 0.5);
       b.add([barBg, bar]);
       p.glow = glow; p.nextTag = nextTag;
-      p.ticket = b; p.bar = bar; p.barW = w - 24; p.tw = w; p.th = h;
+      p.ticket = b; p.bar = bar; p.barW = w - 16; p.tw = w; p.th = h;
     }
     layoutTickets() {
       const list = this.parties.filter((p) => p.ticket && p.ticket.active && p.state === 'wait').sort((a, b) => a.no - b.no);
-      const n = list.length, gap = 8, w = 226;
-      list.forEach((p, i) => {
-        const x = W / 2 + (i - (n - 1) / 2) * (w + gap);
-        if (p.ticket.x > W) p.ticket.x = W + 130;
-        this.tweens.add({ targets: p.ticket, x, duration: 260, ease: 'Cubic.out' });
-        p.tkX = x;
+      const gap = 8, pad = 10;
+      let x = pad, contentW = pad;
+      list.forEach((p) => {
+        const tw = p.tw || 226;
+        p.tkBase = x + tw / 2;
+        x += tw + gap;
+        contentW = x - gap + pad;
       });
+      this.tkContentW = contentW;
+      if (contentW <= W) {
+        const shift = (W - contentW) / 2;
+        list.forEach((p) => { p.tkBase += shift; });
+        this.tkMaxScroll = 0; this.tkScroll = 0; this.tkScrollV = 0;
+      } else {
+        this.tkMaxScroll = contentW - W;
+        this.tkScroll = clamp(this.tkScroll || 0, 0, this.tkMaxScroll);
+      }
+      this.applyTkScroll(true);
+    }
+    applyTkScroll(animate) {
+      const list = this.parties.filter((p) => p.ticket && p.ticket.active && p.state === 'wait');
+      list.forEach((p) => {
+        const x = (p.tkBase || 0) - (this.tkScroll || 0);
+        p.tkX = x;
+        if (!p.ticket) return;
+        this.tweens.killTweensOf(p.ticket);
+        if (animate && p.ticket.x > W - 20) { p.ticket.x = W + 130; this.tweens.add({ targets: p.ticket, x, duration: 260, ease: 'Cubic.out' }); }
+        else p.ticket.x = x;
+      });
+      if (this.tkFadeL) this.tkFadeL.draw((this.tkScroll || 0) > 1);
+      if (this.tkFadeR) this.tkFadeR.draw((this.tkMaxScroll || 0) > 1 && (this.tkScroll || 0) < this.tkMaxScroll - 1);
+    }
+    openTicketModal(p, k) {
+      this.closeTicketModal();
+      if (!p || !p.order) return;
+      const ki = (k >= 0 && !p.got[k]) ? k : Math.max(0, p.got.findIndex((g) => !g));
+      if (p.order[ki] && !p.got[ki]) {
+        this.sel = { p, k: ki }; this.rcSig = ''; this.dirtyRecipe = true; this.drawRecipe();
+        const d0 = D.DISH[p.order[ki]]; const st = d0 && (d0.beer ? 'drinks' : d0.station || 'wok');
+        if (st && this.views[st] && this.view !== st) this.switchView(st);
+      }
+      const overlay = this.add.rectangle(W / 2, H / 2, W + 8, H + 8, 0x000000, 0.48).setDepth(280).setInteractive();
+      overlay.role = { type: 'btn', fn: () => this.closeTicketModal() };
+      const n = p.order.length, cell = 148, cardW = Math.min(W - 36, Math.max(440, 40 + n * cell)), cardH = 360;
+      const card = this.add.container(W / 2, H / 2).setDepth(281);
+      const bg = this.add.graphics();
+      bg.fillStyle(0xfffdf3, 1); bg.lineStyle(5, 0x3a1606, 1);
+      bg.fillRoundedRect(-cardW / 2, -cardH / 2, cardW, cardH, 22); bg.strokeRoundedRect(-cardW / 2, -cardH / 2, cardW, cardH, 22);
+      bg.fillStyle(0xc1121f, 1); bg.fillRoundedRect(-cardW / 2 + 3, -cardH / 2 + 3, cardW - 6, 56, { tl: 19, tr: 19, bl: 0, br: 0 });
+      card.add(bg);
+      const title = `桌${p.t + 1}${p.reg ? '・' + p.reg.name : ''}　#${p.no}`;
+      card.add(T(this, 0, -cardH / 2 + 30, title, 26, '#ffffff', { strokeThickness: 0 }).setOrigin(0.5));
+      const timeTxt = T(this, 0, -cardH / 2 + 78, `剩餘 ${Math.max(0, Math.ceil(p.pat || 0))} 秒`, 20, '#3a1606', { strokeThickness: 0 }).setOrigin(0.5);
+      card.add(timeTxt);
+      p.order.forEach((o, i) => {
+        const d = D.DISH[o], ix = (i - (n - 1) / 2) * cell, iy = 20, sz = 118;
+        const im = this.add.image(ix, iy - 10, D.dishImg(d));
+        if (d.beer) im.setScale((sz * 0.95) / im.height); else im.setScale(Math.min(sz / im.width, sz / im.height));
+        card.add(im);
+        card.add(T(this, ix, iy + sz / 2 + 8, d.name, 20, '#3a1606', { stroke: '#ffffff', strokeThickness: 3 }).setOrigin(0.5));
+        if (p.got[i]) {
+          im.setAlpha(0.35);
+          card.add(T(this, ix, iy - 10, '✓', 72, '#22c55e', { stroke: '#ffffff', strokeThickness: 6 }).setOrigin(0.5));
+        }
+        const z = this.add.zone(ix, iy, cell - 8, 180).setInteractive(); z.role = { type: 'tkitem', p, k: i }; card.add(z);
+      });
+      const xbtn = this.add.container(cardW / 2 - 28, -cardH / 2 + 28);
+      const xg = this.add.graphics(); xg.fillStyle(0x3a1606, 1); xg.fillCircle(0, 0, 22); xg.lineStyle(3, 0xffd166, 1); xg.strokeCircle(0, 0, 22);
+      const xt = T(this, 0, -1, '×', 32, '#ffd166', { strokeThickness: 0 }).setOrigin(0.5);
+      const xz = this.add.zone(0, 0, 52, 52).setInteractive(); xz.role = { type: 'btn', fn: () => this.closeTicketModal() };
+      xbtn.add([xg, xt, xz]); card.add(xbtn);
+      this.tkModal = { overlay, card, p, timeTxt };
+      Sfx.click();
+    }
+    closeTicketModal() {
+      if (!this.tkModal) return;
+      const m = this.tkModal; this.tkModal = null;
+      if (m.overlay && m.overlay.active) m.overlay.destroy();
+      if (m.card && m.card.active) m.card.destroy();
     }
     ticketAt(x, y) {
       const L = this.L; if (y < L.tkTop || y > L.tkTop + L.tkH) return null;
@@ -481,6 +555,7 @@
       p.members.forEach((m) => { if (f === 'a') m.setTint(0xffb3a8); else m.clearTint(); });
     }
     dropTicket(p) {
+      if (this.tkModal && this.tkModal.p === p) this.closeTicketModal();
       if (p.head) { p.head.destroy(); p.head = null; }
       if (p.ticket && p.ticket.active) { const tk = p.ticket; this.tweens.add({ targets: tk, scale: 0, duration: 200, onComplete: () => tk.destroy() }); }
       this.time.delayedCall(210, () => this.layoutTickets());
@@ -748,22 +823,28 @@
       if (sig === this.rcSig) return;
       this.rcSig = sig;
       const rc = this.rc; rc.removeAll(true);
-      const tt = T(this, 20, 0, title, title.length > 8 ? 18 : 21, '#c1121f', { stroke: '#fff3d6', strokeThickness: 2 }).setOrigin(0, 0.5);
+      const chipH = Math.min(42, L.rcH - 16), half = chipH / 2;
+      const tt = T(this, 16, 0, title, title.length > 8 ? 18 : 21, '#c1121f', { stroke: '#fff3d6', strokeThickness: 2 }).setOrigin(0, 0.5);
       rc.add(tt);
-      let x = 20 + Math.max(150, tt.width + 12);
+      let x = 16 + Math.max(150, tt.width + 12);
       const maxX = W - 18;
       chips.forEach((c, i) => {
         if (i > 0 || c.opt) { /* 箭頭 */ }
         const lbl = T(this, 0, 0, (c.ok ? '✓' : '') + c.t, 15, c.ok ? '#15803d' : c.opt ? '#8a6a3a' : '#3a1606', { strokeThickness: 0 }).setOrigin(0, 0.5);
-        const iw = c.tex ? 30 : 0, cw = iw + lbl.width + 14;
-        if (x + cw > maxX - (sub ? 0 : 0)) { lbl.destroy(); return; }
+        const iw = c.tex ? 28 : 0, cw = iw + lbl.width + 14;
+        if (x + cw > maxX) { lbl.destroy(); return; }
         const g = this.add.graphics();
-        g.fillStyle(c.ok ? 0xdcfce7 : c.opt ? 0xfff7e6 : 0xffffff, 1); g.fillRoundedRect(x, -19, cw, 38, 12);
+        g.fillStyle(c.ok ? 0xdcfce7 : c.opt ? 0xfff7e6 : 0xffffff, 1); g.fillRoundedRect(x, -half, cw, chipH, 11);
         g.lineStyle(2, c.ok ? 0x16a34a : c.opt ? 0xc9a46a : 0x3a1606, 1);
-        if (c.opt) { for (let k = 0; k < cw; k += 10) g.lineBetween(x + k, -19, x + Math.min(cw, k + 5), -19); for (let k = 0; k < cw; k += 10) g.lineBetween(x + k, 19, x + Math.min(cw, k + 5), 19); }
-        else g.strokeRoundedRect(x, -19, cw, 38, 12);
+        if (c.opt) { for (let k = 0; k < cw; k += 10) g.lineBetween(x + k, -half, x + Math.min(cw, k + 5), -half); for (let k = 0; k < cw; k += 10) g.lineBetween(x + k, half, x + Math.min(cw, k + 5), half); }
+        else g.strokeRoundedRect(x, -half, cw, chipH, 11);
         rc.add(g);
-        if (c.tex) { const im = this.add.image(x + 6 + 12, 0, c.tex); im.setScale(Math.min(26 / im.width, 30 / im.height)); rc.add(im); }
+        if (c.tex) {
+          const im = this.add.image(x + 6 + 11, 0, c.tex);
+          // 沙拉油等細長瓶不要超出步驟格（會看起來像下面壓了東西）
+          im.setScale(Math.min(24 / im.width, 24 / im.height, 0.38));
+          rc.add(im);
+        }
         lbl.setX(x + 8 + iw); rc.add(lbl);
         x += cw + 6;
       });
