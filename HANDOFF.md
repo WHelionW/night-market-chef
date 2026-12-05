@@ -12,6 +12,7 @@
   - 拿掉首頁的「今日菜單：…」文字（`www/js/meta.js` renderHome）
   - 下面的招牌、營業中牌、廚師、開店按鈕、底部按鈕整組往上移
   - 首頁「今天是特殊日…」橫幅原本偏左，改成跟上面兩塊（階級、第 N 天）同寬、置中（style.css「v6.0.1 首頁」段的 `.evchip`）；截圖 `/workspace/night-market-chef-shots/v6/v601_home_event_centered_390x664.png`
+  - 拿掉「第 N 天 · 店面」＋金錢那一行，改放在階級格的最右側：金錢（金幣＋數字）＋撕頁日曆（紅色頁頭＝店面名、下面大數字＝第幾天＋「天」）。階級字、經驗條變窄讓位（`meta.js` renderHome 的 `.rank.hm`，style.css「v6.0.1 首頁階級格」段）。長字測過：「熱炒之王」＋1,234,567 金幣＋飯店中餐廳＋第 134 天，不截斷、不重疊。這一行只有首頁在用，其他畫面不受影響。截圖 `v601_home_calendar_390x664.png`、`v601_home_calendar_edge_390x664.png`
   - 矮螢幕（≤700／≤640／≤580px 高）再縮一點，見 `www/css/style.css` 最後的「v6.0.1 首頁」段
 - 已檢查：特殊日橫幅出現時（第 10 天），390×664、390×600、390×560 底部按鈕都在畫面內（664 高時按鈕底在 650），0 錯誤。測試：`tests/home_ev_shot.js`。截圖在 box 的 `/workspace/night-market-chef-shots/v6/v601_home_event_390x664.png`。
 - **部署步驟**（不要動 `docs/beta/`）：

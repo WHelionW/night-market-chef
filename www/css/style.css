@@ -420,3 +420,20 @@ body[data-theme="neon"] .screen:not(#scr-title), body[data-theme="retro"] .scree
 @media (max-height: 700px) { .title-top { padding-top: 8px; gap: 5px; } .title-top .rank { padding: 6px 12px; } .title-top .meta { padding: 6px 12px; } }
 @media (max-height: 640px) { .title-top .rank small { font-size: 12px; } .logo-img { width: min(60vw, 236px); } .chef { height: 12vh; margin-top: -1vh; } .btn-open img { width: min(42vw, 170px); } .title-bottom { gap: 8px; padding-bottom: 10px; } }
 @media (max-height: 580px) { .logo-img { width: min(52vw, 200px); } .chef { height: 10vh; } .btn-open img { width: min(38vw, 150px); } }
+
+/* v6.0.1 首頁階級格：左＝階級＋經驗條，右＝金錢＋撕頁日曆（店面名＋第幾天） */
+.title-top .rank.hm { display: flex; align-items: center; gap: 8px; padding: 7px 8px 7px 12px; }
+.rank.hm .rk-l { flex: 1 1 auto; min-width: 0; }
+.rank.hm .rk-l b { display: block; font-size: 16px; line-height: 1.2; white-space: nowrap; }
+.rank.hm .rk-l .bar { margin: 4px 0 3px; }
+.rank.hm .rk-l small { display: block; font-size: 12px; line-height: 1.3; }
+.rank.hm .rk-money { flex: 0 0 auto; display: flex; align-items: center; gap: 3px; font-weight: 800; font-size: 14px; color: #ffe08a; white-space: nowrap; background: rgba(0,0,0,.35); border-radius: 999px; padding: 3px 8px 3px 4px; }
+.rank.hm .rk-money img, .rank.hm .rk-money .coin { width: 16px; height: 16px; }
+.rank.hm .cal { flex: 0 0 auto; width: 58px; border-radius: 6px; overflow: hidden; background: #fffdf6; box-shadow: 0 2px 0 #b9ad98, 0 3px 6px rgba(0,0,0,.45); text-align: center; position: relative; }
+.rank.hm .cal::before, .rank.hm .cal::after { content: ''; position: absolute; top: 2px; width: 5px; height: 5px; border-radius: 50%; background: #5a0c0c; }
+.rank.hm .cal::before { left: 10px; } .rank.hm .cal::after { right: 10px; }
+.rank.hm .cal-h { background: #d8121b; color: #fff; font-size: 10px; font-weight: 800; line-height: 1; padding: 8px 2px 3px; white-space: nowrap; letter-spacing: -.5px; }
+.rank.hm .cal-d { color: #2a1a12; line-height: 1; padding: 2px 0 4px; border-top: 1px dashed #d9cdb6; }
+.rank.hm .cal-d b { display: block; font-size: 22px; font-weight: 900; color: #2a1a12; letter-spacing: -1px; }
+.rank.hm .cal-d small { font-size: 9.5px; color: #7a5a3a; }
+.rank.hm .rk-l .bar { background: rgba(255,255,255,.22); }
