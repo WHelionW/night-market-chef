@@ -452,9 +452,9 @@
     const r = x.r, G = x.rt.grade, Wc = 1080, Hc = 1350;
     const cv = document.createElement('canvas'); cv.width = Wc; cv.height = Hc; const c = cv.getContext('2d');
     await cardFonts();
-    // 字型同遊戲原版：書法字 NMBrush（Yuji Boku 子集）＋系統字（蘋方）；手機沒有的字由隨包的 Noto Sans TC 子集補上
-    try { await document.fonts.load('80px NMBrush'); } catch (e) {}
-    const SA = '"PingFang TC", "NMCardSans", sans-serif', SE = '"NMBrush", "PingFang TC", "NMCardSans", serif';
+    // 字型同遊戲原版的內文字：系統字（蘋方）；手機沒有的字由隨包的 Noto Sans TC 子集補上
+    // （書法子集只有 100 字，混在菜名裡會一個字書法、一個字黑體，所以卡片上全部用系統字，整齊）
+    const SA = '"PingFang TC", "NMCardSans", sans-serif', SE = SA;
     const RED = '#c8141b', RED_D = '#6e0509', YEL = '#ffd400', CREAM = '#fffdf6', ALU = '#b0b6be';
     // 文字：用實際墨跡外框上下置中（不靠字型 ascent），太長自動縮
     const txt = (t, cx, cy, size, color, font, opt = {}) => {
