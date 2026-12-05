@@ -5,6 +5,15 @@
 
 ---
 
+## ✅ v6.0.2 已上線（2026-12-06 凌晨 3:45 左右，台北時間）
+
+- SW `nmchef-v6-0-2`、`?v=602`、`NM.ASSET_V='602'`，commit `2172757`；線上 sw.js 與 meta/data/style/index/sw md5 已核對；`/beta/` 沒動
+- 修正：升級商店 → 食譜書，還沒解鎖的菜（尤其功夫菜）右邊的解鎖條件文字太長（例：「功夫菜考驗：「三杯中卷」3★、「塔香蛤蜊」2★」），把中間的菜名／功夫菜標籤／星星／步驟擠成一字一行。現在解鎖條件改放到卡片下方一整行，中間文字吃滿寬度（`style.css` 最後「v6.0.2 食譜書」段，用 `.item:has(> .req)`，需要 iOS Safari 15.4 以上）
+- 已驗證（線上，390×664）：9 個商店分頁每張卡片的中間文字寬度都 ≥150px（`tests/recipes_shot.js`）、0 頁面錯誤。截圖 `/workspace/night-market-chef-shots/v6/v602_recipes_kungfu_390x664.png`
+- 剩下待辦不變（見下方）
+
+---
+
 ## ✅ v6.0.1 已上線（2026-12-06 凌晨 2:53 左右，台北時間）
 
 - 線上：https://whelionw.github.io/night-market-chef/ ，SW `nmchef-v6-0-1`、`?v=601`、`NM.ASSET_V='601'`，commit `74a4d2b`（PR #2 已合併）
