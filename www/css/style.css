@@ -1,6 +1,6 @@
 /* 台式熱炒王 v3 — 木頭招牌 + 紅燈籠風格 + 書法標題 */
 /* 書法標題字（v5.3.4 起換回 v5.3 以前的原版）：Yuji Boku 子集（SIL OFL 1.1，見 assets/fonts/OFL.txt、README.txt）；子集沒有的字自動用系統字（PingFang TC／Noto Sans TC）。首頁招牌與「開店！」是十六島預先畫好的圖片 */
-@font-face { font-family: "NMBrush"; src: url(../assets/fonts/nmbrush.woff?v=601) format("woff"); font-display: swap; }
+@font-face { font-family: "NMBrush"; src: url(../assets/fonts/nmbrush.woff?v=602) format("woff"); font-display: swap; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #1a0d08; color: #fff3dc;
   font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif; user-select: none; -webkit-user-select: none; touch-action: none; }
@@ -450,3 +450,8 @@ body[data-theme="neon"] .screen:not(#scr-title), body[data-theme="retro"] .scree
 
 .evbox .ev1 { display: block; font-size: 16px; font-weight: 900; color: #c0141a; }
 .evbox .ev2 { font-size: 13.5px; line-height: 1.4; margin-top: 3px; color: #2a1a12; }
+
+/* v6.0.2 食譜書：功夫菜卡片右邊的解鎖條件很長，會把中間文字擠成一字一行 → 右側限寬、可換行，中間吃滿 */
+.item > .grow { flex: 1 1 0; min-width: 0; }
+.item:has(> .req) { flex-wrap: wrap; }
+.item > .req { flex: 1 0 100%; order: 3; margin: 2px 0 0; padding-left: 84px; white-space: normal; font-size: 12px; line-height: 1.35; }   /* 解鎖條件放到卡片下方一整行 */
