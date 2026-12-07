@@ -512,11 +512,29 @@
       const drinks = (this.cfg.drinks || []).map((k) => ({ kind: 'tool', k }));
       const items = [{ kind: 'tool', k: 'beer' }].concat(drinks);
       const glassY = fy + 28, glassH = fh - 38, cardH = glassH - 8, cardY = glassY + glassH / 2;
-      this.pagedRow('drinks_fridge', items, fx + 16, fx + fw - 16, cardY, cardH, 88, (it, q) => {
-        const sl = this.makeBin(it, q, 'drinks');
-        if (it.k === 'beer') { sl.lbl.setText('啤酒'); sl.zone.role.item = 'beer'; sl.k = 'beer'; this.tools.beer = sl; }
-        else sl.lbl.setText(D.DISH[it.k].name);
-        return sl;
+      // 瓶子維持 v607 單支大小；把按鈕框縮到貼近瓶身（左右約 10px），再置中。
+      const gap = 4, side = 10, x0 = fx + 16, x1 = fx + fw - 16;
+      const specs = items.map((it) => {
+        const name = it.k === 'beer' ? '啤酒' : ((D.DISH[it.k] && D.DISH[it.k].name) || it.k);
+        let artW = 36;
+        if (this.textures.exists(it.k)) {
+          const src = this.textures.get(it.k).getSourceImage();
+          artW = src.width * Math.min(1, (cardH - 26) / Math.max(1, src.height));
+        }
+        const labelMin = 16 + Math.max(2, name.length) * 13;
+        return { it, name, w: Math.round(Math.max(artW + side * 2, labelMin, 52)) };
+      });
+      const used = specs.reduce((s, x) => s + x.w, 0) + gap * Math.max(0, specs.length - 1);
+      let x = Math.max(x0, (x0 + x1) / 2 - used / 2);
+      specs.forEach((spec) => {
+        const q = { x: x + spec.w / 2, y: cardY, w: spec.w, h: cardH };
+        const sl = this.makeBin(spec.it, q, 'drinks');
+        sl.lbl.setText(spec.name);
+        sl.lbl.setFontSize(Math.max(12, Math.min(15, Math.floor((spec.w - 12) / Math.max(2, spec.name.length)))));
+        sl.zone.role.item = spec.it.k;
+        sl.k = spec.it.k;
+        if (spec.it.k === 'beer') this.tools.beer = sl;
+        x += spec.w + gap;
       });
     }
     drawFridgeFrame(x, y, w, h, lv) {
