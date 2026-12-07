@@ -182,6 +182,9 @@ D.REGULARS.forEach((g) => {
 });
 ok(D.REGULARS.some((g) => g.critic) && D.CRITIC_GATE.every((v, i) => !i || v >= D.CRITIC_GATE[i - 1]), 'critic gate for promotion');
 ok(D.helperTip({ helper: 1, waiter: 0 }) === 0 && Math.abs(D.helperTip({ helper: 3, waiter: 0 }) - 0.10) < 1e-9 && Math.abs(D.helperTip({ helper: 0, waiter: 1 }) - 0.10) < 1e-9 && D.helperTip({ helper: 3, waiter: 3 }) <= D.HELPER_TIP.cap + 1e-9, 'helper/waiter tip tiers + cap');
+ok(D.PLATES.ladySec && D.PLATES.ladySec[1] > D.PLATES.autoSec[1] && D.PLATES.ladySec[2] > D.PLATES.autoSec[2] && D.PLATES.ladySec[3] > D.PLATES.autoSec[3], 'auntie wash slower than dishwasher at each level');
+[0, 1, 2].forEach((lv) => ok(/洗碗/.test(D.UPGRADES.helper.desc(lv)), `helper lv${lv + 1} desc mentions 洗碗`));
+ok(/清潔阿姨一起洗/.test(D.UPGRADES.dishwasher.desc(0)), 'dishwasher desc mentions stacking with auntie');
 ok(D.UPGRADES.cashier.hidden && /cashier > 0/.test(meta), 'cashier merged into 外場 (with save migration)');
 ok(D.WRONG.score === 5 && /wrongDish\(/.test(play) && /臭臉/.test(play), 'wrong dish −5 + 臭臉');
 ok(D.TABLE_N_CAP.every((v) => v >= 3 && v <= 5) && D.CHAIRS && D.CHAIRS.length === 4, 'tables count cap + chairs line');

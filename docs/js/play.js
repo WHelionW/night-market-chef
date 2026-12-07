@@ -3110,10 +3110,15 @@
     },
     washPlate(auto) {
       const d = this.dishes; if (!d) return;
+      const lady = auto === 'lady';
       if (d.dirty <= 0) { if (!auto) this.say('沒有髒盤子', this.sink.x, this.sink.y - 60); return; }
       d.dirty--; d.clean++; this.st.washed = (this.st.washed || 0) + 1;
       if (!auto) { Sfx.wipe && Sfx.wipe(); this.tweens.add({ targets: this.sink.c, scale: { from: 1.1, to: 1 }, duration: 140 }); }
-      this.glitter.explode(auto ? 3 : 8, this.sink.x, this.sink.y - 4);
+      else if (lady) {
+        this.floatTxt('阿姨洗碗', this.sink.x, this.sink.y - 56, '#fff7e0', 22);
+        this.tweens.add({ targets: this.sink.c, scale: { from: 1.08, to: 1 }, duration: 140 });
+      }
+      this.glitter.explode((auto && !lady) ? 3 : lady ? 5 : 8, this.sink.x, this.sink.y - 4);
       this.markHint('wash'); this.refreshSink();
     },
     // 裝盤前：要有乾淨的盤子（二廚／機器 silent）
@@ -3132,6 +3137,12 @@
       if (d && cfg.dishwasher) {
         d.washT += dt; const per = D.PLATES.autoSec[Math.min(3, cfg.dishwasher)];
         if (d.dirty > 0 && d.washT >= per) { d.washT = 0; this.washPlate(true); } else if (!d.dirty) d.washT = 0;
+      }
+      // 清潔阿姨洗碗：比同級洗碗機慢、獨立計時，可和洗碗機疊加；沒開盤子系統（練習／第 1–2 天）時 d 為空
+      if (d && cfg.helper) {
+        d.ladyWashT = (d.ladyWashT || 0) + dt;
+        const ladyPer = D.PLATES.ladySec[Math.min(3, cfg.helper)];
+        if (d.dirty > 0 && d.ladyWashT >= ladyPer) { d.ladyWashT = 0; this.washPlate('lady'); } else if (!d.dirty) d.ladyWashT = 0;
       }
       // 停電：爐火、炸鍋、蒸籠、燉鍋全部停住；客人一樣會等
       const ev = cfg.event;
