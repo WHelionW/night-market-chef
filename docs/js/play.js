@@ -1669,7 +1669,7 @@
       // v5 炒飯：白飯在鍋裡 → 加料；v6 功夫菜：主料在鍋裡 → 再加 1～3 樣料
       if (w.food && ((w.food.ing === 'rice' && !have.length && D.RICE_ADD.includes(k)) || D.isAddFor(this.cfg.menu, w.food.ing, have, k))) {
         have.push(k); w.food.adds = have; w.food.add = have[0];
-        if (have.length > 1 || w.food.ing !== 'rice') { const k2 = w.food.ing === 'rice' && have.length === 2 ? 2 : 1; w.food.p = Math.max(0, w.food.p - 0.1); w.food.pEnd += 0.15 * k2; w.food.pBurn += 0.3 * k2; }   // 炒飯第一樣料當時不知道是功夫菜，第二樣料時補回   // v6 功夫菜：加料鍋溫降一點、完美區間拉長
+        if (have.length > 1 || w.food.ing !== 'rice') { const k2 = w.food.ing === 'rice' && have.length === 2 ? 2 : 1; w.food.p = Math.max(0, w.food.p - 0.14); w.food.pEnd += 0.32 * k2; w.food.pBurn += 0.5 * k2; }   // 炒飯第一樣料當時不知道是功夫菜，第二樣料時補回   // v6.1 功夫菜：加料再降溫、完美區間加寬（先前多半「過熟」）
         const n = have.length - 1, ic = this.add.image((26 - 34 * n) * w.sz, (-18 + 10 * n) * w.sz, `${k}_ok`); ic.setScale((70 * w.sz) / ic.width); w.foodLayer.add(ic); w.food.addImg = ic;
         Sfx.drop(); this.oil.explode(8, w.x, w.y - 10); this.markHint('drag');
         this.dirtyRecipe = true;
@@ -1696,7 +1696,11 @@
       if (!w.food || w.burnt) { this.say(w.burnt ? '燒焦了，倒掉吧' : '先放食材再調味', w.x, w.y - 90); return false; }
       if (w.food.season && (w.food.season2 || w.food.season === s || !D.canSeason2(this.cfg.menu, w.food.ing, [w.food.season], s))) { this.say('已經調味過了', w.x, w.y - 90); return false; }
       const second = !!w.food.season;
-      if (second) { w.food.season2 = s; w.food.p = Math.max(0, w.food.p - 0.08); w.food.pEnd += 0.12; w.food.pBurn += 0.25; } else w.food.season = s;   // v6 第二樣調味：一樣降溫、拉長完美區間
+      if (second) { w.food.season2 = s; w.food.p = Math.max(0, w.food.p - 0.12); w.food.pEnd += 0.28; w.food.pBurn += 0.45; }   // v6.1 第二樣調味：完美區間再放寬
+      else {
+        w.food.season = s;
+        if ((w.food.adds || []).length) { w.food.p = Math.max(0, w.food.p - 0.08); w.food.pEnd += 0.18; w.food.pBurn += 0.3; }   // 功夫菜已加料再調味：一樣補時間
+      }
       const ic = this.add.image((46 - (second ? 22 : 0)) * w.sz, (-14 + (second ? 26 : 0)) * w.sz, s); ic.setScale((50 * w.sz) / ic.width); w.foodLayer.add(ic); w.sIcon = ic;
       this.dirtyRecipe = true;
       Sfx.season(); this.glitter.explode(14, w.x, w.y - 30); this.sparks.explode(8, w.x, w.y);

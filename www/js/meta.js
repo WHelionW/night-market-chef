@@ -29,9 +29,9 @@
     iap: { starter: false, deluxe: false, pack_fry: false, pack_harbor: false, decor: [] },
     loc: 0, locs: [0], theme: 'lantern', sound: true,
     hints: {}, login: { last: '', streak: 0, lastAmt: 0 },
-    daily: { date: '', missions: [], prog: {}, claimed: {}, ads: { env: 0, reward: 0 } },
+    daily: { date: '', missions: [], prog: {}, claimed: {}, ads: { env: 0, reward: 0, disc: 0, gap: 0, recover: 0 } },
     evRoll: {}, shards: 0, mastX2: false, themeTrial: null, seenUnlock: {},
-    ach: {}, dishStats: {}, regulars: {},
+    ach: {}, dishStats: {}, regulars: {}, moveIn: null,
     stats: { served: 0, perfect: 0, earned: 0, burnt: 0, beer: 0, wokhei: 0, maxCombo: 0, season: 0, clean: 0, fried: 0, group6: 0, days: 0, iapSpent: 0 },
   });
   // 合併舊存檔：保留 src 的所有鍵（owned/learned/stars 這類字典也能完整還原）
@@ -75,6 +75,27 @@
   const hasTheme = (id) => id === 'lantern' || S.iap.decor.includes(id) || (S.themeTrial && S.themeTrial.id === id && S.themeTrial.day === S.day);
   const totalStars = () => Object.values(S.stars).reduce((a, b) => a + b, 0);
   const premium = () => S.iap.deluxe;
+  function adsUsed() {
+    const a = (S.daily && S.daily.ads) || {};
+    return (a.env || 0) + (a.reward || 0) + (a.disc || 0) + (a.gap || 0) + (a.recover || 0);
+  }
+  function adsLeft() {
+    if (premium()) return 99;
+    return Math.max(0, (D.ADS.dailyCap || 5) - adsUsed());
+  }
+  function shopAdsLeft() {
+    if (premium()) return 99;
+    const cap = D.ADS.shopCap || 2;
+    return Math.max(0, Math.min(cap - ((S.daily.ads || {}).reward || 0), adsLeft()));
+  }
+  function gapOffer() {
+    const nx = nextLocInfo(), G = D.ADS.gap;
+    if (!nx || !G || nx.can || nx.needR || nx.needC) return null;
+    if (((S.daily.ads || {}).gap || 0) > 0 || adsLeft() <= 0) return null;
+    if (nx.remain <= 0 || nx.remain > nx.l.cost * G.remainFrac) return null;
+    const amt = Math.max(G.min, Math.min(G.cap, nx.remain, Math.round((nx.remain * G.pctOfRemain) / 10) * 10));
+    return amt >= 50 ? { amt } : null;
+  }
   // v6 料理狀態：menu（可上菜）/ lesson（解鎖了還沒教）/ locked（還沒解鎖：升階級、常客傳授、功夫菜考驗）/ station（缺設備）/ loc（缺店面）
   // 食譜不再用金幣買；海港名菜包＝提早解鎖名菜
   const mastLv = (id) => D.masteryLv(S.dishStats[id]);
@@ -102,6 +123,35 @@
   // 評論家門檻：下一個要買的店面需要的評論家好評次數（0 = 不用）
   const criticOk = () => (S.regulars.luo || {}).critOk || 0;
   const criticNeed = () => { const nx = D.LOCS.findIndex((l, i) => !S.locs.includes(i)); return nx < 0 ? 0 : Math.max(0, (D.CRITIC_GATE[nx] || 0) - criticOk()); };
+  function nextLocInfo() {
+    const i = D.LOCS.findIndex((_, j) => !S.locs.includes(j));
+    if (i < 0) return null;
+    const l = D.LOCS[i], needR = l.rank > rankIdx(), needC = criticOk() < (D.CRITIC_GATE[i] || 0);
+    const can = !needR && !needC && S.coins >= l.cost;
+    const pct = Math.min(100, Math.round((S.coins / Math.max(1, l.cost)) * 100));
+    return { i, l, needR, needC, can, pct, remain: Math.max(0, l.cost - S.coins) };
+  }
+  function buyLoc(i) {
+    const l = D.LOCS[i];
+    if (!l || S.locs.includes(i)) return false;
+    if (criticOk() < (D.CRITIC_GATE[i] || 0)) { toast(`需要美食評論家羅老師的好評 ${D.CRITIC_GATE[i]} 次（目前 ${criticOk()} 次）`, 2400); return false; }
+    if (S.coins < l.cost || l.rank > rankIdx()) return false;
+    const from = S.loc, gift = (D.MOVE_GIFT && D.MOVE_GIFT[i]) || 0;
+    S.coins -= l.cost; S.locs.push(i); S.loc = i;
+    S.moveIn = { loc: i, day: S.day, from };
+    if (gift) S.coins += gift;
+    save(); checkAch(); Sfx.win();
+    const ramp = D.MOVE_RAMP_DAYS || 3;
+    modal({
+      title: '搬家大吉！',
+      body: `<div class="locpic" style="background-image:url(assets/${l.bg}.webp);height:88px;border-radius:8px;margin-bottom:8px"></div>
+        <p>搬進「<b>${l.name}</b>」！售價 ×${l.price}、客人 ×${l.rate}。</p>
+        ${gift ? `<p>搬家禮 ${coin}<b>${fmt(gift)}</b> 已入帳，新店先撐過開張。</p>` : ''}
+        <p class="dim">頭 ${ramp} 天客人會慢慢變多（客流緩升），耐心也加一點，廚房跟得上再衝。下一間店進度在首頁「下一間店」。</p>`,
+      buttons: [{ text: '開張！', cls: 'gold', fn: () => { const home = $('#scr-title') && $('#scr-title').classList.contains('active'); home ? renderHome() : renderLoc(); } }],
+    });
+    return true;
+  }
   const menuDishes = () => D.DISHES.filter((d) => dishState(d) === 'menu').map((d) => d.id);
   const pendingLessons = () => D.DISHES.filter((d) => dishState(d) === 'lesson').map((d) => d.id);
 
@@ -112,7 +162,7 @@
       const pool = D.MISSIONS.slice(), picks = [];
       while (picks.length < 3 && pool.length) picks.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);
       const tier = Math.min(2, Math.floor(rankIdx() / 2));
-      S.daily = { date: t, prog: {}, claimed: {}, ads: { env: 0, reward: 0 }, missions: picks.map((m) => ({ key: m.key, target: m.targets[tier], coins: m.coins[tier], xp: m.xp[tier] })) };
+      S.daily = { date: t, prog: {}, claimed: {}, ads: { env: 0, reward: 0, disc: 0, gap: 0, recover: 0 }, missions: picks.map((m) => ({ key: m.key, target: m.targets[tier], coins: m.coins[tier], xp: m.xp[tier] })) };
     }
     // v6：每日登入獎勵改成「每日簽到」— 不再自動發，要到 升級商店 → 加值 自己點一次（一天只能領一次）
     save();
@@ -177,15 +227,25 @@
     const pct = nx ? ((S.xp - rk.xp) / (nx.xp - rk.xp)) * 100 : 100;
     const loc = D.LOCS[S.loc];
     // v6.0.1：天數＋店面做成撕頁日曆、金錢放旁邊，都收在階級那一格的右側（不再多一行）
+    const nxloc = nextLocInfo();
+    const gap = gapOffer();
+    const nxHtml = nxloc ? `<div class="nxloc ${nxloc.can ? 'ready' : ''}" data-act="loc">
+      <div class="nxloc-t"><b>下一間店</b><span>${nxloc.l.name}</span></div>
+      <div class="bar"><i style="width:${nxloc.pct}%"></i></div>
+      <div class="nxloc-r">${nxloc.needR ? `需要階級「${D.RANKS[nxloc.l.rank].name}」` : nxloc.needC ? `評論家好評 ${criticOk()}/${D.CRITIC_GATE[nxloc.i]}` : nxloc.can ? '錢夠了，可以搬！' : `再存 ${coin}${fmt(nxloc.remain)}`}
+      ${nxloc.can ? `<button class="btn gold small" data-locbuy="${nxloc.i}">攞位 ${coin}${fmt(nxloc.l.cost)}</button>` : gap ? `<button class="btn green small" data-adgap="${gap.amt}">${premium() ? '尊榮湊一筆' : '看廣告湊一筆'} +$${fmt(gap.amt)}</button>` : `<small>${coin}${fmt(S.coins)} / ${fmt(nxloc.l.cost)}</small>`}</div>
+    </div>` : '';
     $('#home-info').innerHTML = `<div class="rank hm"><div class="rk-l"><div class="rk-t"><b>${rk.name}</b><small>${nx ? `再 ${fmt(nx.xp - S.xp)} XP 升「${nx.name}」` : '最高階級！'}</small></div><div class="bar"><i style="width:${pct}%"></i></div>
       <div class="rk-money">${coin}<span>${fmt(S.coins)}</span></div></div>
       <div class="cal" aria-label="第 ${S.day} 天，${loc.name}"><div class="cal-h">${loc.name}</div><div class="cal-d"><b>${S.day}</b><small>天</small></div></div></div>
       ${eventOf(S.day) ? `<div class="evchip"><b class="ev1">今天是特殊日：${eventOf(S.day).name}</b><div class="ev2">${eventOf(S.day).fx}</div></div>` : ''}
-`;
+      ${nxHtml}`;
     { const bs = $('#badge-s'); if (bs) bs.classList.toggle('hidden', checkinState().done); }   // 升級鈕紅點＝今天還沒簽到
     $('#badge-m').classList.toggle('hidden', !claimable());
     const nNew = pendingLessons().length;
     $('#badge-r').classList.toggle('hidden', !nNew);
+    { const bl = $('#badge-l'); if (bl) bl.classList.toggle('hidden', !(nxloc && nxloc.can)); }
+    const scr = $('#scr-title'); if (scr) scr.classList.toggle('has-nxloc', !!nxloc);
     show('title');
   }
 
@@ -222,10 +282,11 @@
       winMul: D.curve.winMul(day),
       priceMul: loc.price * (1 + 0.05 * S.up.sign) * (premium() ? 1.1 : 1),
       menu: todayMenu(day).concat(fridgeCfg().drinks), hints: S.hints,
-      rateMul: (loc.rate || 1) * (S.boost ? S.boost.mul : 1) * (S.up.takeout ? 1 : 1), boostTip: S.boost ? S.boost.tip : 0, boost: S.boost && S.boost.id,
+      rateMul: (D.locRate ? D.locRate(S.loc, day, S.moveIn) : (loc.rate || 1)) * (S.boost ? S.boost.mul : 1) * (S.up.takeout ? 1 : 1), boostTip: S.boost ? S.boost.tip : 0, boost: S.boost && S.boost.id,
       regulars: D.REGULARS.filter((g) => day >= g.from || (g.critic && criticNeed() > 0 && rankIdx() >= 2)).map((g) => Object.assign({}, g, { aff: (S.regulars[g.id] || {}).aff || 0, visits: (S.regulars[g.id] || {}).visits || 0, boost: !!(g.critic && criticNeed() > 0) })), locIdx: S.loc || 0,
       mastery: masteryMap(), event: ev, platesOn: day >= 3, draftTap: day >= (D.DRAFT.unlockDay || 4),
     });
+    if (D.movePatMul) c.patMul *= D.movePatMul(day, S.moveIn);
     if (ev) { if (ev.rateMul) c.rateMul *= ev.rateMul; if (ev.patMul) c.patMul *= ev.patMul; if (ev.forceCritic) c.regulars = c.regulars.concat(D.REGULARS.filter((g) => g.critic && !c.regulars.some((x) => x.id === g.id)).map((g) => Object.assign({}, g, { aff: (S.regulars[g.id] || {}).aff || 0, visits: (S.regulars[g.id] || {}).visits || 0 }))); }
     return c;
   }
@@ -347,10 +408,13 @@
     G.stars >= 2 ? Sfx.win() : Sfx.coin();
     const regLine = (r.regVisits || []).length ? `<div class="rsec"><div class="rsec-h">常客來訪</div>${r.regVisits.map((v) => { const g = D.REGULARS.find((x) => x.id === v.id); if (!g) return ''; const o = S.regulars[g.id] || {};
       return `<div class="regv"><img src="assets/c_${g.char}_walk.webp" alt=""><div><b>${g.name}</b>${v.friends ? '<em>帶朋友來</em>' : ''}<small>來過 ${o.visits || 1} 次 · 好感 ${Array.from({ length: 10 }, (_, i) => uico(i < (o.aff || 0) ? 'ui_heart' : 'ui_heart_off', 'heart')).join('')}</small>${v.ch ? `<small class="${v.chOk ? 'ok' : 'ng'}">挑戰「${D.REG_CHALLENGE[v.ch].name}」${v.chOk ? '成功！' : '失敗'}</small>` : ''}${v.critic ? `<small class="${v.good ? 'ok' : 'ng'}">${v.good ? '評論家給了好評 ' : '評論家搖搖頭…（要沒送錯、一半以上完美火候）'}</small>` : ''}</div></div>`; }).join('')}${regNews.map((t) => `<div class="unlock small">${t}</div>`).join('')}</div>` : '';
-    const envV = S.daily.ads.env || 0, envMoney = envV < D.ADS.envelope.moneyViews && earned > 0;
-    const envPct = envMoney ? D.envelopePct(envV, Math.random()) : 0;
+    const envV = S.daily.ads.env || 0, envMoney = envV < D.ADS.envelope.moneyViews && earned > 0 && adsLeft() > 0;
+    const envPct = envMoney ? D.envelopePct(envV, premium() ? 1 : Math.random()) : 0;
     const envAmt = envMoney ? Math.max(10, Math.min(D.ADS.envelope.cap, Math.round((earned * envPct) / 10) * 10)) : 0;   // 先算好：顯示多少就給多少
-    renderResult({ cfg, earned, tip, takeout, r, rt, xpGain, rankUp: ri1 > ri0 ? D.RANKS[ri1] : null, newDishes, newUps, newLocs, mastUps, doubled: false, regLine, envAmt, envPct, envReward: envMoney ? null : pickAdReward() });
+    const rec = D.ADS.recover, gLetter = (rt.grade && rt.grade.g) || '';
+    const recoverOk = rec && rec.grades && rec.grades.indexOf(gLetter) >= 0 && !((S.daily.ads || {}).recover) && adsLeft() > (envAmt ? 1 : 0) && earned > 0;
+    const recoverAmt = recoverOk ? Math.max(10, Math.min(rec.cap, Math.round((earned * rec.pct) / 10) * 10)) : 0;
+    renderResult({ cfg, earned, tip, takeout, r, rt, xpGain, rankUp: ri1 > ri0 ? D.RANKS[ri1] : null, newDishes, newUps, newLocs, mastUps, doubled: false, recovered: false, regLine, envAmt, envPct, envReward: null, recoverAmt });
   }
   // v6 廣告獎勵（非金錢）：隨機挑一個這時候有用的
   function pickAdReward() {
@@ -418,7 +482,7 @@
       </div></div><div class="rfoot rfoot2">
         <button class="sbtn primary" data-act="next">${uico('wok')}開下一天</button>
         ${!x.doubled && x.envAmt ? `<button class="sbtn ad envelope" data-act="double">${uico('tv')}${premium() ? '尊榮紅包' : '看廣告拆紅包'} 營業額 +${Math.round(x.envPct * 100)}%<b>+$${fmt(x.envAmt)}</b></button>` : ''}
-        ${!x.doubled && !x.envAmt && x.envReward ? `<button class="sbtn ad" data-act="double">${uico('tv')}${premium() ? '尊榮好禮' : '看廣告'}：${D.AD_REWARDS.find((q) => q.id === x.envReward).name}<b>${D.AD_REWARDS.find((q) => q.id === x.envReward).desc}</b></button>` : ''}
+        ${!x.recovered && x.recoverAmt ? `<button class="sbtn ad" data-act="recoverad">${uico('tv')}${premium() ? '尊榮加油金' : '今天不太順，看廣告補一筆'}<b>+$${fmt(x.recoverAmt)}</b></button>` : ''}
         <div class="srow"><button class="sbtn" data-act="share">${uico('ui_share')}分享成就卡</button><button class="sbtn" data-act="shop">${uico('stove')}升級</button><button class="sbtn" data-act="home">${uico('chef')}回首頁</button></div>
       </div></div>`;
     show('result');
@@ -567,8 +631,8 @@
     const th = upThumb(id, lv, maxed);
     if (maxed) return `<div class="card"><div class="item">${th}<div class="grow"><h4>${u.name} <span class="lv">${pips}</span></h4><div class="dim">已滿級</div></div><span class="done">✓</span></div></div>`;
     const c = u.cost(lv), rk = u.rank(lv), lockR = rk > rankIdx(), capMsg = u.capReq ? u.capReq(lv, S) : '', lockN = (u.needs && !S.up[u.needs]) || !!capMsg;
-    // v6：升級一律沒有廣告折扣；使用者指定的例外＝「自動裝盤」（adPct），沿用 v5 的看廣告 75 折，不限次數
-    const disc = u.adPct ? Math.round((c * (1 - u.adPct)) / 50) * 50 : 0, adOk = !!u.adPct && !lockR && !lockN;
+    // v6.1：升級一律沒有廣告折扣；例外＝「自動裝盤」75 折，算進每日廣告上限
+    const disc = u.adPct ? Math.round((c * (1 - u.adPct)) / 50) * 50 : 0, adOk = !!u.adPct && !lockR && !lockN && adsLeft() > 0;
     return `<div class="card ${lockR || lockN ? 'lock' : ''}" data-up="${id}"><div class="item">${th}<div class="grow">
       <h4>${u.name} <span class="lv">${pips}</span></h4><div class="dim">${u.desc(lv)}</div>
       ${lockR ? `<div class="req">需要階級「${D.RANKS[rk].name}」</div>` : lockN ? `<div class="req">${capMsg || `需要先買「${D.UPGRADES[u.needs].name}」`}</div>` : ''}</div>
@@ -607,14 +671,14 @@
       }).join('');
     } else {
       body += checkinHtml();
-      // v6：看廣告領的是好禮（不是金幣）、沒有每日上限
-      body += `<div class="sec">看廣告領好禮</div>` + D.AD_REWARDS.map((R) => `<div class="card"><div class="item"><div class="grow"><h4>${R.name}</h4><div class="dim">${R.desc}${R.id === 'shards' ? `（目前 ${S.shards || 0}/${D.SHARDS_PER_THEME}）` : R.id === 'mastx2' && S.mastX2 ? '（已生效：下一天）' : ''}</div></div><button class="btn green small" data-adr="${R.id}" ${R.id === 'mastx2' && S.mastX2 ? 'disabled' : ''}>${premium() ? '領取' : '看廣告'}</button></div></div>`).join('');
+      const shopLeft = shopAdsLeft(), dayLeft = adsLeft();
+      body += `<div class="sec">看廣告領好禮 <small>${premium() ? '尊榮版直接領、免看廣告' : `今天還能領 ${shopLeft}／${D.ADS.shopCap} 次，全日還剩 ${dayLeft} 支`}</small></div>` + D.AD_REWARDS.map((R) => `<div class="card"><div class="item"><div class="grow"><h4>${R.name}</h4><div class="dim">${R.desc}${R.id === 'shards' ? `（目前 ${S.shards || 0}/${D.SHARDS_PER_THEME}）` : R.id === 'mastx2' && S.mastX2 ? '（已生效：下一天）' : ''}</div></div><button class="btn green small" data-adr="${R.id}" ${(R.id === 'mastx2' && S.mastX2) || shopLeft <= 0 ? 'disabled' : ''}>${shopLeft <= 0 ? '明天再來' : (premium() ? '領取' : '看廣告')}</button></div></div>`).join('');
       body += Object.entries(D.PRODUCTS).map(([id, p]) => {
         const own = p.once && ((id.startsWith('decor_') && S.iap.decor.includes(id.slice(6))) || S.iap[id]);
         return `<div class="card ${id === 'deluxe' ? 'hot' : ''}"><div class="item"><div class="grow"><h4>${p.name}</h4><div class="dim">${p.desc}</div></div>${own ? '<span class="done">已擁有</span>' : `<button class="btn gold small" data-iap="${id}">${p.price}</button>`}</div></div>`;
       }).join('');
       body += `<div class="sec">店面主題</div><div class="card themes">${D.THEMES.map((t) => `<button class="btn small ${S.theme === t.id ? 'gold' : 'ghost'}" data-settheme="${t.id}" ${hasTheme(t.id) ? '' : 'disabled'}>${t.name}</button>`).join('')}</div>`;
-      body += `<button class="btn ghost wide" data-act="restore">恢復購買</button><p class="dim center">所有內購都不影響公平：不買也能玩到全部內容，只是慢一點。</p>`;
+      body += `<button class="btn ghost wide" data-act="restore">恢復購買</button><p class="dim center">不買、不看廣告也能搬到飯店。看廣告大約快兩到三成；尊榮版是省時間，不是通關鑰匙。沒有插頁廣告。</p>`;
     }
     $('#scr-shop').innerHTML = header('升級商店') + `<div class="tabs">${TABS.map(([k, n]) => `<button data-tab="${k}" class="${shopTab === k ? 'on' : ''}">${n}${k === 'iap' && !checkinState().done ? '<span class="dot"></span>' : ''}</button>`).join('')}</div><div class="sclip"><div class="scroll">${body}</div></div>`;
     show('shop');
@@ -712,7 +776,7 @@
 
   // ---------- 事件 ----------
   document.addEventListener('click', async (e) => {
-    const b = e.target.closest('[data-act],[data-mkt],[data-mktad],[data-buy],[data-buyad],[data-iap],[data-settheme],[data-tab],[data-locgo],[data-locbuy],[data-claim],[data-recipe],[data-lesson],[data-practice],[data-adr]');
+    const b = e.target.closest('[data-act],[data-mkt],[data-mktad],[data-buy],[data-buyad],[data-iap],[data-settheme],[data-tab],[data-locgo],[data-locbuy],[data-claim],[data-recipe],[data-lesson],[data-practice],[data-adr],[data-adgap]');
     if (!b || b.disabled) return;
     Sfx.unlock(); Sfx.click();
     const ds = b.dataset;
@@ -726,19 +790,38 @@
     }
     if (ds.buy) { buyUpgrade(ds.buy, false); renderShop(); return; }
     if (ds.buyad) {
+      if (adsLeft() <= 0) { toast('今天廣告看滿了，明天再來'); return; }
       const ok = premium() ? true : await Monet.showRewarded('upgrade_discount');
-      if (ok) buyUpgrade(ds.buyad, true);
+      if (ok) { if (!premium()) S.daily.ads.disc = (S.daily.ads.disc || 0) + 1; buyUpgrade(ds.buyad, true); }
       renderShop();
       return;
     }
-    if (ds.adr) { const ok = premium() ? true : await Monet.showRewarded('reward_' + ds.adr); if (ok) { giveAdReward(ds.adr); if (ds.adr !== 'preview') renderShop(); } return; }
+    if (ds.adr) {
+      if (shopAdsLeft() <= 0) { toast('今天好禮看滿了，明天再來'); return; }
+      const ok = premium() ? true : await Monet.showRewarded('reward_' + ds.adr);
+      if (ok) { giveAdReward(ds.adr); if (ds.adr !== 'preview') renderShop(); }
+      return;
+    }
+    if (ds.adgap !== undefined) {
+      const off = gapOffer();
+      if (!off || adsLeft() <= 0) return;
+      if (!(premium() || (await Monet.showRewarded('store_gap')))) return;
+      S.daily.ads.gap = (S.daily.ads.gap || 0) + 1; S.coins += off.amt; save(); Sfx.coin && Sfx.coin(); toast(`湊店紅包 +$${fmt(off.amt)}`);
+      return renderHome();
+    }
     // v6：食譜不再用金幣買
     if (ds.lesson) return startLesson(ds.lesson, () => renderShop('recipes'));
     if (ds.practice) return startPractice(ds.practice);
     if (ds.iap) { const ok = await Monet.purchase(ds.iap); if (ok) { grant(ds.iap); Sfx.win(); toast('購買成功！謝謝支持'); renderShop(); } return; }
     if (ds.settheme) { S.theme = ds.settheme; save(); applyTheme(); return renderShop(); }
     if (ds.locgo !== undefined) { S.loc = +ds.locgo; save(); return renderLoc(); }
-    if (ds.locbuy !== undefined) { const l = D.LOCS[+ds.locbuy]; if (criticOk() < (D.CRITIC_GATE[+ds.locbuy] || 0)) { toast(`需要美食評論家羅老師的好評 ${D.CRITIC_GATE[+ds.locbuy]} 次（目前 ${criticOk()} 次）`, 2400); return; } if (S.coins >= l.cost && l.rank <= rankIdx()) { S.coins -= l.cost; S.locs.push(+ds.locbuy); S.loc = +ds.locbuy; save(); checkAch(); Sfx.win(); toast(`開張：${l.name}`); renderLoc(); } return; }
+    if (ds.locbuy !== undefined) {
+      if (buyLoc(+ds.locbuy)) {
+        const home = $('#scr-title') && $('#scr-title').classList.contains('active');
+        if (!document.querySelector('#modal:not(.hidden) .modal-box')) (home ? renderHome() : renderLoc());
+      }
+      return;
+    }
     if (ds.claim !== undefined) { const i = +ds.claim, m = S.daily.missions[i]; if ((S.daily.prog[m.key] || 0) >= m.target && !S.daily.claimed[i]) { S.daily.claimed[i] = true; S.coins += m.coins; S.xp += m.xp; save(); Sfx.coin(); toast(`+$${fmt(m.coins)} · +${m.xp} XP`); checkAch(); renderMissions(); } }
   });
   async function act(a) {
@@ -755,12 +838,24 @@
       case 'help': return showHelp();
       case 'settings': return settings();
       case 'restore': { const ids = await Monet.restore(); ids.forEach((id) => grant(id, true)); toast(ids.length ? '已恢復購買' : '沒有可恢復的項目'); return renderShop(); }
-      case 'double': {   // v6 打烊紅包：顯示的金額＝入帳金額；同一天看越多次越少，之後改送非金錢好禮
-        const x = lastRes; if (!x || x.doubled) return;
-        if (!(premium() || (await Monet.showRewarded(x.envAmt ? 'end_envelope' : 'end_reward')))) return;
-        x.doubled = true;
-        if (x.envAmt) { S.daily.ads.env = (S.daily.ads.env || 0) + 1; S.coins += x.envAmt; save(); Sfx.coin(); toast(`紅包 +$${fmt(x.envAmt)}`); }
-        else if (x.envReward) { giveAdReward(x.envReward); save(); }
+      case 'double': {   // 打烊紅包：顯示金額＝入帳；同一天第 2 支較少，每天最多 moneyViews 次
+        const x = lastRes; if (!x || !x.envAmt) return;
+        if (adsLeft() <= 0) { toast('今天廣告看滿了'); return; }
+        if (!(premium() || (await Monet.showRewarded('end_envelope')))) return;
+        S.daily.ads.env = (S.daily.ads.env || 0) + 1; S.coins += x.envAmt; save(); Sfx.coin(); toast(`紅包 +$${fmt(x.envAmt)}`);
+        const envV = S.daily.ads.env;
+        const more = envV < D.ADS.envelope.moneyViews && adsLeft() > 0 && x.earned > 0;
+        x.envPct = more ? D.envelopePct(envV, premium() ? 1 : Math.random()) : 0;
+        x.envAmt = more ? Math.max(10, Math.min(D.ADS.envelope.cap, Math.round((x.earned * x.envPct) / 10) * 10)) : 0;
+        x.doubled = !x.envAmt;
+        renderResult(x); return;
+      }
+      case 'recoverad': {
+        const x = lastRes; if (!x || x.recovered || !x.recoverAmt) return;
+        if (adsLeft() <= 0) { toast('今天廣告看滿了'); return; }
+        if (!(premium() || (await Monet.showRewarded('bad_day')))) return;
+        x.recovered = true;
+        S.daily.ads.recover = (S.daily.ads.recover || 0) + 1; S.coins += x.recoverAmt; save(); Sfx.coin(); toast(`加油金 +$${fmt(x.recoverAmt)}`);
         renderResult(x); return;
       }
     }
@@ -778,5 +873,5 @@
   Monet.init();
   renderHome();
   if (window.NMPlay) bootPlay();
-  window.NMGame = { get S() { return S; }, lastResult: () => lastRes, save, startDay, renderHome, startLesson, startPractice, renderShop, dishState, menuDishes, dayConfig, bootPlay };
+  window.NMGame = { get S() { return S; }, lastResult: () => lastRes, save, startDay, renderHome, startLesson, startPractice, renderShop, dishState, menuDishes, dayConfig, bootPlay, buyLoc, nextLocInfo, adsLeft, adsUsed, shopAdsLeft, gapOffer };
 })();
