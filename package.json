@@ -5,6 +5,7 @@
   "private": true,
   "scripts": {
     "serve": "python3 -m http.server 8080 --directory www",
+    "test:handoff2": "node tests/run_handoff2.js",
     "sync": "npx cap sync",
     "android": "npx cap open android",
     "ios": "npx cap open ios"
