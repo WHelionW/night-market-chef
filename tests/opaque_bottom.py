@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Find the lowest opaque-art row in named regions of a screenshot PNG.
+"""Opaque-art bbox in named regions of a screenshot PNG.
 Regions JSON: {regions:[{name,x,y,w,h}, ...], bg?:[r,g,b]}. Prints JSON.
 Art is chromatic glass/bottle, not the work-area floor or the slot shadow."""
 import json, sys
@@ -14,7 +14,6 @@ def is_art(p, bg):
     lum_p = (p[0] + p[1] + p[2]) / 3
     lum_bg = (bg[0] + bg[1] + bg[2]) / 3
     chroma = max(p) - min(p)
-    # ellipse shadow is a darker, gray overlay of the floor
     if lum_p < lum_bg - 8 and chroma < 28:
         return False
     return True
@@ -37,18 +36,30 @@ def main():
     for r in spec['regions']:
         x0, y0 = max(0, r['x']), max(0, r['y'])
         x1, y1 = min(w, r['x'] + r['w']), min(h, r['y'] + r['h'])
-        bot = None
-        for y in range(y1 - 1, y0 - 1, -1):
-            hits = 0
+        xs, ys = [], []
+        # foot band: lowest 18% of the region that has art
+        for y in range(y0, y1):
             for x in range(x0, x1):
                 if is_art(px[x, y], bg):
-                    hits += 1
-                    if hits >= 4:
-                        bot = y; break
-            if bot is not None:
-                break
-        out['items'].append({'name': r['name'], 'bottom': bot, 'box': [x0, y0, x1, y1]})
-    bots = [i['bottom'] for i in out['items'] if i['bottom'] is not None]
+                    xs.append(x); ys.append(y)
+        if xs:
+            left, right, top, bot = min(xs), max(xs), min(ys), max(ys)
+            footTop = top + int((bot - top + 1) * 0.82)
+            fxs = [x for x, y in zip(xs, ys) if y >= footTop]
+            if not fxs: fxs = xs
+            footL, footR = min(fxs), max(fxs)
+            item = {
+                'name': r['name'],
+                'left': left, 'right': right, 'top': top, 'bottom': bot,
+                'cx': (left + right) / 2,
+                'footCx': (footL + footR) / 2,
+                'footL': footL, 'footR': footR,
+                'box': [x0, y0, x1, y1],
+            }
+        else:
+            item = {'name': r['name'], 'left': None, 'right': None, 'top': None, 'bottom': None, 'cx': None, 'footCx': None, 'box': [x0, y0, x1, y1]}
+        out['items'].append(item)
+    bots = [i['bottom'] for i in out['items'] if i.get('bottom') is not None]
     out['spread'] = (max(bots) - min(bots)) if bots else None
     print(json.dumps(out))
 

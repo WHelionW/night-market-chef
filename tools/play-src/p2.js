@@ -522,6 +522,10 @@
         const w = Math.round(Math.min(maxEach, Math.max(minTouch, prefer, artW + side * 2, labelMin)));
         return { ...e, w };
       });
+      if (n === 2 && specs[0].w !== specs[1].w) {
+        const even = Math.min(maxEach, Math.max(specs[0].w, specs[1].w));
+        specs[0].w = specs[1].w = even;
+      }
       const used = specs.reduce((s, x) => s + x.w, 0) + gap * Math.max(0, n - 1);
       return { specs, gap, startX: Math.max(x0, (x0 + x1) / 2 - used / 2) };
     }
