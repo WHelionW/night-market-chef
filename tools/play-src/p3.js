@@ -128,9 +128,12 @@
       const wanted = (key) => this.parties.find((p) => p.state === 'wait' && p.order.some((o, k) => o === key && !p.got[k]));
       const tableFor = (key) => { const p = wanted(key); return p ? this.tables[p.t] : null; };
       const beerP = wanted('beer');
+      const draftP = wanted('d_draft');
       const closedB = this.beerSlots.find((b) => b.state === 'closed'), openB = this.beerSlots.find((b) => b.state === 'open');
+      const openBottle = this.beerSlots.find((b) => b.state === 'open' && !b.draft);
+      const openMug = this.beerSlots.find((b) => b.state === 'open' && b.draft);
       const dirty = this.tables.find((t) => t.dirty > 0);
-      const nextFood = (() => { const sel = this.selDish && this.selDish(); if (sel && !sel.beer) return sel; for (const p of this.parties) if (p.state === 'wait') for (let k = 0; k < p.order.length; k++) if (!p.got[k] && p.order[k] !== 'beer') return D.DISH[p.order[k]]; return null; })();
+      const nextFood = (() => { const sel = this.selDish && this.selDish(); if (sel && !sel.beer) return sel; for (const p of this.parties) if (p.state === 'wait') for (let k = 0; k < p.order.length; k++) if (!p.got[k] && !(D.DISH[p.order[k]] && D.DISH[p.order[k]].beer)) return D.DISH[p.order[k]]; return null; })();
       let h = null;
       const wok = this.woks.find((w) => w.food && !w.burnt);
       const tabOf = (id) => this.tabList.find((t) => t.id === id);
@@ -169,12 +172,14 @@
         const b = binOf(nextFood.ing, sv);
         if (v === sv && target && b) h = ['drag', `把${D.ING[nextFood.ing].name}拖進${sv === 'fryer' ? '炸籃' : '炒鍋'}`, { x: b.x, y: b.y - 34 }, this.P(target)];
       }
-      if (!h && v === 'drinks' && openB && !done('beerserve')) { const tb = tableFor('beer'); if (tb) h = ['beerserve', '把開好的啤酒端給客人', { x: openB.x, y: openB.y - 20 }, { x: tb.x, y: L.tableY - 40 }]; }
+      if (!h && v === 'drinks' && openMug && !done('draftserve')) { const tb = tableFor('d_draft'); if (tb) h = ['draftserve', '把生啤酒端給客人', { x: openMug.x, y: openMug.y - 20 }, { x: tb.x, y: L.tableY - 40 }]; }
+      if (!h && v === 'drinks' && openBottle && !done('beerserve')) { const tb = tableFor('beer'); if (tb) h = ['beerserve', '把開好的啤酒端給客人', { x: openBottle.x, y: openBottle.y - 20 }, { x: tb.x, y: L.tableY - 40 }]; }
       if (!h && v === 'drinks' && closedB && !done('open')) h = ['open', '拿開瓶器拖到瓶蓋上開瓶', this.openerHome, { x: closedB.x, y: closedB.y - 40 }];
-      if (!h && v === 'drinks' && beerP && !done('beer') && !closedB && !openB) { const s = this.beerSlots[0]; h = ['beer', '客人要啤酒！從啤酒箱拖到檯子上', { x: this.tools.beer.x, y: this.tools.beer.y }, { x: s.x, y: s.y - 10 }]; }
+      if (!h && v === 'drinks' && draftP && this.draft && !done('draft') && !openMug) h = ['draft', '客人要生啤酒！按住拉霸倒到綠色泡沫線再放開', { x: this.draft.x, y: this.draft.y }, null];
+      if (!h && v === 'drinks' && beerP && !done('beer') && !closedB && !openBottle) { const s = this.beerSlots[0]; h = ['beer', this.cfg.chilled ? '客人要冰啤酒！從冰箱拖到檯子上' : '客人要啤酒！從啤酒箱拖到檯子上', { x: this.tools.beer.x, y: this.tools.beer.y }, { x: s.x, y: s.y - 10 }]; }
       // 要做的東西在別的料理台：提示切換分頁（第一次）
       if (!h && !done('tab') && !lesson) {
-        const needV = beerP && (!nextFood) ? 'drinks' : nextFood ? (nextFood.station === 'fryer' ? 'fryer' : 'wok') : beerP ? 'drinks' : null;
+        const needV = (beerP || draftP) && (!nextFood) ? 'drinks' : nextFood ? (nextFood.station === 'fryer' ? 'fryer' : 'wok') : (beerP || draftP) ? 'drinks' : null;
         const tb = needV && needV !== v ? tabOf(needV) : null;
         if (tb && tb.open) h = ['tab', `點下面的「${D.TABS.find((t) => t.id === needV).name}」切換料理台`, { x: tb.x, y: tb.y - 20 }, null];
       }

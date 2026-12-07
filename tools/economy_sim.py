@@ -233,7 +233,9 @@ def simulate(days=40, profile='typical', policy='store_early', loc_costs=None, m
         eff = min(0.97, EFF + 0.04 * U['waiter'] + 0.01 * max(0, U['helper'] - 1) + 0.015 * U['dishwasher'] + 0.02 * U.get('tableN', 0) - 0.08 * lost_frac)
         served_food = min(dishes_n, capacity) * eff
         F = D['fridge'][min(len(D['fridge']) - 1, U.get('fridge', 0))]
-        served_beer = beers * (0.78 + 0.04 * F['slots']) * (1.06 if F['autoOpen'] else 1) * (1.04 if F['autoServe'] else 1) + demand * 0.05 * F['drinks']
+        chilled = U.get('fridge', 0) >= 1
+        served_beer = beers * (0.78 + 0.04 * F['slots']) * (1.06 if F['autoOpen'] else 1) * (1.04 if F['autoServe'] else 1)
+        served_extra = demand * 0.05 * (F['drinks'] if chilled else 1)
         mast_map = {k: mastery_lv(S['dishStats'].get(k)) for k in foods}
         avg_price = sum(price_of(k, mast_map) for k in foods) / len(foods)
         helper_share = (0.35 * U['cook2'] + 0.3 * U['automachine']) / max(0.01, lanes)
@@ -241,13 +243,22 @@ def simulate(days=40, profile='typical', policy='store_early', loc_costs=None, m
         pm = loc['price'] * (1 + 0.05 * U['sign']) * (1.1 if deluxe_on else 1)
         stab = 1 + 0.03 * U['stability']
         beer_price = DI['beer']['price']
-        rev = served_food * avg_price * pm * q * stab * (1 + 0.25 * WOKHEI) * 1.08 + served_beer * beer_price * pm * (1 + F['cold'])
+        if not chilled:
+            beer_price = int(round(beer_price * 0.8 / 5.0) * 5)
+        extra_price = beer_price if chilled else 30
+        draft_share = 0.45 if d >= 4 else 0.0
+        draft_price = DI['d_draft']['price'] if 'd_draft' in DI else 70
+        served_draft = served_beer * draft_share
+        served_bottle = served_beer * (1.0 - draft_share)
+        rev = (served_food * avg_price * pm * q * stab * (1 + 0.25 * WOKHEI) * 1.08
+               + (served_bottle * beer_price + served_extra * extra_price) * pm * (1 + F['cold'])
+               + served_draft * draft_price * 1.04 * pm)
         waste_n = 0 if d < 4 else (P['waste_n'][1] if d < 10 else P['waste_n'][2])
         waste_score = waste_n * (3 if d < 20 else 4)
         waste_money = waste_n * (12 if d < 15 else 18)
         wrong_n = 1 if (P['wrong'] and d >= 6) else 0
         rev = max(0, rev - waste_money) * (1 - 0.01 * wrong_n)
-        served_frac = (min(dishes_n, capacity) * EFF + served_beer) / max(1, demand)
+        served_frac = (min(dishes_n, capacity) * EFF + served_beer + served_extra) / max(1, demand)
         lost_parties = parties * lost_frac * 0.5
         part = dict(service=served_frac, wait=max(0, 0.75 - lost_frac),
                     calm=max(0, 1 - 0.25 * lost_parties), clean=0.8 + 0.04 * U['rag'],
