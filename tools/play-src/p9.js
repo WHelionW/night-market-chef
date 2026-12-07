@@ -13,30 +13,35 @@
         this.binRect = new Phaser.Geom.Rectangle(W - 72, L.passTop, 72, L.passH);
         const sx = W - 110, sy = L.counterY + 4;
         const c = this.add.container(sx, sy).setDepth(41);
-        const g = this.add.graphics();
-        g.fillStyle(0x6b7783, 1); g.fillRoundedRect(-34, -16, 68, 40, 8);
-        g.fillStyle(0x9fd3f0, 1); g.fillRoundedRect(-28, -10, 56, 28, 6);
-        g.lineStyle(3, 0x2b1a10, 1); g.strokeRoundedRect(-34, -16, 68, 40, 8);
-        g.fillStyle(0xc0c8d0, 1); g.fillRect(16, -34, 6, 20); g.fillRect(4, -36, 18, 6);   // 水龍頭
-        const stack = this.add.container(0, 0);
+        const img = this.add.image(0, -6, this.textures.exists('sink') ? 'sink' : 'bin');
+        fitTo(img, 84, 100);
+        const stack = this.add.container(-2, -10);
         const sign = this.add.graphics();
-        sign.fillStyle(0xf6f0e2, 1); sign.fillRoundedRect(-38, -44, 52, 22, 5); sign.lineStyle(2, 0xd21a1e, 1); sign.strokeRoundedRect(-38, -44, 52, 22, 5);
-        const cleanT = T(this, -12, -33, '', 15, '#d21a1e').setOrigin(0.5);
-        const dirtyT = T(this, 0, 32, '', 13, '#fff7e0', { stroke: '#2b1a10', strokeThickness: 3 }).setOrigin(0.5);
-        c.add([g, stack, sign, cleanT, dirtyT]);
-        const zone = this.add.zone(sx, sy - 6, 76, L.passH).setInteractive().setDepth(61);
+        sign.fillStyle(0x3a1606, 0.88); sign.fillRoundedRect(-38, 22, 76, 20, { tl: 6, tr: 6, bl: 8, br: 8 });
+        const cleanLbl = T(this, -4, 32, '淨盤', 13, '#fff3d6', { strokeThickness: 0 }).setOrigin(1, 0.5);
+        const cleanN = T(this, 0, 32, '', 16, '#ffd166', { strokeThickness: 0 }).setOrigin(0, 0.5);
+        const dirtyBadge = T(this, 34, -46, '', 11, '#ffffff', { backgroundColor: '#c1121f', padding: { x: 4, y: 2 }, strokeThickness: 0 }).setOrigin(1, 0);
+        c.add([img, stack, sign, cleanLbl, cleanN, dirtyBadge]);
+        const zone = this.add.zone(sx, sy - 6, 88, L.passH).setInteractive().setDepth(61);
         zone.role = { type: 'btn', fn: () => this.washPlate() };
-        this.sink = { c, stack, cleanT, dirtyT, x: sx, y: sy, zone };
+        this.sink = { c, img, stack, sign, cleanLbl, cleanN, dirtyBadge, x: sx, y: sy, zone };
         this.refreshSink();
       }
       if (day && cfg.event) this.time.delayedCall(900, () => this.banner(`${cfg.event.name}：${cfg.event.fx}`, '#fff7e0'));
     },
     refreshSink() {
       const s = this.sink, d = this.dishes; if (!s || !d) return;
-      s.cleanT.setText(`淨盤 ${d.clean}`); s.cleanT.setColor(d.clean <= 1 ? '#8e1013' : '#d21a1e');
-      s.dirtyT.setText(d.dirty ? `髒 ${d.dirty}　點我洗` : '洗碗槽');
+      s.cleanN.setText(String(d.clean));
+      s.cleanN.setColor(d.clean <= 1 ? '#ef4444' : '#ffd166');
+      if (d.dirty > 0) { s.dirtyBadge.setText(`髒 ${d.dirty}`); s.dirtyBadge.setVisible(true); }
+      else s.dirtyBadge.setVisible(false);
       s.stack.removeAll(true);
-      for (let i = 0; i < Math.min(6, d.dirty); i++) s.stack.add(this.add.ellipse(-8 + (i % 2) * 6, 6 - i * 4, 34, 11, 0xf3efe6).setStrokeStyle(2, 0x8a7a60));
+      const n = Math.min(5, d.dirty);
+      for (let i = 0; i < n; i++) {
+        const p = this.add.image(-6 + (i % 2) * 6, 4 - i * 4, 'plate');
+        p.setDisplaySize(36, 22);
+        s.stack.add(p);
+      }
     },
     washPlate(auto) {
       const d = this.dishes; if (!d) return;
@@ -80,40 +85,54 @@
     // ---------- 生啤拉霸：按住倒、在泡沫線放開 ----------
     buildDraft(pos) {
       if (!pos || this.mode !== 'day' && !this.cfg.menu.includes('beer')) return;
-      const x = pos.x, y = pos.y, h = Math.min(pos.h, 170), w = Math.min(pos.w, 110);
-      const g = this.add.graphics().setDepth(40);
-      g.fillStyle(0xf6f0e2, 1); g.fillRoundedRect(x - w / 2, y - h / 2, w, h, 12); g.lineStyle(4, 0x263ab6, 1); g.strokeRoundedRect(x - w / 2, y - h / 2, w, h, 12);
-      g.fillStyle(0x9aa5b1, 1); g.fillRect(x - 26, y - h / 2 + 10, 52, 16); g.fillRect(x - 4, y - h / 2 + 26, 8, 16);   // 龍頭
-      g.fillStyle(0xd21a1e, 1); g.fillRoundedRect(x + 8, y - h / 2 + 2, 14, 30, 4);   // 拉霸把手
-      const mugTop = y - h / 2 + 50, mugH = h - 82, mugW = 46;
-      const glass = this.add.graphics().setDepth(42);
-      const fill = this.add.graphics().setDepth(41);
-      glass.lineStyle(3, 0x2b1a10, 1); glass.strokeRect(x - mugW / 2, mugTop, mugW, mugH); glass.strokeRoundedRect(x + mugW / 2, mugTop + 10, 12, mugH - 24, 5);
-      // 泡沫線（完美區）
-      const P = D.DRAFT, band = this.add.graphics().setDepth(43);
-      band.fillStyle(0x4ade80, 0.35); band.fillRect(x - mugW / 2 - 6, mugTop + mugH * (1 - P.perfect[1]), mugW + 12, mugH * (P.perfect[1] - P.perfect[0]));
-      const lbl = T(this, x, y + h / 2 - 14, '生啤 按住倒', 15, '#263ab6').setOrigin(0.5).setDepth(44);
+      const x = pos.x, y = pos.y, w = pos.w, h = pos.h;
+      const c = this.add.container(x, y).setDepth(40);
+      const bg = this.add.graphics();
+      bg.fillStyle(0xfff3d6, 1); bg.fillRoundedRect(-w / 2, -h / 2, w, h, 12);
+      bg.fillStyle(0xe9dcc0, 1); bg.fillRoundedRect(-w / 2 + 4, -h / 2 + 4, w - 8, h - 8, 9);
+      bg.lineStyle(3, 0x3a1606, 1); bg.strokeRoundedRect(-w / 2, -h / 2, w, h, 12);
+      const pl = this.add.graphics();
+      pl.fillStyle(0x3a1606, 0.88); pl.fillRoundedRect(-w / 2 + 4, h / 2 - 22, w - 8, 18, { tl: 6, tr: 6, bl: 9, br: 9 });
+      const name = '生啤 按住倒';
+      const lfs = Math.max(11, Math.min(14, Math.floor((w - 14) / Math.max(2, name.length))));
+      const lbl = T(this, 0, h / 2 - 13, name, lfs, '#fff3d6', { strokeThickness: 0 }).setOrigin(0.5);
+      const artW = w - 10, artH = h - 28;
+      const tapTex = this.textures.exists('draft_tap') ? 'draft_tap' : 'opener';
+      const tap = this.add.image(artW * 0.28, -6, tapTex);
+      tap.setScale(Math.min((artW * 0.42) / tap.width, artH / tap.height));
+      const mugTex = this.textures.exists('draft_fill_0') ? 'draft_fill_0' : 'beer';
+      const mug = this.add.image(-artW * 0.18, -4, mugTex);
+      mug.setScale(Math.min((artW * 0.58) / mug.width, (artH - 4) / mug.height));
+      const P = D.DRAFT, band = this.add.graphics();
+      const mw = mug.displayWidth, mh = mug.displayHeight;
+      const bodyW = mw * 0.62, bodyX = mug.x - mw / 2 + mw * 0.04;
+      const y0 = mug.y - mh / 2 + mh * (0.12 + (1 - P.perfect[1]) * 0.62);
+      const bh = Math.max(7, mh * (P.perfect[1] - P.perfect[0]) * 0.62);
+      band.fillStyle(0x4ade80, 0.38); band.fillRoundedRect(bodyX, y0, bodyW, bh, 3);
+      band.lineStyle(2, 0x22c55e, 0.95); band.strokeRoundedRect(bodyX, y0, bodyW, bh, 3);
+      c.add([bg, tap, mug, band, pl, lbl]);
       const zone = this.add.zone(x, y, w, h).setInteractive().setDepth(61);
-      const tap = { x, y, mugTop, mugH, mugW, fill, lbl, f: 0, pouring: false };
       zone.role = { type: 'hold', down: () => this.pourStart(), up: () => this.pourEnd() };
-      this.draft = tap; this.drawDraft();
-      this.markV6Tex();
+      this.draft = { x, y, w, h, c, mug, tap, band, lbl, f: 0, pouring: false, mugTop: y + mug.y - mug.displayHeight / 2 };
+      this.drawDraft();
     },
-    markV6Tex() {
-      if (this.textures.exists('draft_mug')) return;
-      const g = this.make.graphics({ x: 0, y: 0, add: false });
-      g.fillStyle(0xf2a516, 1); g.fillRect(6, 20, 52, 76); g.fillStyle(0xfffbea, 1); g.fillRoundedRect(2, 4, 60, 22, 10);
-      g.lineStyle(4, 0x2b1a10, 1); g.strokeRect(6, 14, 52, 82); g.strokeRoundedRect(58, 30, 16, 48, 6);
-      g.generateTexture('draft_mug', 80, 100); g.destroy();
+    draftFillKey(f) {
+      if (f > 1) return this.textures.exists('draft_mug') ? 'draft_mug' : 'draft_fill_3';
+      if (f < 0.18) return 'draft_fill_0';
+      if (f < 0.50) return 'draft_fill_1';
+      if (f < 0.80) return 'draft_fill_2';
+      return 'draft_fill_3';
     },
     drawDraft() {
-      const t = this.draft; if (!t) return;
-      const g = t.fill; g.clear();
-      const f = Math.min(1.08, t.f), hh = t.mugH * Math.min(1, f);
-      const foam = Math.min(hh, t.mugH * 0.16 + (f > 1 ? 10 : 0));
-      g.fillStyle(0xf2a516, 1); g.fillRect(t.x - t.mugW / 2 + 2, t.mugTop + t.mugH - hh, t.mugW - 4, hh);
-      g.fillStyle(0xfffbea, 1); g.fillRect(t.x - t.mugW / 2 + 2, t.mugTop + t.mugH - hh, t.mugW - 4, foam);
-      if (t.pouring) { g.fillStyle(0xf2a516, 0.9); g.fillRect(t.x - 2, t.mugTop - 10, 4, t.mugH - hh + 10); }
+      const t = this.draft; if (!t || !t.mug) return;
+      const key = this.draftFillKey(t.f);
+      if (this.textures.exists(key) && t.mug.texture.key !== key) {
+        const mh = t.mug.displayHeight;
+        t.mug.setTexture(key);
+        t.mug.setScale(mh / t.mug.height);
+      }
+      const P = D.DRAFT, inP = t.pouring && t.f >= P.perfect[0] && t.f <= P.perfect[1];
+      if (inP) t.mug.setTint(0xd4ffd4); else t.mug.clearTint();
     },
     pourStart() {
       const t = this.draft; if (!t || this.st.over) return;

@@ -282,7 +282,7 @@
       if (!list.length) return [];
       let avail = x1 - x0, n = list.length, per = n, aw = 0;
       if (avail / n < minW) { aw = 56; per = Math.max(1, Math.floor((avail - 2 * aw) / minW)); }
-      const w = Math.min(id === 'rack' ? 112 : 200, Math.floor((avail - 2 * aw) / per) - 4);
+      const w = Math.min(id === 'rack' ? 112 : id === 'drinks_fridge' ? 128 : 200, Math.floor((avail - 2 * aw) / per) - 4);
       const used = per * (w + 4) - 4, sx = (x0 + x1) / 2 - used / 2;
       const slots = list.map((it, i) => mk(it, { x: sx + (i % per) * (w + 4) + w / 2, y, w, h }));
       if (id === 'tank') for (let j = 1; j < Math.min(per, n); j++) { const gx = sx + j * (w + 4) - 2; const g = this.add.graphics().setDepth(41); g.fillStyle(0xdff4ff, 0.55); g.fillRect(gx - 2, y - h / 2 + 6, 4, h - 42); g.fillStyle(0xffffff, 0.8); g.fillRect(gx - 1, y - h / 2 + 6, 1.5, h - 42); }
@@ -420,20 +420,26 @@
     buildDrinkView() {
       const L = this.L, cfg = this.cfg;
       const G = this.binGrid(0);
-      const crate = this.makeBin({ kind: 'tool', k: 'crate' }, G.pos[0], 'drinks');
-      crate.lbl.setText('啤酒箱'); crate.zone.role.item = 'beer'; crate.k = 'beer'; this.tools.beer = crate;
       const op = G.pos[3];
       if (!cfg.beertower) {
+        const x = op.x, y = op.y, w = op.w, h = op.h;
         const ob = this.add.graphics().setDepth(40);
-        ob.fillStyle(0xfff3d6, 1); ob.fillRoundedRect(op.x - op.w / 2, op.y - op.h / 2, op.w, op.h, 16); ob.lineStyle(4, 0x3a1606, 1); ob.strokeRoundedRect(op.x - op.w / 2, op.y - op.h / 2, op.w, op.h, 16);
-        this.openerHome = { x: op.x, y: op.y - 10 };
-        this.opener = this.add.image(op.x, op.y - 10, 'opener').setDepth(45); this.opener.setScale(Math.min(60 / this.opener.width, (op.h - 50) / this.opener.height)).setAngle(-15);
-        T(this, op.x, op.y + op.h / 2 - 18, '開瓶器', 18, '#3a1606', { stroke: '#fff3d6', strokeThickness: 2 }).setOrigin(0.5).setDepth(45);
-        const oz = this.add.zone(op.x, op.y, op.w, op.h).setInteractive().setDepth(61);
+        ob.fillStyle(0xfff3d6, 1); ob.fillRoundedRect(x - w / 2, y - h / 2, w, h, 12);
+        ob.fillStyle(0xe9dcc0, 1); ob.fillRoundedRect(x - w / 2 + 4, y - h / 2 + 4, w - 8, h - 8, 9);
+        ob.lineStyle(3, 0x3a1606, 1); ob.strokeRoundedRect(x - w / 2, y - h / 2, w, h, 12);
+        const opl = this.add.graphics().setDepth(40);
+        opl.fillStyle(0x3a1606, 0.88); opl.fillRoundedRect(x - w / 2 + 4, y + h / 2 - 22, w - 8, 18, { tl: 6, tr: 6, bl: 9, br: 9 });
+        this.openerHome = { x, y: y - 10 };
+        this.opener = this.add.image(x, y - 10, 'opener').setDepth(45);
+        this.opener.setScale(Math.min((w - 18) / this.opener.width, (h - 38) / this.opener.height)).setAngle(-15);
+        T(this, x, y + h / 2 - 13, '開瓶器', 14, '#fff3d6', { strokeThickness: 0 }).setOrigin(0.5).setDepth(45);
+        const oz = this.add.zone(x, y, w, h).setInteractive().setDepth(61);
         oz.role = { type: 'src', item: 'opener' };
       } else { this.opener = null; this.openerHome = { x: op.x, y: op.y - 10 }; }
-      // 啤酒出餐位（大）
-      const nb = cfg.beerSlots || 1, cy = (L.workTop + L.workBot) / 2 + 10 - ((cfg.drinks || []).length ? 70 : 0);
+      // 底部冰箱框（啤酒瓶 + 解鎖的瓶裝飲料）；出餐位在框上方
+      const M = D.LAYOUT_MIN, th = M.tank + 6, ty = L.workBot - 6 - th / 2;
+      const nb = cfg.beerSlots || 1;
+      const cy = (L.workTop + (L.workBot - th - 16)) / 2 + 8;
       const sp = Math.min(150, (W - 300) / Math.max(1, nb));
       this.beerSlots = Array.from({ length: nb }, (_, i) => {
         const x = W / 2 + (i - (nb - 1) / 2) * sp, y = cy;
@@ -442,40 +448,56 @@
         zone.role = { type: 'beerslot', i };
         return { i, x, y, ring, zone, state: null, img: null };
       });
-      // 飲料冰箱：汽水、青草茶…直接拖到客人桌上（不用開瓶）
-      const dr = (cfg.drinks || []).map((k) => ({ kind: 'tool', k }));
-      if (dr.length) {
-        const M = D.LAYOUT_MIN, th = M.tank + 6, ty = L.workBot - 6 - th / 2;
-        const bg2 = this.add.graphics().setDepth(39); bg2.fillStyle(0xdbeafe, 1); bg2.fillRoundedRect(8, ty - th / 2 - 6, W - 16, th + 12, 12); bg2.lineStyle(4, 0x1e3a5f, 1); bg2.strokeRoundedRect(8, ty - th / 2 - 6, W - 16, th + 12, 12);
-        this.pagedRow('drinks_fridge', dr, 16, W - 16, ty, th, M.tank, (it, q) => { const sl = this.makeBin(it, q, 'drinks'); sl.lbl.setText(D.DISH[it.k].name); return sl; });
-      }
-      const tip = (cfg.beertower ? '啤酒會自動開瓶。' : '啤酒：放上檯 → 開瓶 → 端給客人。') + (cfg.autoBeer ? '生啤機會自動端給客人。' : '');
-      T(this, W / 2, L.workTop + 26, tip, 16, '#3a1606', { stroke: '#e5e7eb', strokeThickness: 3 }).setOrigin(0.5).setDepth(41);
       this.drinkStock = cfg.drinkStock || 8; this.restockT = 0;
-      this.drawFridgeUnit(cfg, op);
-      if (cfg.draftTap) this.buildDraft(G.pos[1]);
-    }
-    drawFridgeUnit(cfg, op) {
       const lv = Math.max(0, Math.min(4, (D.FRIDGE.findIndex((f) => f.name === cfg.fridgeName) >= 0 ? D.FRIDGE.findIndex((f) => f.name === cfg.fridgeName) : 0)));
-      const L = this.L;
-      const hasDr = (cfg.drinks || []).length > 0;
-      const top = cfg.beertower ? (op.y - op.h / 2) : (op.y + op.h / 2 + 8);
-      const bot = hasDr ? (L.workBot - D.LAYOUT_MIN.tank - 28) : (L.workBot - 16);
-      const h = Math.max(120, bot - top), w = Math.max(op.w + 8, 100);
-      const x = op.x, y = top + h / 2;
-      // v5：每一階都有自己的手繪冰箱圖；越高階越大、背後的光越亮
-      const g = this.add.graphics().setDepth(38);
-      const k = 0.74 + 0.065 * lv, glowA = [0, 0.12, 0.2, 0.3, 0.42][lv];
+      const fx = 8, fy = ty - th / 2 - 8, fw = W - 16, fh = th + 16;
+      this.drawFridgeFrame(fx, fy, fw, fh, lv);
+      const headerY = fy + 13;
+      T(this, fx + 18, headerY, cfg.fridgeName || '保冷箱', 15, '#fff3d6', { strokeThickness: 0 }).setOrigin(0, 0.5).setDepth(41);
+      this.stockLbl = T(this, fx + fw - 18, headerY, `庫存 ${this.drinkStock}`, 14, '#ffd166', { strokeThickness: 0 }).setOrigin(1, 0.5).setDepth(41);
+      this.fridgeArt = { lv };
+      const drinks = (cfg.drinks || []).map((k) => ({ kind: 'tool', k }));
+      const items = [{ kind: 'tool', k: 'beer' }].concat(drinks);
+      this.pagedRow('drinks_fridge', items, fx + 28, fx + fw - 28, ty + 16, 100, 90, (it, q) => {
+        const sl = this.makeBin(it, q, 'drinks');
+        if (it.k === 'beer') { sl.lbl.setText('啤酒'); sl.zone.role.item = 'beer'; sl.k = 'beer'; this.tools.beer = sl; }
+        else sl.lbl.setText(D.DISH[it.k].name);
+        return sl;
+      });
+      const tip = (cfg.beertower ? '啤酒會自動開瓶。' : '啤酒：冰箱拿出 → 開瓶 → 端給客人。') + (cfg.autoBeer ? '生啤機會自動端給客人。' : '');
+      T(this, W / 2, L.workTop + 26, tip, 16, '#3a1606', { stroke: '#e5e7eb', strokeThickness: 3 }).setOrigin(0.5).setDepth(41);
+      if (cfg.draftTap) this.buildDraft(G.pos[0]);
+    }
+    drawFridgeFrame(x, y, w, h, lv) {
+      // 寬冰箱框：鋼體＋玻璃門感，階級用顏色／飾條對應保冷箱／單門／雙門／啤酒塔／精釀機
+      const g = this.add.graphics().setDepth(39);
+      const cool = lv === 0;
+      const body = cool ? 0x3a7cc4 : 0x8b98a6, bodyHi = cool ? 0x6aa3dc : 0xc5ced6, bodyLo = cool ? 0x245a96 : 0x5c6874;
+      const glowA = [0, 0.1, 0.18, 0.3, 0.42][lv];
       if (glowA) {
-        const gl = this.add.image(x, y, 'soft').setDepth(38).setTint(lv >= 3 ? 0xffd27a : 0xbfe6ff).setAlpha(glowA).setBlendMode('ADD');
-        gl.setDisplaySize((w + 40) * k * 1.5, h * k * 1.25);
+        const gl = this.add.image(x + w / 2, y + h / 2, 'soft').setDepth(38).setTint(lv >= 3 ? 0xffd27a : 0xbfe6ff).setAlpha(glowA).setBlendMode('ADD');
+        gl.setDisplaySize(w * 1.12, h * 1.18);
         if (lv >= 3) this.tweens.add({ targets: gl, alpha: { from: glowA * 0.7, to: glowA }, duration: 1600, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
       }
-      g.fillStyle(0x000000, 0.25); g.fillEllipse(x, y + h / 2 - 4, (w + 20) * k, 18);
-      const art = fitTo(this.add.image(x, y + h / 2 - 6, D.FRIDGE_IMG[lv]).setOrigin(0.5, 1), (w + 34) * k, h * k + 10).setDepth(39);
-      const tag = T(this, x, y + h / 2 - 28, cfg.fridgeName || '保冷箱', 15, '#fff3d6', { stroke: '#1f2937', strokeThickness: 4 }).setOrigin(0.5).setDepth(41);
-      this.stockLbl = T(this, x, y + h / 2 - 10, `庫存 ${this.drinkStock}`, 14, '#ffd166', { stroke: '#1f2937', strokeThickness: 3 }).setOrigin(0.5).setDepth(41);
-      this.fridgeArt = { g, art, tag, lv };
+      g.fillStyle(0x000000, 0.28); g.fillRoundedRect(x + 3, y + 5, w, h, 14);
+      g.fillStyle(bodyLo, 1); g.fillRoundedRect(x, y, w, h, 14);
+      g.fillStyle(body, 1); g.fillRoundedRect(x + 3, y + 3, w - 6, h - 6, 12);
+      g.fillStyle(bodyHi, 0.85); g.fillRect(x + 8, y + 6, 5, h - 14);
+      g.fillStyle(0x000000, 0.2); g.fillRect(x + w - 13, y + 6, 5, h - 14);
+      if (lv >= 3) g.fillStyle(0xd6a648, 1);
+      else if (lv >= 2) g.fillStyle(0xc1121f, 1);
+      else g.fillStyle(0x3a1606, 0.92);
+      g.fillRoundedRect(x + 8, y + 4, w - 16, 22, 8);
+      if (lv >= 2 && lv < 3) { g.fillStyle(0xe11d48, 0.4); g.fillRect(x + 12, y + 6, w - 24, 7); }
+      const ix = x + 12, iy = y + 28, iw = w - 24, ih = h - 38;
+      g.fillStyle(0x1e2d38, 1); g.fillRoundedRect(ix, iy, iw, ih, 8);
+      g.fillStyle(lv >= 3 ? 0xffe08a : 0x7ec8e8, lv >= 1 ? 0.5 : 0.32);
+      g.fillRoundedRect(ix + 5, iy + 5, iw - 10, ih - 10, 6);
+      g.fillStyle(0xffffff, 0.2); g.fillRoundedRect(ix + 10, iy + 8, iw * 0.22, ih - 18, 4);
+      g.fillStyle(0x4b5560, 0.55); g.fillRect(ix + 10, iy + ih * 0.52, iw - 20, 3);
+      g.lineStyle(3, 0x3a1606, 1); g.strokeRoundedRect(x, y, w, h, 14);
+      g.lineStyle(2, 0xe8f1f6, 0.4); g.strokeRoundedRect(ix, iy, iw, ih, 8);
+      return g;
     }
     // 分頁列（資料驅動：NM.TABS）
     buildTabs() {

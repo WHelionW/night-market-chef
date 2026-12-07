@@ -627,7 +627,7 @@
       : `<span class="req">需要${(D.STATIONS[d.station] || { name: '設備' }).name}</span>`;
     const ms = S.dishStats[d.id] || { n: 0, perfect: 0 }, lv = d.beer ? 0 : D.masteryLv(ms), nx = D.masteryNext(ms);
     const P = D.dishParts(d);
-    const steps = d.drink && d.id !== 'beer' ? '冰箱拿出 → 上桌' : d.beer ? '啤酒箱 → 開瓶 → 上桌（或生啤拉霸）' : d.station === 'steamer' || d.station === 'stew' ? `${D.ING[d.ing].name} → 放進${D.STATIONS[d.station].name}${P.seasons.map((x) => ' → ' + D.SEASON[x].name).join('')} → ${d.station === 'steamer' ? '蒸' : '燉'}到綠色 → 裝盤` : d.station === 'fryer' ? `${D.ING[d.ing].name} → 下鍋炸 → 甩油${P.seasons.map((x) => ' → ' + D.SEASON[x].name).join('')}` : `（+沙拉油）→ ${D.ING[d.ing].name}${P.adds.map((x) => ' → ' + D.ING[x].name).join('')}${P.seasons.map((x) => ' → ' + D.SEASON[x].name).join('')} → 翻炒`;
+    const steps = d.drink && d.id !== 'beer' ? '冰箱拿出 → 上桌' : d.beer ? '冰箱拿出 → 開瓶 → 上桌（或生啤拉霸）' : d.station === 'steamer' || d.station === 'stew' ? `${D.ING[d.ing].name} → 放進${D.STATIONS[d.station].name}${P.seasons.map((x) => ' → ' + D.SEASON[x].name).join('')} → ${d.station === 'steamer' ? '蒸' : '燉'}到綠色 → 裝盤` : d.station === 'fryer' ? `${D.ING[d.ing].name} → 下鍋炸 → 甩油${P.seasons.map((x) => ' → ' + D.SEASON[x].name).join('')}` : `（+沙拉油）→ ${D.ING[d.ing].name}${P.adds.map((x) => ' → ' + D.ING[x].name).join('')}${P.seasons.map((x) => ' → ' + D.SEASON[x].name).join('')} → 翻炒`;
     // v5.3.1：最常做（至少 5 盤）的那道菜掛「本店招牌」
     const sig = signatureDish() === d.id ? ' <span class="tag sigtag">本店招牌</span>' : '';
     const kf = d.kungfu ? ' <span class="tag kftag">功夫菜</span>' : '';
@@ -688,7 +688,7 @@
       <li>熟度條到<b>綠色</b>＝完美。<b>大火連翻 3 次</b>炒出「鑊氣」，多賺 25%！</li>
       <li>把菜<b>拖到盤子</b>，再把盤子<b>拖到點菜那一桌</b>。一桌一張點菜單，點的菜都上齊客人才開吃。</li>
       <li>客人吃完會留下髒桌子：<b>點桌子</b>收乾淨才有下一組客人。地上打翻的湯汁也要點掉。</li>
-      <li>啤酒：從啤酒箱拖到出餐口 → 開瓶器拖到瓶蓋 → 拖給客人。</li>
+      <li>啤酒：從冰箱拖到出餐口 → 開瓶器拖到瓶蓋 → 拖給客人。</li>
       <li>炸鍋：食材拖進炸籃 → 點炸鍋下鍋 → 金黃時再點起鍋 → 連點甩油 3 下 → 撒胡椒鹽 → 裝盤。</li>
       <li>新菜要先上教學；隨時可以到<b>練習廚房</b>慢慢練。</li></ol>
       <p class="dim">標題書法字：Yuji Boku（SIL OFL 1.1）。</p>`, buttons: [{ text: '知道了', cls: 'gold' }] });

@@ -15,7 +15,9 @@
   const EXTRA_KIT = ['steamer', 'steamer_lid', 'stewpot', 'stewpot_lid', 'fr0_cooler', 'fr1_single', 'fr2_double', 'fr3_tower', 'fr4_craft',
     'table4', 'table6', 'fan', 'tea', 'tv', 'fryer', 'fbasket', 'helper', 'chef', 'cat_sit', 'cat_purr', 'tbl3', 'tbl4', 'claypot',
     'bg_market', 'bg_rechao', 'bg_harbor', 'bg_chain', 'bg_hotel', 'luckycat', 'ricecooker', 'cardpay', 'automachine', 'h_cook2', 'h_waiter', 'h_cashier',
-    'd_soda', 'd_grasstea', 'd_melontea', 'd_goldbeer', 'd_cola', 'c_uncle_a', 'c_uncle_h', 'c_lady_w'];
+    'd_soda', 'd_grasstea', 'd_melontea', 'd_goldbeer', 'd_cola',
+    'draft_tap', 'draft_fill_0', 'draft_fill_1', 'draft_fill_2', 'draft_fill_3', 'draft_mug', 'sink',
+    'c_uncle_a', 'c_uncle_h', 'c_lady_w'];
   const ASSETS = CORE_KIT.concat(EXTRA_KIT);
   Object.keys(D.SEASON).forEach((s) => ASSETS.push(s));
   Object.keys(D.ING).forEach((k) => { ['raw', 'ok', 'burnt'].forEach((s) => ASSETS.push(`${k}_${s}`)); if (D.ING[k].fry) ASSETS.push(`${k}_fried`); });
@@ -75,6 +77,8 @@
       if (cfg.cardpay) set.add('cardpay');
       if (cfg.bg) set.add(cfg.bg);
       (cfg.drinks || []).forEach((id) => { const d = D.DISH[id]; if (d && d.img) set.add(d.img); else if (id) set.add(id); });
+      if (cfg.draftTap) ['draft_tap', 'draft_fill_0', 'draft_fill_1', 'draft_fill_2', 'draft_fill_3', 'draft_mug'].forEach((k) => set.add(k));
+      if (cfg.platesOn) set.add('sink');
       const nT = cfg.nTables || 3, lv = cfg.tableLv || 0;
       if (nT >= 4 || lv >= 2) { set.add('table4'); set.add('tbl3'); }
       if (nT >= 6 || lv >= 3) { set.add('table6'); set.add('tbl4'); }

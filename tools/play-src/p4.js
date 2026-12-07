@@ -622,7 +622,7 @@
       const n = this.drinkStock, wait = this.restockT > 0 && n <= 0;
       const t = wait ? '補貨中…' : `庫存 ${n}`;
       if (this.stockLbl) this.stockLbl.setText(t);
-      if (this.tools && this.tools.beer && this.tools.beer.lbl) this.tools.beer.lbl.setText(wait ? '補貨中' : '啤酒箱');
+      if (this.tools && this.tools.beer && this.tools.beer.lbl) this.tools.beer.lbl.setText(wait ? '補貨中' : '啤酒');
     }
     placeBeer(b) {
       if (b.state) { this.say('這裡已經有啤酒了', b.x, b.y - 80); return false; }

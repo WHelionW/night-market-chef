@@ -115,7 +115,7 @@
       // 冰箱補貨
       if (this.restockT > 0) {
         this.restockT -= dt;
-        if (this.restockT <= 0) { this.drinkStock = cfg.drinkStock || 8; this.restockT = 0; this.refreshStockLbl && this.refreshStockLbl(); this.floatTxt('補貨完成！', W - 110, this.L.workTop + 50, '#4ade80', 22); }
+        if (this.restockT <= 0) { this.drinkStock = cfg.drinkStock || 8; this.restockT = 0; this.refreshStockLbl && this.refreshStockLbl(); this.floatTxt('補貨完成！', W / 2, this.L.workBot - 90, '#4ade80', 22); }
       }
       // 精釀生啤機：自動把開好的啤酒端給點了啤酒的客人
       if (cfg.autoBeer && this.beerSlots) {
