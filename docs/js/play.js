@@ -2032,8 +2032,8 @@
       b.state = 'closed'; b.drink = 'beer'; b.draft = null;
       b.img = this.add.image(b.x, b.y, 'beer').setDepth(44);
       this.fitSlotDrink(b.img, b); this.addToView('drinks', b.img); this.syncSlotZone(b);
-      const sh = this.slotShadowY(b);
-      this.tweens.add({ targets: b.img, y: { from: sh - 40, to: sh }, duration: 220, ease: 'Bounce.out' });
+      const destY = b.img.y;
+      this.tweens.add({ targets: b.img, y: { from: destY - 40, to: destY }, duration: 220, ease: 'Bounce.out' });
       Sfx.clang(); this.markHint('beer');
       if (this.cfg.beertower) this.time.delayedCall(350, () => b.state === 'closed' && this.openBeer(b));
       return true;
@@ -2045,8 +2045,8 @@
       b.state = 'open'; b.drink = 'd_soda'; b.draft = null;
       b.img = this.add.image(b.x, b.y, 'd_soda').setDepth(44);
       this.fitSlotDrink(b.img, b); this.addToView('drinks', b.img); this.syncSlotZone(b);
-      const sh = this.slotShadowY(b);
-      this.tweens.add({ targets: b.img, y: { from: sh - 40, to: sh }, duration: 220, ease: 'Bounce.out' });
+      const destY = b.img.y;
+      this.tweens.add({ targets: b.img, y: { from: destY - 40, to: destY }, duration: 220, ease: 'Bounce.out' });
       Sfx.clang(); this.markHint('beer');
       return true;
     }
@@ -3758,7 +3758,43 @@
       return n <= 1 ? Math.min(260, room) : n === 2 ? Math.min(200, room) : Math.min(156, room);
     },
     slotShadowY(slot) { return slot.y + 60; },
-    // 中間瓶裝要比生啤杯高；等比縮放，兩格並排不重疊，瓶底對準影子。
+    // 貼圖底部透明邊（忽略 padding 後，可見杯底／瓶底落在同一條影子線上）
+    texPadBottom(key) {
+      this._padB = this._padB || {};
+      if (this._padB[key] != null) return this._padB[key];
+      const fallback = { draft_fill_0: 8, draft_fill_1: 8, draft_fill_2: 8, draft_fill_3: 8, draft_mug: 8, beer: 0, beer_open: 0, d_soda: 8 };
+      let pad = fallback[key];
+      try {
+        const src = this.textures.exists(key) && this.textures.get(key).getSourceImage();
+        if (src && src.width) {
+          const w = src.width, h = src.height;
+          const c = (this._padScan = this._padScan || document.createElement('canvas'));
+          c.width = w; c.height = h;
+          const ctx = c.getContext('2d', { willReadFrequently: true });
+          ctx.clearRect(0, 0, w, h); ctx.drawImage(src, 0, 0);
+          const data = ctx.getImageData(0, 0, w, h).data;
+          pad = 0;
+          for (let y = h - 1; y >= 0; y--) {
+            let n = 0;
+            for (let x = 0; x < w; x++) if (data[(y * w + x) * 4 + 3] >= 24) { n++; if (n >= 3) { pad = h - 1 - y; y = -1; break; } }
+          }
+        }
+      } catch (e) { if (pad == null) pad = 0; }
+      if (pad == null) pad = 0;
+      this._padB[key] = pad;
+      return pad;
+    },
+    slotArtBottomY(img) {
+      if (!img) return 0;
+      const pad = this.texPadBottom(img.texture.key) * img.scaleY;
+      const wy = img.parentContainer ? img.parentContainer.y + img.y : img.y;
+      return wy + img.displayHeight * (1 - img.originY) - pad;
+    },
+    slotMugStageY(slot, mug) {
+      const pad = this.texPadBottom(mug.texture.key) * mug.scaleY;
+      return this.slotShadowY(slot) - mug.displayHeight / 2 + pad;
+    },
+    // 中間瓶裝要比生啤杯高；等比縮放，兩格並排不重疊，可見瓶底對準影子。
     slotDrinkH() { return this.draftMugH() + 40; },
     fitSlotDrink(img, slot) {
       const n = (this.beerSlots || []).length || 1;
@@ -3769,7 +3805,8 @@
       const maxW = Math.max(64, sp - 24);
       img.setOrigin(0.5, 1);
       img.setScale(Math.min(wantH / img.height, maxW / img.width));
-      img.setPosition(slot.x, shadowY);
+      const pad = this.texPadBottom(img.texture.key) * img.scaleY;
+      img.setPosition(slot.x, shadowY + pad);
       return img;
     },
     syncSlotZone(slot) {
@@ -3818,22 +3855,23 @@
       const t = this.draft; if (!t || !slot) return;
       this.draftHideStage();
       const mugH = this.draftMugH();
-      const stage = this.add.container(slot.x, slot.y - 8).setDepth(50);
       const emptyTex = this.textures.exists('draft_fill_0') ? 'draft_fill_0' : 'beer';
       const mug = this.add.image(0, 0, emptyTex);
       mug.setScale(mugH / mug.height);
       const filled = this.add.image(0, 0, this.draftFillTex(0));
       filled.setScale(mug.scaleX, mug.scaleY);
       const marks = this.add.graphics();
+      const stage = this.add.container(slot.x, this.slotMugStageY(slot, mug)).setDepth(50);
       stage.add([mug, filled, marks]);
       this.addToView('drinks', stage);
       t.stage = stage; t.mug = mug; t.filled = filled; t.clip = null; t.marks = marks;
       t.liq = null; t.band = marks;
-      t.mugTop = slot.y - 8 - mug.displayHeight / 2;
+      t.mugTop = stage.y - mug.displayHeight / 2;
       t.slot = slot;
       slot.state = 'pouring';
       slot.img = stage;
-      slot.zone.setSize(Math.max(slot.zone.width, mug.displayWidth + 12), Math.max(slot.zone.height, mug.displayHeight + 16));
+      slot.zone.setSize(Math.max(slot.zoneW || slot.zone.width, mug.displayWidth + 12), Math.max(slot.zoneH || slot.zone.height, mug.displayHeight + 16));
+      slot.zone.setPosition(slot.x, stage.y);
     },
     draftHideStage() {
       const t = this.draft; if (!t) return;

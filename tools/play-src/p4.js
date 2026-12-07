@@ -762,8 +762,8 @@
       b.state = 'closed'; b.drink = 'beer'; b.draft = null;
       b.img = this.add.image(b.x, b.y, 'beer').setDepth(44);
       this.fitSlotDrink(b.img, b); this.addToView('drinks', b.img); this.syncSlotZone(b);
-      const sh = this.slotShadowY(b);
-      this.tweens.add({ targets: b.img, y: { from: sh - 40, to: sh }, duration: 220, ease: 'Bounce.out' });
+      const destY = b.img.y;
+      this.tweens.add({ targets: b.img, y: { from: destY - 40, to: destY }, duration: 220, ease: 'Bounce.out' });
       Sfx.clang(); this.markHint('beer');
       if (this.cfg.beertower) this.time.delayedCall(350, () => b.state === 'closed' && this.openBeer(b));
       return true;
@@ -775,8 +775,8 @@
       b.state = 'open'; b.drink = 'd_soda'; b.draft = null;
       b.img = this.add.image(b.x, b.y, 'd_soda').setDepth(44);
       this.fitSlotDrink(b.img, b); this.addToView('drinks', b.img); this.syncSlotZone(b);
-      const sh = this.slotShadowY(b);
-      this.tweens.add({ targets: b.img, y: { from: sh - 40, to: sh }, duration: 220, ease: 'Bounce.out' });
+      const destY = b.img.y;
+      this.tweens.add({ targets: b.img, y: { from: destY - 40, to: destY }, duration: 220, ease: 'Bounce.out' });
       Sfx.clang(); this.markHint('beer');
       return true;
     }

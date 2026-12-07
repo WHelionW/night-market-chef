@@ -194,7 +194,7 @@ ok(D.DRAFT.ok[0] <= 0.52 && D.DRAFT.ok[1] >= 1.06, 'draught ok window includes g
 ok(((D.DRAFT.perfect[1] - D.DRAFT.perfect[0]) / (D.DRAFT.slowMul || 1)) * D.DRAFT.fillSec >= 0.55, 'perfect lasts ≥0.55s after the near-top slowdown');
 ok(/draftBody/.test(p9) && /setCrop/.test(p9) && /draft_fill_3/.test(p9) && /draftFillTex/.test(p9) && !/draftFillKey/.test(p9) && !/fillStyle\(0xe08a10/.test(p9), 'draught mug reveals painted fill_3 with a crop, no flat orange fill');
 ok(/artW \* 0\.58/.test(p9) && /artW \* 0\.42/.test(p9) && /-artW \* 0\.18/.test(p9) && /artW \* 0\.28, -6/.test(p9), 'tap card mug+tap keep original main size and position');
-ok(/fitSlotDrink/.test(p9) && /slotDrinkH/.test(p9) && /draftMugH\(\) \+ 40/.test(p9) && !/130 \/ b\.img\.height/.test(p4), 'center bottles stand on the slot shadow and are taller than the draught mug');
+ok(/fitSlotDrink/.test(p9) && /slotDrinkH/.test(p9) && /texPadBottom/.test(p9) && /slotMugStageY/.test(p9) && /draftMugH\(\) \+ 40/.test(p9) && !/130 \/ b\.img\.height/.test(p4), 'center bottles/mug share an opaque-bottom baseline on the slot shadow; bottles are taller than the mug');
 ok(/placeSoda/.test(p4) && /it === 'd_soda' && t\.kind === 'beerslot'/.test(p4), 'soda can sit in a center serving slot');
 ok(/draftShowStage/.test(p9) && /state = 'pouring'/.test(p9) && /拉霸 按住倒/.test(p9), 'draught pour fills a large mug on a reserved beer slot; tap card is hold-only');
 ok(/看中間杯子倒到綠線/.test(p3) && /把中間的生啤酒拖給客人/.test(p3), 'draft / draftserve hints point at the center mug');
