@@ -72,7 +72,7 @@ fs.mkdirSync(OUT, { recursive: true });
       view: s.view, tabs: s.tabList.filter((t) => t.open).map((t) => ({ id: t.id, x: t.x, y: t.y })),
       tkPos: s.parties.filter((x) => x.state === 'wait' && x.ticket && x.ticket.active).map((x) => ({ t: x.t, x: x.ticket.x, y: x.ticket.y })),
       people: [...s.parties, ...s.queue].flatMap((x) => x.members.filter((m) => m.active && m.visible && m.x > -20 && m.x < 740).map((m) => { const g = m.getBounds(); return [g.x + g.width * 0.18, g.y + g.height * 0.1, g.width * 0.64, g.height * 0.8, x.state]; })),
-      minorBad: [...s.parties, ...s.queue].filter((x) => { const ad = x.chars.filter((c) => !NM.isMinor(c)).length; return x.order.filter((o) => o === 'beer').length > ad; }).length,
+      minorBad: [...s.parties, ...s.queue].filter((x) => { const ad = x.chars.filter((c) => !NM.isMinor(c)).length; return x.order.filter((o) => o === 'beer' || o === 'd_draft' || (NM.DISH[o] && NM.DISH[o].alcohol)).length > ad; }).length,
       rcText: s.rc ? s.rc.list.filter((o) => o.text).map((o) => o.text).join(' ') : '',
       plates: s.plates.map((q) => ({ x: q.x, y: q.y, dish: q.dish && q.dish.key })),
       beer: s.beerSlots.map((q) => ({ x: q.x, y: q.y, st: q.state })),
