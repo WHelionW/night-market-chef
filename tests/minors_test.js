@@ -14,7 +14,7 @@ const { chromium } = require('playwright-core');
       s.cfg.day = day; s.cfg.tableLv = lv; s.cfg.menu = D_menu(day); s.cfg.drinks = (NM.DRINKS || []).map((d) => d.id); s.regSeen = [];
       for (let i = 0; i < 100; i++) {
         const pt = s.makeParty(); out.parties++;
-        const minors = pt.chars.filter((c) => NM.isMinor(c)).length, adults = pt.chars.length - minors, beers = pt.order.filter((o) => o === 'beer').length, alc = pt.order.filter((o) => o === 'beer' || (NM.DISH[o] && NM.DISH[o].alcohol)).length;
+        const minors = pt.chars.filter((c) => NM.isMinor(c)).length, adults = pt.chars.length - minors, beers = pt.order.filter((o) => o === 'beer' || o === 'd_draft').length, alc = pt.order.filter((o) => o === 'beer' || o === 'd_draft' || (NM.DISH[o] && NM.DISH[o].alcohol)).length;
         out.beerTotal += beers;
         if (minors) out.minorParties++;
         if (!adults) { out.minorOnly++; if (alc) out.beerToMinorOnly++; }
