@@ -70,7 +70,7 @@
       c.t += dt; c.bar.width = 100 * Math.min(1, c.t / c.T) * (c.kind === 'mach' ? 0.72 : 1);
       if (c.kind === 'cook' && c.t > c.T * 0.5) c.food.setTexture(`${D.DISH[c.key].ing}_ok`);
       if (c.t < c.T) return;
-      const p = this.plates.find((q) => !q.dish); if (!p) return; // 等空盤
+      const p = this.resolvePlate(); if (!p || p.dish) return; // 等空盤
       if (!this.havePlate(true)) return;   // v6：沒有乾淨盤子就等
       const d = D.DISH[c.key], r = Math.random();
       // 二廚：偶爾失手；料理機：穩定但普通。都沒有鍋氣

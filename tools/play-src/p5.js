@@ -879,7 +879,7 @@
       const t = T(this, clamp(x, 100, W - 100), y, s, size || 26, color || '#fff').setOrigin(0.5).setDepth(220);
       this.tweens.add({ targets: t, y: y - 60, alpha: { from: 1, to: 0 }, duration: 1200, ease: 'Cubic.out', onComplete: () => t.destroy() });
     }
-    say(s, x, y) { this.floatTxt(s, x, y, '#fff7e0', 22); Sfx.bad(); }
+    say(s, x, y) { this.lastSay = s; this.floatTxt(s, x, y, '#fff7e0', 22); Sfx.bad(); }
     banner(s, color) {
       const t = TB(this, W / 2, this.L.kTop - 170, s, 60, color || '#fff', { stroke: '#3a1606', strokeThickness: 10 }).setOrigin(0.5).setDepth(230).setScale(0.3);
       this.tweens.add({ targets: t, scale: 1, duration: 300, ease: 'Back.out' });
