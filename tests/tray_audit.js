@@ -191,8 +191,9 @@ const play = fs.readFileSync(path.join(__dirname, '..', 'www/js/play.js'), 'utf8
 const meta = fs.readFileSync(path.join(__dirname, '..', 'www/js/meta.js'), 'utf8');
 ok(has('crate_soda'), 'soda crate is a cutout sprite (crate_soda.webp)');
 ok(/buildDrinkCrates/.test(play) && /crate_soda/.test(play) && /啤酒箱/.test(play) && /汽水箱/.test(play), 'tier 0 drinks view uses beer+soda crates');
-ok(/view === 'drinks'/.test(p2) && /_wide/.test(p2) && /crate_soda/.test(p2) && !/_row/.test(p2), 'crate art fills card width; fridge bottles stay single');
-ok(/artW \+ side \* 2/.test(p2) && /labelMin/.test(p2), 'fridge drink frames hug the v607 bottle, not a 200px card');
+ok(/crate_soda/.test(p2) && !/_wide/.test(p2) && /\(w - 10\) \/ im\.width/.test(p2), 'crate art uses v607 contain scale (uncropped); fridge bottles stay single');
+ok(/artW \+ side \* 2/.test(p2) && /labelMin/.test(p2) && /啤酒箱/.test(p2), 'crate and fridge frames hug v607-sized art, not a 200px card');
+ok(!/pagedRow\('drinks_crates'/.test(p2), 'tier-0 crate cards are hug-frames, not pagedRow 200px');
 ok(/source-atop/.test(play), 'crate_soda fallback tint keeps transparent pixels');
 ok(/b\.draft \? 'd_draft' : 'beer'/.test(p4) && /這桌點的是生啤酒/.test(p5), 'draught mug serves 生啤酒; bottle is rejected for that order');
 ok(/canTap && \(!canBot \|\| Math\.random\(\) < 0\.45\)/.test(p5), 'about 45% of beer orders are 生啤酒 once the tap is on');

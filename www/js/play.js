@@ -471,26 +471,8 @@
         // 一般食材：圖片跟拖曳時、下鍋時是同一張
         const tex = item.kind === 'ing' ? `${k}_raw` : k;
         im = this.add.image(0, -7, tex);
-        if (view === 'drinks' && (tex === 'crate' || tex === 'crate_soda')) {
-          // 箱子：卡片大小不變，圖放大到格寬並裁上下，縮小左右留白。
-          const side = 10, top = 8, bot = 26;
-          const innerW = w - side * 2, innerH = h - top - bot;
-          const src = this.textures.get(tex).getSourceImage();
-          const cropH = Math.max(1, Math.round(Math.min(src.height, innerH * src.width / innerW)));
-          const cropY = Math.round(Math.max(0, (src.height - cropH) * 0.32));
-          const key = tex + '_wide';
-          if (!this.textures.exists(key)) {
-            const cv = this.textures.createCanvas(key, src.width, cropH);
-            cv.getContext().drawImage(src, 0, cropY, src.width, cropH, 0, 0, src.width, cropH);
-            cv.refresh();
-          }
-          im.setTexture(key);
-          im.setDisplaySize(innerW, innerH);
-          im.y = -h / 2 + top + innerH / 2;
-        } else {
-          // 冰箱瓶子等：維持 v607 單支等比縮放
-          im.setScale(Math.min((w - 10) / im.width, (h - 26) / im.height));
-        }
+        // v607 等比 contain：箱子／瓶子都不裁、不撐滿卡片
+        im.setScale(Math.min((w - 10) / im.width, (h - 26) / im.height));
         c.add(im);
       }
       const name = item.kind === 'ing' ? D.ING[k].name : item.kind === 'season' ? D.SEASON[k].name : '沙拉油';
@@ -798,15 +780,29 @@
       this.stockLbl = T(this, fx + fw - 18, fy + 13, `庫存 ${this.drinkStock}`, 14, '#ffd166', { strokeThickness: 0 }).setOrigin(1, 0.5).setDepth(41);
       const cardH = fh - 38, cardY = fy + 28 + cardH / 2;
       const crates = [{ k: 'crate', item: 'beer', name: '啤酒箱' }, { k: 'crate_soda', item: 'd_soda', name: '汽水箱' }];
-      this.pagedRow('drinks_crates', crates.map((c) => ({ kind: 'tool', k: c.k })), fx + 16, fx + fw - 16, cardY, cardH, 88, (it, q) => {
-        const spec = crates.find((c) => c.k === it.k);
-        const sl = this.makeBin(it, q, 'drinks');
+      // 箱子維持 v607 等比（不裁、不撐滿）；按鈕框縮到左右約 10px，再置中。高度與銘牌條不變。
+      const gap = 4, side = 10, x0 = fx + 16, x1 = fx + fw - 16;
+      const specs = crates.map((spec) => {
+        let artW = 90;
+        if (this.textures.exists(spec.k)) {
+          const src = this.textures.get(spec.k).getSourceImage();
+          artW = src.width * Math.min(1, (cardH - 26) / Math.max(1, src.height));
+        }
+        const labelMin = 16 + Math.max(2, spec.name.length) * 13;
+        return { ...spec, w: Math.round(Math.max(artW + side * 2, labelMin, 52)) };
+      });
+      const used = specs.reduce((s, x) => s + x.w, 0) + gap * Math.max(0, specs.length - 1);
+      let x = Math.max(x0, (x0 + x1) / 2 - used / 2);
+      specs.forEach((spec) => {
+        const q = { x: x + spec.w / 2, y: cardY, w: spec.w, h: cardH };
+        const sl = this.makeBin({ kind: 'tool', k: spec.k }, q, 'drinks');
         sl.lbl.setText(spec.name);
+        sl.lbl.setFontSize(Math.max(12, Math.min(15, Math.floor((spec.w - 12) / Math.max(2, spec.name.length)))));
         sl.zone.role.item = spec.item;
         sl.k = spec.item;
         if (spec.item === 'beer') this.tools.beer = sl;
         else this.tools[spec.item] = sl;
-        return sl;
+        x += spec.w + gap;
       });
     }
     buildDrinkFridge(ty, th, lv) {
