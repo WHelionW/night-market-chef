@@ -1,7 +1,8 @@
 # 台式熱炒王 交接清單（HANDOFF）
 
-更新時間：2026-12-06 凌晨（台北時間）
-分支：`v6-wip`（從正式版 `main` 93750e6／v5.3.4 開出來，**還沒合併**）
+更新時間：2026-12-07（台北時間）
+正式版：https://whelionw.github.io/night-market-chef/  **v6.0.2**（`main`，SW `nmchef-v6-0-2`、`?v=602`、`NM.ASSET_V='602'`，commit `2172757`；2026-12-06 已上線並核對）
+`/beta/`：凍結在 v=6b3，不再更新（使用者決定）。v6 已合併進 `main`（`80aa0ed` v6.0.0），不是 WIP 分支。
 
 ---
 
@@ -84,7 +85,7 @@
 
 ## 一、已經完成、已上線（正式版 https://whelionw.github.io/night-market-chef/ ）
 
-目前正式版：**v5.3.4**（Service Worker `nmchef-v5-3-4`，素材 `?v=534`）
+目前正式版：**v6.0.2**（Service Worker `nmchef-v6-0-2`，素材 `?v=602`，`NM.ASSET_V='602'`）。v5.3.x 的招牌／字型／店面背景都還在；下面先列那些，再列 v6 已上線的內容。
 
 | 項目 | 狀態 |
 |---|---|
@@ -101,9 +102,9 @@
 
 ---
 
-## 二、做好了，但只在這個分支（v6），還沒上正式版
+以上 v5.3.x 項目在 v6.0.2 正式版裡都還在。
 
-試玩版網址：https://whelionw.github.io/night-market-chef/beta/ （左上角有綠色「試玩版 v6」標籤、存檔 `nmchef_save_v6beta` 跟正式版分開、不裝 Service Worker；正式版的 SW 會略過 `/beta/`）
+### v6 已上線（v6.0.0 `80aa0ed` 起，目前 v6.0.2）
 
 | 功能 | 怎麼玩到 |
 |---|---|
@@ -124,6 +125,12 @@
 
 ---
 
+## 二、試玩版 /beta/（凍結，不是正式版）
+
+https://whelionw.github.io/night-market-chef/beta/ 停在 v=6b3（含自動裝盤廣告折扣與主題按鈕修正）。左上角綠色「試玩版 v6」標籤、存檔 `nmchef_save_v6beta` 跟正式版分開、不裝 Service Worker；正式版的 SW 會略過 `/beta/`。使用者決定不再更新；上線穩定後可以刪 `docs/beta/`。上面表格裡的 v6 功能已經在正式版，不是「只在試玩版」。
+
+---
+
 ## 三、使用者交辦項目的狀態（含未完成）
 
 | # | 項目 | 狀態 | 檔案 | 下一步 |
@@ -131,27 +138,28 @@
 | 1 | v5.3.3 首頁十六島招牌＋開店按鈕、置中、更台式的框 | ✅ 上線 | `tools/v531/signboard.py`、`www/assets/logo.webp`、`btn_open.webp` | 字型檔不進 repo（授權不能散布），在 box `/workspace/nmc-art/uppurui/` |
 | 2 | 拿掉「一盤一百…」 | ✅ 上線 | `www/index.html`、`www/css/style.css` | — |
 | 3 | 首頁以外的字全部換回原版字型（幫手怪字） | ✅ 上線（正式＋試玩） | `www/assets/fonts/nmbrush.woff`、style.css 最後的覆寫段 | 有些書法標題裡不在子集的字會變系統字（原版就這樣）；要更整齊可以把那些標題改純系統字 |
-| 4 | 分享成就卡重做＋缺字 | ✅ 試玩版／分支；**正式版還是舊卡** | `www/js/meta.js`（shareCard）、`tools/v6/card_fonts.sh`、`tests/v6share.js` | 新卡依賴 v6 資料（功夫菜、常客等），合併 v6 時一起上線；加新菜／新常客要重跑 card_fonts.sh |
+| 4 | 分享成就卡重做＋缺字 | ✅ 上線（v6.0.0 起） | `www/js/meta.js`（shareCard）、`tools/v6/card_fonts.sh`、`tests/v6share.js` | 加新菜／新常客要重跑 card_fonts.sh |
 | 5 | 店面背景分級 | ✅ 上線 | `www/assets/bg_market/bg_chain/bg_hotel.webp`、`data.js` LOCS | 海產餐廳（bg_harbor）沒換；舊圖備份在 `tools/v531/` |
-| 6 | 炸鍋拖曳裝盤＋「自動裝盤」升級 | ✅ 分支／試玩版（含看廣告折扣） | `tools/play-src/p4.js`（fryTap）、`data.js` UPGRADES.autoPlate（`adPct: 0.25`）、`meta.js` upgradeCard／buyUpgrade／`data-buyad`、`tests/v6autoplate_ad.js` | 價格：14,400 金幣（基本 9000 × 升級倍率 1.6）；看廣告 75 折＝10,800（尊榮版直接顯示「尊榮價」不用看廣告），不限次數。蒸籠／燉鍋仍是點一下裝盤（原設計，有提示）；炒鍋：點一下是翻炒，裝盤只能拖 |
-| 7 | 每日簽到取代自動登入獎勵 | ✅ 分支／試玩版 | `meta.js`（checkinState／claimCheckin／checkinHtml）、style.css「v6 每日簽到」、`tests/v6checkin.js` | 新玩家第一天 0 金幣、簽到才有 80（使用者已確認 OK）；v6 已沒有「免費金幣」廣告（換成「看廣告領好禮」非金錢獎勵） |
+| 6 | 炸鍋拖曳裝盤＋「自動裝盤」升級 | ✅ 上線（含看廣告折扣） | `tools/play-src/p4.js`（fryTap）、`data.js` UPGRADES.autoPlate（`adPct: 0.25`）、`meta.js` upgradeCard／buyUpgrade／`data-buyad`、`tests/v6autoplate_ad.js` | 價格：14,400 金幣（基本 9000 × 升級倍率 1.6）；看廣告 75 折＝10,800（尊榮版直接顯示「尊榮價」不用看廣告），不限次數。蒸籠／燉鍋仍是點一下裝盤（原設計，有提示）；炒鍋：點一下是翻炒，裝盤只能拖 |
+| 7 | 每日簽到取代自動登入獎勵 | ✅ 上線 | `meta.js`（checkinState／claimCheckin／checkinHtml）、style.css「v6 每日簽到」、`tests/v6checkin.js` | 新玩家第一天 0 金幣、簽到才有 80（使用者已確認 OK）；v6 已沒有「免費金幣」廣告（換成「看廣告領好禮」非金錢獎勵） |
 | 8 | 每日菜單上限 vs「不限每日出菜」規則 | ✅ 檢查完：**只限制菜單上能列幾道**（`NM.menuCap` = min(14, 5＋2×鍋數＋2×其他爐台)），出菜、做菜數量不限 → 保留 | `data.js` menuCap/pickMenu、`meta.js` todayMenu | 使用者若連菜單數也不要限制，把 todayMenu 的 cap 拿掉即可 |
-| 9 | 功夫菜燒焦修正驗證 | ✅ 分支：加料／第二樣調味會降溫並拉長時間；海鮮總匯炒飯另外補第一樣料的時間 | `p4.js` addIng／addSeason | 測試能過，但功夫菜品質多半是「過熟」→ 平衡時再放寬一點 |
-| 10 | 試玩版 /beta/ 部署、獨立存檔 | ✅（見第二節） | `tools/build-beta.sh` → `docs/beta/` | 更新試玩版：`bash tools/build-beta.sh <正式 repo>/docs/beta`，改 `BETA_V` |
+| 9 | 功夫菜燒焦修正驗證 | ✅ 上線：加料／第二樣調味會降溫並拉長時間；海鮮總匯炒飯另外補第一樣料的時間 | `p4.js` addIng／addSeason | 測試能過，但功夫菜品質多半是「過熟」→ 平衡時再放寬一點 |
+| 10 | 試玩版 /beta/ 部署、獨立存檔 | ✅ 已部署且凍結（見第二節；不再更新） | `tools/build-beta.sh` → `docs/beta/` | 不要再跑 build-beta；上線穩定後可刪 `docs/beta/` |
 | 11 | 經濟模擬＋重新平衡 | ❌ **未做**（試玩版刻意跳過，只確認錢沒有爆掉） | `tools/kitchen_sim.py`、`V6_PLAN.md` | 跑完整模擬：每天收入 vs 升級／店面價格、熟練度售價曲線、紅包遞減；再調 UP_COST_MUL 與 LOCS 價格 |
 | 12 | 完整測試 | ⚠️ 只做了冒煙測試（另有 `tests/v6autoplate_ad.js`） | `tests/` | 已過：練習模式 51/51、正式營業模式 51/51（分兩次跑完）、2 天 soak 無卡住、0 個頁面錯誤。還要：多天 soak、iPhone Safari 實機、Android（Capacitor）實機 |
 | 13 | 「台式熱炒王」商標檢查 | ❌ **未完成** | — | 到經濟部智慧局商標檢索（https://twtmsearch.tipo.gov.tw/ ）查第 9／41 類（遊戲軟體、線上遊戲）與第 43 類；也查 App Store／Google Play 同名 |
 | 14 | 多語系 | 📋 Backlog（使用者說先不做） | — | — |
-| 16 | 加值分頁「店面主題」按鈕重疊 | ✅ 分支／試玩版：改成一個一行、間距 10px（390×664 檢查 0 重疊） | `meta.js` renderShop（`.card.themes`）、style.css 最後、`tests/v6theme_shot.js` | — |
+| 16 | 加值分頁「店面主題」按鈕重疊 | ✅ 上線：改成一個一行、間距 10px（390×664 檢查 0 重疊） | `meta.js` renderShop（`.card.themes`）、style.css 最後、`tests/v6theme_shot.js` | — |
 | 15 | 十六島沒有「螃、螣」 | 已知 | — | 招牌只用圖片、遊戲內用系統字，所以不影響 |
+| 17 | 真實廣告／內購 | ❌ **未接**（瀏覽器與 App 都還是模擬視窗） | `www/js/monetization.js`（stub）、README | 上架前接 AdMob 獎勵廣告與 IAP；見 `上架與賺錢指南.md` |
 
 ---
 
-## 正式版上線步驟（合併 v6 → 部署到 docs/）
+## 正式版上線步驟（v6.0.0 已完成；之後的小版本照同樣 bump／複製流程）
 
-> 使用者決定：**不再更新 /beta/ 試玩版**，接手的人直接照這裡把 v6 上到正式版。
+> v6 已在 `main` 上線（`80aa0ed` v6.0.0，之後 `74a4d2b` v6.0.1、`2172757` v6.0.2）。下面是當時的步驟，留給之後發版對照。**不要**再合併 `v6-wip`，也**不要**更新 `/beta/`。
 
-1. **合併**：在 GitHub 把 PR #1（`v6-wip` → `main`）合併，或在本機執行 `git checkout main && git merge v6-wip`。如果 main 上有新的 `docs/` 變更而發生衝突，`docs/` 以 main 為準，因為下面第 5 步會重新產生它。
+1. **合併**：~~在 GitHub 把 PR #1（`v6-wip` → `main`）合併~~ ✅ 已完成（`80aa0ed`）。之後發版直接在 `main` 上改。如果 `docs/` 衝突，以重新 `cp -a www/. docs/` 為準（不要覆蓋 `docs/beta/`）。
 2. **存檔 key 與存檔轉換**
    - `www/js/meta.js` 第 17 行必須是 `const KEY = 'nmchef_save_v3';`，跟正式版同一個，玩家的進度才會保留。
    - 只有 `tools/build-beta.sh` 會在複製出去的檔案裡改成 `nmchef_save_v6beta`；`www/` 本身不要改。
@@ -207,19 +215,21 @@
    - iPhone Safari 實機：字型、缺字、拖曳、分享卡
    - Android Capacitor 實機：`npx cap sync` 後 build
    - 尊榮版（`S.iap.deluxe`）流程
-   - 存檔從 v5 升級到 v6 的轉換（v6 正式上線時存檔 key 會回到 `nmchef_save_v3`，要確認舊存檔能讀）
+   - 存檔從 v5 升級到 v6：上線前 `tests/v6migrate.js` 已過、key 仍是 `nmchef_save_v3`；實機再確認一次較穩
 3. **商標檢查「台式熱炒王」**
    - 去經濟部智慧局商標檢索系統查第 9、41、43 類。
    - 也查 App Store／Google Play 有沒有同名。
    - 結果寫回這份清單。
-4. ~~v6 正式上線~~ ✅ 已完成（見最上面）；Android `npx cap sync` 還沒做
-   - 合併 PR #1
-   - 確認 `www/js/meta.js` 的存檔 key 還是 `nmchef_save_v3`（只有 build-beta.sh 會換成試玩版的 key）
-   - bump SW `VER`、`?v=`、`NM.ASSET_V`，然後依「技術備註」部署
-   - 新分享卡跟 v6 一起上線
+4. ~~v6 正式上線~~ ✅ 已完成（見最上面）；**Android `npx cap sync` 還沒做**
+   - ~~合併 PR #1~~ ✅（`80aa0ed`）
+   - 存檔 key 仍是 `nmchef_save_v3`（只有 build-beta.sh 會換成試玩版的 key）
+   - 之後發版仍要 bump SW `VER`、`?v=`、`NM.ASSET_V`
+   - 新分享卡已跟 v6 一起上線
+   - 主 repo 曾有壞掉的 `node_modules` symlink，`npx cap sync` 失敗；symlink 應從 git 拿掉，修好後再 sync 並 build
 5. **海產餐廳背景（bg_harbor）**：沒有跟其他店面一起重畫；要不要重畫等使用者決定。
 6. **試玩版 /beta/ 停止更新**（使用者決定）：停在 v=6b3（含自動裝盤廣告折扣與主題按鈕修正）。另外，v5.3.3 以前的 SW 可能快取試玩版，使用者開一次正式版就會更新；正式上線後可以刪掉 `docs/beta/`。
 7. **多語系**：backlog，使用者說先不做。
+8. **真實廣告／內購**：`www/js/monetization.js` 仍是 stub（模擬倒數／模擬購買，不會播真廣告、不會扣款）。上架前要接 AdMob 與 IAP，見 `上架與賺錢指南.md`。
 
 ## 使用者決定（2026-12-06 01:40 台北時間）
 

@@ -145,7 +145,7 @@
 
   // 行銷活動：買了只對「下一天營業」有效（一次性），客人變多、難度也跟著
   NM.MARKETING = [
-    { id: 'flyer',      name: '發傳單',   cost: 600,   rank: 0, mul: 1.15, desc: '明天客人 +15%', ad: true },
+    { id: 'flyer',      name: '發傳單',   cost: 600,   rank: 0, mul: 1.15, desc: '明天客人 +15%' },
     { id: 'checkin',    name: '打卡送小菜', cost: 2500, rank: 2, mul: 1.3,  desc: '明天客人 +30%，小費 +5%', tip: 0.05 },
     { id: 'influencer', name: '網紅來店', cost: 9000,  rank: 4, mul: 1.6,  desc: '明天客人 +60%，人潮爆滿！', tip: 0.08 },
   ];
@@ -172,24 +172,24 @@
     { id: 'retro', name: '古早紅白裝潢', product: 'decor_retro', tint: 0xfff1e0 },
   ];
 
-  // 升級（金幣主要出口）。ad：可以看廣告打 75 折
+  // 升級（金幣主要出口）。v6 起只有 autoPlate 有廣告折扣（adPct），其餘沒有
   const L = (arr) => (lv) => arr[lv];
   NM.UPGRADES = {
     // 廚房
-    woks:      { cat: 'kitchen', name: '加開炒鍋', max: 3, cost: L([2500, 9000, 24000]), rank: L([0, 1, 2]), desc: (lv) => `炒鍋 ${1 + lv} → ${2 + lv} 口`, ad: true },
-    fryer:     { cat: 'kitchen', name: '炸鍋', max: 4, cost: L([6000, 12000, 24000, 45000]), rank: L([1, 2, 3, 4]), desc: (lv) => (lv ? `炸鍋 ${lv} → ${lv + 1} 口（2×2 排列）` : '新設備！解鎖炸物（附送食譜「鹹酥溪蝦」）'), ad: true },
-    steamer:   { cat: 'kitchen', name: '蒸籠', max: 4, cost: L([10000, 14000, 26000, 48000]), rank: L([2, 3, 4, 4]), desc: (lv) => (lv ? `蒸籠 ${lv} → ${lv + 1} 座（2×2 排列）` : '新設備！清蒸海鮮不用翻鍋（附送食譜「清蒸蛤蜊」）'), ad: true },
-    stew:      { cat: 'kitchen', name: '燉鍋', max: 4, cost: L([14000, 18000, 32000, 56000]), rank: L([3, 4, 4, 5]), desc: (lv) => (lv ? `燉鍋 ${lv} → ${lv + 1} 口（2×2 排列）` : '新設備！慢燉湯品（附送食譜「蒜頭蛤蜊湯」）'), ad: true },
-    stability: { cat: 'kitchen', name: '穩定火候', max: 5, cost: L([800, 1600, 3200, 6000, 11000]), rank: L([0, 0, 1, 2, 3]), desc: () => '完美熟度區間 +15%（比較不容易焦）', ad: true },
-    stove:     { cat: 'kitchen', name: '快速爐', max: 4, cost: L([1500, 4000, 9000, 18000]), rank: L([0, 1, 2, 3]), desc: () => '所有料理熟得更快 +8%', ad: true },
-    fryTemp:   { cat: 'kitchen', name: '恆溫炸鍋', max: 2, cost: L([3000, 8000]), rank: L([1, 2]), desc: () => '油溫更穩、金黃區間 +20%', needs: 'fryer', ad: true },
+    woks:      { cat: 'kitchen', name: '加開炒鍋', max: 3, cost: L([2500, 9000, 24000]), rank: L([0, 1, 2]), desc: (lv) => `炒鍋 ${1 + lv} → ${2 + lv} 口` },
+    fryer:     { cat: 'kitchen', name: '炸鍋', max: 4, cost: L([6000, 12000, 24000, 45000]), rank: L([1, 2, 3, 4]), desc: (lv) => (lv ? `炸鍋 ${lv} → ${lv + 1} 口（2×2 排列）` : '新設備！解鎖炸物（附送食譜「鹹酥溪蝦」）') },
+    steamer:   { cat: 'kitchen', name: '蒸籠', max: 4, cost: L([10000, 14000, 26000, 48000]), rank: L([2, 3, 4, 4]), desc: (lv) => (lv ? `蒸籠 ${lv} → ${lv + 1} 座（2×2 排列）` : '新設備！清蒸海鮮不用翻鍋（附送食譜「清蒸蛤蜊」）') },
+    stew:      { cat: 'kitchen', name: '燉鍋', max: 4, cost: L([14000, 18000, 32000, 56000]), rank: L([3, 4, 4, 5]), desc: (lv) => (lv ? `燉鍋 ${lv} → ${lv + 1} 口（2×2 排列）` : '新設備！慢燉湯品（附送食譜「蒜頭蛤蜊湯」）') },
+    stability: { cat: 'kitchen', name: '穩定火候', max: 5, cost: L([800, 1600, 3200, 6000, 11000]), rank: L([0, 0, 1, 2, 3]), desc: () => '完美熟度區間 +15%（比較不容易焦）' },
+    stove:     { cat: 'kitchen', name: '快速爐', max: 4, cost: L([1500, 4000, 9000, 18000]), rank: L([0, 1, 2, 3]), desc: () => '所有料理熟得更快 +8%' },
+    fryTemp:   { cat: 'kitchen', name: '恆溫炸鍋', max: 2, cost: L([3000, 8000]), rank: L([1, 2]), desc: () => '油溫更穩、金黃區間 +20%', needs: 'fryer' },
     plates:    { cat: 'kitchen', name: '多一個出菜盤', max: 2, cost: L([1200, 5000]), rank: L([0, 1]), desc: (lv) => `出菜盤 ${2 + lv} → ${3 + lv} 個` },
-    fridge:    { cat: 'drinks', name: '飲料冰箱', max: 4, cost: L([2500, 8000, 18000, 40000]), rank: L([0, 1, 2, 3]), desc: (lv) => { const n = NM.FRIDGE[lv + 1]; return `升級成「${n.name}」：${n.blurb}`; }, ad: true },
+    fridge:    { cat: 'drinks', name: '飲料冰箱', max: 4, cost: L([2500, 8000, 18000, 40000]), rank: L([0, 1, 2, 3]), desc: (lv) => { const n = NM.FRIDGE[lv + 1]; return `升級成「${n.name}」：${n.blurb}`; } },
     // 外場
-    tables:    { cat: 'dining', name: '桌子樣式', max: 3, cost: L([3000, 9000, 24000]), rank: L([0, 1, 3]), desc: (lv) => `${NM.TABLES[lv].name} → ${NM.TABLES[lv + 1].name}（一桌最多 ${NM.TABLES[lv + 1].cap} 人，可接團體客${NM.TABLES[lv + 1].booth ? '，加屏風包廂' : ''}）`, ad: true },
-    chairs:    { cat: 'dining', name: '椅子舒適度', max: 3, cost: L([3000, 9000, 22000]), rank: L([0, 1, 3]), desc: (lv) => `${NM.CHAIRS[lv]} → ${NM.CHAIRS[lv + 1]}：客人耐心 +${Math.round(NM.CHAIR_FX.pat * 100 * (lv + 1))}%、小費 +${Math.round(NM.CHAIR_FX.tip * 100 * (lv + 1))}%（累計）`, ad: true },
+    tables:    { cat: 'dining', name: '桌子樣式', max: 3, cost: L([3000, 9000, 24000]), rank: L([0, 1, 3]), desc: (lv) => `${NM.TABLES[lv].name} → ${NM.TABLES[lv + 1].name}（一桌最多 ${NM.TABLES[lv + 1].cap} 人，可接團體客${NM.TABLES[lv + 1].booth ? '，加屏風包廂' : ''}）` },
+    chairs:    { cat: 'dining', name: '椅子舒適度', max: 3, cost: L([3000, 9000, 22000]), rank: L([0, 1, 3]), desc: (lv) => `${NM.CHAIRS[lv]} → ${NM.CHAIRS[lv + 1]}：客人耐心 +${Math.round(NM.CHAIR_FX.pat * 100 * (lv + 1))}%、小費 +${Math.round(NM.CHAIR_FX.tip * 100 * (lv + 1))}%（累計）` },
     tableN:    { cat: 'dining', name: '加開桌數', max: 2, cost: L([12000, 30000]), rank: L([2, 3]), desc: (lv) => `桌子 ${3 + lv} → ${4 + lv} 張（同時接更多組客人）`, capReq: (lv, S) => (4 + lv > NM.TABLE_N_CAP[S.loc || 0] ? `目前店面最多 ${NM.TABLE_N_CAP[S.loc || 0]} 張，搬到「熱炒店」以上才能再加` : '') },
-    fan:       { cat: 'dining', name: '電風扇', max: 3, cost: L([1500, 4000, 9000]), rank: L([0, 1, 2]), desc: () => '客人涼快，耐心下降 -10%', ad: true },
+    fan:       { cat: 'dining', name: '電風扇', max: 3, cost: L([1500, 4000, 9000]), rank: L([0, 1, 2]), desc: () => '客人涼快，耐心下降 -10%' },
     tea:       { cat: 'dining', name: '奉茶桶', max: 2, cost: L([2000, 6000]), rank: L([1, 2]), desc: () => '客人入座先喝茶，初始耐心 +12%' },
     tv:        { cat: 'dining', name: '棒球轉播電視', max: 1, cost: L([8000]), rank: L([2]), desc: () => '看球看到忘記等，耐心下降 -15%' },
     sign:      { cat: 'dining', name: '霓虹招牌', max: 4, cost: L([2500, 6000, 13000, 26000]), rank: L([0, 1, 2, 3]), desc: () => '每道菜售價 +5%' },
@@ -236,9 +236,6 @@
     decor_neon:  { name: '霓虹夜市裝潢', price: 'NT$60', once: true, desc: '店面改成霓虹色系 + 選單主題（純外觀）' },
     decor_retro: { name: '古早紅白裝潢', price: 'NT$60', once: true, desc: '古早味紅白配色 + 選單主題（純外觀）' },
   };
-
-  // 自願觀看的獎勵廣告（每天上限）
-  NM.ADS = { double: 0.5, coins: 3, coinsAmt: 200, discount: 3, discountPct: 0.25, patience: 1 };
 
   NM.MISSIONS = [
     { key: 'serve',   text: (n) => `出 ${n} 道菜`,             targets: [8, 16, 28],      coins: [90, 180, 300], xp: [10, 20, 30] },
@@ -370,7 +367,7 @@
   NM.regularBonus = (aff) => Math.min(0.15, 0.03 * Math.floor(aff / 2));
 
   // 料理台分頁（資料驅動：之後加新設備、新飲料只要加在這裡）
-  // view：wok / fryer / drinks（已實作）；roadmap：尚未開放，只在分頁列顯示「即將推出」
+  // wok / fryer / steamer / stew / drinks 都已實作；買了對應升級才解鎖（未買顯示「未解鎖」）。roadmap 才會顯示「即將推出」，目前沒有。
   NM.TABS = [
     { id: 'wok',    name: '炒鍋', icon: 'wok' },
     { id: 'fryer',  name: '炸物', icon: 'fryer', needs: 'fryer' },
