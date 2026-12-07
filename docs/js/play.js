@@ -131,6 +131,28 @@
     tex.refresh();
     return true;
   };
+  // 圖檔不透明範圍（忽略四周透明留白），給飲料卡把圖垂直置中用
+  const texBBox = (sc, key) => {
+    sc._texBBox = sc._texBBox || {};
+    if (sc._texBBox[key]) return sc._texBBox[key];
+    const src = sc.textures.get(key).getSourceImage();
+    const w = src.width, h = src.height;
+    const cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    const ctx = cv.getContext('2d');
+    ctx.drawImage(src, 0, 0);
+    const data = ctx.getImageData(0, 0, w, h).data;
+    let x0 = w, y0 = h, x1 = -1, y1 = -1;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        if (data[(y * w + x) * 4 + 3] > 12) {
+          if (x < x0) x0 = x; if (x > x1) x1 = x;
+          if (y < y0) y0 = y; if (y > y1) y1 = y;
+        }
+      }
+    }
+    return (sc._texBBox[key] = x1 < 0 ? { x: 0, y: 0, w, h } : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 });
+  };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const rnd = (a, b) => a + Math.random() * (b - a);
   const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -473,6 +495,14 @@
         im = this.add.image(0, -7, tex);
         // v607 等比 contain：箱子／瓶子都不裁、不撐滿卡片
         im.setScale(Math.min((w - 10) / im.width, (h - 26) / im.height));
+        if (view === 'drinks') {
+          // 圖在「框頂 → 銘牌頂」這段垂直置中：上方留白 = 圖底到銘牌的留白。用可見像素框，不是整張含透明。
+          const stripTop = h / 2 - 22;
+          const wellTop = -h / 2, wellBot = stripTop, mid = (wellTop + wellBot) / 2;
+          const src = this.textures.get(tex).getSourceImage();
+          const box = texBBox(this, tex);
+          im.y = mid - ((box.y + box.h / 2) / src.height - 0.5) * im.displayHeight;
+        }
         c.add(im);
       }
       const name = item.kind === 'ing' ? D.ING[k].name : item.kind === 'season' ? D.SEASON[k].name : '沙拉油';

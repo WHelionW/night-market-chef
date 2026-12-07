@@ -176,6 +176,14 @@
         im = this.add.image(0, -7, tex);
         // v607 等比 contain：箱子／瓶子都不裁、不撐滿卡片
         im.setScale(Math.min((w - 10) / im.width, (h - 26) / im.height));
+        if (view === 'drinks') {
+          // 圖在「框頂 → 銘牌頂」這段垂直置中：上方留白 = 圖底到銘牌的留白。用可見像素框，不是整張含透明。
+          const stripTop = h / 2 - 22;
+          const wellTop = -h / 2, wellBot = stripTop, mid = (wellTop + wellBot) / 2;
+          const src = this.textures.get(tex).getSourceImage();
+          const box = texBBox(this, tex);
+          im.y = mid - ((box.y + box.h / 2) / src.height - 0.5) * im.displayHeight;
+        }
         c.add(im);
       }
       const name = item.kind === 'ing' ? D.ING[k].name : item.kind === 'season' ? D.SEASON[k].name : '沙拉油';
