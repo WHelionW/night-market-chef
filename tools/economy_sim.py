@@ -211,6 +211,8 @@ def simulate(days=40, profile='typical', policy='store_early', loc_costs=None, m
         foods = [k for k in menu_ids if not DI[k].get('beer')]
         if not foods:
             foods = ['veg', 'clam']
+        hots = [k for k in foods if DI[k].get('station') != 'cold'] or ['veg', 'clam']
+        colds = [k for k in foods if DI[k].get('station') == 'cold']
         ev = event_for(d)
         rate = loc_rate(S, d, locs)
         if ev and ev.get('rateMul'):
@@ -226,7 +228,9 @@ def simulate(days=40, profile='typical', policy='store_early', loc_costs=None, m
         dishes_n = demand - beers
         per = 11 / (1 + 0.08 * U['stove'])
         st_l = lambda n, a, b: (a + b * (n - 1)) if n else 0
-        lanes = 1 + 0.65 * (woks - 1) + st_l(U['fryer'], 0.6, 0.3) + st_l(U.get('steamer', 0), 0.45, 0.22) + st_l(U.get('stew', 0), 0.35, 0.18) + 0.35 * U['cook2'] + 0.3 * U['automachine']
+        lanes = (1 + 0.65 * (woks - 1) + st_l(U['fryer'], 0.6, 0.3)
+                 + st_l(U.get('steamer', 0), 0.45, 0.22) + st_l(U.get('stew', 0), 0.35, 0.18)
+                 + st_l(U.get('cold', 0), 0.55, 0) + 0.35 * U['cook2'] + 0.3 * U['automachine'])
         capacity = 150 / per * lanes
         pat_boost = 1 + (D['movePat'] if (move_gift and S.get('moveIn') and d - S['moveIn']['day'] < (D['moveRamp'] or 0)) else 0)
         lost_frac = max(0, 1 - capacity / max(1, dishes_n)) * (1 - 0.06 * U.get('chairs', 0)) * (1 / pat_boost)
@@ -236,8 +240,10 @@ def simulate(days=40, profile='typical', policy='store_early', loc_costs=None, m
         chilled = U.get('fridge', 0) >= 1
         served_beer = beers * (0.78 + 0.04 * F['slots']) * (1.06 if F['autoOpen'] else 1) * (1.04 if F['autoServe'] else 1)
         served_extra = demand * 0.05 * (F['drinks'] if chilled else 1)
-        mast_map = {k: mastery_lv(S['dishStats'].get(k)) for k in foods}
-        avg_price = sum(price_of(k, mast_map) for k in foods) / len(foods)
+        mast_map = {k: mastery_lv(S['dishStats'].get(k)) for k in hots}
+        avg_price = sum(price_of(k, mast_map) for k in hots) / len(hots)
+        cold_avg = (sum(price_of(k, {k: mastery_lv(S['dishStats'].get(k))}) for k in colds) / len(colds)) if colds else 0
+        served_sides = served_food * 0.42 if colds else 0  # play.js：有主菜時約四成再點一道涼拌
         helper_share = (0.35 * U['cook2'] + 0.3 * U['automachine']) / max(0.01, lanes)
         q = (PERFECT * 1.0 + (1 - PERFECT) * 0.75) * (1 - helper_share) + 0.78 * helper_share
         pm = loc['price'] * (1 + 0.05 * U['sign']) * (1.1 if deluxe_on else 1)
@@ -250,7 +256,9 @@ def simulate(days=40, profile='typical', policy='store_early', loc_costs=None, m
         draft_price = DI['d_draft']['price'] if 'd_draft' in DI else 70
         served_draft = served_beer * draft_share
         served_bottle = served_beer * (1.0 - draft_share)
+        q_cold = PERFECT * 1.0 + (1 - PERFECT) * 0.9  # 涼拌沒火候，過熟少
         rev = (served_food * avg_price * pm * q * stab * (1 + 0.25 * WOKHEI) * 1.08
+               + served_sides * cold_avg * pm * q_cold
                + (served_bottle * beer_price + served_extra * extra_price) * pm * (1 + F['cold'])
                + served_draft * draft_price * 1.04 * pm)
         waste_n = 0 if d < 4 else (P['waste_n'][1] if d < 10 else P['waste_n'][2])
@@ -296,16 +304,18 @@ def simulate(days=40, profile='typical', policy='store_early', loc_costs=None, m
             ad_views += 1
         income = rev + bonus + login + missions + env
         S['coins'] += income
-        S['xp'] += (served_food + served_beer) * (3 + PERFECT) + G['xp']
+        S['xp'] += (served_food + served_sides + served_beer) * (3 + PERFECT) + G['xp']
         rnk = rank_of(S['xp'])
         mark(f'階級{D["ranks"][rnk]["name"]}', d)
 
         # 熟練度：出餐均分到菜單（拿手菜權重較高）
-        if foods and served_food > 0:
-            wts = [1 + D['mast']['orderW'] * mastery_lv(S['dishStats'].get(k)) for k in foods]
+        def add_mast(keys, n_served):
+            if not keys or n_served <= 0:
+                return
+            wts = [1 + D['mast']['orderW'] * mastery_lv(S['dishStats'].get(k)) for k in keys]
             tw = sum(wts)
-            for k, w in zip(foods, wts):
-                n = served_food * (w / tw)
+            for k, w in zip(keys, wts):
+                n = n_served * (w / tw)
                 o = S['dishStats'].setdefault(k, {'n': 0, 'perfect': 0})
                 o['n'] += n
                 o['perfect'] += n * PERFECT
@@ -316,6 +326,8 @@ def simulate(days=40, profile='typical', policy='store_early', loc_costs=None, m
                     mark('熟練度3★', d)
                 if lv >= 5:
                     mark('熟練度5★', d)
+        add_mast(hots, served_food)
+        add_mast(colds, served_sides)
 
         # 常客好感＋評論家（階級 2 後約每 5 天一次好評）
         for g in D['regulars']:
@@ -331,7 +343,8 @@ def simulate(days=40, profile='typical', policy='store_early', loc_costs=None, m
 
         # 花錢
         bought = []
-        FIRST_DISH = {'fryer': 'f_shrimp_pepsalt', 'steamer': 's_clam', 'stew': 'st_clam_garlic'}
+        FIRST_DISH = {'fryer': 'f_shrimp_pepsalt', 'steamer': 's_clam', 'stew': 'st_clam_garlic',
+                      'cold': 'c_cucumber_sesame'}
 
         def can_up(k, lv):
             u = D['up'][k]
@@ -449,7 +462,7 @@ def simulate(days=40, profile='typical', policy='store_early', loc_costs=None, m
                 next_i = S['loc'] + 1
             saving = loc_ready(next_i)
             loc_cost = locs[next_i]['cost'] if saving and next_i < len(locs) else 0
-            cap_keys = ['woks', 'stove', 'fryer', 'tables', 'chairs', 'fridge', 'sign', 'stability',
+            cap_keys = ['woks', 'stove', 'fryer', 'cold', 'tables', 'chairs', 'fridge', 'sign', 'stability',
                         'steamer', 'helper', 'tableN', 'tea', 'dishwasher', 'autoPlate', 'porcelain',
                         'cardpay', 'stew', 'waiter', 'tv', 'fan2', 'luckycat', 'lantern', 'rice',
                         'menuboard', 'takeout', 'fryTemp', 'cook2', 'automachine']
@@ -508,7 +521,7 @@ def firsts_line(firsts, keys):
 
 
 STORE_KEYS = ['夜市攤位', '熱炒店', '海產餐廳', '連鎖分店', '飯店中餐廳']
-UP_KEYS = ['加開炒鍋', '炸鍋', '蒸籠', '燉鍋', '清潔阿姨', '外場幫手', '自動裝盤']
+UP_KEYS = ['加開炒鍋', '炸鍋', '涼拌台', '蒸籠', '燉鍋', '清潔阿姨', '外場幫手', '自動裝盤']
 MAST_KEYS = ['熟練度1★', '熟練度3★', '熟練度5★', '功夫菜塔香三鮮']
 
 

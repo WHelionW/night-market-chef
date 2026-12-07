@@ -83,10 +83,20 @@
       this.hintBox.add([this.hintBg, this.hintTxt]);
       this.hand = this.add.image(0, 0, 'hand').setOrigin(0.35, 0.05).setDepth(151).setVisible(false).setScale(0.95);
     }
+    // 提示氣泡的 x：目前料理台裝盤區中心（涼拌＝裝盤台、炒鍋／炸鍋／蒸燉＝鍋心），不是螢幕正中。右邊調味架會把工作區往左推。
+    stationCenterX() {
+      const v = this.view;
+      if (v === 'cold' && this.coldBoard) return this.coldBoard.x;
+      const units = v === 'wok' ? this.woks : v === 'fryer' ? this.fryers : (this.pots && this.pots[v]) || [];
+      if (units.length) return units.reduce((s, u) => s + u.x, 0) / units.length;
+      return W / 2;
+    }
     showHint(id, text, from, to) {
+      this.hintBox.setPosition(this.stationCenterX(), this.L.workTop + 30);
       if (this.hint.cur === id) return;
       this.clearHint();
       this.hint.cur = id;
+      this.hintBox.setPosition(this.stationCenterX(), this.L.workTop + 30);
       if (this.mode === 'lesson') this.setLessonText(text);
       else {
         this.hintTxt.setText(text);
@@ -166,11 +176,19 @@
         else if (!done('wokhei') && wok.fire === 2 && !f.wokhei && this.cfg.day >= 2) h = ['wokhei', '大火連翻 3 下有「鑊氣」加價！', this.P(wok), null];
         else if (lesson && f.p < 1) h = ['l_wait', '繼續翻炒，等顏色變熟', this.P(wok), null];
       }
+      if (!h && v === 'cold' && this.coldBoard && nextFood && nextFood.station === 'cold') {
+        const u = this.coldBoard, f = u.food, b = binOf(nextFood.ing, 'cold');
+        const sb = nextFood.season ? binOf(nextFood.season, 'cold') : null;
+        if (!f && b) h = ['drag', `點一下或把${D.ING[nextFood.ing].name}放到裝盤台上`, { x: b.x, y: b.y - 34 }, this.P(u)];
+        else if (f && nextFood.season && f.season !== nextFood.season && sb) h = ['season', `淋上${D.SEASON[nextFood.season].name}`, this.P(sb), this.P(u)];
+        else if (f && emptyPlate && (!done('plate') || lesson)) h = ['plate', '點一下裝盤台，或拖到出菜盤', this.P(u), { x: emptyPlate.x, y: emptyPlate.y }];
+      }
       if (!h && nextFood && (!done('drag') || lesson)) {
-        const sv = nextFood.station === 'fryer' ? 'fryer' : 'wok';
-        const target = sv === 'fryer' ? (fr && !fr.food ? fr.basket : null) : (emptyWok && !wok ? emptyWok : null);
+        const sv = nextFood.station || 'wok';
+        const target = sv === 'fryer' ? (fr && !fr.food ? fr.basket : null) : sv === 'cold' ? (this.coldBoard && !this.coldBoard.food ? this.coldBoard : null) : (this.pots[sv] ? (this.pots[sv].find((u) => !u.food) || null) : (emptyWok && !wok ? emptyWok : null));
         const b = binOf(nextFood.ing, sv);
-        if (v === sv && target && b) h = ['drag', `把${D.ING[nextFood.ing].name}拖進${sv === 'fryer' ? '炸籃' : '炒鍋'}`, { x: b.x, y: b.y - 34 }, this.P(target)];
+        const where = sv === 'fryer' ? '炸籃' : sv === 'cold' ? '裝盤台' : sv === 'steamer' ? '蒸籠' : sv === 'stew' ? '燉鍋' : '炒鍋';
+        if (v === sv && target && b) h = ['drag', `把${D.ING[nextFood.ing].name}拖進${where}`, { x: b.x, y: b.y - 34 }, this.P(target)];
       }
       if (!h && v === 'drinks' && openMug && !done('draftserve')) { const tb = tableFor('d_draft'); if (tb) h = ['draftserve', '把生啤酒端給客人', { x: openMug.x, y: openMug.y - 20 }, { x: tb.x, y: L.tableY - 40 }]; }
       if (!h && v === 'drinks' && openBottle && !done('beerserve')) { const tb = tableFor('beer'); if (tb) h = ['beerserve', '把開好的啤酒端給客人', { x: openBottle.x, y: openBottle.y - 20 }, { x: tb.x, y: L.tableY - 40 }]; }
@@ -179,7 +197,7 @@
       if (!h && v === 'drinks' && beerP && !done('beer') && !closedB && !openBottle) { const s = this.beerSlots[0]; h = ['beer', this.cfg.chilled ? '客人要冰啤酒！從冰箱拖到檯子上' : '客人要啤酒！從啤酒箱拖到檯子上', { x: this.tools.beer.x, y: this.tools.beer.y }, { x: s.x, y: s.y - 10 }]; }
       // 要做的東西在別的料理台：提示切換分頁（第一次）
       if (!h && !done('tab') && !lesson) {
-        const needV = (beerP || draftP) && (!nextFood) ? 'drinks' : nextFood ? (nextFood.station === 'fryer' ? 'fryer' : 'wok') : (beerP || draftP) ? 'drinks' : null;
+        const needV = (beerP || draftP) && (!nextFood) ? 'drinks' : nextFood ? (nextFood.station || 'wok') : (beerP || draftP) ? 'drinks' : null;
         const tb = needV && needV !== v ? tabOf(needV) : null;
         if (tb && tb.open) h = ['tab', `點下面的「${D.TABS.find((t) => t.id === needV).name}」切換料理台`, { x: tb.x, y: tb.y - 20 }, null];
       }

@@ -15,12 +15,16 @@ D.DISHES.forEach((d) => {
   if (d.tap) { ok(has('draft_mug') && D.dishImg(d) === 'draft_mug', 'draught mug art'); return; }
   if (d.beer) { ok(has('beer') && has('beer_open'), 'beer art'); return; }
   ok(D.ING[d.ing] && D.ING[d.ing].name, `${d.id} ing name`);
-  ['raw', d.station === 'fryer' ? 'fried' : 'ok', 'burnt'].forEach((s) => ok(has(`${d.ing}_${s}`), `${d.id} art ${d.ing}_${s}`));
+  const states = d.station === 'cold' ? ['raw', 'ok'] : ['raw', d.station === 'fryer' ? 'fried' : 'ok', 'burnt'];
+  states.forEach((s) => ok(has(`${d.ing}_${s}`), `${d.id} art ${d.ing}_${s}`));
   if (d.season) { ok(D.SEASON[d.season] && D.SEASON[d.season].name, `${d.id} season name`); ok(has(d.season), `${d.id} season art ${d.season}`); }
 });
 ok(D.SEASON.chili && D.SEASON.chili.name === '辣椒' && has('chili'), '辣椒 uses chili art');
 ok(D.SEASON.basil && D.SEASON.basil.name === '九層塔' && has('basil'), '九層塔 art');
 ok(has('oil'), 'oil art');
+ok(has('soy') && D.SEASON.soy && D.SEASON.soy.name === '醬油', '醬油 art');
+ok(has('coldcase') && D.TABS.some((t) => t.id === 'cold' && t.name === '涼拌'), 'cold tab + coldcase art');
+ok(D.UPGRADES.cold && D.UPGRADES.cold.max === 1 && D.UPGRADES.cold.rank(0) === 1 && D.UPGRADES.cold.cost(0) === 6400, 'cold station $6,400 at 二廚, 1 slot');
 // 水族箱：裡面是活海鮮（*_live），拿出來／下鍋用料理部位（*_raw），兩張一定不同
 Object.entries(D.ING).filter(([, i]) => i.box === 'tank').forEach(([k]) => {
   ok(has(`${k}_live`), `tank ${k} live art`);
@@ -61,7 +65,7 @@ ok(D.dishImg(D.DISH.clam) !== D.dishImg(D.DISH.hardclam_basil), '炒蛤蜊 vs �
 
 // 2) 版面模擬（跟 p2.js stationLayout / pagedGrid / pagedRow 同一套規則）
 // v5：一個料理台的食材盡量一次全部列出 — 1 欄放不下就 2 欄；390x844（H=1558）一定一頁，375x667（H=1281）最多 2 頁
-const M = D.LAYOUT_MIN, W = 720, STATIONS = ['wok', 'fryer', 'steamer', 'stew'];
+const M = D.LAYOUT_MIN, W = 720, STATIONS = ['wok', 'fryer', 'steamer', 'stew', 'cold'];
 function rowGeom(n, avail, minW, maxW) {
   if (!n) return { per: 0, w: 0, pages: 0 };
   let per = n, aw = 0;
@@ -78,7 +82,7 @@ function colGeom(n, colH, rows1) {
 }
 function stationGeom(items, H) {
   const workTop = 596 + Math.round(0.4 * (H - 1240)), workBot = H - 86, top = workTop + 6, bot = workBot - 6;
-  const rack = items.filter((i) => i.kind !== 'ing'), tanks = items.filter((i) => i.kind === 'ing' && D.ING[i.k].box === 'tank'), baskets = items.filter((i) => i.kind === 'ing' && D.ING[i.k].box !== 'tank');
+  const rack = items.filter((i) => i.kind !== 'ing'), tanks = items.filter((i) => i.kind === 'ing' && D.ING[i.k] && (D.ING[i.k].box === 'tank' || D.ING[i.k].box === 'cold')), baskets = items.filter((i) => i.kind === 'ing' && D.ING[i.k] && D.ING[i.k].box !== 'tank' && D.ING[i.k].box !== 'cold');
   let midBot = bot, T = { pages: 0, w: 999 }, th = 0;
   if (tanks.length) { th = Math.max(M.tank + 24, Math.min(200, Math.floor((bot - top) * 0.3))); midBot = bot - th - 6; T = rowGeom(tanks.length, W - 36, M.tankW, 200); }
   const colH = midBot - top, rows1 = Math.floor((colH + M.gap) / (M.binMin + M.gap));

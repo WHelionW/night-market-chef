@@ -34,6 +34,13 @@
     // v5 炒飯：白飯（從櫃檯飯鍋盛）先下鍋，再加一樣已有的料（蝦、高麗菜、羊肉、中卷、螃蟹）＋調味；要多翻 4 下
     rice:     { name: '白飯',   t: 4.6, wp: 5.0, wo: 3.4, box: 'basket', toss: 4, binImg: 'ricecooker' },
     lobster:  { name: '龍蝦',   t: 5.6, wp: 4.4, wo: 3.0, steam: true, box: 'tank' },
+    // 涼拌小菜：預先備好、冷藏櫃拿 → 淋醬／ garnished → 裝盤（沒有火候）
+    cucumber: { name: '小黃瓜', t: 0, wp: 99, wo: 99, box: 'cold' },
+    tofu:     { name: '豆腐',   t: 0, wp: 99, wo: 99, box: 'cold' },
+    kelp:     { name: '海帶絲', t: 0, wp: 99, wo: 99, box: 'cold' },
+    dougan:   { name: '滷豆干', t: 0, wp: 99, wo: 99, box: 'cold' },
+    bamboo:   { name: '竹筍',   t: 0, wp: 99, wo: 99, box: 'cold' },
+    kouji:    { name: '雞肉',   t: 0, wp: 99, wo: 99, box: 'cold' },
   };
   // 調味料
   NM.SEASON = {
@@ -44,6 +51,7 @@
     sacha:   { name: '沙茶醬' },
     wuwei:   { name: '五味醬' },
     pepsalt: { name: '胡椒鹽' },
+    soy:     { name: '醬油' },
   };
 
   // 烹飪設備（料理會指定需要哪種設備）
@@ -52,6 +60,7 @@
     fryer:   { name: '炸鍋', desc: '放籃下鍋 → 看油溫冒泡 → 金黃時起鍋 → 甩油 → 撒胡椒鹽。' },
     steamer: { name: '蒸籠', desc: '食材放進蒸籠 → 蓋上蓋子等蒸氣 → 看到綠色區間打開、裝盤。不用翻，但蒸過頭會乾掉。' },
     stew:    { name: '燉鍋', desc: '食材放進砂鍋慢慢燉 → 時間比較長、可以同時照顧其他鍋 → 燉好再端出。' },
+    cold:    { name: '涼拌台', desc: '從冷藏櫃拿出備好的小菜 → 淋醬或撒配料 → 裝盤。不用開火，出餐最快。' },
   };
 
   // 料理：station 設備；cost＝食譜價（0＝開店就會）；rank＝需要階級；premium＝付費食譜包可提前解鎖
@@ -107,16 +116,23 @@
     { id: 'st_oyster',       station: 'stew',  ing: 'oyster', season: null,      name: '鮮蚵湯',     price: 155, rank: 3, cost: 8000, needs: 'stew' },
     { id: 'st_lamb',         station: 'stew',  ing: 'lamb',   season: null,      name: '羊肉爐',     price: 180, rank: 3, cost: 11000, needs: 'stew' },
     { id: 'st_lamb_sesame',  station: 'stew',  ing: 'lamb',   season: 'sesame',  name: '麻油羊肉爐', price: 200, rank: 4, cost: 16000, needs: 'stew' },
+    // 涼拌小菜：冷藏櫃拿現成＋淋醬（1～3 下），便宜、快、配熱炒
+    { id: 'c_cucumber_sesame', station: 'cold', ing: 'cucumber', season: 'sesame', name: '涼拌小黃瓜', price: 50, rank: 0, cost: 0, needs: 'cold' },
+    { id: 'c_tofu_soy',        station: 'cold', ing: 'tofu',     season: 'soy',    name: '皮蛋豆腐',   price: 55, rank: 1, cost: 0, needs: 'cold' },
+    { id: 'c_kelp_chili',      station: 'cold', ing: 'kelp',     season: 'chili',  name: '涼拌海帶絲', price: 60, rank: 1, cost: 0, needs: 'cold' },
+    { id: 'c_dougan',          station: 'cold', ing: 'dougan',   season: null,     name: '滷豆干',     price: 50, rank: 1, cost: 0, needs: 'cold' },
+    { id: 'c_bamboo_garlic',   station: 'cold', ing: 'bamboo',   season: 'garlic', name: '涼拌竹筍',   price: 65, rank: 2, cost: 0, needs: 'cold' },
+    { id: 'c_kouji_chili',     station: 'cold', ing: 'kouji',    season: 'chili',  name: '口水雞',     price: 80, rank: 2, cost: 0, needs: 'cold' },
   ];
   NM.DISH = {};
   NM.DISHES.forEach((d) => (NM.DISH[d.id] = d));
-  NM.KEY_PREFIX = { fryer: 'f_', steamer: 's_', stew: 'st_' };
+  NM.KEY_PREFIX = { fryer: 'f_', steamer: 's_', stew: 'st_', cold: 'c_' };
   NM.dishKey = (station, ing, season, add) => (NM.KEY_PREFIX[station] || '') + ing + (add ? '_' + add : '') + (season ? '_' + season : '');
   NM.RICE_ADD = ['shrimp', 'cabbage', 'lamb', 'squid', 'crab'];   // 可以加進炒飯的料（都是已有的食材）
   // v4：食譜費 ×1.3（四捨五入到 100）
   NM.DISHES.forEach((d) => (d.cost = Math.round((d.cost * 1.3) / 100) * 100));
   // 同食材不同調味的菜，用專屬圖示（點菜單上一眼分得出來）
-  NM.DISH_ART = ['rice_garlic', 'rice_cabbage', 'rice_shrimp', 'rice_squid_basil', 'rice_lamb_sacha', 'rice_crab', 'cabbage_garlic', 'veg_sacha', 'clam_basil', 'hardclam_chili', 'squid_sacha', 'f_squid_pepsalt', 'lamb_basil', 'cuttle_basil', 's_lobster_garlic', 'clam', 'hardclam_basil', 'veg_garlic', 'shrimp_garlic', 'squid', 'squid_basil', 'crab', 'crab_chili', 'lobster', 's_clam', 's_shrimp_garlic', 's_squid_wuwei', 's_crab', 'st_clam_garlic', 'st_oyster', 'st_lamb', 'st_lamb_sesame'];
+  NM.DISH_ART = ['rice_garlic', 'rice_cabbage', 'rice_shrimp', 'rice_squid_basil', 'rice_lamb_sacha', 'rice_crab', 'cabbage_garlic', 'veg_sacha', 'clam_basil', 'hardclam_chili', 'squid_sacha', 'f_squid_pepsalt', 'lamb_basil', 'cuttle_basil', 's_lobster_garlic', 'clam', 'hardclam_basil', 'veg_garlic', 'shrimp_garlic', 'squid', 'squid_basil', 'crab', 'crab_chili', 'lobster', 's_clam', 's_shrimp_garlic', 's_squid_wuwei', 's_crab', 'st_clam_garlic', 'st_oyster', 'st_lamb', 'st_lamb_sesame', 'c_cucumber_sesame', 'c_tofu_soy', 'c_kelp_chili', 'c_dougan', 'c_bamboo_garlic', 'c_kouji_chili'];
   NM.dishImg = (d) => { if (!d) return 'plate'; if (d.tap) return d.img || 'draft_mug'; if (d.drink) return d.img || d.id; if (NM.DISH_ART.includes(d.id)) return `dish_${d.id}`; if (d.beer) return 'beer_open'; if (d.station === 'fryer') return `${d.ing}_fried`; return d.ing ? `${d.ing}_ok` : 'plate'; };
 
   // 場地
@@ -180,6 +196,7 @@
     fryer:     { cat: 'kitchen', name: '炸鍋', max: 4, cost: L([6000, 12000, 24000, 45000]), rank: L([1, 2, 3, 4]), desc: (lv) => (lv ? `炸鍋 ${lv} → ${lv + 1} 口（2×2 排列）` : '新設備！解鎖炸物（附送食譜「鹹酥溪蝦」）') },
     steamer:   { cat: 'kitchen', name: '蒸籠', max: 4, cost: L([10000, 14000, 26000, 48000]), rank: L([2, 3, 4, 4]), desc: (lv) => (lv ? `蒸籠 ${lv} → ${lv + 1} 座（2×2 排列）` : '新設備！清蒸海鮮不用翻鍋（附送食譜「清蒸蛤蜊」）') },
     stew:      { cat: 'kitchen', name: '燉鍋', max: 4, cost: L([14000, 18000, 32000, 56000]), rank: L([3, 4, 4, 5]), desc: (lv) => (lv ? `燉鍋 ${lv} → ${lv + 1} 口（2×2 排列）` : '新設備！慢燉湯品（附送食譜「蒜頭蛤蜊湯」）') },
+    cold:      { cat: 'kitchen', name: '涼拌台', max: 1, cost: L([4000]), rank: L([1]), desc: () => '新設備！冷藏櫃拿現成小菜、淋醬就上桌（附送食譜「涼拌小黃瓜」）' },
     stability: { cat: 'kitchen', name: '穩定火候', max: 5, cost: L([800, 1600, 3200, 6000, 11000]), rank: L([0, 0, 1, 2, 3]), desc: () => '完美熟度區間 +15%（比較不容易焦）' },
     stove:     { cat: 'kitchen', name: '快速爐', max: 4, cost: L([1500, 4000, 9000, 18000]), rank: L([0, 1, 2, 3]), desc: () => '所有料理熟得更快 +8%' },
     fryTemp:   { cat: 'kitchen', name: '恆溫炸鍋', max: 2, cost: L([3000, 8000]), rank: L([1, 2]), desc: () => '油溫更穩、金黃區間 +20%', needs: 'fryer' },
@@ -275,15 +292,15 @@
   // 客人類型（全身立繪：c_<id>_walk / _sit / _eat）。minor＝未成年：絕對不點酒精飲料
   // fav＝偏好的菜（會比較常點）、beer＝點啤酒傾向、pat＝耐心倍率
   NM.CHAR_INFO = {
-    office:  { name: '上班族',   minor: false, beer: 1.3, pat: 0.95, fav: ['veg_garlic', 'shrimp'] },
-    auntie:  { name: '菜市場阿姨', minor: false, beer: 0.4, pat: 1.1, fav: ['veg', 'cabbage', 'loofah_sesame'] },
-    taike:   { name: '台客',     minor: false, beer: 1.8, pat: 0.85, fav: ['clam', 'lamb_sacha', 'chive_chili', 'rice_lamb_sacha'] },
-    student: { name: '高中生',   minor: true,  beer: 0,   pat: 1.0, fav: ['f_shrimp_pepsalt', 'squid', 'veg', 'rice_shrimp', 'rice_garlic'] },
+    office:  { name: '上班族',   minor: false, beer: 1.3, pat: 0.95, fav: ['veg_garlic', 'shrimp', 'c_kelp_chili'] },
+    auntie:  { name: '菜市場阿姨', minor: false, beer: 0.4, pat: 1.1, fav: ['veg', 'cabbage', 'loofah_sesame', 'c_cucumber_sesame', 'c_tofu_soy'] },
+    taike:   { name: '台客',     minor: false, beer: 1.8, pat: 0.85, fav: ['clam', 'lamb_sacha', 'chive_chili', 'rice_lamb_sacha', 'c_kouji_chili'] },
+    student: { name: '高中生',   minor: true,  beer: 0,   pat: 1.0, fav: ['f_shrimp_pepsalt', 'squid', 'veg', 'rice_shrimp', 'rice_garlic', 'c_tofu_soy'] },
     grandpa: { name: '老伯',     minor: false, beer: 0.8, pat: 1.25, fav: ['hakka', 'oyster', 'clam'] },
     worker:  { name: '工人',     minor: false, beer: 1.6, pat: 0.9, fav: ['lamb_sacha', 'shrimp', 'cabbage', 'rice_cabbage', 'rice_lamb_sacha'] },
     lady:    { name: '小資女',   minor: false, beer: 0.7, pat: 1.0, fav: ['hardclam_basil', 'loofah_sesame', 'squid_basil'] },
     uncle:   { name: '阿伯',     minor: false, beer: 1.4, pat: 1.05, fav: ['crab', 'clam', 'f_oyster_pepsalt'] },
-    granny:  { name: '阿嬤',     minor: false, beer: 0,   pat: 1.3, fav: ['cabbage', 'loofah_sesame', 'veg'] },
+    granny:  { name: '阿嬤',     minor: false, beer: 0,   pat: 1.3, fav: ['cabbage', 'loofah_sesame', 'veg', 'c_dougan', 'c_cucumber_sesame'] },
     tourist: { name: '外國觀光客', minor: false, beer: 1.5, pat: 1.1, fav: ['shrimp', 'f_shrimp_pepsalt', 'chive_chili'] },
   };
   // 常見客群組合（情侶、家庭、同事）：人數剛好時有機會整組出現
@@ -386,20 +403,21 @@
   NM.regularBonus = (aff) => Math.min(0.15, 0.03 * Math.floor(aff / 2));
 
   // 料理台分頁（資料驅動：之後加新設備、新飲料只要加在這裡）
-  // wok / fryer / steamer / stew / drinks 都已實作；買了對應升級才解鎖（未買顯示「未解鎖」）。roadmap 才會顯示「即將推出」，目前沒有。
+  // wok / fryer / steamer / stew / cold / drinks 都已實作；買了對應升級才解鎖（未買顯示「未解鎖」）。roadmap 才會顯示「即將推出」。
   NM.TABS = [
     { id: 'wok',    name: '炒鍋', icon: 'wok' },
     { id: 'fryer',  name: '炸物', icon: 'fryer', needs: 'fryer' },
     { id: 'steamer', name: '蒸籠', icon: 'steamer', needs: 'steamer' },
     { id: 'stew',   name: '燉鍋', icon: 'stewpot', needs: 'stew' },
+    { id: 'cold',   name: '涼拌', icon: 'coldcase', needs: 'cold' },
     { id: 'drinks', name: '飲料', icon: 'beer' },
   ];
   // 每個分頁最多幾個食材格（版面保證放得下，今日菜單會依此挑選）
-  NM.TRAY_CAP = { wok: 9, fryer: 6, steamer: 6, stew: 6 };
+  NM.TRAY_CAP = { wok: 9, fryer: 6, steamer: 6, stew: 6, cold: 8 };
   // 同一種設備最多幾口（炸鍋／蒸籠／燉鍋都是 2×2；炒鍋另外算）
   NM.POT_MAX = 4;
   // 炒鍋火力列：鍋子正下方獨立一條（h 高、gap 和翻鍋區的空隙、pad 觸控區多出的邊、每格寬 segMin～segMax）
-  NM.ASSET_V = '623'; // 素材快取版本：換圖時加一，iPhone Safari 才不會拿到舊圖
+  NM.ASSET_V = '626'; // 素材快取版本：換圖時加一，iPhone Safari 才不會拿到舊圖
   NM.HEAT_STRIP = { h: 60, gap: 10, pad: 14, segMin: 60, segMax: 104 };
   const uniq = (a) => [...new Set(a)];
   // 某分頁需要的食材格：[{ kind: 'oil'|'ing'|'season', k }]（每樣只出現一次）
@@ -411,9 +429,9 @@
     const seas = uniq(ds.flatMap((d) => parts(d).seasons));
     const out = [];
     if (station === 'wok') out.push({ kind: 'oil', k: 'oil' });
-    ings.filter((k) => NM.ING[k].box !== 'tank').forEach((k) => out.push({ kind: 'ing', k }));
+    ings.filter((k) => NM.ING[k].box !== 'tank' && NM.ING[k].box !== 'cold').forEach((k) => out.push({ kind: 'ing', k }));
     seas.forEach((k) => out.push({ kind: 'season', k }));
-    ings.filter((k) => NM.ING[k].box === 'tank').forEach((k) => out.push({ kind: 'ing', k }));
+    ings.filter((k) => NM.ING[k].box === 'tank' || NM.ING[k].box === 'cold').forEach((k) => out.push({ kind: 'ing', k }));
     if (station === 'fryer') out.push({ kind: 'oil', k: 'oil' });
     return out;
   };
@@ -629,7 +647,7 @@
   };
 
   // ---- 步驟計價：步驟越多、食材越好、設備越久 → 越貴（同一套公式算所有菜，新菜也一樣）----
-  NM.ING_VALUE = { veg: 30, cabbage: 33, rice: 44, loofah: 40, chive: 40, clam: 52, hardclam: 62, shrimp: 58, oyster: 64, squid: 64, lamb: 78, hakka: 80, cuttle: 86, crab: 132, lobster: 195 };
+  NM.ING_VALUE = { veg: 30, cabbage: 33, rice: 44, loofah: 40, chive: 40, clam: 52, hardclam: 62, shrimp: 58, oyster: 64, squid: 64, lamb: 78, hakka: 80, cuttle: 86, crab: 132, lobster: 195, cucumber: 22, tofu: 26, kelp: 24, dougan: 28, bamboo: 26, kouji: 36 };
   NM.STEP_VALUE = 12;
   NM.dishSteps = (d) => {
     if (!d || d.beer || d.drink) return 2;
@@ -637,13 +655,14 @@
     if (st === 'wok') return 1 + ex + (ing.toss || 2) + 1;
     if (st === 'fryer') return 5 + ex;
     if (st === 'steamer') return 3 + ex;
+    if (st === 'cold') return 2 + ex;
     return 2 + ex;
   };
   NM.basePrice = (d) => {
     if (!d || d.beer || d.drink) return d ? d.price : 0;
     const p = NM.dishParts(d), v = NM.ING_VALUE[d.ing] || 60;
     const addV = p.adds.reduce((a, k) => a + 0.55 * (NM.ING_VALUE[k] || 50), 0);
-    const stB = { wok: 0, fryer: 14, steamer: 20, stew: 28 }[d.station || 'wok'];
+    const stB = { wok: 0, fryer: 14, steamer: 20, stew: 28, cold: -6 }[d.station || 'wok'];
     return Math.round(((v + addV + NM.STEP_VALUE * NM.dishSteps(d) + stB) * (1 + 0.1 * (d.rank || 0)) * (d.kungfu ? 1.1 : 1)) / 5) * 5;
   };
   NM.DISHES.forEach((d) => { if (!d.beer && !d.drink) { d.price0 = d.price; d.price = NM.basePrice(d); } d.cost = 0; });
@@ -664,7 +683,7 @@
     kf_sanxian: { mast: { squid_basil: 3, clam_basil: 2 } }, kf_sanbei: { mast: { lamb_basil: 3 } }, kf_shacha: { mast: { lamb_sacha: 3, squid_sacha: 2 } },
     kf_hakka: { mast: { hakka: 3, chive_chili: 3 } }, kf_rice: { mast: { rice_shrimp: 3, rice_squid_basil: 2 } }, kf_crab: { mast: { crab_chili: 3 } },
   };
-  const DAY_GATE = { cabbage: 2, shrimp: 3, rice_garlic: 4, d_draft: 4 };   // 學徒期的菜：開店第幾天自動學會（取代以前的 $600～$1,200 食譜費）
+  const DAY_GATE = { cabbage: 2, shrimp: 3, rice_garlic: 4, d_draft: 4, c_tofu_soy: 3, c_kelp_chili: 4, c_dougan: 5 };   // 學徒期的菜：開店第幾天自動學會（取代以前的 $600～$1,200 食譜費）
   NM.DISHES.forEach((d) => { d.unlock = UNL[d.id] || { rank: d.rank || 0, day: DAY_GATE[d.id] || 0 }; });
   // 解鎖條件文字
   NM.unlockText = (d) => {
