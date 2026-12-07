@@ -44,7 +44,8 @@ def simulate(days=120, ads=False, deluxe=False, starter=False, verbose=True, per
         lanes = 1 + 0.65 * (woks - 1) + st_l(U['fryer'], 0.6, 0.3) + st_l(U.get('steamer', 0), 0.45, 0.22) + st_l(U.get('stew', 0), 0.35, 0.18) + 0.35 * U['cook2'] + 0.3 * U['automachine']
         capacity = 150 / per * lanes
         # v5：外場幫手（收錢＋上菜，原收銀員併入）、清潔阿姨 Lv2+ 也會收錢；加開桌數減少排隊流失
-        eff = min(0.97, EFF + 0.04 * U['waiter'] + 0.01 * max(0, U['helper'] - 1) + 0.015 * U['dishwasher'] + 0.02 * U.get('tableN', 0))
+        # v6：洗碗機自動洗碗；阿姨各級也會洗碗（較慢、可疊加）→ 盤子比較不容易卡住
+        eff = min(0.97, EFF + 0.04 * U['waiter'] + 0.01 * max(0, U['helper'] - 1) + 0.008 * U['helper'] + 0.015 * U['dishwasher'] + 0.02 * U.get('tableN', 0))
         served_food = min(dishes, capacity) * eff
         F = D['fridge'][min(len(D['fridge']) - 1, S['up'].get('fridge', 0))]
         served_beer = beers * (0.78 + 0.04 * F['slots']) * (1.06 if F['autoOpen'] else 1) * (1.04 if F['autoServe'] else 1) + demand * 0.05 * F['drinks']
