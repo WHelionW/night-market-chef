@@ -354,26 +354,84 @@ fs.mkdirSync(OUT, { recursive: true });
   await p.screenshot({ path: fridgePanelPath });
   const fridgeClosePath = `${OUT}/draft_drink_fridge_btns_390x844.png`;
   await p.screenshot({ path: fridgeClosePath, clip: await panelClip() });
-  const coexist = await p.evaluate(() => {
+  const measureSlotPair = () => p.evaluate(() => {
     const s = NMPlay.scene();
-    s.beerSlots.forEach((b) => { if (b.state) s.clearBeer(b); });
-    s.placeBeer(s.beerSlots[0]);
-    s.pourStart();
-    const P = NM.DRAFT;
-    while (s.draft.pouring && s.draft.f < (P.perfect[0] + P.perfect[1]) / 2) s.stepDraft(1 / 60);
-    if (s.draft.pouring) s.pourEnd();
-    const bottle = s.beerSlots.find((b) => b.state === 'closed');
-    const mug = s.beerSlots.find((b) => b.state === 'open' && b.draft);
+    const mugSlot = s.beerSlots.find((b) => b.state === 'open' && b.draft);
+    const other = s.beerSlots.find((b) => b !== mugSlot && b.state && b.img);
+    const mugImg = mugSlot && mugSlot.img && mugSlot.img.list && mugSlot.img.list[0];
+    const bot = other && other.img;
+    if (!mugImg || !bot) return { ok: false, reason: 'missing pair' };
+    const mugH = mugImg.displayHeight, mugW = mugImg.displayWidth;
+    const botH = bot.displayHeight, botW = bot.displayWidth;
+    const gap = Math.abs(other.x - mugSlot.x) - mugW / 2 - botW / 2;
+    const shadowY = other.y + 60;
     return {
       slots: s.beerSlots.length,
-      bottle: bottle ? bottle.i : null,
-      mug: mug ? mug.i : null,
-      overlap: !!(bottle && mug && bottle.i === mug.i),
+      bottle: other.i,
+      mug: mugSlot.i,
+      drink: other.drink || 'beer',
+      state: other.state,
+      mugH: +mugH.toFixed(1), mugW: +mugW.toFixed(1),
+      botH: +botH.toFixed(1), botW: +botW.toFixed(1),
+      taller: botH > mugH + 8,
+      gap: +gap.toFixed(1),
+      overlap: gap < 4,
+      shadowY: +shadowY.toFixed(1),
+      botBottom: +bot.y.toFixed(1),
+      onShadow: Math.abs(bot.y - shadowY) < 4,
       pouring: s.draft.pouring,
     };
   });
-  const coexistPath = `${OUT}/draft_pour_coexist_390x844.png`;
-  await p.screenshot({ path: coexistPath });
+  const snapPair = async (placeFn, shotName) => {
+    await p.evaluate((placeFn) => {
+      const s = NMPlay.scene();
+      s.beerSlots.forEach((b) => { if (b.state) s.clearBeer(b); });
+      const fn = s[placeFn];
+      fn.call(s, s.beerSlots[0]);
+      const img = s.beerSlots[0].img;
+      if (img) { s.tweens.killTweensOf(img); s.fitSlotDrink(img, s.beerSlots[0]); }
+      if (placeFn === 'placeBeer') s.openBeer(s.beerSlots[0]);
+      s.pourStart();
+      const P = NM.DRAFT;
+      while (s.draft.pouring && s.draft.f < (P.perfect[0] + P.perfect[1]) / 2) s.stepDraft(1 / 60);
+      if (s.draft.pouring) s.pourEnd();
+      s.children.list.slice().forEach((o) => { if (o.depth === 220 && o.destroy) o.destroy(); });
+    }, placeFn);
+    await p.waitForTimeout(80);
+    const m = await measureSlotPair();
+    const path = `${OUT}/${shotName}`;
+    await p.screenshot({ path });
+    return { m, path };
+  };
+  const beerPair = await snapPair('placeBeer', 'draft_slot_bottle_vs_mug_390x844.png');
+  const coexist = beerPair.m;
+  const coexistPath = beerPair.path;
+  const servedBottle = await p.evaluate(() => {
+    const s = NMPlay.scene();
+    const table = s.tables.find((t) => !t.disabled);
+    const slot = s.beerSlots.find((b) => b.state === 'open' && !b.draft);
+    if (!slot || !table) return { ok: false, reason: 'no bottle or table' };
+    const char = (NM.CHARS && NM.CHARS[0]) || 'uncle';
+    if (table.party) {
+      const pt = table.party;
+      pt.order = ['beer']; pt.got = [false]; pt.state = 'wait';
+    } else {
+      const pt = s.makeParty();
+      pt.order = ['beer']; pt.got = [false]; pt.size = 1; pt.chars = [char];
+      pt.members = [s.mkPerson(char, table.x)];
+      pt.members[0].y = s.L.floorY;
+      s.setPose(pt.members[0], 'sit');
+      pt.t = table.i; pt.state = 'wait'; pt.seatT = s.st.time;
+      table.party = pt; s.parties.push(pt);
+      s.placeOrder(pt);
+    }
+    table.dirty = false;
+    const beer0 = s.st.beer || 0;
+    const ok = s.serve(table, { key: 'beer', beer: true }, () => s.clearBeer(slot), slot);
+    return { ok, beerInc: (s.st.beer || 0) > beer0, slotEmpty: !slot.state, say: s.lastSay || '' };
+  });
+  const sodaPair = await snapPair('placeSoda', 'draft_slot_soda_vs_mug_390x844.png');
+  const sodaPath = sodaPair.path;
 
   // 用真實 update 迴圈按住到綠帶（timeScale=1）
   await resetPour();
@@ -431,9 +489,15 @@ fs.mkdirSync(OUT, { recursive: true });
   const blockedOk = blocked.slots === 1 && blocked.bottle === 'closed' && !blocked.pouring && !blocked.stage;
   if (!blockedOk) fail++;
   lines.push(`${blockedOk ? 'OK' : 'FAIL'} 1-slot bottle blocks pour ${JSON.stringify(blocked)}`);
-  const coexistOk = coexist.slots >= 2 && coexist.bottle != null && coexist.mug != null && !coexist.overlap;
+  const coexistOk = coexist.slots >= 2 && coexist.bottle != null && coexist.mug != null && !coexist.overlap && coexist.taller && coexist.onShadow;
   if (!coexistOk) fail++;
-  lines.push(`${coexistOk ? 'OK' : 'FAIL'} 2-slot bottle + pour coexist ${JSON.stringify(coexist)}`);
+  lines.push(`${coexistOk ? 'OK' : 'FAIL'} 2-slot opened bottle taller than mug ${JSON.stringify(coexist)}`);
+  const sodaOk = sodaPair.m && sodaPair.m.taller && sodaPair.m.onShadow && !sodaPair.m.overlap && sodaPair.m.drink === 'd_soda';
+  if (!sodaOk) fail++;
+  lines.push(`${sodaOk ? 'OK' : 'FAIL'} 2-slot soda taller than mug ${JSON.stringify(sodaPair.m)}`);
+  const servedBottleOk = !!(servedBottle && servedBottle.ok && servedBottle.beerInc && servedBottle.slotEmpty);
+  if (!servedBottleOk) fail++;
+  lines.push(`${servedBottleOk ? 'OK' : 'FAIL'} served center bottle to table ${JSON.stringify(servedBottle)}`);
   const liveOk = liveHold.slot === 'perfect' || liveHold.slot === 'ok';
   if (!liveOk) fail++;
   lines.push(`${liveOk ? 'OK' : 'FAIL'} live mouse hold → ${JSON.stringify(liveHold)}`);
@@ -449,9 +513,9 @@ fs.mkdirSync(OUT, { recursive: true });
   lines.push(`${fridgeWide ? 'OK' : 'FAIL'} fridge buttons ${JSON.stringify(fridgeBtns)} (before beer ${JSON.stringify(beforeBtns.fridge.beer)})`);
   if (errs.length) { fail++; lines.push('pageErrors ' + errs.join(' | ')); }
   else lines.push('pageErrors=0');
-  const shots = [fullPath, closePath, midFullPath, midClosePath, tapCardPath, pouredPath, servedPath, coexistPath, cratePanelPath, crateClosePath, fridgePanelPath, fridgeClosePath, `${OUT}/draft_pour_after_hold_390x844.png`];
+  const shots = [fullPath, closePath, midFullPath, midClosePath, tapCardPath, pouredPath, servedPath, coexistPath, sodaPath, cratePanelPath, crateClosePath, fridgePanelPath, fridgeClosePath, `${OUT}/draft_pour_after_hold_390x844.png`];
   lines.push(`shots ${shots.join(' ')}`);
-  const summary = { fail, meta, results, align, hintBox, poured, served, blocked, coexist, liveHold, crateBtns, fridgeBtns, beforeBtns, errs, shots };
+  const summary = { fail, meta, results, align, hintBox, poured, served, servedBottle, blocked, coexist, soda: sodaPair.m, liveHold, crateBtns, fridgeBtns, beforeBtns, errs, shots };
   fs.writeFileSync(`${OUT}/draft_pour_log.json`, JSON.stringify(summary, null, 2));
   console.log(lines.join('\n'));
   console.log(JSON.stringify(summary));

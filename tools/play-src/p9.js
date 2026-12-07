@@ -164,6 +164,34 @@
       const room = Math.max(160, trayTop - (L.workTop + 40));
       return n <= 1 ? Math.min(260, room) : n === 2 ? Math.min(200, room) : Math.min(156, room);
     },
+    slotShadowY(slot) { return slot.y + 60; },
+    // 中間瓶裝要比生啤杯高；等比縮放，兩格並排不重疊，瓶底對準影子。
+    slotDrinkH() { return this.draftMugH() + 40; },
+    fitSlotDrink(img, slot) {
+      const n = (this.beerSlots || []).length || 1;
+      const mugH = this.draftMugH(), shadowY = this.slotShadowY(slot), L = this.L;
+      const maxH = Math.max(mugH + 28, shadowY - (L.workTop + 8));
+      const wantH = Math.min(this.slotDrinkH(), maxH);
+      const sp = n >= 2 ? Math.abs(this.beerSlots[1].x - this.beerSlots[0].x) : 240;
+      const maxW = Math.max(64, sp - 24);
+      img.setOrigin(0.5, 1);
+      img.setScale(Math.min(wantH / img.height, maxW / img.width));
+      img.setPosition(slot.x, shadowY);
+      return img;
+    },
+    syncSlotZone(slot) {
+      if (!slot || !slot.zone) return;
+      if (slot.img && slot.img.displayHeight) {
+        const w = Math.max(slot.zoneW || 0, slot.img.displayWidth + 20);
+        const h = Math.max(slot.zoneH || 0, slot.img.displayHeight + 24);
+        const cy = slot.img.originY === 1 ? slot.img.y - slot.img.displayHeight / 2 : slot.img.y;
+        slot.zone.setSize(w, h);
+        slot.zone.setPosition(slot.x, cy);
+      } else {
+        slot.zone.setSize(slot.zoneW, slot.zoneH);
+        slot.zone.setPosition(slot.x, slot.y);
+      }
+    },
     draftFillTex(f) {
       if (f > 1 && this.textures.exists('draft_mug')) return 'draft_mug';
       if (this.textures.exists('draft_fill_3')) return 'draft_fill_3';

@@ -778,7 +778,7 @@
       const fh = this.drinkPanelH(), fy = L.workBot - fh;
       const nb = cfg.beerSlots || 1;
       const cy = (L.workTop + fy) / 2 + 4;
-      const sp = Math.min(150, (W - 300) / Math.max(1, nb));
+      const sp = Math.min(nb <= 2 ? 196 : 150, (W - 268) / Math.max(1, nb));
       this.beerSlots = Array.from({ length: nb }, (_, i) => {
         const x = W / 2 + (i - (nb - 1) / 2) * sp, y = cy;
         const ring = this.add.ellipse(x, y + 60, 110, 30, 0x000000, 0.25).setDepth(40);
@@ -1442,7 +1442,12 @@
       if (r.type === 'fry') { const fr = (this.fryers && this.fryers[r.i || 0]), f = fr.food; return fr.burnt ? `${f.ing}_burnt` : `${f.ing}_fried`; }
       if (r.type === 'pot') { const u = this.potUnit(r); return `${u.food.ing}_${u.burnt ? 'burnt' : 'ok'}`; }
       if (r.type === 'board' && this.coldBoard && this.coldBoard.food) return `${this.coldBoard.food.ing}_ok`;
-      if (r.type === 'beerslot') { const b = this.beerSlots[r.i]; return b.draft ? 'draft_mug' : (b.state === 'open' ? 'beer_open' : 'beer'); }
+      if (r.type === 'beerslot') {
+        const b = this.beerSlots[r.i];
+        if (b.draft) return 'draft_mug';
+        if (b.drink && b.drink !== 'beer') return b.drink;
+        return b.state === 'open' ? 'beer_open' : 'beer';
+      }
       return null;
     }
     beginDrag(d) {
@@ -1481,8 +1486,12 @@
         p.img.setAlpha(0.35); p.food.setVisible(false); if (p.sIcon) p.sIcon.setVisible(false);
       } else {
         const im = this.add.image(0, 0, this.ghostTex(d));
-        const big = r.type === 'wok' || r.type === 'fry' || r.type === 'pot' || r.type === 'board' ? 150 : D.ING[r.item] ? 130 : 96;
-        im.setScale(Math.min(big / im.width, (big * 1.2) / im.height));
+        const slot = r.type === 'beerslot' ? this.beerSlots[r.i] : null;
+        if (slot && slot.img && slot.img.scaleX) im.setScale(slot.img.scaleX);
+        else {
+          const big = r.type === 'wok' || r.type === 'fry' || r.type === 'pot' || r.type === 'board' ? 150 : D.ING[r.item] ? 130 : 96;
+          im.setScale(Math.min(big / im.width, (big * 1.2) / im.height));
+        }
         g.add(im);
         if ((r.type === 'wok' && this.woks[r.i].burnt) || (r.type === 'fry' && (this.fryers && this.fryers[r.i || 0]).burnt) || (r.type === 'pot' && this.potUnit(r).burnt)) im.setTint(0x888888);
       }
@@ -1558,7 +1567,11 @@
       if (v === 'cold' && this.coldBoard) { const u = this.coldBoard; if (inStation(u.x, u.y, 250 * u.sz, 210 * u.sz)) return { kind: 'board', u }; }
       const stacked = this.plates.length > 3;
       for (const p of this.plates) if (inR(p.x, p.y, p.sp || 120, stacked ? (p.ph || 50) + 12 : L.passH)) return { kind: 'plate', p };
-      if (v === 'drinks') for (const b of this.beerSlots) if (inR(b.x, b.y - 10, 100, 170)) return { kind: 'beerslot', b };
+      if (v === 'drinks') for (const b of this.beerSlots) {
+        const iw = (b.img && b.img.displayWidth) || 100, ih = (b.img && b.img.displayHeight) || 170;
+        const cy = (b.img && b.img.originY === 1) ? b.img.y - ih / 2 : b.y - 10;
+        if (inR(b.x, cy, Math.max(110, iw + 16), Math.max(180, ih + 20))) return { kind: 'beerslot', b };
+      }
       const tp = this.ticketAt(x, y); if (tp) { const t = this.tables[tp.t]; if (t) return { kind: 'table', t }; }
       const top = L.hud, bot = L.floorY + 20;
       for (const t of this.tables) if (!t.disabled && inR(t.x, (top + bot) / 2, 200, bot - top)) return { kind: 'table', t };
@@ -1605,6 +1618,7 @@
         else if (D.DISH[it] && D.DISH[it].drink && t.kind === 'table') { if (!this.takeStock()) { this.say('補貨中…再等一下', t.t.x, this.L.tableY); } else ok = this.serve(t.t, { key: it, beer: true }, () => {}, r.slot || { x: t.t.x, y: this.L.workTop }); }
         else if (D.DISH[it] && D.DISH[it].drink) this.say('拖到點這杯飲料的客人桌上', this.input.activePointer.worldX, this.L.workTop + 40);
         else if (it === 'beer' && t.kind === 'beerslot') ok = this.placeBeer(t.b);
+        else if (it === 'd_soda' && t.kind === 'beerslot') ok = this.placeSoda(t.b);
         else if (it === 'beer' && t.kind === 'table') this.say('先放到檯子上，再用開瓶器開瓶', t.t.x, this.L.tableY);
         else if (it === 'beer' && t.kind === 'plate') this.say('啤酒不用裝盤，放到檯子上再開瓶', t.p.x, t.p.y - 50);
         else if (it === 'opener' && t.kind === 'beerslot') ok = this.openBeer(t.b);
@@ -1644,7 +1658,7 @@
         if (b.state === 'pouring') { this.say('還在倒酒，先放開拉霸', b.x, b.y - 80); return false; }
         if (t.kind === 'table') {
           if (b.state !== 'open') this.say(b.draft ? '先把生啤倒好' : '先用開瓶器開瓶！', b.x, b.y - 80);
-          else ok = this.serve(t.t, { key: b.draft ? 'd_draft' : 'beer', beer: true, draft: b.draft }, () => this.clearBeer(b), b);
+          else ok = this.serve(t.t, { key: b.draft ? 'd_draft' : (b.drink || 'beer'), beer: true, draft: b.draft }, () => this.clearBeer(b), b);
         } else if (t.kind === 'bin') { this.trashBeer(b); ok = true; }
         else this.say('飲料不用裝盤，直接拖到客人桌上', b.x, b.y - 80);
       }
@@ -2015,21 +2029,38 @@
       if (b.state === 'pouring') { this.say('這裡正在倒生啤', b.x, b.y - 80); return false; }
       if (b.state) { this.say('這裡已經有啤酒了', b.x, b.y - 80); return false; }
       if (!this.takeStock()) return false;
-      b.state = 'closed';
-      b.img = this.add.image(b.x, b.y - 8, 'beer').setDepth(44); b.img.setScale(130 / b.img.height); this.addToView('drinks', b.img);
-      this.tweens.add({ targets: b.img, y: { from: b.y - 40, to: b.y - 8 }, duration: 220, ease: 'Bounce.out' });
+      b.state = 'closed'; b.drink = 'beer'; b.draft = null;
+      b.img = this.add.image(b.x, b.y, 'beer').setDepth(44);
+      this.fitSlotDrink(b.img, b); this.addToView('drinks', b.img); this.syncSlotZone(b);
+      const sh = this.slotShadowY(b);
+      this.tweens.add({ targets: b.img, y: { from: sh - 40, to: sh }, duration: 220, ease: 'Bounce.out' });
       Sfx.clang(); this.markHint('beer');
       if (this.cfg.beertower) this.time.delayedCall(350, () => b.state === 'closed' && this.openBeer(b));
       return true;
     }
+    placeSoda(b) {
+      if (b.state === 'pouring') { this.say('這裡正在倒生啤', b.x, b.y - 80); return false; }
+      if (b.state) { this.say('這裡已經有飲料了', b.x, b.y - 80); return false; }
+      if (!this.takeStock()) return false;
+      b.state = 'open'; b.drink = 'd_soda'; b.draft = null;
+      b.img = this.add.image(b.x, b.y, 'd_soda').setDepth(44);
+      this.fitSlotDrink(b.img, b); this.addToView('drinks', b.img); this.syncSlotZone(b);
+      const sh = this.slotShadowY(b);
+      this.tweens.add({ targets: b.img, y: { from: sh - 40, to: sh }, duration: 220, ease: 'Bounce.out' });
+      Sfx.clang(); this.markHint('beer');
+      return true;
+    }
     openBeer(b) {
       if (b.state === 'pouring') { this.say('還在倒生啤', b.x, b.y - 80); return false; }
+      if (b.drink === 'd_soda') { this.say('汽水不用開瓶', b.x, b.y - 80); return false; }
       if (b.state !== 'closed') { this.say(b.state ? '已經開了' : '先拿啤酒過來', b.x, b.y - 80); return false; }
-      b.state = 'open'; b.img.setTexture('beer_open'); b.img.setScale(130 / b.img.height);
-      Sfx.pop(); this.foam.explode(26, b.x, b.y - 56);
-      const cap = this.add.circle(b.x, b.y - 58, 7, 0xd4a017).setDepth(80).setStrokeStyle(2, 0x3a1606);
-      this.tweens.add({ targets: cap, x: b.x + rnd(-80, 80), y: b.y - 170, angle: 720, duration: 380, ease: 'Quad.out', onComplete: () => this.tweens.add({ targets: cap, y: b.y + 30, alpha: 0, duration: 300, onComplete: () => cap.destroy() }) });
-      this.floatTxt('啵！', b.x, b.y - 100, '#fffdf0');
+      b.state = 'open'; b.img.setTexture('beer_open');
+      this.fitSlotDrink(b.img, b); this.syncSlotZone(b);
+      const top = b.img.y - b.img.displayHeight;
+      Sfx.pop(); this.foam.explode(26, b.x, top + 24);
+      const cap = this.add.circle(b.x, top + 18, 7, 0xd4a017).setDepth(80).setStrokeStyle(2, 0x3a1606);
+      this.tweens.add({ targets: cap, x: b.x + rnd(-80, 80), y: top - 110, angle: 720, duration: 380, ease: 'Quad.out', onComplete: () => this.tweens.add({ targets: cap, y: b.y + 30, alpha: 0, duration: 300, onComplete: () => cap.destroy() }) });
+      this.floatTxt('啵！', b.x, top - 20, '#fffdf0');
       this.markHint('open');
       return true;
     }
@@ -2040,9 +2071,9 @@
         this.draftClearRefs();
         if (t.tap) t.tap.clearTint();
       }
-      b.state = null; b.draft = null;
+      b.state = null; b.draft = null; b.drink = null;
       if (b.img) { b.img.destroy(); b.img = null; }
-      if (b.zone && b.zoneW) b.zone.setSize(b.zoneW, b.zoneH);
+      if (b.zone && b.zoneW) { b.zone.setSize(b.zoneW, b.zoneH); b.zone.setPosition(b.x, b.y); }
     }
 
     // ---------- 上菜 ----------
@@ -3329,7 +3360,7 @@
           this._autoBeerT = 1.2;
           const open = this.beerSlots.find((b) => b.state === 'open');
           if (open) {
-            const key = open.draft ? 'd_draft' : 'beer';
+            const key = open.draft ? 'd_draft' : (open.drink || 'beer');
             const party = this.parties.find((x) => x.state === 'wait' && x.order.some((o, i) => o === key && !x.got[i]));
             if (party) this.serve(this.tables[party.t], { key, beer: true, draft: open.draft }, () => this.clearBeer(open), open);
           }
@@ -3725,6 +3756,34 @@
       const trayTop = (this.drinkTray && this.drinkTray.fy) || (L.workBot - this.drinkPanelH());
       const room = Math.max(160, trayTop - (L.workTop + 40));
       return n <= 1 ? Math.min(260, room) : n === 2 ? Math.min(200, room) : Math.min(156, room);
+    },
+    slotShadowY(slot) { return slot.y + 60; },
+    // 中間瓶裝要比生啤杯高；等比縮放，兩格並排不重疊，瓶底對準影子。
+    slotDrinkH() { return this.draftMugH() + 40; },
+    fitSlotDrink(img, slot) {
+      const n = (this.beerSlots || []).length || 1;
+      const mugH = this.draftMugH(), shadowY = this.slotShadowY(slot), L = this.L;
+      const maxH = Math.max(mugH + 28, shadowY - (L.workTop + 8));
+      const wantH = Math.min(this.slotDrinkH(), maxH);
+      const sp = n >= 2 ? Math.abs(this.beerSlots[1].x - this.beerSlots[0].x) : 240;
+      const maxW = Math.max(64, sp - 24);
+      img.setOrigin(0.5, 1);
+      img.setScale(Math.min(wantH / img.height, maxW / img.width));
+      img.setPosition(slot.x, shadowY);
+      return img;
+    },
+    syncSlotZone(slot) {
+      if (!slot || !slot.zone) return;
+      if (slot.img && slot.img.displayHeight) {
+        const w = Math.max(slot.zoneW || 0, slot.img.displayWidth + 20);
+        const h = Math.max(slot.zoneH || 0, slot.img.displayHeight + 24);
+        const cy = slot.img.originY === 1 ? slot.img.y - slot.img.displayHeight / 2 : slot.img.y;
+        slot.zone.setSize(w, h);
+        slot.zone.setPosition(slot.x, cy);
+      } else {
+        slot.zone.setSize(slot.zoneW, slot.zoneH);
+        slot.zone.setPosition(slot.x, slot.y);
+      }
     },
     draftFillTex(f) {
       if (f > 1 && this.textures.exists('draft_mug')) return 'draft_mug';

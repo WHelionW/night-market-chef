@@ -476,7 +476,7 @@
       const fh = this.drinkPanelH(), fy = L.workBot - fh;
       const nb = cfg.beerSlots || 1;
       const cy = (L.workTop + fy) / 2 + 4;
-      const sp = Math.min(150, (W - 300) / Math.max(1, nb));
+      const sp = Math.min(nb <= 2 ? 196 : 150, (W - 268) / Math.max(1, nb));
       this.beerSlots = Array.from({ length: nb }, (_, i) => {
         const x = W / 2 + (i - (nb - 1) / 2) * sp, y = cy;
         const ring = this.add.ellipse(x, y + 60, 110, 30, 0x000000, 0.25).setDepth(40);
