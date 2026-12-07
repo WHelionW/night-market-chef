@@ -15,17 +15,21 @@
   const EXTRA_KIT = ['steamer', 'steamer_lid', 'stewpot', 'stewpot_lid', 'fr0_cooler', 'fr1_single', 'fr2_double', 'fr3_tower', 'fr4_craft',
     'table4', 'table6', 'fan', 'tea', 'tv', 'fryer', 'fbasket', 'helper', 'chef', 'cat_sit', 'cat_purr', 'tbl3', 'tbl4', 'claypot',
     'bg_market', 'bg_rechao', 'bg_harbor', 'bg_chain', 'bg_hotel', 'luckycat', 'ricecooker', 'cardpay', 'automachine', 'h_cook2', 'h_waiter', 'h_cashier',
-    'd_soda', 'd_grasstea', 'd_melontea', 'd_goldbeer', 'd_cola', 'c_uncle_a', 'c_uncle_h', 'c_lady_w'];
+    'd_soda', 'd_grasstea', 'd_melontea', 'd_goldbeer', 'd_cola', 'c_uncle_a', 'c_uncle_h', 'c_lady_w', 'coldcase'];
   const ASSETS = CORE_KIT.concat(EXTRA_KIT);
   Object.keys(D.SEASON).forEach((s) => ASSETS.push(s));
-  Object.keys(D.ING).forEach((k) => { ['raw', 'ok', 'burnt'].forEach((s) => ASSETS.push(`${k}_${s}`)); if (D.ING[k].fry) ASSETS.push(`${k}_fried`); });
+  Object.keys(D.ING).forEach((k) => {
+    const states = D.ING[k].box === 'cold' ? ['raw', 'ok'] : ['raw', 'ok', 'burnt'];
+    states.forEach((s) => ASSETS.push(`${k}_${s}`));
+    if (D.ING[k].fry) ASSETS.push(`${k}_fried`);
+  });
   D.DISH_ART.forEach((k) => ASSETS.push(`dish_${k}`));
   Object.keys(D.ING).forEach((k) => { if (D.ING[k].box === 'tank') ASSETS.push(`${k}_live`); });
   D.ALL_CHARS.forEach((c) => ['walk', 'sit', 'eat'].forEach((e) => ASSETS.push(`c_${c}_${e}`)));
 
   const ingKeys = (k) => {
     if (!k || !D.ING[k]) return [];
-    const out = [`${k}_raw`, `${k}_ok`, `${k}_burnt`];
+    const out = D.ING[k].box === 'cold' ? [`${k}_raw`, `${k}_ok`] : [`${k}_raw`, `${k}_ok`, `${k}_burnt`];
     if (D.ING[k].fry) out.push(`${k}_fried`);
     if (D.ING[k].box === 'tank') out.push(`${k}_live`);
     return out;
@@ -63,6 +67,7 @@
       if (cfg.fryer || cfg.nFry) { set.add('fryer'); set.add('fbasket'); set.add('oil'); }
       if (cfg.nSteam) { set.add('steamer'); set.add('steamer_lid'); }
       if (cfg.nStew) { set.add('stewpot'); set.add('stewpot_lid'); set.add('claypot'); }
+      if (cfg.nCold) set.add('coldcase');
       if (cfg.helper) set.add('helper');
       if (cfg.waiter) set.add('h_waiter');
       if (cfg.cook2) set.add('h_cook2');
@@ -100,7 +105,7 @@
     ['shrimp', 'squid', 'hardclam', 'oyster', 'cabbage', 'rice', 'chive', 'lamb'].forEach((k) => ingKeys(k).forEach((x) => pri.push(x)));
     (D.DISH_ART || []).forEach((k) => pri.push(`dish_${k}`));
     D.ALL_CHARS.forEach((c) => ['sit', 'eat', 'walk'].forEach((p) => pri.push(`c_${c}_${p}`)));
-    ['fryer', 'fbasket', 'steamer', 'steamer_lid', 'helper', 'h_waiter', 'bg_market'].forEach((k) => pri.push(k));
+    ['fryer', 'fbasket', 'steamer', 'steamer_lid', 'helper', 'h_waiter', 'bg_market', 'coldcase'].forEach((k) => pri.push(k));
     const ordered = [], seen = new Set();
     pri.concat(ASSETS).forEach((k) => { if (k && !have.has(k) && !seen.has(k)) { seen.add(k); ordered.push(k); } });
     return ordered;
@@ -341,13 +346,14 @@
       const wantWok = (cfg.nWoks === undefined ? 1 : cfg.nWoks) > 0;
       const wantFry = !!cfg.fryer || cfg.nFry > 0;
       const wantDrinks = cfg.menu.includes('beer') || (cfg.drinks || []).length > 0;
-      this.woks = []; this.fryer = null; this.fryers = []; this.pots = { steamer: [], stew: [] }; this.beerSlots = [];
+      this.woks = []; this.fryer = null; this.fryers = []; this.pots = { steamer: [], stew: [] }; this.beerSlots = []; this.coldBoard = null;
       if (wantWok) this.buildView('wok', () => this.buildWokView());
       if (wantFry) this.buildView('fryer', () => this.buildFryView());
       ['steamer', 'stew'].forEach((k) => { const n = k === 'steamer' ? cfg.nSteam : cfg.nStew; if (n > 0) this.buildView(k, () => this.buildPotView(k, n)); });
+      if ((cfg.nCold || 0) > 0) this.buildView('cold', () => this.buildColdView());
       if (wantDrinks) this.buildView('drinks', () => this.buildDrinkView());
       this.buildTabs();
-      const first = wantWok && has('wok') ? 'wok' : ['fryer', 'steamer', 'stew'].find((k) => this.views[k] && has(k)) || (wantWok ? 'wok' : Object.keys(this.views)[0]);
+      const first = wantWok && has('wok') ? 'wok' : ['fryer', 'steamer', 'stew', 'cold'].find((k) => this.views[k] && has(k)) || (wantWok ? 'wok' : Object.keys(this.views)[0]);
       this.switchView(first, true);
     }
     // 把建立期間新增的物件記到某個分頁
@@ -397,12 +403,17 @@
     makeBin(item, p, view) {
       const k = item.k, x = p.x, y = p.y, w = p.w, h = p.h;
       const isTank = item.kind === 'ing' && D.ING[k].box === 'tank';
+      const isCold = item.kind === 'ing' && D.ING[k].box === 'cold';
       const comp = !!p.comp, compact = !!p.compact; // comp＝長型海鮮櫃的一格；compact＝調味料架的小格
       const c = this.add.container(x, y).setDepth(40);
       const bg = this.add.graphics();
       if (isTank) {
         // 底下一塊深色木座放名稱（字一定看得清楚）
         if (!comp) bg.fillStyle(0x3a1606, 1), bg.fillRoundedRect(-w / 2, h / 2 - 34, w, 34, { tl: 0, tr: 0, bl: 16, br: 16 });
+      } else if (isCold) {
+        bg.fillStyle(0xbfe9ff, 1); bg.fillRoundedRect(-w / 2, -h / 2, w, h, 12);
+        bg.fillStyle(0xe8f7ff, 1); bg.fillRoundedRect(-w / 2 + 4, -h / 2 + 4, w - 8, h - 8, 9);
+        bg.fillStyle(0xffffff, 0.35); bg.fillRoundedRect(-w / 2 + 8, -h / 2 + 8, w * 0.28, h * 0.45, 6);
       } else {
         // v5 緊湊格：圖示放大到幾乎填滿，名稱用小字壓在底部深色條上
         bg.fillStyle(0xfff3d6, 1); bg.fillRoundedRect(-w / 2, -h / 2, w, h, 12);
@@ -433,7 +444,7 @@
         if (!comp) { const glare = this.add.rectangle(-w / 2 + 16, wy0 + wh * 0.4, 5, wh * 0.6, 0xffffff, 0.22); c.add(glare); }
       } else {
         // 一般食材：圖片跟拖曳時、下鍋時是同一張
-        const tex = item.kind === 'ing' ? `${k}_raw` : k;
+        const tex = item.kind === 'ing' ? (isCold ? `${k}_ok` : `${k}_raw`) : k;
         im = this.add.image(0, -7, tex); im.setScale(Math.min((w - 10) / im.width, (h - 26) / im.height)); c.add(im);
       }
       const name = item.kind === 'ing' ? D.ING[k].name : item.kind === 'season' ? D.SEASON[k].name : '沙拉油';
@@ -478,15 +489,16 @@
     stationLayout(items, view) {
       const L = this.L, M = D.LAYOUT_MIN;
       const rack = items.filter((i) => i.kind !== 'ing');
-      const tanks = items.filter((i) => i.kind === 'ing' && D.ING[i.k].box === 'tank');
-      const baskets = items.filter((i) => i.kind === 'ing' && D.ING[i.k].box !== 'tank');
+      const tanks = items.filter((i) => i.kind === 'ing' && D.ING[i.k] && (D.ING[i.k].box === 'tank' || D.ING[i.k].box === 'cold'));
+      const baskets = items.filter((i) => i.kind === 'ing' && D.ING[i.k] && D.ING[i.k].box !== 'tank' && D.ING[i.k].box !== 'cold');
       const top = L.workTop + 6, bot = L.workBot - 6;
       this.pagers = this.pagers || {};
       let midBot = bot;
       if (tanks.length) {
         const th = Math.max(M.tank + 24, Math.min(200, Math.floor((bot - top) * 0.3))), ty = bot - th / 2;
         midBot = bot - th - 6;
-        this.drawSeafoodCase(6, bot - th, W - 12, th);
+        if (view === 'cold') this.drawColdCase(6, bot - th, W - 12, th);
+        else this.drawSeafoodCase(6, bot - th, W - 12, th);
         this.pagedRow(view + '_tank', tanks, 18, W - 18, ty - 2, th - 18, M.tankW, (it, q) => this.makeBin(it, { ...q, comp: true }, view));
       }
       // 左右各一欄（較窄、可翻頁），中間把炒鍋／炸鍋做大
@@ -599,6 +611,21 @@
         const fr = this.add.nineslice(x + w / 2, y + h / 2, 'tank_frame', null, w / fs, h / fs, FT.l, FT.r, FT.t, FT.b).setScale(fs).setDepth(40);
         objs.push(fr);
       }
+      return objs;
+    }
+    drawColdCase(x, y, w, h) {
+      // 冷藏展示櫃：不鏽鋼外框＋冰藍色內部＋玻璃反光（小菜預先備好放裡面）
+      const objs = [];
+      const g = this.add.graphics().setDepth(38);
+      g.fillStyle(0x6b7783, 1); g.fillRoundedRect(x, y, w, h, 10);
+      g.fillStyle(0x9aa5b1, 1); g.fillRoundedRect(x + 4, y + 4, w - 8, 10, 4);
+      g.fillStyle(0xc5edff, 1); g.fillRoundedRect(x + 8, y + 14, w - 16, h - 28, 8);
+      g.fillStyle(0xe8f7ff, 0.55); g.fillRoundedRect(x + 12, y + 18, (w - 24) * 0.22, h - 40, 6);
+      g.fillStyle(0x4b5560, 1); g.fillRect(x + 8, y + h - 16, w - 16, 8);
+      g.lineStyle(2, 0xd6e8f5, 0.7); g.strokeRoundedRect(x + 8, y + 14, w - 16, h - 28, 8);
+      objs.push(g);
+      const tag = T(this, x + w / 2, y + 8, '冷藏櫃', 13, '#e8f7ff', { stroke: '#1f2937', strokeThickness: 3 }).setOrigin(0.5).setDepth(41);
+      objs.push(tag);
       return objs;
     }
     // v5 翻頁鈕：夜市木招牌風（紅漆木框＋米色圓角按鍵＋深咖啡箭頭、軟陰影、按下會壓下去）
@@ -782,7 +809,7 @@
     }
     // 分頁上的紅點：那個料理台有幾道菜要做
     refreshTabBadges() {
-      const need = { wok: 0, fryer: 0, steamer: 0, stew: 0, drinks: 0 };
+      const need = { wok: 0, fryer: 0, steamer: 0, stew: 0, cold: 0, drinks: 0 };
       this.parties.forEach((p) => p.state === 'wait' && p.order.forEach((o, k) => { if (p.got[k]) return; const d = D.DISH[o]; need[d.beer ? 'drinks' : d.station]++; }));
       const hot = (u) => !!(u.food && (u.burnt || u.food.p > u.food.pEnd));
       const alert = { wok: this.woks.some(hot), fryer: (this.fryers || []).some(hot), steamer: this.pots.steamer.some(hot), stew: this.pots.stew.some(hot) };
@@ -1058,18 +1085,26 @@
         else if (!done('wokhei') && wok.fire === 2 && !f.wokhei && this.cfg.day >= 2) h = ['wokhei', '大火連翻 3 下有「鑊氣」加價！', this.P(wok), null];
         else if (lesson && f.p < 1) h = ['l_wait', '繼續翻炒，等顏色變熟', this.P(wok), null];
       }
+      if (!h && v === 'cold' && this.coldBoard && nextFood && nextFood.station === 'cold') {
+        const u = this.coldBoard, f = u.food, b = binOf(nextFood.ing, 'cold');
+        const sb = nextFood.season ? binOf(nextFood.season, 'cold') : null;
+        if (!f && b) h = ['drag', `點一下或把${D.ING[nextFood.ing].name}放到裝盤台上`, { x: b.x, y: b.y - 34 }, this.P(u)];
+        else if (f && nextFood.season && f.season !== nextFood.season && sb) h = ['season', `淋上${D.SEASON[nextFood.season].name}`, this.P(sb), this.P(u)];
+        else if (f && emptyPlate && (!done('plate') || lesson)) h = ['plate', '點一下裝盤台，或拖到出菜盤', this.P(u), { x: emptyPlate.x, y: emptyPlate.y }];
+      }
       if (!h && nextFood && (!done('drag') || lesson)) {
-        const sv = nextFood.station === 'fryer' ? 'fryer' : 'wok';
-        const target = sv === 'fryer' ? (fr && !fr.food ? fr.basket : null) : (emptyWok && !wok ? emptyWok : null);
+        const sv = nextFood.station || 'wok';
+        const target = sv === 'fryer' ? (fr && !fr.food ? fr.basket : null) : sv === 'cold' ? (this.coldBoard && !this.coldBoard.food ? this.coldBoard : null) : (this.pots[sv] ? (this.pots[sv].find((u) => !u.food) || null) : (emptyWok && !wok ? emptyWok : null));
         const b = binOf(nextFood.ing, sv);
-        if (v === sv && target && b) h = ['drag', `把${D.ING[nextFood.ing].name}拖進${sv === 'fryer' ? '炸籃' : '炒鍋'}`, { x: b.x, y: b.y - 34 }, this.P(target)];
+        const where = sv === 'fryer' ? '炸籃' : sv === 'cold' ? '裝盤台' : sv === 'steamer' ? '蒸籠' : sv === 'stew' ? '燉鍋' : '炒鍋';
+        if (v === sv && target && b) h = ['drag', `把${D.ING[nextFood.ing].name}拖進${where}`, { x: b.x, y: b.y - 34 }, this.P(target)];
       }
       if (!h && v === 'drinks' && openB && !done('beerserve')) { const tb = tableFor('beer'); if (tb) h = ['beerserve', '把開好的啤酒端給客人', { x: openB.x, y: openB.y - 20 }, { x: tb.x, y: L.tableY - 40 }]; }
       if (!h && v === 'drinks' && closedB && !done('open')) h = ['open', '拿開瓶器拖到瓶蓋上開瓶', this.openerHome, { x: closedB.x, y: closedB.y - 40 }];
       if (!h && v === 'drinks' && beerP && !done('beer') && !closedB && !openB) { const s = this.beerSlots[0]; h = ['beer', '客人要啤酒！從啤酒箱拖到檯子上', { x: this.tools.beer.x, y: this.tools.beer.y }, { x: s.x, y: s.y - 10 }]; }
       // 要做的東西在別的料理台：提示切換分頁（第一次）
       if (!h && !done('tab') && !lesson) {
-        const needV = beerP && (!nextFood) ? 'drinks' : nextFood ? (nextFood.station === 'fryer' ? 'fryer' : 'wok') : beerP ? 'drinks' : null;
+        const needV = beerP && (!nextFood) ? 'drinks' : nextFood ? (nextFood.station || 'wok') : beerP ? 'drinks' : null;
         const tb = needV && needV !== v ? tabOf(needV) : null;
         if (tb && tb.open) h = ['tab', `點下面的「${D.TABS.find((t) => t.id === needV).name}」切換料理台`, { x: tb.x, y: tb.y - 20 }, null];
       }
@@ -1196,7 +1231,7 @@
       } else {
         this.snapBack(d);
         // 熟菜對準出菜檯卻沒命中盤子：不要無聲失敗
-        if ((d.r.type === 'wok' || d.r.type === 'fry' || d.r.type === 'pot') && p && p.y < this.L.workTop + 90) {
+        if ((d.r.type === 'wok' || d.r.type === 'fry' || d.r.type === 'pot' || d.r.type === 'board') && p && p.y < this.L.workTop + 90) {
           this.say(this.plates.every((q) => q.dish) ? '出菜盤滿了' : '拖到盤子上裝盤', p.x, this.L.counterY - 40);
         }
       }
@@ -1215,6 +1250,7 @@
       if (r.type === 'wok' && this.woks[r.i]) this.woks[r.i].foodLayer.setVisible(true);
       const fr0 = r.type === 'fry' && (this.fryers && this.fryers[r.i || 0]); if (fr0 && fr0.food) fr0.foodL.setVisible(true);
       const pu0 = r.type === 'pot' && this.potUnit(r); if (pu0 && pu0.food) pu0.foodL.setVisible(true);
+      if (r.type === 'board' && this.coldBoard && this.coldBoard.food) this.coldBoard.foodL.setVisible(true);
       if (r.type === 'plate') { const p = this.plates[r.i]; if (p && p.dish) { p.img.setAlpha(1); if (p.food) p.food.setVisible(true); if (p.sIcon) p.sIcon.setVisible(true); } }
       if (r.type === 'beerslot' && this.beerSlots[r.i] && this.beerSlots[r.i].img) this.beerSlots[r.i].img.setVisible(true);
       if (r.type === 'src' && r.item === 'opener' && this.opener) this.opener.setVisible(true);
@@ -1242,10 +1278,12 @@
     }
     ghostTex(d) {
       const r = d.r;
+      if (r.type === 'src' && D.ING[r.item] && D.ING[r.item].box === 'cold') return `${r.item}_ok`;
       if (r.type === 'src') return r.item === 'beer' ? 'beer' : r.item === 'opener' ? 'opener' : D.ING[r.item] ? `${r.item}_raw` : r.item;
       if (r.type === 'wok') { const w = this.woks[r.i]; return w.burnt ? `${w.food.ing}_burnt` : `${w.food.ing}_${w.food.p < 0.6 ? 'raw' : 'ok'}`; }
       if (r.type === 'fry') { const fr = (this.fryers && this.fryers[r.i || 0]), f = fr.food; return fr.burnt ? `${f.ing}_burnt` : `${f.ing}_fried`; }
       if (r.type === 'pot') { const u = this.potUnit(r); return `${u.food.ing}_${u.burnt ? 'burnt' : 'ok'}`; }
+      if (r.type === 'board' && this.coldBoard && this.coldBoard.food) return `${this.coldBoard.food.ing}_ok`;
       if (r.type === 'beerslot') return this.beerSlots[r.i].state === 'open' ? 'beer_open' : 'beer';
       return null;
     }
@@ -1269,6 +1307,10 @@
         this.tweens.killTweensOf(f.basket); f.basket.setPosition(f.upPos.x, f.upPos.y); f.basket.setAngle(0);
         f.foodL.setVisible(false);
       }
+      if (r.type === 'board') {
+        const u = this.coldBoard; if (!u || !u.food) return false;
+        this.tweens.killTweensOf(u.foodL); u.foodL.setVisible(false);
+      }
       if (r.type === 'plate') { const p = this.plates[r.i]; if (!p.dish) return false; }
       if (r.type === 'beerslot') { const b = this.beerSlots[r.i]; if (!b.state) return false; b.img.setVisible(false); }
       if (r.type === 'src' && r.item === 'opener') this.opener.setVisible(false);
@@ -1281,7 +1323,7 @@
         p.img.setAlpha(0.35); p.food.setVisible(false); if (p.sIcon) p.sIcon.setVisible(false);
       } else {
         const im = this.add.image(0, 0, this.ghostTex(d));
-        const big = r.type === 'wok' || r.type === 'fry' || r.type === 'pot' ? 150 : D.ING[r.item] ? 130 : 96;
+        const big = r.type === 'wok' || r.type === 'fry' || r.type === 'pot' || r.type === 'board' ? 150 : D.ING[r.item] ? 130 : 96;
         im.setScale(Math.min(big / im.width, (big * 1.2) / im.height));
         g.add(im);
         if ((r.type === 'wok' && this.woks[r.i].burnt) || (r.type === 'fry' && (this.fryers && this.fryers[r.i || 0]).burnt) || (r.type === 'pot' && this.potUnit(r).burnt)) im.setTint(0x888888);
@@ -1323,7 +1365,7 @@
     dropTarget(x, y, d) {
       const r = d.r, v = this.view, L = this.L, gy = y - 50;
       const inR = (cx, cy, w, h) => x > cx - w / 2 && x < cx + w / 2 && y > cy - h / 2 && y < cy + h / 2;
-      const cooked = r.type === 'wok' || r.type === 'fry' || r.type === 'pot';
+      const cooked = r.type === 'wok' || r.type === 'fry' || r.type === 'pot' || r.type === 'board';
       const overBin = Phaser.Geom.Rectangle.Contains(this.binRect, x, y) && r.item !== 'opener';
       // 熟菜先判斷盤子（手指或菜在出菜檯上都算），垃圾桶不能搶走對準盤子的放開
       if (r.type !== 'src' || !D.SEASON[r.item]) {
@@ -1349,6 +1391,7 @@
       if (v === 'wok') for (const w of this.woks) if (inStation(w.x, w.y, 270 * w.sz, 240 * w.sz)) return { kind: 'wok', w };
       if (v === 'fryer') for (const fr of this.fryers) if (inStation(fr.x + 10 * fr.sz, fr.y - 20 * fr.sz, 340 * fr.sz, 270 * fr.sz)) return { kind: 'fry', fr };
       if (this.pots[v]) for (const u of this.pots[v]) if (inStation(u.x, u.y - 10 * u.sz, 250 * u.sz, 240 * u.sz)) return { kind: 'pot', u };
+      if (v === 'cold' && this.coldBoard) { const u = this.coldBoard; if (inStation(u.x, u.y, 250 * u.sz, 210 * u.sz)) return { kind: 'board', u }; }
       for (const p of this.plates) if (inR(p.x, p.y, 120, L.passH)) return { kind: 'plate', p };
       if (v === 'drinks') for (const b of this.beerSlots) if (inR(b.x, b.y - 10, 100, 170)) return { kind: 'beerslot', b };
       const tp = this.ticketAt(x, y); if (tp) { const t = this.tables[tp.t]; if (t) return { kind: 'table', t }; }
@@ -1361,7 +1404,7 @@
       if (this._hl === key) return; this._hl = key;
       if (this._hlObj) { this._hlObj.clearTint(); this._hlObj.setScale(this._hlObj._sx, this._hlObj._sy); this._hlObj = null; }
       if (!t) return;
-      const obj = t.kind === 'wok' ? t.w.wokImg : t.kind === 'fry' ? t.fr.pot : t.kind === 'pot' ? t.u.base : t.kind === 'plate' ? t.p.img : t.kind === 'table' ? t.t.img : t.kind === 'bin' ? this.tools.bin.img : null;
+      const obj = t.kind === 'wok' ? t.w.wokImg : t.kind === 'fry' ? t.fr.pot : t.kind === 'pot' ? t.u.base : t.kind === 'board' ? t.u.plate : t.kind === 'plate' ? t.p.img : t.kind === 'table' ? t.t.img : t.kind === 'bin' ? this.tools.bin.img : null;
       if (obj) { obj._sx = obj.scaleX; obj._sy = obj.scaleY; obj.setTint(0xfff3a0); obj.setScale(obj.scaleX * 1.06, obj.scaleY * 1.06); this._hlObj = obj; }
     }
     tankSplash(slot, x, y) {
@@ -1386,9 +1429,11 @@
         if (D.ING[it] && t.kind === 'wok') ok = this.addIng(t.w, it);
         else if (D.ING[it] && t.kind === 'fry') ok = this.fryLoad(it, t.fr);
         else if (D.ING[it] && t.kind === 'pot') ok = this.potLoad(t.u, it);
+        else if (D.ING[it] && t.kind === 'board') ok = this.coldLoad(it);
         else if (D.SEASON[it] && t.kind === 'wok') ok = this.addSeason(t.w, it);
         else if (D.SEASON[it] && t.kind === 'fry') ok = this.frySeason(it, t.fr);
         else if (D.SEASON[it] && t.kind === 'pot') ok = this.potSeason(t.u, it);
+        else if (D.SEASON[it] && t.kind === 'board') ok = this.coldSeason(it);
         else if (it === 'oil' && t.kind === 'pot') this.say('蒸、燉不用加油', t.u.x, t.u.y - 120 * t.u.sz);
         else if (it === 'oil' && t.kind === 'wok') ok = this.addOil(t.w);
         else if (it === 'oil' && t.kind === 'fry') { const F = t.fr; F.temp = Math.min(0.95, F.temp + 0.18); this.sparks.explode(30, F.potX, F.potY - 40); this.flameBurst(F.potX, F.potY - 40, F.sz * 0.75); Sfx.oilBurst ? Sfx.oilBurst() : Sfx.flare(); this.floatTxt('油溫拉高！炸更快', F.potX, F.potY - 200, '#ffb02e', 28); ok = true; }
@@ -1399,7 +1444,7 @@
         else if (it === 'beer' && t.kind === 'plate') this.say('啤酒不用裝盤，放到檯子上再開瓶', t.p.x, t.p.y - 50);
         else if (it === 'opener' && t.kind === 'beerslot') ok = this.openBeer(t.b);
         else if (t.kind === 'bin' && it !== 'opener') { this.trashItem(it); ok = true; }
-        else if (D.ING[it] && t.kind === 'plate') this.say('要先下鍋喔！', t.p.x, t.p.y - 50);
+        else if (D.ING[it] && t.kind === 'plate') this.say(this.view === 'cold' ? '先放到裝盤台上' : '要先下鍋喔！', t.p.x, t.p.y - 50);
       } else if (r.type === 'wok') {
         const w = this.woks[r.i];
         if (t.kind === 'plate') ok = this.plateFood(w, t.p);
@@ -1418,6 +1463,12 @@
         else if (t.kind === 'bin') { this.dumpPot(u); ok = true; }
         else if (t.kind === 'table') this.say('先裝盤再上菜！', t.t.x, this.L.tableY);
         else this.say('拖到盤子上裝盤', u.x, u.y - 120 * u.sz);
+      } else if (r.type === 'board') {
+        const u = this.coldBoard;
+        if (t.kind === 'plate') ok = this.plateCold(u, t.p);
+        else if (t.kind === 'bin') { this.dumpCold(u); ok = true; }
+        else if (t.kind === 'table') this.say('先裝盤再上菜！', t.t.x, this.L.tableY);
+        else this.say('拖到盤子上裝盤', u.x, u.y - 110 * u.sz);
       } else if (r.type === 'plate') {
         const p = this.plates[r.i];
         if (t.kind === 'table') ok = this.serve(t.t, p.dish, () => { this.clearPlate(p); this.plateOut(t.t); }, p);
@@ -1438,10 +1489,13 @@
       if (r.type === 'wok') return this.toss(this.woks[r.i]);
       if (r.type === 'fry') return this.fryTap((this.fryers && this.fryers[r.i || 0]));
       if (r.type === 'pot') return this.potTap(this.potUnit(r));
+      if (r.type === 'board') return this.coldTap();
       if (r.type === 'table') return this.cleanTable(this.tables[r.i]);
       if (r.type === 'tkitem') { if (r.p.got[r.k]) return; this.sel = { p: r.p, k: r.k }; this.rcSig = ''; this.dirtyRecipe = true; Sfx.click(); const d = D.DISH[r.p.order[r.k]]; const st = d.beer ? 'drinks' : d.station || 'wok'; if (this.views[st] && this.view !== st) this.switchView(st); return; }
       if (r.type === 'src') {
         const it = r.item; if (!it) return;
+        if (this.view === 'cold' && D.ING[it] && D.ING[it].box === 'cold') return this.coldLoad(it);
+        if (this.view === 'cold' && D.SEASON[it]) return this.coldSeason(it);
         const pos = r.slot || this.tools[it] || this.openerHome || { x: W / 2, y: H / 2 };
         const tip = D.ING[it] ? (this.pots[this.view] ? `拖進${this.view === 'steamer' ? '蒸籠' : '燉鍋'}！` : this.view === 'fryer' ? '拖進炸籃！' : '拖進炒鍋！') : it === 'beer' ? '拖到檯子上' : it === 'opener' ? '拖到啤酒瓶上' : '拖進鍋裡';
         this.say(tip, pos.x, pos.y - 80);
@@ -1818,7 +1872,7 @@
       const tags = [];
       if (!dish.beer) {
         if (dish.q === '完美') { st.perfect++; } else if (dish.q === '半熟') mult *= 0.7; else mult *= 0.75;
-        if (dish.station !== 'fryer' && dish.tosses < ((D.ING[dish.ing] || {}).toss || 2) && !dish.fried) mult *= 0.85;
+        if (dish.station !== 'fryer' && dish.station !== 'cold' && dish.tosses < ((D.ING[dish.ing] || {}).toss || 2) && !dish.fried) mult *= 0.85;
         if (dish.greasy) { mult *= 0.85; tags.push('油膩'); }
         if (dish.fried) st.fried++;
         if (dish.season) st.season++;
@@ -2000,6 +2054,13 @@
         chal = this.pickChallenge(reg, order, foods, day);
       }
       if (this.st.parties === 0 && day === 1) order[0] = foods[0];
+      // 熱炒配小菜：有主菜時約四成機會再點一道涼拌（便宜、快、補空檔）
+      const colds = foods.filter((k) => D.DISH[k] && D.DISH[k].station === 'cold');
+      const hasMain = order.some((k) => { const d = D.DISH[k]; return d && !d.beer && !d.drink && d.station !== 'cold'; });
+      if (colds.length && hasMain && order.length < 6 && Math.random() < 0.42) {
+        const extra = this.pickFood(colds.filter((k) => !order.includes(k)).concat(colds));
+        if (extra && !order.includes(extra)) order.push(extra);
+      }
       order.sort((a, b) => (a === 'beer') - (b === 'beer'));
       const patW = info.reduce((a, x) => a + (x.pat || 1), 0) / info.length;
       let pat = C.patience(day, order.length) * (cfg.patMul || 1) * patW * rnd(0.94, 1.06);
@@ -2221,7 +2282,7 @@
         const im = this.add.image(ix, iy, D.dishImg(d));
         if (d.beer) im.setScale((sz * 0.95) / im.height); else im.setScale(Math.min(sz / im.width, sz / im.height));
         parts.push(im);
-        const stB = { fryer: '炸', steamer: '蒸', stew: '燉' }[d.station]; if (stB) parts.push(T(this, ix - sz / 2 + 6, iy - sz / 2 + 7, stB, 14, '#fff', { backgroundColor: '#c1121f', padding: { x: 2, y: 0 }, strokeThickness: 0 }).setOrigin(0.5));
+        const stB = { fryer: '炸', steamer: '蒸', stew: '燉', cold: '小' }[d.station]; if (stB) parts.push(T(this, ix - sz / 2 + 6, iy - sz / 2 + 7, stB, 14, '#fff', { backgroundColor: '#c1121f', padding: { x: 2, y: 0 }, strokeThickness: 0 }).setOrigin(0.5));
         parts.push(T(this, ix, iy + sz / 2 + 7, d.name, d.name.length > 4 ? 14 : 16, '#3a1606', { stroke: '#ffffff', strokeThickness: 3 }).setOrigin(0.5));
         b.add(parts);
         const check = T(this, ix, iy, '✓', 56, '#22c55e', { stroke: '#ffffff', strokeThickness: 5 }).setOrigin(0.5).setVisible(false); b.add(check);
@@ -2581,7 +2642,8 @@
         const g = this.lastGrade || {};
         this.lessonDone = true;
         this.clearHint();
-        this.setLessonText(g.q === '完美' ? `學會了！做得很完美${g.wokhei ? '，還有鑊氣' : ''}！` : '學會了！下次試著在綠色區間起鍋。');
+        const cold = D.DISH[this.cfg.dish] && D.DISH[this.cfg.dish].station === 'cold';
+        this.setLessonText(g.q === '完美' ? `學會了！做得很完美${g.wokhei ? '，還有鑊氣' : ''}！` : cold ? '學會了！下次記得淋對醬再裝盤。' : '學會了！下次試著在綠色區間起鍋。');
         this.time.delayedCall(1700, () => this.cb.onLessonDone && this.cb.onLessonDone(this.cfg.dish, g));
       }
     }
@@ -2630,6 +2692,11 @@
           chips.push({ tex: `${d.ing}_raw`, t: D.ING[d.ing].name, ok: !!f });
           if (d.season) chips.push({ tex: d.season, t: D.SEASON[d.season].name, ok: !!(f && f.season === d.season) });
           chips.push({ t: vOf === 'steamer' ? '蒸到綠色' : '燉到綠色', ok: !!(f && f.p >= 1) }, { t: '點一下裝盤', ok: false });
+        } else if (vOf === 'cold') {
+          const u = this.coldBoard, f = u && u.food && u.food.ing === d.ing ? u.food : null;
+          chips.push({ tex: `${d.ing}_ok`, t: D.ING[d.ing].name, ok: !!f });
+          if (d.season) chips.push({ tex: d.season, t: '淋' + D.SEASON[d.season].name, ok: !!(f && f.season === d.season) });
+          chips.push({ t: '點一下裝盤', ok: false });
         } else {
           const w = this.woks.find((x) => x.food && !x.burnt && x.food.ing === d.ing && (!x.food.season || x.food.season === d.season)) || this.woks.find((x) => x.food && x.food.ing === d.ing);
           const f = w ? w.food : null, need = D.ING[d.ing].toss || 2;
@@ -3195,6 +3262,93 @@
         const bw = 150 * u.sz; this.drawBar(u.bar, u.x - bw / 2, u.y + 100 * u.sz, bw, Math.min(f.p, f.pBurn), f.pEnd, f.pBurn);
         u.warn.setText(u.burnt ? '倒掉重來' : f.p > f.pEnd ? '快起鍋！' : f.p >= 1 ? '好了！點一下裝盤' : '');
       }
+    },
+
+    // ===================== 涼拌小菜：冷藏櫃拿現成 → 淋醬 → 裝盤（沒有火候） =====================
+    buildColdView() {
+      const items = D.trayFor(this.cfg.menu, 'cold');
+      const A = this.stationLayout(items, 'cold');
+      const x = (A.left + A.right) / 2, y = (A.top + A.bot) / 2 - 6;
+      const sz = Math.min(1.2, Math.max(0.72, (A.right - A.left) / 300, (A.bot - A.top) / 260));
+      this.coldBoard = this.makeColdBoard(x, y, sz);
+    },
+    makeColdBoard(x, y, sz) {
+      const base = this.add.graphics().setDepth(44);
+      const bw = 220 * sz, bh = 168 * sz;
+      base.fillStyle(0x4b5560, 1); base.fillRoundedRect(x - bw / 2, y - bh / 2 + 18 * sz, bw, bh - 8 * sz, 16);
+      base.fillStyle(0x9aa5b1, 1); base.fillRoundedRect(x - bw / 2 + 8, y - bh / 2 + 24 * sz, bw - 16, bh - 28 * sz, 12);
+      const plate = this.add.image(x, y + 8 * sz, 'plate').setDepth(45);
+      plate.setDisplaySize(176 * sz, 110 * sz);
+      const foodL = this.add.container(x, y - 6 * sz).setDepth(46);
+      const tip = T(this, x, y + 86 * sz, '裝盤台・點一下或拖到盤子', 15, '#fff3d6').setOrigin(0.5).setDepth(47);
+      const warn = T(this, x, y - 92 * sz, '', 20, '#fff7e0').setOrigin(0.5).setDepth(72);
+      const zone = this.add.zone(x, y, 236 * sz, 200 * sz).setInteractive().setDepth(61);
+      zone.role = { type: 'board' };
+      const u = { kind: 'cold', x, y, sz, base, plate, foodL, tip, warn, zone, food: null, imgs: null };
+      return u;
+    },
+    coldNeed(ing) {
+      const d = (this.cfg.menu || []).map((k) => D.DISH[k]).find((q) => q && q.station === 'cold' && q.ing === ing);
+      return d ? d.season : null;
+    },
+    coldLoad(k) {
+      const u = this.coldBoard; if (!u) return false;
+      if (!D.ING[k] || D.ING[k].box !== 'cold') { this.say('這不是小菜', u.x, u.y - 110 * u.sz); return false; }
+      if (u.food) { this.say('先把這盤裝好或倒掉', u.x, u.y - 110 * u.sz); return false; }
+      u.food = { ing: k, season: null, p: 1, pEnd: 1, tosses: 3 };
+      u.foodL.removeAll(true);
+      const im = this.add.image(0, 0, `${k}_ok`); im.setScale((130 * u.sz) / im.width); u.foodL.add(im);
+      u.foodL.setVisible(true);
+      u.foodL.y = u.y - 40 * u.sz; this.tweens.add({ targets: u.foodL, y: u.y - 6 * u.sz, duration: 220, ease: 'Back.out' });
+      const need = this.coldNeed(k);
+      u.warn.setText(need ? `再淋${D.SEASON[need].name}` : '點一下裝盤');
+      Sfx.drop(); this.markHint('drag'); this.lessonEvent('ing'); this.dirtyRecipe = true;
+      return true;
+    },
+    coldSeason(s) {
+      const u = this.coldBoard; if (!u) return false;
+      if (!u.food) { this.say('先從冷藏櫃拿出小菜', u.x, u.y - 110 * u.sz); return false; }
+      if (u.food.season) { this.say('已經淋過醬了', u.x, u.y - 110 * u.sz); return false; }
+      u.food.season = s;
+      const ic = this.add.image(48 * u.sz, -10 * u.sz, s); ic.setScale((40 * u.sz) / ic.width); u.foodL.add(ic);
+      u.warn.setText('點一下裝盤');
+      Sfx.season(); this.glitter.explode(12, u.x, u.y - 20);
+      this.markHint('season'); this.lessonEvent('season'); this.dirtyRecipe = true;
+      return true;
+    },
+    coldTap() {
+      const u = this.coldBoard; if (!u) return;
+      if (!u.food) { this.say('從冷藏櫃拿出小菜', u.x, u.y - 110 * u.sz); return; }
+      const p = this.resolvePlate();
+      if (!p || p.dish) { this.say('出菜盤滿了', u.x, u.y - 110 * u.sz); return; }
+      this.plateCold(u, p);
+    },
+    plateCold(u, p) {
+      if (!u || !u.food) return false;
+      p = this.resolvePlate(p);
+      if (!p || p.dish) { this.say(this.plates.every((q) => q.dish) ? '出菜盤滿了' : '這個盤子有菜了', (p || this.plates[0]).x, (p || this.plates[0]).y - 60); return false; }
+      if (!this.havePlate()) return false;
+      const f = u.food, need = this.coldNeed(f.ing);
+      const key = D.matchDish('cold', f.ing, [f.season], []) || D.dishKey('cold', f.ing, f.season);
+      const d = D.DISH[key];
+      const q = (need && f.season !== need) ? '半熟' : d ? '完美' : '過熟';
+      this.putOnPlate(p, { key, ing: f.ing, season: f.season, q, tosses: 3, wokhei: false, img: d ? D.dishImg(d) : `${f.ing}_ok`, unknown: !d, station: 'cold' });
+      this.clearCold(u);
+      return true;
+    },
+    clearCold(u) {
+      u = u || this.coldBoard; if (!u) return;
+      this.tweens.killTweensOf(u.foodL);
+      u.food = null; u.imgs = null; u.foodL.removeAll(true); u.foodL.setVisible(true);
+      u.warn.setText('');
+    },
+    dumpCold(u) {
+      u = u || this.coldBoard; if (!u || !u.food) return;
+      const key = D.dishKey('cold', u.food.ing, u.food.season);
+      this.clearCold(u); Sfx.trash();
+      this.tweens.add({ targets: this.tools.bin.img, angle: { from: -10, to: 0 }, duration: 300, ease: 'Elastic.out' });
+      this.mistake(key, 'waste'); this.chargeWaste(D.WASTE.ofDish(key, false, !D.DISH[key]), D.WASTE.scoreDish);
+      this.lessonEvent('dump');
     },
   });
 

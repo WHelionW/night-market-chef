@@ -28,6 +28,7 @@
     s.woks.forEach((w) => { if (w.food) mark(d.dishKey('wok', w.food.ing, w.food.season) in d.DISH ? d.dishKey('wok', w.food.ing, w.food.season) : d.dishKey('wok', w.food.ing, null)); });
     (s.fryers || []).forEach((fr) => fr.food && mark(d.dishKey('fryer', fr.food.ing, fr.food.season)));
     ['steamer', 'stew'].forEach((st) => ((s.pots && s.pots[st]) || []).forEach((u) => u.food && mark(d.dishKey(st, u.food.ing, u.food.season))));
+    if (s.coldBoard && s.coldBoard.food) mark(d.dishKey('cold', s.coldBoard.food.ing, s.coldBoard.food.season));
     s.beerSlots.forEach((b) => b.state === 'open' && mark('beer'));
     const wants = [];
     s.parties.filter((x) => x.state === 'wait').forEach((x) => x.order.forEach((o, i) => { if (!x.got[i]) wants.push(o); }));
@@ -41,6 +42,7 @@
       if (dd.drink) { const x = s.parties.find((q) => q.state === 'wait' && q.order.some((o, i) => o === k && !q.got[i])); if (x && s.serve(s.tables[x.t], { key: k, beer: true }, () => {}, { x: 360, y: 700 })) B.served++; continue; }
       if (dd.station === 'fryer') { const fr = (s.fryers || []).find((q) => !q.food); if (fr) s.fryLoad(dd.ing, fr); continue; }
       if (dd.station === 'steamer' || dd.station === 'stew') { const u = ((s.pots && s.pots[dd.station]) || []).find((q) => !q.food); if (u) s.potLoad(u, dd.ing); continue; }
+      if (dd.station === 'cold') { if (s.coldBoard && !s.coldBoard.food) s.coldLoad(dd.ing); continue; }
       const w = s.woks.find((q) => !q.food && !q.npc && !q.burnt);
       if (w) s.addIng(w, dd.ing);
     }
@@ -83,6 +85,12 @@
       if (ws && !f.season) s.potSeason(u, ws.season);
       if (f.p >= 1 && f.p <= f.pEnd) { const p = s.plates.find((q) => !q.dish); if (p) s.platePot(u, p); }
     }));
+    if (s.coldBoard && s.coldBoard.food) {
+      const f = s.coldBoard.food;
+      const ws = wants.map((k) => d.DISH[k]).find((q) => q && q.station === 'cold' && q.ing === f.ing && q.season);
+      if (ws && !f.season) s.coldSeason(ws.season);
+      else { const p = s.plates.find((q) => !q.dish); if (p) s.plateCold(s.coldBoard, p); }
+    }
   }
   B.start = () => { if (B.on) return; B.on = true; B.iv = setInterval(tick, 150); };
   B.stop = () => { B.on = false; clearInterval(B.iv); };
