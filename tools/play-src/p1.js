@@ -226,7 +226,7 @@
       L.seatH = Math.round(L.stallH * 0.64);             // 坐姿立繪高度
       L.tkTop = L.stallBot; L.tkH = 124;                 // 點單列
       L.rcTop = L.tkTop + L.tkH; L.rcH = 58;             // 目前做法列（加高，避免步驟格被邊框壓到）
-      L.passTop = L.rcTop + L.rcH; L.passH = 88;        // 出菜檯（盤子、垃圾桶）
+      L.passTop = L.rcTop + L.rcH; L.passH = (this.mode === 'day' && this.cfg.platesOn) ? 128 : 88;        // 出菜檯（盤子、垃圾桶；有洗碗槽時加高，橫式流理台才放得下）
       L.counterY = L.passTop + L.passH / 2;
       L.tabH = 86; L.tabTop = H - L.tabH;                // 分頁列
       L.workTop = L.passTop + L.passH; L.workBot = L.tabTop;

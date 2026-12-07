@@ -12,6 +12,7 @@ const ok = (c, m) => { checks++; if (!c) fail(m); };
 
 // 1) 圖檔與名稱
 D.DISHES.forEach((d) => {
+  if (d.tap) { ok(has('draft_mug') && D.dishImg(d) === 'draft_mug', 'draught mug art'); return; }
   if (d.beer) { ok(has('beer') && has('beer_open'), 'beer art'); return; }
   ok(D.ING[d.ing] && D.ING[d.ing].name, `${d.id} ing name`);
   ['raw', d.station === 'fryer' ? 'fried' : 'ok', 'burnt'].forEach((s) => ok(has(`${d.ing}_${s}`), `${d.id} art ${d.ing}_${s}`));
@@ -156,11 +157,20 @@ ok(D.DRINKS[0].id === 'd_soda' && D.DRINKS[0].lv === 0, 'soda unlocked from frid
 ok(D.drinkName('beer', false) === '啤酒' && D.drinkName('beer', true) === '冰啤酒', 'room vs chilled beer names');
 ok(D.drinkPrice('beer', false) === 45 && D.drinkPrice('beer', true) === 55, 'room beer 80% rounded to $45');
 ok(D.drinkPrice('d_soda', false) === 30 && D.drinkPrice('d_soda', true) === 35, 'room soda $30 / chilled $35');
+ok(D.DISH.d_draft && D.DISH.d_draft.tap && D.DISH.d_draft.alcohol && D.DISH.d_draft.price === 70, '生啤酒 is a distinct tap item at $70');
+ok(D.dishImg(D.DISH.d_draft) === 'draft_mug' && has('draft_mug'), '生啤酒 ticket uses draft_mug');
+ok(D.drinkName('d_draft', false) === '生啤酒' && D.drinkName('d_draft', true) === '生啤酒', 'draught name never 冰');
+ok(D.drinkPrice('d_draft', false) === 70 && D.drinkPrice('d_draft', true) === 70, 'draught never room-temp discounted');
+ok(!D.pickMenu(['beer', 'veg'], 3).includes('d_draft') && D.pickMenu(['beer', 'veg', 'd_draft'], 4).includes('d_draft'), 'draught on menu from day 4 when unlocked');
+ok(D.DISH.d_draft.price / D.DISH.beer.price >= 1.25 && D.DISH.d_draft.price / D.DISH.beer.price <= 1.35, 'draught ~1.3× chilled bottled');
 ok(!D.isChilled({ fridge: 0 }) && D.isChilled({ fridge: 1 }) && D.isChilled({ fridgeLv: 2 }), 'chilled pricing at fridge ≥1');
 ok(!/解鎖汽水/.test(D.FRIDGE.map((f) => f.blurb).join('')) && /冰鎮售價/.test(D.FRIDGE[1].blurb), 'tier 1 blurb is chilled price, not soda unlock');
 const play = fs.readFileSync(path.join(__dirname, '..', 'www/js/play.js'), 'utf8');
 const meta = fs.readFileSync(path.join(__dirname, '..', 'www/js/meta.js'), 'utf8');
 ok(/buildDrinkCrates/.test(play) && /crate_soda/.test(play) && /啤酒箱/.test(play) && /汽水箱/.test(play), 'tier 0 drinks view uses beer+soda crates');
+ok(/b\.draft \? 'd_draft' : 'beer'/.test(p4) && /這桌點的是生啤酒/.test(p5), 'draught mug serves 生啤酒; bottle is rejected for that order');
+ok(/canTap && \(!canBot \|\| Math\.random\(\) < 0\.45\)/.test(p5), 'about 45% of beer orders are 生啤酒 once the tap is on');
+ok(/open\.draft \? 'd_draft' : 'beer'/.test(play), 'autoServe matches mug type to the order');
 ok(/chilled: \(S\.up\.fridge \|\| 0\) >= 1/.test(meta) && /drinkPrice/.test(meta) && /drinkName/.test(meta), 'shop/recipe uses chilled names and prices');
 ok(/chargeWaste\(/.test(play) && /−\$\{pts\} 分/.test(play), 'in-game waste popup shows -N 分');
 ok(/mode !== 'day'/.test(play) && /Math.min\(amt, Math.max\(0, this.st.earned\)\)/.test(play), 'tutorial skipped; money never negative');

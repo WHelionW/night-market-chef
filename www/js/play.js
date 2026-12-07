@@ -226,7 +226,7 @@
       L.seatH = Math.round(L.stallH * 0.64);             // 坐姿立繪高度
       L.tkTop = L.stallBot; L.tkH = 124;                 // 點單列
       L.rcTop = L.tkTop + L.tkH; L.rcH = 58;             // 目前做法列（加高，避免步驟格被邊框壓到）
-      L.passTop = L.rcTop + L.rcH; L.passH = 88;        // 出菜檯（盤子、垃圾桶）
+      L.passTop = L.rcTop + L.rcH; L.passH = (this.mode === 'day' && this.cfg.platesOn) ? 128 : 88;        // 出菜檯（盤子、垃圾桶；有洗碗槽時加高，橫式流理台才放得下）
       L.counterY = L.passTop + L.passH / 2;
       L.tabH = 86; L.tabTop = H - L.tabH;                // 分頁列
       L.workTop = L.passTop + L.passH; L.workBot = L.tabTop;
@@ -343,7 +343,8 @@
       const np = cfg.plates || 2;
       this.plates = Array.from({ length: np }, (_, i) => {
         // 盤子多（瓷盤升級）或有自動料理機時，間距自動縮（盤子仍 ≥ 96 寬）
-        const avail = W - 150 - (cfg.automachine ? 96 : 0) - 12, sp = Math.min(122, avail / np), pw = Math.min(116, sp - 4);
+        const rightKeep = (this.mode === 'day' && cfg.platesOn) ? 278 : 150;   // 洗碗槽＋垃圾桶約 185+90，盤子不要疊上去
+        const avail = W - rightKeep - (cfg.automachine ? 96 : 0) - 12, sp = Math.min(122, avail / np), pw = Math.min(116, sp - 4);
         const x = 12 + sp / 2 + i * sp, y = L.counterY + 4;
         const img = this.add.image(x, y, 'plate').setDisplaySize(pw, pw * 0.62).setDepth(40);
         const zone = this.add.zone(x, y - 4, sp, L.passH).setInteractive().setDepth(60);
@@ -747,7 +748,7 @@
       this.fridgeArt = { lv };
       if (lv >= 1) this.buildDrinkFridge(ty, th, lv);
       else this.buildDrinkCrates(ty, th);
-      const tip = (cfg.beertower ? '啤酒會自動開瓶。' : (lv >= 1 ? '啤酒：冰箱拿出 → 開瓶 → 端給客人。' : '啤酒：箱子拿出 → 開瓶 → 端給客人。')) + (cfg.autoBeer ? '生啤機會自動端給客人。' : '');
+      const tip = (cfg.beertower ? '啤酒會自動開瓶。' : (lv >= 1 ? '啤酒：冰箱拿出 → 開瓶 → 端給客人。' : '啤酒：箱子拿出 → 開瓶 → 端給客人。')) + (cfg.draftTap ? '生啤酒請用拉霸倒。' : '') + (cfg.autoBeer ? '生啤機會自動把對應的酒端給客人。' : '');
       T(this, W / 2, L.workTop + 26, tip, 16, '#3a1606', { stroke: '#e5e7eb', strokeThickness: 3 }).setOrigin(0.5).setDepth(41);
       if (cfg.draftTap) this.buildDraft(G.pos[0]);
     }
@@ -1096,9 +1097,12 @@
       const wanted = (key) => this.parties.find((p) => p.state === 'wait' && p.order.some((o, k) => o === key && !p.got[k]));
       const tableFor = (key) => { const p = wanted(key); return p ? this.tables[p.t] : null; };
       const beerP = wanted('beer');
+      const draftP = wanted('d_draft');
       const closedB = this.beerSlots.find((b) => b.state === 'closed'), openB = this.beerSlots.find((b) => b.state === 'open');
+      const openBottle = this.beerSlots.find((b) => b.state === 'open' && !b.draft);
+      const openMug = this.beerSlots.find((b) => b.state === 'open' && b.draft);
       const dirty = this.tables.find((t) => t.dirty > 0);
-      const nextFood = (() => { const sel = this.selDish && this.selDish(); if (sel && !sel.beer) return sel; for (const p of this.parties) if (p.state === 'wait') for (let k = 0; k < p.order.length; k++) if (!p.got[k] && p.order[k] !== 'beer') return D.DISH[p.order[k]]; return null; })();
+      const nextFood = (() => { const sel = this.selDish && this.selDish(); if (sel && !sel.beer) return sel; for (const p of this.parties) if (p.state === 'wait') for (let k = 0; k < p.order.length; k++) if (!p.got[k] && !(D.DISH[p.order[k]] && D.DISH[p.order[k]].beer)) return D.DISH[p.order[k]]; return null; })();
       let h = null;
       const wok = this.woks.find((w) => w.food && !w.burnt);
       const tabOf = (id) => this.tabList.find((t) => t.id === id);
@@ -1137,12 +1141,14 @@
         const b = binOf(nextFood.ing, sv);
         if (v === sv && target && b) h = ['drag', `把${D.ING[nextFood.ing].name}拖進${sv === 'fryer' ? '炸籃' : '炒鍋'}`, { x: b.x, y: b.y - 34 }, this.P(target)];
       }
-      if (!h && v === 'drinks' && openB && !done('beerserve')) { const tb = tableFor('beer'); if (tb) h = ['beerserve', '把開好的啤酒端給客人', { x: openB.x, y: openB.y - 20 }, { x: tb.x, y: L.tableY - 40 }]; }
+      if (!h && v === 'drinks' && openMug && !done('draftserve')) { const tb = tableFor('d_draft'); if (tb) h = ['draftserve', '把生啤酒端給客人', { x: openMug.x, y: openMug.y - 20 }, { x: tb.x, y: L.tableY - 40 }]; }
+      if (!h && v === 'drinks' && openBottle && !done('beerserve')) { const tb = tableFor('beer'); if (tb) h = ['beerserve', '把開好的啤酒端給客人', { x: openBottle.x, y: openBottle.y - 20 }, { x: tb.x, y: L.tableY - 40 }]; }
       if (!h && v === 'drinks' && closedB && !done('open')) h = ['open', '拿開瓶器拖到瓶蓋上開瓶', this.openerHome, { x: closedB.x, y: closedB.y - 40 }];
-      if (!h && v === 'drinks' && beerP && !done('beer') && !closedB && !openB) { const s = this.beerSlots[0]; h = ['beer', this.cfg.chilled ? '客人要冰啤酒！從冰箱拖到檯子上' : '客人要啤酒！從啤酒箱拖到檯子上', { x: this.tools.beer.x, y: this.tools.beer.y }, { x: s.x, y: s.y - 10 }]; }
+      if (!h && v === 'drinks' && draftP && this.draft && !done('draft') && !openMug) h = ['draft', '客人要生啤酒！按住拉霸倒到綠色泡沫線再放開', { x: this.draft.x, y: this.draft.y }, null];
+      if (!h && v === 'drinks' && beerP && !done('beer') && !closedB && !openBottle) { const s = this.beerSlots[0]; h = ['beer', this.cfg.chilled ? '客人要冰啤酒！從冰箱拖到檯子上' : '客人要啤酒！從啤酒箱拖到檯子上', { x: this.tools.beer.x, y: this.tools.beer.y }, { x: s.x, y: s.y - 10 }]; }
       // 要做的東西在別的料理台：提示切換分頁（第一次）
       if (!h && !done('tab') && !lesson) {
-        const needV = beerP && (!nextFood) ? 'drinks' : nextFood ? (nextFood.station === 'fryer' ? 'fryer' : 'wok') : beerP ? 'drinks' : null;
+        const needV = (beerP || draftP) && (!nextFood) ? 'drinks' : nextFood ? (nextFood.station === 'fryer' ? 'fryer' : 'wok') : (beerP || draftP) ? 'drinks' : null;
         const tb = needV && needV !== v ? tabOf(needV) : null;
         if (tb && tb.open) h = ['tab', `點下面的「${D.TABS.find((t) => t.id === needV).name}」切換料理台`, { x: tb.x, y: tb.y - 20 }, null];
       }
@@ -1305,7 +1311,7 @@
       if (r.type === 'wok') { const w = this.woks[r.i]; return w.burnt ? `${w.food.ing}_burnt` : `${w.food.ing}_${w.food.p < 0.6 ? 'raw' : 'ok'}`; }
       if (r.type === 'fry') { const fr = (this.fryers && this.fryers[r.i || 0]), f = fr.food; return fr.burnt ? `${f.ing}_burnt` : `${f.ing}_fried`; }
       if (r.type === 'pot') { const u = this.potUnit(r); return `${u.food.ing}_${u.burnt ? 'burnt' : 'ok'}`; }
-      if (r.type === 'beerslot') return this.beerSlots[r.i].state === 'open' ? 'beer_open' : 'beer';
+      if (r.type === 'beerslot') { const b = this.beerSlots[r.i]; return b.draft ? 'draft_mug' : (b.state === 'open' ? 'beer_open' : 'beer'); }
       return null;
     }
     beginDrag(d) {
@@ -1434,7 +1440,7 @@
         const b = this.beerSlots[r.i];
         if (t.kind === 'table') {
           if (b.state !== 'open') this.say('先用開瓶器開瓶！', b.x, b.y - 80);
-          else ok = this.serve(t.t, { key: 'beer', beer: true, draft: b.draft }, () => this.clearBeer(b), b);
+          else ok = this.serve(t.t, { key: b.draft ? 'd_draft' : 'beer', beer: true, draft: b.draft }, () => this.clearBeer(b), b);
         } else if (t.kind === 'bin') { this.trashBeer(b); ok = true; }
       }
       if (!ok) { restore(); Sfx.bad(); }
@@ -1740,9 +1746,9 @@
       if (dish) this.chargeWaste(D.WASTE.ofDish(dish.key, false, dish.unknown), dish.unknown ? D.WASTE.scoreDish : D.WASTE.scoreDish);
     }
     trashBeer(b) {
-      const key = (b.img && b.img.texture && b.img.texture.key) || 'beer';
+      const key = b.draft ? 'd_draft' : 'beer';
       this.clearBeer(b); Sfx.trash();
-      this.chargeWaste(D.WASTE.ofDrink(key === 'beer_open' ? 'beer' : key), D.WASTE.scoreIng);
+      this.chargeWaste(D.WASTE.ofDrink(key), D.WASTE.scoreIng);
     }
     trashItem(it) {
       Sfx.trash();
@@ -1807,7 +1813,14 @@
       const k = party.order.findIndex((o, i) => o === key && !party.got[i]);
       if (k < 0) {
         const wantSameIng = !dish.beer && party.order.some((o, i) => !party.got[i] && D.DISH[o].ing === dish.ing);
-        this.say(dish.unknown ? '這道菜不在菜單上！' : wantSameIng ? '調味不對！看清楚點菜單' : '這桌沒點這個', table.x, this.L.tableY - 40);
+        const wantTap = party.order.some((o, i) => o === 'd_draft' && !party.got[i]);
+        const wantBot = party.order.some((o, i) => o === 'beer' && !party.got[i]);
+        const served = D.DISH[key];
+        const msg = dish.unknown ? '這道菜不在菜單上！' : wantSameIng ? '調味不對！看清楚點菜單'
+          : (key === 'beer' && wantTap && !wantBot) ? '這桌點的是生啤酒，請用拉霸倒'
+          : (served && served.tap && wantBot && !wantTap) ? '這桌點的是瓶裝啤酒'
+          : '這桌沒點這個';
+        this.say(msg, table.x, this.L.tableY - 40);
         this.wrongDish(party, table, dish);
         return false;
       }
@@ -1824,7 +1837,7 @@
         if (dish.season) st.season++;
       } else {
         st.beer++;
-        if (this.cfg.cold) { mult *= 1 + this.cfg.cold; tags.push('冰鎮'); }
+        if (d && !d.tap && this.cfg.cold) { mult *= 1 + this.cfg.cold; tags.push('冰鎮'); }
         if (dish.draft === 'perfect') { mult *= 1 + D.DRAFT.tip; tags.push('生啤'); } else if (dish.draft === 'low') mult *= 0.85;
       }
       if (party.pat / party.patMax > 0.6) mult *= 1.1;
@@ -1848,7 +1861,7 @@
       const nOn = party.order.length, cols = Math.min(3, nOn), tw = Math.min(150, D.TABLES[this.cfg.tableLv || 0].w - 10);
       const tx = table.x + ((slot % cols) - (cols - 1) / 2) * (tw / cols), ty = this.L.tableY + 4 - Math.floor(slot / 3) * 12;
       const fly = this.add.container(src.x, src.y - 20).setDepth(23);
-      if (dish.beer) { const b = this.add.image(0, -14, D.DISH[dish.key] && D.DISH[dish.key].drink ? dish.key : 'beer_open'); b.setScale(46 / b.height); fly.add(b); }
+      if (dish.beer) { const tex = (d && d.tap) || dish.draft ? 'draft_mug' : (d && d.drink ? dish.key : 'beer_open'); const b = this.add.image(0, -14, tex); b.setScale(46 / b.height); fly.add(b); }
       else {
         const pl = this.add.image(0, 0, 'plate'); pl.setScale(Math.min(64, tw / cols + 6) / pl.width);
         const fd = this.add.image(0, -5, dish.img); fd.setScale((pl.displayWidth * 0.78) / fd.width);
@@ -1986,7 +1999,11 @@
         // 未成年不點酒：啤酒數量最多＝成年人數
         const drinks = (cfg.drinks || []).filter((k) => !D.DISH[k].alcohol || !info.some((x) => x.minor));
         if (drinks.length && Math.random() < (info.some((x) => x.minor) ? 0.3 : 0.14)) { order.push(pick(drinks)); continue; }
-        if (cfg.menu.includes('beer') && beers < Math.min(adults.length, Math.ceil(size / 2)) && Math.random() < C.beerChance(day) * beerW) { order.push('beer'); beers++; }
+        const canBot = cfg.menu.includes('beer'), canTap = cfg.draftTap && cfg.menu.includes('d_draft');
+        if ((canBot || canTap) && beers < Math.min(adults.length, Math.ceil(size / 2)) && Math.random() < C.beerChance(day) * beerW) {
+          order.push(canTap && (!canBot || Math.random() < 0.45) ? 'd_draft' : 'beer');
+          beers++;
+        }
         else {
           let k = favs.length && Math.random() < 0.35 ? pick(favs) : this.pickFood(foods);
           if (order.includes(k) && foods.length > 2) k = this.pickFood(foods);
@@ -1996,11 +2013,11 @@
       let chal = null;
       if (reg) {
         const fav = [reg.fav].concat(reg.favs || []).find((k) => foods.includes(k));
-        if (fav) { const fi = order.findIndex((o) => o !== 'beer'); if (fi >= 0) order[fi] = fav; else order.unshift(fav); }
+        if (fav) { const fi = order.findIndex((o) => !(D.DISH[o] && D.DISH[o].beer)); if (fi >= 0) order[fi] = fav; else order.unshift(fav); }
         chal = this.pickChallenge(reg, order, foods, day);
       }
       if (this.st.parties === 0 && day === 1) order[0] = foods[0];
-      order.sort((a, b) => (a === 'beer') - (b === 'beer'));
+      order.sort((a, b) => !!(D.DISH[a] && D.DISH[a].beer) - !!(D.DISH[b] && D.DISH[b].beer));
       const patW = info.reduce((a, x) => a + (x.pat || 1), 0) / info.length;
       let pat = C.patience(day, order.length) * (cfg.patMul || 1) * patW * rnd(0.94, 1.06);
       if (day === 1 && this.st.parties < 2) pat *= 1.3;
@@ -2996,15 +3013,16 @@
         this.restockT -= dt;
         if (this.restockT <= 0) { this.drinkStock = cfg.drinkStock || 8; this.restockT = 0; this.refreshStockLbl && this.refreshStockLbl(); this.floatTxt('補貨完成！', W / 2, this.L.workBot - 90, '#4ade80', 22); }
       }
-      // 精釀生啤機：自動把開好的啤酒端給點了啤酒的客人
+      // 精釀生啤機：自動把開好的酒端給點了對應品項的客人（瓶裝對瓶裝、生啤對生啤）
       if (cfg.autoBeer && this.beerSlots) {
         this._autoBeerT = (this._autoBeerT || 0.8) - dt;
         if (this._autoBeerT <= 0) {
           this._autoBeerT = 1.2;
           const open = this.beerSlots.find((b) => b.state === 'open');
           if (open) {
-            const party = this.parties.find((x) => x.state === 'wait' && x.order.some((o, i) => o === 'beer' && !x.got[i]));
-            if (party) this.serve(this.tables[party.t], { key: 'beer', beer: true, draft: open.draft }, () => this.clearBeer(open), open);
+            const key = open.draft ? 'd_draft' : 'beer';
+            const party = this.parties.find((x) => x.state === 'wait' && x.order.some((o, i) => o === key && !x.got[i]));
+            if (party) this.serve(this.tables[party.t], { key, beer: true, draft: open.draft }, () => this.clearBeer(open), open);
           }
         }
       }
@@ -3155,27 +3173,30 @@
       const tw = (img && img.width) || 84, th = (img && img.height) || 100;
       const ar = tw / Math.max(1, th);
       const landscape = ar >= 1.12;
-      const maxW = landscape ? 148 : 84, maxH = landscape ? Math.min(96, L.passH + 10) : 100;
-      const sc = Math.min(maxW / tw, maxH / th);
+      // 390 寬螢幕上約 100×74 CSS px → 遊戲座標 185×137；錨底部讓流理台邊貼出菜檯
+      const css = 720 / 390;
+      const wantW = landscape ? 100 * css : 84, wantH = landscape ? 74 * css : 100;
+      const sc = Math.min(wantW / tw, wantH / th);
       const artW = tw * sc, artH = th * sc;
       const binKeep = 90;
+      const artY = landscape ? (L.passH - artH) / 2 : -6;   // 圖底 = 出菜檯底
       return {
         landscape,
         artW, artH,
-        artY: landscape ? 2 : -6,
+        artY,
         sx: landscape ? Math.round(W - binKeep - artW / 2) : W - 110,
-        sy: L.counterY + (landscape ? 6 : 4),
-        basinX: landscape ? -artW * 0.02 : -2,
-        basinY: landscape ? artH * 0.04 : -10,
-        stackW: landscape ? 48 : 36,
-        stackH: landscape ? 28 : 22,
-        plateW: Math.round(landscape ? Math.max(124, artW * 0.9) : 120),
+        sy: L.counterY,
+        basinX: landscape ? (0.48 - 0.5) * artW : -2,        // 髒盤堆在盆中央，避開右後水龍頭
+        basinY: landscape ? artY + (0.55 - 0.5) * artH : -10,
+        stackW: landscape ? 52 : 36,
+        stackH: landscape ? 32 : 22,
+        plateW: Math.round(landscape ? Math.max(118, artW * 0.72) : 120),
         plateH: 26,
-        plateY: landscape ? Math.round(artH * 0.22) : 16,
-        badgeX: Math.round(artW / 2) - 2,
-        badgeY: landscape ? Math.round(-artH * 0.38) : -46,
+        plateY: landscape ? Math.round(artY + (0.82 - 0.5) * artH - 13) : 16,  // 乾淨盤銘牌在流理台前緣
+        badgeX: Math.round(artW / 2) - 4,
+        badgeY: landscape ? Math.round(artY - artH / 2 + 4) : -46,
         zoneW: Math.max(88, artW + 12),
-        zoneH: L.passH,
+        zoneH: Math.max(L.passH, artH),
       };
     },
     applySinkArt() {
@@ -3282,7 +3303,7 @@
 
     // ---------- 生啤拉霸：按住倒、在泡沫線放開 ----------
     buildDraft(pos) {
-      if (!pos || this.mode !== 'day' && !this.cfg.menu.includes('beer')) return;
+      if (!pos || this.mode !== 'day' && !this.cfg.menu.includes('beer') && !this.cfg.menu.includes('d_draft')) return;
       const x = pos.x, y = pos.y, w = pos.w, h = pos.h;
       const c = this.add.container(x, y).setDepth(40);
       const bg = this.add.graphics();
@@ -3371,7 +3392,7 @@
     // ---------- 整桌乾杯：一桌的飲料在幾秒內送齊 ----------
     drinkServed(party, table) {
       if (this.mode !== 'day') return;
-      const drinksIdx = party.order.map((o, i) => ((o === 'beer' || (D.DISH[o] && D.DISH[o].drink)) ? i : -1)).filter((i) => i >= 0);
+      const drinksIdx = party.order.map((o, i) => ((D.DISH[o] && D.DISH[o].beer) ? i : -1)).filter((i) => i >= 0);
       if (drinksIdx.length < D.TOAST.minDrinks) return;
       party.drinkT = party.drinkT || []; party.drinkT.push(this.st.time);
       if (party.toasted || !drinksIdx.every((i) => party.got[i])) return;

@@ -59,7 +59,12 @@ def simulate(days=120, ads=False, deluxe=False, starter=False, verbose=True, per
         if not chilled:
             beer_price = int(round(beer_price * 0.8 / 5.0) * 5)  # 常溫 8 折，四捨五入到 $5
         extra_price = beer_price if chilled else 30
-        rev = served_food * avg_price * pm * q * stab * (1 + 0.25 * WOKHEI) * 1.08 + (served_beer * beer_price + served_extra * extra_price) * pm * (1 + F['cold'])
+        # 第 4 天起客人會點生啤酒（約 45% 的啤酒單）；售價 $70 ≈ 冰啤酒 ×1.27，泡沫小費期望約 +4%，不吃冰箱冰鎮
+        draft_share = 0.45 if d >= 4 else 0.0
+        draft_price = next((x['price'] for x in D['dishes'] if x.get('id') == 'd_draft'), 70)
+        served_draft = served_beer * draft_share
+        served_bottle = served_beer * (1.0 - draft_share)
+        rev = served_food * avg_price * pm * q * stab * (1 + 0.25 * WOKHEI) * 1.08 + (served_bottle * beer_price + served_extra * extra_price) * pm * (1 + F['cold']) + served_draft * draft_price * 1.04 * pm
         lost_frac = max(0, 1 - capacity / max(1, dishes)) * (1 - 0.06 * U.get('chairs', 0))   # 椅子越舒服，客人越願意等
         # 沒有過關門檻：用評價（服務、等待、心情、整潔、鑊氣、火候）決定小費。
         # 一般玩家：出不完的菜＝服務分與等待分下降；整潔 0.8、火候 0.8、鑊氣率 35%（≥30% 就滿分）

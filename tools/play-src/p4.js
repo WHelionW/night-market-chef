@@ -154,7 +154,7 @@
       if (r.type === 'wok') { const w = this.woks[r.i]; return w.burnt ? `${w.food.ing}_burnt` : `${w.food.ing}_${w.food.p < 0.6 ? 'raw' : 'ok'}`; }
       if (r.type === 'fry') { const fr = (this.fryers && this.fryers[r.i || 0]), f = fr.food; return fr.burnt ? `${f.ing}_burnt` : `${f.ing}_fried`; }
       if (r.type === 'pot') { const u = this.potUnit(r); return `${u.food.ing}_${u.burnt ? 'burnt' : 'ok'}`; }
-      if (r.type === 'beerslot') return this.beerSlots[r.i].state === 'open' ? 'beer_open' : 'beer';
+      if (r.type === 'beerslot') { const b = this.beerSlots[r.i]; return b.draft ? 'draft_mug' : (b.state === 'open' ? 'beer_open' : 'beer'); }
       return null;
     }
     beginDrag(d) {
@@ -283,7 +283,7 @@
         const b = this.beerSlots[r.i];
         if (t.kind === 'table') {
           if (b.state !== 'open') this.say('先用開瓶器開瓶！', b.x, b.y - 80);
-          else ok = this.serve(t.t, { key: 'beer', beer: true, draft: b.draft }, () => this.clearBeer(b), b);
+          else ok = this.serve(t.t, { key: b.draft ? 'd_draft' : 'beer', beer: true, draft: b.draft }, () => this.clearBeer(b), b);
         } else if (t.kind === 'bin') { this.trashBeer(b); ok = true; }
       }
       if (!ok) { restore(); Sfx.bad(); }
@@ -589,9 +589,9 @@
       if (dish) this.chargeWaste(D.WASTE.ofDish(dish.key, false, dish.unknown), dish.unknown ? D.WASTE.scoreDish : D.WASTE.scoreDish);
     }
     trashBeer(b) {
-      const key = (b.img && b.img.texture && b.img.texture.key) || 'beer';
+      const key = b.draft ? 'd_draft' : 'beer';
       this.clearBeer(b); Sfx.trash();
-      this.chargeWaste(D.WASTE.ofDrink(key === 'beer_open' ? 'beer' : key), D.WASTE.scoreIng);
+      this.chargeWaste(D.WASTE.ofDrink(key), D.WASTE.scoreIng);
     }
     trashItem(it) {
       Sfx.trash();

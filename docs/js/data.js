@@ -58,7 +58,8 @@
   NM.DISHES = [
     { id: 'veg',            station: 'wok',   ing: 'veg',      season: null,      name: '炒空心菜',   price: 70, rank: 0, cost: 0 },
     { id: 'clam',           station: 'wok',   ing: 'clam',     season: null,      name: '炒蛤蜊',     price: 105, rank: 0, cost: 0 },
-    { id: 'beer',           station: null,    ing: null,       season: null,      name: '冰啤酒',     price: 55,  rank: 0, cost: 0, beer: true },
+    { id: 'beer',           station: null,    ing: null,       season: null,      name: '冰啤酒',     price: 55,  rank: 0, cost: 0, beer: true, alcohol: true },
+    { id: 'd_draft',        station: null,    ing: null,       season: null,      name: '生啤酒',     price: 70,  rank: 0, cost: 0, beer: true, tap: true, alcohol: true, img: 'draft_mug' },
     { id: 'cabbage',        station: 'wok',   ing: 'cabbage',  season: null,      name: '炒高麗菜',   price: 75, rank: 0, cost: 600 },
     { id: 'shrimp',         station: 'wok',   ing: 'shrimp',   season: null,      name: '胡椒蝦',     price: 110, rank: 0, cost: 1200 },
     { id: 'veg_garlic',     station: 'wok',   ing: 'veg',      season: 'garlic',  name: '蒜炒空心菜', price: 90, rank: 1, cost: 1500 },
@@ -116,7 +117,7 @@
   NM.DISHES.forEach((d) => (d.cost = Math.round((d.cost * 1.3) / 100) * 100));
   // 同食材不同調味的菜，用專屬圖示（點菜單上一眼分得出來）
   NM.DISH_ART = ['rice_garlic', 'rice_cabbage', 'rice_shrimp', 'rice_squid_basil', 'rice_lamb_sacha', 'rice_crab', 'cabbage_garlic', 'veg_sacha', 'clam_basil', 'hardclam_chili', 'squid_sacha', 'f_squid_pepsalt', 'lamb_basil', 'cuttle_basil', 's_lobster_garlic', 'clam', 'hardclam_basil', 'veg_garlic', 'shrimp_garlic', 'squid', 'squid_basil', 'crab', 'crab_chili', 'lobster', 's_clam', 's_shrimp_garlic', 's_squid_wuwei', 's_crab', 'st_clam_garlic', 'st_oyster', 'st_lamb', 'st_lamb_sesame'];
-  NM.dishImg = (d) => { if (!d) return 'plate'; if (d.drink) return d.img || d.id; if (NM.DISH_ART.includes(d.id)) return `dish_${d.id}`; if (d.beer) return 'beer_open'; if (d.station === 'fryer') return `${d.ing}_fried`; return d.ing ? `${d.ing}_ok` : 'plate'; };
+  NM.dishImg = (d) => { if (!d) return 'plate'; if (d.tap) return d.img || 'draft_mug'; if (d.drink) return d.img || d.id; if (NM.DISH_ART.includes(d.id)) return `dish_${d.id}`; if (d.beer) return 'beer_open'; if (d.station === 'fryer') return `${d.ing}_fried`; return d.ing ? `${d.ing}_ok` : 'plate'; };
 
   // 場地
   // 店面等級（資料驅動：要加新等級只要在這裡加一列＋一張沒有文字的背景圖）
@@ -382,7 +383,7 @@
   // 同一種設備最多幾口（炸鍋／蒸籠／燉鍋都是 2×2；炒鍋另外算）
   NM.POT_MAX = 4;
   // 炒鍋火力列：鍋子正下方獨立一條（h 高、gap 和翻鍋區的空隙、pad 觸控區多出的邊、每格寬 segMin～segMax）
-  NM.ASSET_V = '605'; // 素材快取版本：換圖時加一，iPhone Safari 才不會拿到舊圖
+  NM.ASSET_V = '606'; // 素材快取版本：換圖時加一，iPhone Safari 才不會拿到舊圖
   NM.HEAT_STRIP = { h: 60, gap: 10, pad: 14, segMin: 60, segMax: 104 };
   const uniq = (a) => [...new Set(a)];
   // 某分頁需要的食材格：[{ kind: 'oil'|'ing'|'season', k }]（每樣只出現一次）
@@ -420,6 +421,7 @@
       menu = menu.filter((k) => keep.has(k));
     }
     if (learned.includes('beer')) menu.push('beer');
+    if (learned.includes('d_draft')) menu.push('d_draft');
     return menu;
   };
 
@@ -468,12 +470,15 @@
   };
   NM.drinkName = (key, chilled) => {
     const d = NM.DISH[key]; if (!d) return '';
+    if (d.tap) return d.name;                              // 生啤酒不走常溫「冰／不冰」命名
     if (key === 'beer') return chilled ? '冰啤酒' : '啤酒';
     return d.name;
   };
   NM.drinkPrice = (key, chilled, mast) => {
     const p = NM.priceOf(key, mast);
-    if (!NM.DISH[key] || !NM.DISH[key].beer) return p;
+    const d = NM.DISH[key];
+    if (!d || !d.beer) return p;
+    if (d.tap) return p;                                   // 生啤酒永遠冷、不打折
     return chilled ? p : Math.round((p * NM.ROOM_MUL) / 5) * 5;
   };
 
@@ -643,7 +648,7 @@
     kf_sanxian: { mast: { squid_basil: 3, clam_basil: 2 } }, kf_sanbei: { mast: { lamb_basil: 3 } }, kf_shacha: { mast: { lamb_sacha: 3, squid_sacha: 2 } },
     kf_hakka: { mast: { hakka: 3, chive_chili: 3 } }, kf_rice: { mast: { rice_shrimp: 3, rice_squid_basil: 2 } }, kf_crab: { mast: { crab_chili: 3 } },
   };
-  const DAY_GATE = { cabbage: 2, shrimp: 3, rice_garlic: 4 };   // 學徒期的菜：開店第幾天自動學會（取代以前的 $600～$1,200 食譜費）
+  const DAY_GATE = { cabbage: 2, shrimp: 3, rice_garlic: 4, d_draft: 4 };   // 學徒期的菜：開店第幾天自動學會（取代以前的 $600～$1,200 食譜費）
   NM.DISHES.forEach((d) => { d.unlock = UNL[d.id] || { rank: d.rank || 0, day: DAY_GATE[d.id] || 0 }; });
   // 解鎖條件文字
   NM.unlockText = (d) => {
@@ -679,7 +684,7 @@
   ];
 
   // ---- 生啤拉霸：按住倒酒、在泡沫線放開；整桌乾杯：一桌的飲料在幾秒內送齊 ----
-  NM.DRAFT = { fillSec: 2.4, perfect: [0.8, 0.92], ok: [0.62, 1.0], tip: 0.25 };
+  NM.DRAFT = { fillSec: 2.4, perfect: [0.8, 0.92], ok: [0.62, 1.0], tip: 0.25, unlockDay: 4, priceMul: 1.3 };
   NM.TOAST = { window: 7, tip: 0.12, minDrinks: 2 };
 
   // ---- 廣告（v6）：營業中不再有救援廣告、沒有每日上限；獎勵多半不是錢 ----

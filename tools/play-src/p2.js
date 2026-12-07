@@ -49,7 +49,8 @@
       const np = cfg.plates || 2;
       this.plates = Array.from({ length: np }, (_, i) => {
         // 盤子多（瓷盤升級）或有自動料理機時，間距自動縮（盤子仍 ≥ 96 寬）
-        const avail = W - 150 - (cfg.automachine ? 96 : 0) - 12, sp = Math.min(122, avail / np), pw = Math.min(116, sp - 4);
+        const rightKeep = (this.mode === 'day' && cfg.platesOn) ? 278 : 150;   // 洗碗槽＋垃圾桶約 185+90，盤子不要疊上去
+        const avail = W - rightKeep - (cfg.automachine ? 96 : 0) - 12, sp = Math.min(122, avail / np), pw = Math.min(116, sp - 4);
         const x = 12 + sp / 2 + i * sp, y = L.counterY + 4;
         const img = this.add.image(x, y, 'plate').setDisplaySize(pw, pw * 0.62).setDepth(40);
         const zone = this.add.zone(x, y - 4, sp, L.passH).setInteractive().setDepth(60);
@@ -453,7 +454,7 @@
       this.fridgeArt = { lv };
       if (lv >= 1) this.buildDrinkFridge(ty, th, lv);
       else this.buildDrinkCrates(ty, th);
-      const tip = (cfg.beertower ? '啤酒會自動開瓶。' : (lv >= 1 ? '啤酒：冰箱拿出 → 開瓶 → 端給客人。' : '啤酒：箱子拿出 → 開瓶 → 端給客人。')) + (cfg.autoBeer ? '生啤機會自動端給客人。' : '');
+      const tip = (cfg.beertower ? '啤酒會自動開瓶。' : (lv >= 1 ? '啤酒：冰箱拿出 → 開瓶 → 端給客人。' : '啤酒：箱子拿出 → 開瓶 → 端給客人。')) + (cfg.draftTap ? '生啤酒請用拉霸倒。' : '') + (cfg.autoBeer ? '生啤機會自動把對應的酒端給客人。' : '');
       T(this, W / 2, L.workTop + 26, tip, 16, '#3a1606', { stroke: '#e5e7eb', strokeThickness: 3 }).setOrigin(0.5).setDepth(41);
       if (cfg.draftTap) this.buildDraft(G.pos[0]);
     }

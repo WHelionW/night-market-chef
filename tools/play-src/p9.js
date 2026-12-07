@@ -9,27 +9,30 @@
       const tw = (img && img.width) || 84, th = (img && img.height) || 100;
       const ar = tw / Math.max(1, th);
       const landscape = ar >= 1.12;
-      const maxW = landscape ? 148 : 84, maxH = landscape ? Math.min(96, L.passH + 10) : 100;
-      const sc = Math.min(maxW / tw, maxH / th);
+      // 390 寬螢幕上約 100×74 CSS px → 遊戲座標 185×137；錨底部讓流理台邊貼出菜檯
+      const css = 720 / 390;
+      const wantW = landscape ? 100 * css : 84, wantH = landscape ? 74 * css : 100;
+      const sc = Math.min(wantW / tw, wantH / th);
       const artW = tw * sc, artH = th * sc;
       const binKeep = 90;
+      const artY = landscape ? (L.passH - artH) / 2 : -6;   // 圖底 = 出菜檯底
       return {
         landscape,
         artW, artH,
-        artY: landscape ? 2 : -6,
+        artY,
         sx: landscape ? Math.round(W - binKeep - artW / 2) : W - 110,
-        sy: L.counterY + (landscape ? 6 : 4),
-        basinX: landscape ? -artW * 0.02 : -2,
-        basinY: landscape ? artH * 0.04 : -10,
-        stackW: landscape ? 48 : 36,
-        stackH: landscape ? 28 : 22,
-        plateW: Math.round(landscape ? Math.max(124, artW * 0.9) : 120),
+        sy: L.counterY,
+        basinX: landscape ? (0.48 - 0.5) * artW : -2,        // 髒盤堆在盆中央，避開右後水龍頭
+        basinY: landscape ? artY + (0.55 - 0.5) * artH : -10,
+        stackW: landscape ? 52 : 36,
+        stackH: landscape ? 32 : 22,
+        plateW: Math.round(landscape ? Math.max(118, artW * 0.72) : 120),
         plateH: 26,
-        plateY: landscape ? Math.round(artH * 0.22) : 16,
-        badgeX: Math.round(artW / 2) - 2,
-        badgeY: landscape ? Math.round(-artH * 0.38) : -46,
+        plateY: landscape ? Math.round(artY + (0.82 - 0.5) * artH - 13) : 16,  // 乾淨盤銘牌在流理台前緣
+        badgeX: Math.round(artW / 2) - 4,
+        badgeY: landscape ? Math.round(artY - artH / 2 + 4) : -46,
         zoneW: Math.max(88, artW + 12),
-        zoneH: L.passH,
+        zoneH: Math.max(L.passH, artH),
       };
     },
     applySinkArt() {
@@ -136,7 +139,7 @@
 
     // ---------- 生啤拉霸：按住倒、在泡沫線放開 ----------
     buildDraft(pos) {
-      if (!pos || this.mode !== 'day' && !this.cfg.menu.includes('beer')) return;
+      if (!pos || this.mode !== 'day' && !this.cfg.menu.includes('beer') && !this.cfg.menu.includes('d_draft')) return;
       const x = pos.x, y = pos.y, w = pos.w, h = pos.h;
       const c = this.add.container(x, y).setDepth(40);
       const bg = this.add.graphics();
@@ -225,7 +228,7 @@
     // ---------- 整桌乾杯：一桌的飲料在幾秒內送齊 ----------
     drinkServed(party, table) {
       if (this.mode !== 'day') return;
-      const drinksIdx = party.order.map((o, i) => ((o === 'beer' || (D.DISH[o] && D.DISH[o].drink)) ? i : -1)).filter((i) => i >= 0);
+      const drinksIdx = party.order.map((o, i) => ((D.DISH[o] && D.DISH[o].beer) ? i : -1)).filter((i) => i >= 0);
       if (drinksIdx.length < D.TOAST.minDrinks) return;
       party.drinkT = party.drinkT || []; party.drinkT.push(this.st.time);
       if (party.toasted || !drinksIdx.every((i) => party.got[i])) return;

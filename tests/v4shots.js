@@ -20,7 +20,7 @@ const OUT = '/workspace/night-market-chef-shots/v4/';
   await p.evaluate(() => {
     const s = NMPlay.scene();
     s.parties.filter((x) => x.state === 'wait').forEach((pt) => pt.order.forEach((o, k) => {
-      if (o === 'beer') { s.serve(s.tables[pt.t], { key: 'beer', beer: true }, () => {}, { x: 360, y: 900 }); return; }
+      if (o === 'beer' || o === 'd_draft') { s.serve(s.tables[pt.t], { key: o, beer: true, draft: o === 'd_draft' ? 'ok' : undefined }, () => {}, { x: 360, y: 900 }); return; }
       const d = NM.DISH[o]; const pl = s.plates.find((q) => !q.dish) || s.plates[0];
       if (d.station === 'fryer') { pl.dish = null; }
       const w = s.woks[0]; s.clearWok && s.clearWok(w); w.food = null; w.burnt = false;
