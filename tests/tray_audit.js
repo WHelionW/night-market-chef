@@ -147,11 +147,28 @@ ok(D.WASTE.capIng === 30 && D.WASTE.capDish === 50, 'waste money caps');
 ok(D.WASTE.ofIng('veg') >= 8 && D.WASTE.ofIng('veg') <= 30, 'ing waste in range');
 ok(D.WASTE.ofDish('veg', false) >= 12 && D.WASTE.ofDish('veg', true) <= 50, 'dish waste in range');
 ok(D.WASTE.ofDish('veg', true) >= D.WASTE.ofDish('veg', false), 'burnt costs at least as much as a plain dump');
-const rPerfect = D.rate({ ordered: 10, served: 10, waitN: 10, waitSum: 100, lost: 0, messes: 0, dirtySec: 0, food: 10, wokhei: 5, burnt: 0, wasteN: 0, wasteScore: 0 });
-ok(rPerfect.score >= 90 && rPerfect.grade.g === 'S' && !rPerfect.sBlocked, `clean perfect day is S (${rPerfect.score} ${rPerfect.grade.g})`);
-const rWaste = D.rate({ ordered: 10, served: 10, waitN: 10, waitSum: 100, lost: 0, messes: 0, dirtySec: 0, food: 10, wokhei: 5, burnt: 0, wasteN: 1, wasteScore: 4, waste: 20 });
+// v6：分數 ≥90 還不夠拿 S，還要零損耗、平均上菜時間、最高連擊（店面越高級越嚴）。舊測沒帶 maxCombo，會被連擊門檻擋成 A。
+ok(D.S_RULE && D.S_RULE.length === D.LOCS.length, `S_RULE one entry per location (${(D.S_RULE || []).length} vs ${D.LOCS.length})`);
+D.S_RULE.forEach((r, i) => {
+  if (!i) return;
+  const p = D.S_RULE[i - 1];
+  ok(r.min >= p.min && r.wait <= p.wait && r.combo >= p.combo, `S_RULE[${i}] ${D.LOCS[i].id} stricter than ${D.LOCS[i - 1].id}`);
+});
+const perfectSt = { ordered: 10, served: 10, waitN: 10, waitSum: 100, lost: 0, messes: 0, dirtySec: 0, food: 10, wokhei: 5, burnt: 0, wasteN: 0, wasteScore: 0 };
+const rNoCombo = D.rate(perfectSt, 0);
+ok(rNoCombo.score >= 90 && rNoCombo.grade.g === 'A' && rNoCombo.sBlocked && (rNoCombo.sMiss || []).includes('combo'), `score 100 without combo is A at stall (${rNoCombo.score} ${rNoCombo.grade.g} miss=${(rNoCombo.sMiss || []).join(',')})`);
+const rPerfect = D.rate(Object.assign({}, perfectSt, { maxCombo: D.S_RULE[0].combo }), 0);
+ok(rPerfect.score >= 90 && rPerfect.grade.g === 'S' && !rPerfect.sBlocked, `clean perfect day with stall combo is S (${rPerfect.score} ${rPerfect.grade.g})`);
+const hotel = D.LOCS.length - 1;
+const rHotelNeed = D.rate(Object.assign({}, perfectSt, { maxCombo: D.S_RULE[0].combo }), hotel);
+ok(rHotelNeed.grade.g === 'A' && rHotelNeed.sBlocked && (rHotelNeed.sMiss || []).includes('combo'), `stall-tier combo is not enough for hotel S (got ${rHotelNeed.grade.g} miss=${(rHotelNeed.sMiss || []).join(',')})`);
+const rHotelOk = D.rate(Object.assign({}, perfectSt, { maxCombo: D.S_RULE[hotel].combo }), hotel);
+ok(rHotelOk.grade.g === 'S' && !rHotelOk.sBlocked, `hotel S when wait+combo meet S_RULE (${rHotelOk.score} ${rHotelOk.grade.g})`);
+const rSlow = D.rate(Object.assign({}, perfectSt, { waitSum: (D.S_RULE[0].wait + 1) * 10, maxCombo: D.S_RULE[0].combo }), 0);
+ok(rSlow.sBlocked && (rSlow.sMiss || []).includes('wait') && rSlow.grade.g === 'A', `slow service blocks stall S (score ${rSlow.score} miss=${(rSlow.sMiss || []).join(',')})`);
+const rWaste = D.rate(Object.assign({}, perfectSt, { maxCombo: D.S_RULE[0].combo, wasteN: 1, wasteScore: 4, waste: 20 }), 0);
 ok(rWaste.score === rPerfect.score - 4, `waste subtracts score (${rWaste.score} vs ${rPerfect.score})`);
-ok(rWaste.grade.g === 'A' && rWaste.sBlocked, `any waste caps grade at A (got ${rWaste.grade.g})`);
+ok(rWaste.grade.g === 'A' && rWaste.sBlocked && (rWaste.sMiss || []).includes('waste'), `any waste caps grade at A even with combo (got ${rWaste.grade.g})`);
 ok(D.FRIDGE.length === 5 && D.fridgeOf({ fridge: 0 }).name === '保冷箱' && D.fridgeOf({ fridge: 4 }).name === '精釀生啤機', '5 fridge tiers');
 ok(D.fridgeOf({ fridge: 3 }).autoOpen && D.fridgeOf({ fridge: 4 }).autoServe, 'tower opens, tap auto-serves');
 ok(D.UPGRADES.fridge.max === 4 && D.UPGRADES.beertower.hidden && D.UPGRADES.drinks.hidden, 'menu+opener merged into fridge');
@@ -169,7 +186,16 @@ const dupArt = imgs.filter((x, i) => imgs.indexOf(x) !== i);
 ok(!dupArt.length, `every dish has its own icon (dupes: ${dupArt.join(',')})`);
 const bufs = {}; D.DISHES.filter((d) => !d.beer && !d.drink && has(D.dishImg(d))).forEach((d) => { const h = fs.readFileSync(path.join(root, 'assets', D.dishImg(d) + '.webp')).toString('base64'); ok(!bufs[h], `dish art file duplicated: ${d.id} = ${bufs[h]}`); bufs[h] = d.id; });
 ['fryer', 'steamer', 'stew'].forEach((k) => ok(D.UPGRADES[k] && D.UPGRADES[k].max === 4, `${k} goes 1→4 slots`));
-ok(D.HEAT_STRIP && D.HEAT_STRIP.segMin >= 60 && D.HEAT_STRIP.gap >= 12, 'heat strip separated from wok (gap) with wide segments');
+// v5.3 放大炒鍋時把 HEAT_STRIP.gap 從 18 收到 10；要測的是翻鍋觸控區跟火力列不重疊，不是舊的 ≥12。
+ok(D.HEAT_STRIP && D.HEAT_STRIP.segMin >= 60 && D.HEAT_STRIP.h >= 60 && D.HEAT_STRIP.gap >= 10, `heat strip separated from wok (gap ${D.HEAT_STRIP && D.HEAT_STRIP.gap}) with wide segments`);
+ok(/y \+ 92 \* sz \+ HS\.gap/.test(p2) && /190 \* sz/.test(p2) && /HS\.h \+ HS\.pad/.test(p2), 'makeWok places heat strip with gap below toss zone');
+function heatTouchGap(sz) {
+  const HS = D.HEAT_STRIP;
+  const tossBot = -6 * sz + 190 * sz / 2;
+  const heatTop = 92 * sz + HS.gap + HS.h / 2 - (HS.h + HS.pad) / 2;
+  return heatTop - tossBot;
+}
+ok(heatTouchGap(1) >= 4 && heatTouchGap(0.5) >= 2 && heatTouchGap(0.3) > 0, `heat strip touch zone below toss zone (Δ ${heatTouchGap(1).toFixed(1)} at sz=1)`);
 ok(/role = \{ type: 'knob'/.test(p2) && !/toss[^\n]*setFire|shake[^\n]*fire =/.test(p4), 'heat only changes from the heat strip, never from tossing');
 ok(D.ING.rice && D.ING.rice.toss >= 4 && D.RICE_ADD.length >= 4, '白飯 ingredient needs more tosses; fried-rice add-ins');
 D.DISHES.filter((d) => d.ing === 'rice').forEach((d) => { ok(d.station === 'wok', `${d.id} on the wok`); if (d.add) ok(D.RICE_ADD.includes(d.add) && D.trayFor([d.id], 'wok').some((i) => i.k === d.add), `${d.id} add-in ${d.add} in tray`); });
