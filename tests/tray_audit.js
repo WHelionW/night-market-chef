@@ -27,6 +27,7 @@ Object.entries(D.ING).filter(([, i]) => i.box === 'tank').forEach(([k]) => {
   if (has(`${k}_live`) && has(`${k}_raw`)) ok(fs.readFileSync(path.join(root, 'assets', `${k}_live.webp`)).compare(fs.readFileSync(path.join(root, 'assets', `${k}_raw.webp`))) !== 0, `tank ${k} live differs from prepared`);
 });
 const p2 = fs.readFileSync(path.join(__dirname, '..', 'tools/play-src/p2.js'), 'utf8'), p4 = fs.readFileSync(path.join(__dirname, '..', 'tools/play-src/p4.js'), 'utf8');
+ok(/pEnd \+= 0\.32/.test(p4) && /pEnd \+= 0\.28/.test(p4), 'kungfu perfect window widened (addIng 0.32 / season2 0.28)');
 ok(/`\$\{k\}_live`/.test(p2) && /'tank'/.test(p2), 'tank bins draw tank art + live seafood');
 ok(/D\.ING\[r\.item\] \? `\$\{r\.item\}_raw`/.test(p4), 'drag ghost uses prepared portion');
 ok(/basket\.add\(\[bImg, foodL\]\)/.test(p2), 'fryer food drawn in front of mesh');
@@ -43,6 +44,10 @@ Object.entries(D.UPGRADES).forEach(([k, u]) => {
 });
 ['luckycat', 'ricecooker', 'cardpay', 'automachine', 'h_cook2', 'h_waiter', 'h_cashier'].forEach((t) => ok(has(t), `upgrade art ${t}`));
 D.LOCS.forEach((l, i) => { ok(has(l.bg), `loc ${l.id} background ${l.bg}`); if (i) ok(l.cost > D.LOCS[i - 1].cost && l.rate >= D.LOCS[i - 1].rate && l.price > D.LOCS[i - 1].price, `loc ${l.id} progression`); });
+ok(D.LOCS[1].cost === 6000 && D.LOCS[2].cost === 22000 && D.LOCS[3].cost === 60000 && D.LOCS[4].cost === 160000 && D.LOCS[5].cost === 360000, 'v6.1 store costs 6k/22k/60k/160k/360k');
+ok(D.MOVE_GIFT && D.MOVE_GIFT[1] > 0 && D.MOVE_RAMP_DAYS >= 3 && typeof D.locRate === 'function', '搬家禮 + locRate ramp');
+ok(D.ADS.dailyCap === 5 && D.ADS.shopCap === 2 && D.ADS.envelope.moneyViews === 2, 'ad dailyCap 5 / shop 2 / envelope 2');
+ok(D.ADS.recover && /C/.test(D.ADS.recover.grades) && D.ADS.gap && D.ADS.gap.cap > 0, 'bad-day recover + store-gap ads');
 ['bg_stall', 'bg_market', 'bg_rechao', 'bg_harbor'].forEach((b, i) => ok(D.LOCS[i].bg === b, `first 4 tiers have own art (${b})`));
 D.DRINKS.forEach((d) => { ok(has(d.id) && D.DISH[d.id] && D.DISH[d.id].drink, `drink ${d.id}`); });
 ok(D.DRINKS.some((d) => !d.alcohol), 'minors have a drink');

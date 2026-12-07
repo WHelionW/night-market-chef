@@ -1,6 +1,6 @@
 /* 台式熱炒王 v3 — 木頭招牌 + 紅燈籠風格 + 書法標題 */
 /* 書法字：Yuji Boku 子集（SIL OFL 1.1，見 assets/fonts/OFL.txt、README.txt），現在只給鑊氣印章。首頁招牌、「開店！」、結算等級與結算招牌是十六島預先畫好的圖片 */
-@font-face { font-family: "NMBrush"; src: url(../assets/fonts/nmbrush.woff?v=611) format("woff"); font-display: swap; }
+@font-face { font-family: "NMBrush"; src: url(../assets/fonts/nmbrush.woff?v=613) format("woff"); font-display: swap; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #1a0d08; color: #fff3dc;
   font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif; user-select: none; -webkit-user-select: none; touch-action: none; }
@@ -454,6 +454,26 @@ body[data-theme="neon"] .screen:not(#scr-title), body[data-theme="retro"] .scree
 
 .evbox .ev1 { display: block; font-size: 16px; font-weight: 900; color: #c0141a; }
 .evbox .ev2 { font-size: 13.5px; line-height: 1.4; margin-top: 3px; color: #2a1a12; }
+
+/* v6.1 首頁「下一間店」進度卡：跟特殊日橫幅同寬鋁框紙卡，矮螢幕要縮以免切到底部按鈕 */
+#scr-title .nxloc {
+  display: block; margin: 0; width: 100%; align-self: stretch; text-align: left;
+  padding: 6px 10px 7px; background: linear-gradient(180deg, #fffdf6, #f3ecdc); color: #2a1a12;
+  border-left: 6px solid #d8121b; box-shadow: 0 0 0 2px var(--alu-c), 0 0 0 3px var(--alu-d), 0 3px 8px rgba(0,0,0,.35);
+  border-radius: 4px; line-height: 1.25;
+}
+#scr-title .nxloc.ready { border-left-color: #c9a21c; box-shadow: 0 0 0 2px #ffd94a, 0 0 0 3px var(--alu-d), 0 0 10px rgba(255,200,60,.45); }
+#scr-title .nxloc-t { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+#scr-title .nxloc-t b { font-size: 14px; font-weight: 900; color: #c0141a; }
+#scr-title .nxloc-t span { font-size: 13px; font-weight: 800; color: #2a1a12; }
+#scr-title .nxloc .bar { margin: 4px 0 3px; height: 8px; background: rgba(42,18,10,.16); }
+#scr-title .nxloc .bar i { background: linear-gradient(90deg, #ffd166, #d8121b); }
+#scr-title .nxloc-r { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: #5a3a22; flex-wrap: wrap; }
+#scr-title .nxloc-r small { white-space: nowrap; font-weight: 800; color: #7a5a3a; }
+#scr-title .nxloc-r .btn.small { padding: 4px 8px; font-size: 12px; min-height: 28px; flex: 0 0 auto; }
+@media (max-height: 700px) { #scr-title.has-nxloc .logo-img { width: min(56vw, 230px); } #scr-title.has-nxloc .chef { height: 11vh; } #scr-title.has-nxloc .btn-open img { width: min(40vw, 164px); } }
+@media (max-height: 640px) { #scr-title.has-nxloc .logo-img { width: min(50vw, 200px); } #scr-title.has-nxloc .chef { height: 9vh; } #scr-title.has-nxloc .btn-open img { width: min(36vw, 148px); } .nxloc { padding: 5px 8px 6px; } }
+@media (max-height: 580px) { #scr-title.has-nxloc .logo-img { width: min(46vw, 176px); } #scr-title.has-nxloc .chef { height: 7vh; } #scr-title.has-nxloc .btn-open img { width: min(32vw, 132px); } }
 
 /* v6.0.2 食譜書：功夫菜卡片右邊的解鎖條件很長，會把中間文字擠成一字一行 → 右側限寬、可換行，中間吃滿 */
 .item > .grow { flex: 1 1 0; min-width: 0; }

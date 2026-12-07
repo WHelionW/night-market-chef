@@ -167,13 +167,13 @@ https://whelionw.github.io/night-market-chef/beta/ 停在 v=6b3（含自動裝�
 | 8 | 每日菜單上限 vs「不限每日出菜」規則 | ✅ 檢查完：**只限制菜單上能列幾道**（`NM.menuCap` = min(14, 5＋2×鍋數＋2×其他爐台)），出菜、做菜數量不限 → 保留 | `data.js` menuCap/pickMenu、`meta.js` todayMenu | 使用者若連菜單數也不要限制，把 todayMenu 的 cap 拿掉即可 |
 | 9 | 功夫菜燒焦修正驗證 | ✅ 上線：加料／第二樣調味會降溫並拉長時間；海鮮總匯炒飯另外補第一樣料的時間 | `p4.js` addIng／addSeason | 測試能過，但功夫菜品質多半是「過熟」→ 平衡時再放寬一點 |
 | 10 | 試玩版 /beta/ 部署、獨立存檔 | ✅ 已部署且凍結（見第二節；不再更新） | `tools/build-beta.sh` → `docs/beta/` | 不要再跑 build-beta；上線穩定後可刪 `docs/beta/` |
-| 11 | 經濟模擬＋重新平衡 | ❌ **未做**（試玩版刻意跳過，只確認錢沒有爆掉） | `tools/kitchen_sim.py`、`V6_PLAN.md` | 跑完整模擬：每天收入 vs 升級／店面價格、熟練度售價曲線、紅包遞減；再調 UP_COST_MUL 與 LOCS 價格 |
+| 11 | 經濟模擬＋重新平衡 | ⏳ **本 PR**（店面價／下一間店卡／搬家禮／功夫菜完美區間；尚未合併） | `tools/economy_sim.py`、`ECONOMY_table.md`、`www/js/data.js` LOCS／MOVE_GIFT、`meta.js` nextLocInfo、`p4.js` | 一般 F2P 搬店約第 10／29／45／56／63 天（目標 12／31／55／71／88）；第 120 天存款仍破千萬 |
 | 12 | 完整測試 | ⚠️ 只做了冒煙測試（另有 `tests/v6autoplate_ad.js`） | `tests/` | 已過：練習模式 51/51、正式營業模式 51/51（分兩次跑完）、2 天 soak 無卡住、0 個頁面錯誤。還要：多天 soak、iPhone Safari 實機、Android（Capacitor）實機 |
 | 13 | 「台式熱炒王」商標檢查 | ❌ **未完成** | — | 到經濟部智慧局商標檢索（https://twtmsearch.tipo.gov.tw/ ）查第 9／41 類（遊戲軟體、線上遊戲）與第 43 類；也查 App Store／Google Play 同名 |
 | 14 | 多語系 | 📋 Backlog（使用者說先不做） | — | — |
 | 16 | 加值分頁「店面主題」按鈕重疊 | ✅ 上線：改成一個一行、間距 10px（390×664 檢查 0 重疊） | `meta.js` renderShop（`.card.themes`）、style.css 最後、`tests/v6theme_shot.js` | — |
 | 15 | 十六島沒有「螃、螣」 | 已知 | — | 招牌只用圖片、遊戲內用系統字，所以不影響 |
-| 17 | 真實廣告／內購 | ❌ **未接**（瀏覽器與 App 都還是模擬視窗） | `www/js/monetization.js`（stub）、README | 上架前接 AdMob 獎勵廣告與 IAP；見 `上架與賺錢指南.md` |
+| 17 | 真實廣告／內購 | ❌ **未接真廣告**（仍是模擬視窗）；v6.1 已調獎勵／每日上限／尊榮成數，提案見 `MONETIZATION.md` | `www/js/monetization.js`（stub）、`MONETIZATION.md` | 上架前接 AdMob 獎勵廣告與 IAP；見 `上架與賺錢指南.md`。不要加插頁。 |
 
 ---
 
@@ -223,15 +223,11 @@ https://whelionw.github.io/night-market-chef/beta/ 停在 v=6b3（含自動裝�
 ## 未完成工作清單（接手的人照這個做就好）
 
 1. **經濟模擬＋重新平衡（最重要）**
-   - 現況：只確認錢沒爆掉，沒做完整平衡。
-   - 做法：用 `tools/kitchen_sim.py`（或寫 headless 版跑 `tests/soak.js` 多天）算第 1～40 天每日收入，對照：
-     - `data.js` UPGRADES 價格（`UP_COST_MUL`）
-     - LOCS 店面價格
-     - 熟練度售價（`NM.priceOf`）
-     - 紅包遞減（`NM.ADS.envelope`）
-     - 功夫菜售價
-   - 目標：每個店面大約玩 5～8 天能升級；新玩家第一天 0 金幣、靠簽到 80 起步（已確認 OK）。
-   - 順便放寬功夫菜的完美區間：測試時多半做出「過熟」，在 `tools/play-src/p4.js` 的 addIng／addSeason 調 `pEnd`／`pBurn`，改完要跑 `bash tools/build-play.sh`。
+   - ⏳ 本 PR（尚未合併）：`python3 tools/economy_sim.py --compare --days 120`，表在 `ECONOMY_table.md`。
+   - 店面價改成玩家看到的數字：夜市 $6,000、熱炒 $22,000、海產 $60,000、連鎖 $160,000、飯店 $360,000（拿掉 ×1.4）。
+   - 首頁「下一間店」進度卡；搬家禮 + 頭 3 天客流緩升／耐心 +8%。
+   - 功夫菜加料／第二樣調味把完美區間再放寬（`p4.js`）。
+   - 後期金幣仍會膨脹（一般 F2P 第 120 天約 $1,285 萬）→ 還需要後期錢坑（裝修／辦桌／限定外觀），本 PR 沒做。
 2. **完整測試**
    - 多天 soak：`DAYS=10 node tests/soak.js`
    - iPhone Safari 實機：字型、缺字、拖曳、分享卡

@@ -123,11 +123,11 @@
   // bg 背景圖、rate 客人量倍率、price 售價倍率、dishLoc＝需要這一級以上才能學的菜
   NM.LOCS = [
     { id: 'street', name: '路邊攤',       cost: 0,       rank: 0, price: 1.0,  rate: 1.0,  tm: 1.0,  bg: 'bg_stall',  tint: 0xffffff, desc: '三張破桌子，夢想從這裡開始。' },
-    { id: 'market', name: '夜市攤位',     cost: 15000,   rank: 1, price: 1.2,  rate: 1.12, tm: 1.2,  bg: 'bg_market', tint: 0xffffff, desc: '人潮洶湧的夜市黃金攤位，客人更多。' },
-    { id: 'rechao', name: '熱炒店',       cost: 45000,   rank: 3, price: 1.45, rate: 1.25, tm: 1.45, bg: 'bg_rechao', tint: 0xffffff, desc: '啤酒配熱炒，下班人潮擠滿整間店。' },
-    { id: 'harbor', name: '海產餐廳',     cost: 100000,  rank: 4, price: 1.8,  rate: 1.38, tm: 1.8,  bg: 'bg_harbor', tint: 0xffffff, desc: '面海的海產餐廳，可以賣螃蟹、龍蝦！' },
-    { id: 'chain',  name: '連鎖分店',     cost: 220000,  rank: 5, price: 2.1,  rate: 1.5,  tm: 2.1,  bg: 'bg_chain',  tint: 0xffffff, desc: '開分店了！明亮的品牌門市、開放式廚房，整天客滿。' },
-    { id: 'hotel',  name: '飯店中餐廳',   cost: 450000,  rank: 5, price: 2.6,  rate: 1.6,  tm: 2.6,  bg: 'bg_hotel',  tint: 0xffffff, desc: '五星飯店的中餐廳：水晶燈、圓桌白桌巾，大客戶出手最闊綽。' },
+    { id: 'market', name: '夜市攤位',     cost: 6000,    rank: 1, price: 1.2,  rate: 1.12, tm: 1.2,  bg: 'bg_market', tint: 0xffffff, desc: '人潮洶湧的夜市黃金攤位，客人更多。' },
+    { id: 'rechao', name: '熱炒店',       cost: 22000,   rank: 3, price: 1.45, rate: 1.25, tm: 1.45, bg: 'bg_rechao', tint: 0xffffff, desc: '啤酒配熱炒，下班人潮擠滿整間店。' },
+    { id: 'harbor', name: '海產餐廳',     cost: 60000,   rank: 4, price: 1.8,  rate: 1.38, tm: 1.8,  bg: 'bg_harbor', tint: 0xffffff, desc: '面海的海產餐廳，可以賣螃蟹、龍蝦！' },
+    { id: 'chain',  name: '連鎖分店',     cost: 160000,  rank: 5, price: 2.1,  rate: 1.5,  tm: 2.1,  bg: 'bg_chain',  tint: 0xffffff, desc: '開分店了！明亮的品牌門市、開放式廚房，整天客滿。' },
+    { id: 'hotel',  name: '飯店中餐廳',   cost: 360000,  rank: 5, price: 2.6,  rate: 1.6,  tm: 2.6,  bg: 'bg_hotel',  tint: 0xffffff, desc: '五星飯店的中餐廳：水晶燈、圓桌白桌巾，大客戶出手最闊綽。' },
   ];
   // 高級菜要有對應的店面才賣得出去
   NM.DISH_LOC = { crab: 3, crab_chili: 3, lobster: 3, lobster_garlic: 3, s_crab: 3 };
@@ -220,13 +220,13 @@
   // v4 經濟：升級要存好幾天的錢（原價 ×1.6，四捨五入到 100）
   NM.UP_COST_MUL = 1.6;
   Object.values(NM.UPGRADES).forEach((u) => { const c = u.cost; u.cost = (lv) => Math.round((c(lv) * NM.UP_COST_MUL) / 100) * 100; });
-  NM.LOCS.forEach((l) => (l.cost = Math.round((l.cost * 1.4) / 1000) * 1000));
+  // v6.1：店面價改寫成玩家看到的數字（不再套 v4 的 ×1.4）。目標一般玩家約第 12／31／55／71／88 天搬店
   NM.MARKETING.forEach((m) => (m.cost = Math.round(m.cost / 100) * 100));
 
   // 付費內購（價格由商店後台決定，這裡只是顯示文字）
   NM.PRODUCTS = {
-    starter:     { name: '新手禮包（限購一次）', price: 'NT$60',  once: true, desc: '立刻多一口炒鍋 + $3,000 + 抹布' },
-    deluxe:      { name: '尊榮版', price: 'NT$270', once: true, desc: '所有獎勵免看廣告、營業收入 +10%、每日登入獎勵加倍、多一口炒鍋' },
+    starter:     { name: '新手禮包（限購一次）', price: 'NT$60',  once: true, desc: '立刻多一口炒鍋 + $3,000 + 抹布（開局加速，不是通關鑰匙）' },
+    deluxe:      { name: '尊榮版', price: 'NT$270', once: true, desc: '獎勵免看廣告、營業收入 +10%、每日簽到 ×2、多一口炒鍋、打烊紅包用最高成數' },
     pack_fry:    { name: '酥炸達人包', price: 'NT$90',  once: true, desc: '立刻獲得炸鍋 + 全部炸物食譜（鹹酥溪蝦、鹹酥蚵仔、椒鹽花枝）' },
     pack_harbor: { name: '海港名菜包', price: 'NT$150', once: true, desc: '提前解鎖螃蟹、龍蝦等高價名菜（不用等階級和店面）' },
     coins_s:     { name: '營業金小包', price: 'NT$30',  coins: 2500,  desc: '+$2,500' },
@@ -361,6 +361,25 @@
   };
   // 評論家門檻：搬到第 i 個店面（i ≥ 2）需要評論家好評次數
   NM.CRITIC_GATE = [0, 0, 1, 3, 5, 7];
+  // v6.1 搬家禮：搬店當下給一筆開張金；頭 MOVE_RAMP_DAYS 天客流從舊店面緩升到新店面，耐心也略加，避免剛搬完評分崩成 B/C
+  NM.MOVE_GIFT = [0, 700, 2200, 5000, 12000, 24000];
+  NM.MOVE_RAMP_DAYS = 3;
+  NM.MOVE_PAT = 0.08;
+  NM.locRate = (locIdx, day, moveIn) => {
+    const L = NM.LOCS[locIdx] || NM.LOCS[0];
+    if (!moveIn || moveIn.loc !== locIdx || locIdx < 1) return L.rate;
+    const elapsed = (day || 1) - (moveIn.day || day || 1);
+    if (elapsed >= NM.MOVE_RAMP_DAYS) return L.rate;
+    const from = Math.max(0, moveIn.from != null ? moveIn.from : locIdx - 1);
+    const oldR = NM.LOCS[from].rate;
+    const t = Math.max(0, Math.min(1, (elapsed + 1) / NM.MOVE_RAMP_DAYS));
+    return oldR + (L.rate - oldR) * t;
+  };
+  NM.movePatMul = (day, moveIn) => {
+    if (!moveIn) return 1;
+    const elapsed = (day || 1) - (moveIn.day || day || 1);
+    return elapsed < NM.MOVE_RAMP_DAYS ? (1 + NM.MOVE_PAT) : 1;
+  };
   NM.FRIEND_AFF = 6;                    // 好感 6 以上，常客有機會帶朋友來
   // 好感度：每次服務好 +1（最多 10）；每 3 點一張集點章 → 小費加成與台詞
   NM.regularBonus = (aff) => Math.min(0.15, 0.03 * Math.floor(aff / 2));
@@ -379,7 +398,7 @@
   // 同一種設備最多幾口（炸鍋／蒸籠／燉鍋都是 2×2；炒鍋另外算）
   NM.POT_MAX = 4;
   // 炒鍋火力列：鍋子正下方獨立一條（h 高、gap 和翻鍋區的空隙、pad 觸控區多出的邊、每格寬 segMin～segMax）
-  NM.ASSET_V = '611'; // 素材快取版本：換圖時加一，iPhone Safari 才不會拿到舊圖
+  NM.ASSET_V = '613'; // 素材快取版本：換圖時加一，iPhone Safari 才不會拿到舊圖
   NM.HEAT_STRIP = { h: 60, gap: 10, pad: 14, segMin: 60, segMax: 104 };
   const uniq = (a) => [...new Set(a)];
   // 某分頁需要的食材格：[{ kind: 'oil'|'ing'|'season', k }]（每樣只出現一次）
@@ -662,10 +681,14 @@
   NM.DRAFT = { fillSec: 2.4, perfect: [0.8, 0.92], ok: [0.62, 1.0], tip: 0.25 };
   NM.TOAST = { window: 7, tip: 0.12, minDrinks: 2 };
 
-  // ---- 廣告（v6）：營業中不再有救援廣告、沒有每日上限；獎勵多半不是錢 ----
-  // 唯一的金錢廣告＝打烊「加碼紅包」：隨機 +20～50%，同一天看越多次越少，第 4 次起改送非金錢獎勵；畫面上顯示的金額＝實際入帳
+  // ---- 廣告（v6.1）：全部自願獎勵廣告，沒有插頁／橫幅。每日上限避免刷。
+  // 打烊紅包＝唯一穩定金錢廣告（約 +20～34%，第 2 支衰減）；C/D 加油金、下一間店快存到可湊一筆。
+  // 加值頁「領好禮」不是錢（熟練度／好感／預覽／裝潢）。尊榮版跳過影片、紅包用最高成數。
   NM.ADS = { double: 0, coins: 0, discount: 0, patience: 0, coinsAmt: 0, discountPct: 0,
-    envelope: { min: 0.2, max: 0.5, decay: 0.8, moneyViews: 3, cap: 6000 } };
+    envelope: { min: 0.20, max: 0.34, decay: 0.70, moneyViews: 2, cap: 4500 },
+    dailyCap: 5, shopCap: 2,
+    recover: { grades: 'CD', pct: 0.18, cap: 1400 },
+    gap: { remainFrac: 0.45, pctOfRemain: 0.35, cap: 1800, min: 350 } };
   NM.AD_REWARDS = [
     { id: 'mastx2',  name: '熟練度加倍',     desc: '下一天做的菜，熟練度算兩倍' },
     { id: 'affinity', name: '常客好感 +1',   desc: '隨機一位認識的常客好感 +1' },

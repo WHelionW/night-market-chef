@@ -4,7 +4,10 @@
  * 重要設計原則：
  *   ★ 本遊戲「不使用」強制廣告（沒有插頁廣告 interstitial、沒有橫幅廣告）。
  *   ★ 廣告只有「玩家自己按下按鈕、自願觀看」的【獎勵廣告 Rewarded Ad】。
- *   ★ 付費（內購 IAP）= 金幣包、食譜包、加購爐灶、渦輪爐火、外觀主題、尊榮版。
+ *   ★ 每日上限見 NM.ADS.dailyCap（預設 5）／shopCap（預設 2）；placement：
+ *       end_envelope（打烊紅包）| bad_day（C/D 加油金）| store_gap（湊下一間店）
+ *       | reward_*（加值頁好禮）| upgrade_discount（自動裝盤 75 折）
+ *   ★ 付費（內購 IAP）= 金幣包、食譜包、新手禮包、外觀主題、尊榮版。
  *
  * 目前在瀏覽器 / 測試時使用「模擬」視窗（不會真的播廣告、不會扣款）。
  * 打包成手機 App 後，把下面標示 【接這裡】 的地方換成真正的外掛即可。
@@ -92,7 +95,7 @@
 
     /**
      * 獎勵廣告（玩家自願觀看）。看完回傳 true → 才發獎勵；中途關閉回傳 false。
-     * placement：'double_earnings'（雙倍收入）| 'patience_refill'（耐心回滿）| 'bonus_coins'（免費金幣）| 'upgrade_discount'（升級 75 折）
+     * placement：'end_envelope' | 'bad_day' | 'store_gap' | 'reward_*' | 'upgrade_discount'
      */
     async showRewarded(placement) {
       if (isNative) {
