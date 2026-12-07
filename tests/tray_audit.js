@@ -189,6 +189,11 @@ ok(D.drinkName('d_draft', false) === '生啤酒' && D.drinkName('d_draft', true)
 ok(D.drinkPrice('d_draft', false) === 70 && D.drinkPrice('d_draft', true) === 70, 'draught never room-temp discounted');
 ok(!D.pickMenu(['beer', 'veg'], 3).includes('d_draft') && D.pickMenu(['beer', 'veg', 'd_draft'], 4).includes('d_draft'), 'draught on menu from day 4 when unlocked');
 ok(D.DISH.d_draft.price / D.DISH.beer.price >= 1.25 && D.DISH.d_draft.price / D.DISH.beer.price <= 1.35, 'draught ~1.3× chilled bottled');
+ok(D.DRAFT.fillSec >= 2.6 && D.DRAFT.perfect[0] <= 0.72 && (D.DRAFT.perfect[1] - D.DRAFT.perfect[0]) >= 0.2, 'draught perfect window is wider and a bit slower to fill');
+ok(D.DRAFT.ok[0] <= 0.52 && D.DRAFT.ok[1] >= 1.06, 'draught ok window includes grace past a full mug');
+ok(((D.DRAFT.perfect[1] - D.DRAFT.perfect[0]) / (D.DRAFT.slowMul || 1)) * D.DRAFT.fillSec >= 0.55, 'perfect lasts ≥0.55s after the near-top slowdown');
+ok(/draftBody/.test(p9) && /t\.liq/.test(p9) && !/draftFillKey/.test(p9), 'draught mug uses continuous liquid aligned to the green band');
+ok(/on\('pointercancel', holdUp\)/.test(p4), 'hold release also fires on pointercancel');
 ok(!D.isChilled({ fridge: 0 }) && D.isChilled({ fridge: 1 }) && D.isChilled({ fridgeLv: 2 }), 'chilled pricing at fridge ≥1');
 ok(!/解鎖汽水/.test(D.FRIDGE.map((f) => f.blurb).join('')) && /冰鎮售價/.test(D.FRIDGE[1].blurb), 'tier 1 blurb is chilled price, not soda unlock');
 const play = fs.readFileSync(path.join(__dirname, '..', 'www/js/play.js'), 'utf8');

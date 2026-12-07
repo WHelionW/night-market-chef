@@ -41,6 +41,7 @@
       });
       const holdUp = () => { if (this.holdR) { const h = this.holdR; this.holdR = null; h.up(); } };
       this.input.on('pointerup', holdUp); this.input.on('pointerupoutside', holdUp); this.input.on('gameout', holdUp);
+      this.input.on('pointercancel', holdUp);
       this.input.on('pointermove', (p) => {
         if (this.tkPtr && (this.tkPtr.id === undefined || p.id === this.tkPtr.id)) {
           const now = p.time || this.time.now, dx = p.x - this.tkPtr.x0;
