@@ -216,27 +216,33 @@
       return true;
     }
     // 出菜盤命中：用手指或「菜」（畫在手指上方 50px）任一點；熟菜優先空盤，避免滿盤蓋住隔壁空盤
+    // 兩排時熱區收成單盤大小；熟菜以鬼影（菜）所在那一格為準，才分得出上下排
     plateAt(x, y, cooked) {
-      const L = this.L, gy = y - 50, hh = (L.passH + 20) / 2, hw = 74;
-      const hits = [];
+      const L = this.L, gy = y - 50, stacked = this.plates.length > 3;
+      const fingerHits = [], ghostHits = [], hits = [];
       for (const q of this.plates) {
+        const hw = Math.max(36, (q.sp || 80) / 2 - 2);
+        const hh = stacked ? ((q.ph || 50) / 2 + 16) : (L.passH + 20) / 2;
         if (x <= q.x - hw || x >= q.x + hw) continue;
         const finger = y > q.y - hh && y < q.y + hh;
         const ghost = gy > q.y - hh && gy < q.y + hh;
-        const aim = cooked && gy > L.passTop - 12 && gy < L.workTop + 16 && y < L.workTop + 70;
+        const aim = !stacked && cooked && gy > L.passTop - 12 && gy < L.workTop + 16 && y < L.workTop + 70;
+        if (finger) fingerHits.push(q);
+        if (ghost) ghostHits.push(q);
         if (finger || (cooked && (ghost || aim))) hits.push(q);
       }
-      if (!hits.length) return null;
-      const emptyHit = hits.find((q) => !q.dish);
+      const pool = (cooked && ghostHits.length) ? ghostHits : (fingerHits.length ? fingerHits : hits);
+      if (!pool.length) return null;
+      const emptyHit = pool.find((q) => !q.dish);
       if (emptyHit) return emptyHit;
       // 對準已有菜的盤子、旁邊還有空盤 → 落到空盤（不要用「這個盤子有菜了」卡住）
-      return this.nearestPlate(x, true) || hits[0];
+      return this.nearestPlate(x, true, cooked ? gy : y) || pool[0];
     }
-    nearestPlate(x, emptyOnly) {
+    nearestPlate(x, emptyOnly, y) {
       let best = null, bd = 1e9;
       for (const q of this.plates) {
         if (emptyOnly && q.dish) continue;
-        const d = Math.abs(q.x - x);
+        const d = (y == null) ? Math.abs(q.x - x) : Math.hypot(q.x - x, q.y - y);
         if (d < bd) { bd = d; best = q; }
       }
       return best;
@@ -258,7 +264,7 @@
         const lo = Math.min(y, gy), hi = Math.max(y, gy);
         const xs = this.plates.map((q) => q.x), left = Math.min(...xs) - 88, right = Math.max(...xs) + 88;
         if (hi > L.passTop - 14 && lo < L.workTop + 36 && x > left && x < right) {
-          const p = this.nearestPlate(x, true) || this.nearestPlate(x, false);
+          const p = this.nearestPlate(x, true, gy) || this.nearestPlate(x, false, gy);
           if (p) return { kind: 'plate', p };
         }
       }
@@ -271,7 +277,8 @@
       if (v === 'wok') for (const w of this.woks) if (inStation(w.x, w.y, 270 * w.sz, 240 * w.sz)) return { kind: 'wok', w };
       if (v === 'fryer') for (const fr of this.fryers) if (inStation(fr.x + 10 * fr.sz, fr.y - 20 * fr.sz, 340 * fr.sz, 270 * fr.sz)) return { kind: 'fry', fr };
       if (this.pots[v]) for (const u of this.pots[v]) if (inStation(u.x, u.y - 10 * u.sz, 250 * u.sz, 240 * u.sz)) return { kind: 'pot', u };
-      for (const p of this.plates) if (inR(p.x, p.y, 120, L.passH)) return { kind: 'plate', p };
+      const stacked = this.plates.length > 3;
+      for (const p of this.plates) if (inR(p.x, p.y, p.sp || 120, stacked ? (p.ph || 50) + 12 : L.passH)) return { kind: 'plate', p };
       if (v === 'drinks') for (const b of this.beerSlots) if (inR(b.x, b.y - 10, 100, 170)) return { kind: 'beerslot', b };
       const tp = this.ticketAt(x, y); if (tp) { const t = this.tables[tp.t]; if (t) return { kind: 'table', t }; }
       const top = L.hud, bot = L.floorY + 20;
@@ -519,16 +526,23 @@
     }
     putOnPlate(p, dish) {
       p.dish = dish;
-      const im = this.add.image(p.x, p.y - 10, dish.img).setDepth(41);
-      im.setScale(100 / im.width);
+      const pw = p.pw || 100, ph = p.ph || 62, stacked = this.plates.length > 3;
+      const im = this.add.image(p.x, p.y - ph * 0.16, dish.img).setDepth(41);
+      im.setScale(Math.min(100, pw * 0.85) / im.width);
       if (dish.q === '半熟') im.setTint(0xd8e0d0); if (dish.q === '過熟') im.setTint(0xb07a55);
       p.food = im;
-      if (dish.season) { p.sIcon = this.add.image(p.x + 40, p.y - 20, dish.season).setDepth(42); p.sIcon.setScale(30 / p.sIcon.width); }
+      if (dish.season) {
+        p.sIcon = this.add.image(p.x + pw * 0.36, p.y - ph * 0.28, dish.season).setDepth(42);
+        p.sIcon.setScale(Math.min(30, pw * 0.28) / p.sIcon.width);
+      }
       const nm = D.DISH[dish.key] ? D.DISH[dish.key].name : '亂炒一通';
-      p.lbl = T(this, p.x, p.y - 64, nm, 16, dish.wokhei ? '#ffb02e' : dish.q === '完美' ? '#ffd166' : '#fff').setOrigin(0.5).setDepth(44);
+      // 兩排沒有上方空位寫菜名，疊字會蓋住菜；名稱改在拖曳／上菜時看
+      if (!stacked) {
+        p.lbl = T(this, p.x, Math.max(this.L.passTop + 10, p.y - 64), nm, 16, dish.wokhei ? '#ffb02e' : dish.q === '完美' ? '#ffd166' : '#fff').setOrigin(0.5).setDepth(44);
+      }
       p.img.setAlpha(1);
       this.tweens.add({ targets: im, scale: { from: im.scale * 1.3, to: im.scale }, duration: 200, ease: 'Back.out' });
-      if (dish.q === '完美') { this.glitter.explode(16, p.x, p.y - 10); this.floatTxt('完美！', p.x, p.y - 96, '#4ade80'); }
+      if (dish.q === '完美') { this.glitter.explode(16, p.x, p.y - 10); this.floatTxt('完美！', p.x, Math.min(p.y - 20, this.L.passTop + 18), '#4ade80'); }
       if (dish.wokhei) { this.goldDust.explode(18, p.x, p.y - 10); p.food.setTint(0xffe9a8); }
       Sfx.plate();
       this.markHint('plate');

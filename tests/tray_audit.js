@@ -27,12 +27,14 @@ Object.entries(D.ING).filter(([, i]) => i.box === 'tank').forEach(([k]) => {
   ok(has(`${k}_raw`), `tank ${k} prepared art`);
   if (has(`${k}_live`) && has(`${k}_raw`)) ok(fs.readFileSync(path.join(root, 'assets', `${k}_live.webp`)).compare(fs.readFileSync(path.join(root, 'assets', `${k}_raw.webp`))) !== 0, `tank ${k} live differs from prepared`);
 });
-const p2 = fs.readFileSync(path.join(__dirname, '..', 'tools/play-src/p2.js'), 'utf8'), p4 = fs.readFileSync(path.join(__dirname, '..', 'tools/play-src/p4.js'), 'utf8');
+const p2 = fs.readFileSync(path.join(__dirname, '..', 'tools/play-src/p2.js'), 'utf8'), p4 = fs.readFileSync(path.join(__dirname, '..', 'tools/play-src/p4.js'), 'utf8'), p9 = fs.readFileSync(path.join(__dirname, '..', 'tools/play-src/p9.js'), 'utf8');
 ok(/`\$\{k\}_live`/.test(p2) && /'tank'/.test(p2), 'tank bins draw tank art + live seafood');
 ok(/D\.ING\[r\.item\] \? `\$\{r\.item\}_raw`/.test(p4), 'drag ghost uses prepared portion');
 ok(/basket\.add\(\[bImg, foodL\]\)/.test(p2), 'fryer food drawn in front of mesh');
 ok(/cancelDrag/.test(p4) && /pointerupoutside/.test(p4) && /sweepStuckDrag/.test(p4), 'drag has cancel, pointerupoutside and safety reset');
 ok(/plateAt/.test(p4) && /resolvePlate/.test(p4), 'plate drop uses plateAt + resolvePlate (empty-plate fallback)');
+ok(/np > 3 \? 3 : np/.test(p2) && /passRightKeep/.test(p9), '4–6 plates stack 2×3; sink left edge drives plate width');
+ok(/sinkTrashGap/.test(p9) && /sinkRight \+ 2/.test(p9), 'sink sits close to trash with a 2px tap-zone gap');
 ok(/第二指/.test(p4) && /q\.id === this\.drag\.id/.test(p4), 'extra finger during drag is ignored');
 ok(/inStation/.test(p4) && /workTop \+ 6/.test(p4), 'station drop zones clip at pass shelf');
 

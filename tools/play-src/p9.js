@@ -14,13 +14,17 @@
       const wantW = landscape ? 100 * css : 84, wantH = landscape ? 74 * css : 100;
       const sc = Math.min(wantW / tw, wantH / th);
       const artW = tw * sc, artH = th * sc;
-      const binKeep = 90;
+      // 垃圾桶 fitTo(62×70) 後的實際寬，流理台貼近它（小縫、熱區不重疊）
+      const binSrc = this.textures.exists('bin') ? this.textures.get('bin').getSourceImage() : { width: 80, height: 100 };
+      const trashW = binSrc.width * Math.min(62 / binSrc.width, 70 / binSrc.height);
+      const trashLeft = (W - 38) - trashW / 2;
+      const sinkTrashGap = 8;
       const artY = landscape ? (L.passH - artH) / 2 : -6;   // 圖底 = 出菜檯底
       return {
         landscape,
         artW, artH,
         artY,
-        sx: landscape ? Math.round(W - binKeep - artW / 2) : W - 110,
+        sx: landscape ? Math.round(trashLeft - sinkTrashGap - artW / 2) : W - 110,
         sy: L.counterY,
         basinX: landscape ? (0.48 - 0.5) * artW : -2,        // 髒盤堆在盆中央，避開右後水龍頭
         basinY: landscape ? artY + (0.55 - 0.5) * artH : -10,
@@ -34,6 +38,12 @@
         zoneW: Math.max(88, artW),          // 不要比圖更寬，否則會吃到最右出菜盤的點擊／拖放
         zoneH: Math.max(L.passH, artH),
       };
+    },
+    // 出菜盤右側要空給流理台：用實際 sink 左緣，而不是寫死 278
+    passRightKeep() {
+      const src = this.textures.exists('sink') ? this.textures.get('sink').getSourceImage() : { width: 376, height: 277 };
+      const lay = this.sinkLayout(src);
+      return Math.round(W - (lay.sx - lay.artW / 2) + 8);
     },
     applySinkArt() {
       const s = this.sink; if (!s || !s.img) return;
@@ -59,7 +69,6 @@
         this.dishes = { clean: cap, cap, dirty: 0, washT: 0 };
         // 垃圾桶往右縮，空出位置放洗碗槽
         const b = this.tools.bin; b.x = W - 38; b.img.setPosition(b.x, L.counterY); fitTo(b.img, 62, 70);
-        this.binRect = new Phaser.Geom.Rectangle(W - 72, L.passTop, 72, L.passH);
         const c = this.add.container(0, 0).setDepth(41);
         const img = this.add.image(0, 0, this.textures.exists('sink') ? 'sink' : 'bin');
         const stack = this.add.container(0, 0);
@@ -74,6 +83,8 @@
         zone.role = { type: 'btn', fn: () => this.washPlate() };
         this.sink = { c, img, stack, sign, labelRow, cleanLbl, cleanN, dirtyBadge, zone, x: 0, y: 0 };
         this.applySinkArt();
+        const sinkRight = Math.round(this.sink.x + this.sink.lay.zoneW / 2);
+        this.binRect = new Phaser.Geom.Rectangle(sinkRight + 2, L.passTop, W - sinkRight - 2, L.passH);
         this.refreshSink();
       }
       if (day && cfg.event) this.time.delayedCall(900, () => this.banner(`${cfg.event.name}：${cfg.event.fx}`, '#fff7e0'));

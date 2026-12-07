@@ -45,17 +45,26 @@
       g.lineStyle(1, 0xffffff, 0.12);
       for (let y = L.workTop + 6; y < L.workBot; y += 7) g.lineBetween(0, y, W, y);
       g.fillStyle(0xffffff, 0.18); g.fillRect(0, L.workTop, W, 4);
-      // 出菜盤
+      // 出菜盤：≤3 一排放大；4–6 改上下兩排（每排最多 3）才放得下較大的盤
       const np = cfg.plates || 2;
+      const platesOn = this.mode === 'day' && cfg.platesOn;
+      const rightKeep = platesOn ? this.passRightKeep() : 150;   // 流理台左緣＋縫，盤子不要疊上去
+      const cols = np > 3 ? 3 : np, rows = np > 3 ? 2 : 1;
+      const avail = W - rightKeep - (cfg.automachine ? 96 : 0) - 12;
+      const sp = Math.min(rows === 1 ? 122 : 168, avail / cols);
+      const gapY = rows === 2 ? 4 : 0, padY = rows === 2 ? 6 : 16;
+      const maxPh = (L.passH - padY - gapY) / rows;
+      const pw = Math.min(116, sp - 4, maxPh / 0.62), ph = pw * 0.62;
+      const blockH = rows * ph + (rows - 1) * gapY;
+      const yTop = L.passTop + (L.passH - blockH) / 2 + ph / 2;
       this.plates = Array.from({ length: np }, (_, i) => {
-        // 盤子多（瓷盤升級）或有自動料理機時，間距自動縮（盤子仍 ≥ 96 寬）
-        const rightKeep = (this.mode === 'day' && cfg.platesOn) ? 278 : 150;   // 洗碗槽＋垃圾桶約 185+90，盤子不要疊上去
-        const avail = W - rightKeep - (cfg.automachine ? 96 : 0) - 12, sp = Math.min(122, avail / np), pw = Math.min(116, sp - 4);
-        const x = 12 + sp / 2 + i * sp, y = L.counterY + 4;
-        const img = this.add.image(x, y, 'plate').setDisplaySize(pw, pw * 0.62).setDepth(40);
-        const zone = this.add.zone(x, y - 4, sp, L.passH).setInteractive().setDepth(60);
+        const col = i % cols, row = Math.floor(i / cols);
+        const x = 12 + sp / 2 + col * sp, y = yTop + row * (ph + gapY);
+        const img = this.add.image(x, y, 'plate').setDisplaySize(pw, ph).setDepth(40);
+        const zh = rows === 1 ? L.passH : ph + 6;
+        const zone = this.add.zone(x, y - (rows === 1 ? 4 : 0), sp, zh).setInteractive().setDepth(60);
         zone.role = { type: 'plate', i };
-        return { i, x, y, img, zone, dish: null, food: null, lbl: null };
+        return { i, x, y, img, zone, dish: null, food: null, lbl: null, pw, ph, sp, row, col };
       });
       // 垃圾桶（所有分頁共用）
       this.tools = {};
