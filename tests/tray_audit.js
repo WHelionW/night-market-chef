@@ -184,7 +184,9 @@ ok(!D.isChilled({ fridge: 0 }) && D.isChilled({ fridge: 1 }) && D.isChilled({ fr
 ok(!/解鎖汽水/.test(D.FRIDGE.map((f) => f.blurb).join('')) && /冰鎮售價/.test(D.FRIDGE[1].blurb), 'tier 1 blurb is chilled price, not soda unlock');
 const play = fs.readFileSync(path.join(__dirname, '..', 'www/js/play.js'), 'utf8');
 const meta = fs.readFileSync(path.join(__dirname, '..', 'www/js/meta.js'), 'utf8');
+ok(has('crate_soda'), 'soda crate is a cutout sprite (crate_soda.webp)');
 ok(/buildDrinkCrates/.test(play) && /crate_soda/.test(play) && /啤酒箱/.test(play) && /汽水箱/.test(play), 'tier 0 drinks view uses beer+soda crates');
+ok(/source-atop/.test(play), 'crate_soda fallback tint keeps transparent pixels');
 ok(/b\.draft \? 'd_draft' : 'beer'/.test(p4) && /這桌點的是生啤酒/.test(p5), 'draught mug serves 生啤酒; bottle is rejected for that order');
 ok(/canTap && \(!canBot \|\| Math\.random\(\) < 0\.45\)/.test(p5), 'about 45% of beer orders are 生啤酒 once the tap is on');
 ok(/open\.draft \? 'd_draft' : 'beer'/.test(play), 'autoServe matches mug type to the order');

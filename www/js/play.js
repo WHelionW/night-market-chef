@@ -10,7 +10,7 @@
   const W = 720;
   let H = 1400;
   const FIRE = [{ n: '小火', m: 0.6, c: 0x3b82f6 }, { n: '中火', m: 1.0, c: 0xf59e0b }, { n: '大火', m: 1.5, c: 0xef4444 }];
-  const CORE_KIT = ['wok', 'stove', 'plate', 'bin', 'crate', 'beer', 'beer_open', 'opener', 'oil', 'coin', 'd_soda', 'tank', 'tank_water', 'tank_wave', 'tank_pump', 'tank_rocks', 'tank_frame', 'basket',
+  const CORE_KIT = ['wok', 'stove', 'plate', 'bin', 'crate', 'crate_soda', 'beer', 'beer_open', 'opener', 'oil', 'coin', 'd_soda', 'tank', 'tank_water', 'tank_wave', 'tank_pump', 'tank_rocks', 'tank_frame', 'basket',
     'table1', 'table2', 'mess', 'spill', 'rag', 'bg_stall', 'tbl1', 'tbl2'];
   const EXTRA_KIT = ['steamer', 'steamer_lid', 'stewpot', 'stewpot_lid', 'fr0_cooler', 'fr1_single', 'fr2_double', 'fr3_tower', 'fr4_craft',
     'table4', 'table6', 'fan', 'tea', 'tv', 'fryer', 'fbasket', 'helper', 'chef', 'cat_sit', 'cat_purr', 'tbl3', 'tbl4', 'claypot',
@@ -119,9 +119,12 @@
     const w = crate.width, h = crate.height;
     const tex = sc.textures.createCanvas('crate_soda', w, h);
     const ctx = tex.getContext();
+    ctx.clearRect(0, 0, w, h);
     ctx.drawImage(crate, 0, 0, w, h);
+    ctx.globalCompositeOperation = 'source-atop';          // 只染箱子像素，透明底保持透明
     ctx.fillStyle = 'rgba(232, 120, 40, 0.22)';
     ctx.fillRect(0, 0, w, h);
+    ctx.globalCompositeOperation = 'source-over';
     const sca = Math.min((w * 0.26) / soda.width, (h * 0.58) / soda.height);
     const dw = soda.width * sca, dh = soda.height * sca;
     [-0.2, 0.02, 0.22].forEach((t) => { ctx.drawImage(soda, w * (0.5 + t) - dw / 2, h * 0.34 - dh * 0.5, dw, dh); });
@@ -2708,7 +2711,7 @@
     update(time, delta) {
       if (this.st.over && this.st.closed) return;
       const dt = Math.min(0.05, delta / 1000) * this.timeScale;
-      // v5 全域防護：單一幀出錯不會讓整個遊戲卡死（記錄下來、放掉拖曳、下一幀繼続）
+      // v5 全域防護：單一幀出錯不會讓整個遊戲卡死（記錄下來、放掉拖曳、下一幀繼續）
       try { this.step(dt); this.chalTick(); } catch (e) { NMPlay.logError(e, 'update'); try { this.cancelDrag && this.cancelDrag(true); } catch (e2) {} }
       if (NMPlay.debug) NMPlay.debugTick(this, delta);
     }
