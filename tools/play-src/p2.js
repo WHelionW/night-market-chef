@@ -165,28 +165,24 @@
         // 一般食材：圖片跟拖曳時、下鍋時是同一張
         const tex = item.kind === 'ing' ? `${k}_raw` : k;
         im = this.add.image(0, -7, tex);
-        if (view === 'drinks') {
-          // 卡片大小／位置不變：縮小格內左右留白。箱子＝放大到格寬並裁上下；
-          // 瓶子太瘦，單支拉滿寬會變成一條；排 3 支再裁成格比例，看起來像冰箱層。
+        if (view === 'drinks' && (tex === 'crate' || tex === 'crate_soda')) {
+          // 箱子：卡片大小不變，圖放大到格寬並裁上下，縮小左右留白。
           const side = 10, top = 8, bot = 26;
           const innerW = w - side * 2, innerH = h - top - bot;
           const src = this.textures.get(tex).getSourceImage();
-          const crate = tex === 'crate' || tex === 'crate_soda';
-          const n = crate ? 1 : 3, gap = crate ? 0 : 4;
-          const rowW = src.width * n + gap * (n - 1);
-          const cropH = Math.max(1, Math.round(Math.min(src.height, innerH * rowW / innerW)));
-          const cropY = Math.round(Math.max(0, (src.height - cropH) * (crate ? 0.32 : 0.12)));
-          const key = tex + (crate ? '_wide' : '_row');
+          const cropH = Math.max(1, Math.round(Math.min(src.height, innerH * src.width / innerW)));
+          const cropY = Math.round(Math.max(0, (src.height - cropH) * 0.32));
+          const key = tex + '_wide';
           if (!this.textures.exists(key)) {
-            const cv = this.textures.createCanvas(key, rowW, cropH);
-            const ctx = cv.getContext();
-            for (let i = 0; i < n; i++) ctx.drawImage(src, i * (src.width + gap), -cropY);
+            const cv = this.textures.createCanvas(key, src.width, cropH);
+            cv.getContext().drawImage(src, 0, cropY, src.width, cropH, 0, 0, src.width, cropH);
             cv.refresh();
           }
           im.setTexture(key);
           im.setDisplaySize(innerW, innerH);
           im.y = -h / 2 + top + innerH / 2;
         } else {
+          // 冰箱瓶子等：維持 v607 單支等比縮放
           im.setScale(Math.min((w - 10) / im.width, (h - 26) / im.height));
         }
         c.add(im);
