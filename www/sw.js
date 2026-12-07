@@ -1,11 +1,11 @@
 /* 台式熱炒王 service worker：靜態素材 cache-first；HTML/JS/CSS 網路優先。
  * 改 VER 讓新版本上線後舊快取被清掉。Capacitor 原生 App 不會註冊本檔。 */
-const VER = 'nmchef-v6-2-2';
+const VER = 'nmchef-v6-2-5';
 const SHELL = [
   './', './index.html', './css/style.css',
   './js/data.js', './js/meta.js', './js/audio.js', './js/monetization.js',
-  './icon.png', './assets/logo.webp?v=622', './assets/chef.webp', './assets/btn_open.webp?v=622',
-  './assets/bg_street.webp', './assets/fonts/nmbrush.woff?v=622', './assets/ui_paper.webp', './assets/coin.webp',
+  './icon.png', './assets/logo.webp?v=625', './assets/chef.webp', './assets/btn_open.webp?v=625',
+  './assets/bg_street.webp', './assets/fonts/nmbrush.woff?v=625', './assets/ui_paper.webp', './assets/coin.webp',
 ];
 
 self.addEventListener('install', (e) => {

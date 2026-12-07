@@ -133,4 +133,91 @@
         u.warn.setText(u.burnt ? '倒掉重來' : f.p > f.pEnd ? '快起鍋！' : f.p >= 1 ? '好了！點一下裝盤' : '');
       }
     },
+
+    // ===================== 涼拌小菜：冷藏櫃拿現成 → 淋醬 → 裝盤（沒有火候） =====================
+    buildColdView() {
+      const items = D.trayFor(this.cfg.menu, 'cold');
+      const A = this.stationLayout(items, 'cold');
+      const x = (A.left + A.right) / 2, y = (A.top + A.bot) / 2 - 6;
+      const sz = Math.min(1.2, Math.max(0.72, (A.right - A.left) / 300, (A.bot - A.top) / 260));
+      this.coldBoard = this.makeColdBoard(x, y, sz);
+    },
+    makeColdBoard(x, y, sz) {
+      const base = this.add.graphics().setDepth(44);
+      const bw = 220 * sz, bh = 168 * sz;
+      base.fillStyle(0x4b5560, 1); base.fillRoundedRect(x - bw / 2, y - bh / 2 + 18 * sz, bw, bh - 8 * sz, 16);
+      base.fillStyle(0x9aa5b1, 1); base.fillRoundedRect(x - bw / 2 + 8, y - bh / 2 + 24 * sz, bw - 16, bh - 28 * sz, 12);
+      const plate = this.add.image(x, y + 8 * sz, 'plate').setDepth(45);
+      plate.setDisplaySize(176 * sz, 110 * sz);
+      const foodL = this.add.container(x, y - 6 * sz).setDepth(46);
+      const tip = T(this, x, y + 86 * sz, '裝盤台・點一下或拖到盤子', 15, '#fff3d6').setOrigin(0.5).setDepth(47);
+      const warn = T(this, x, y - 92 * sz, '', 20, '#fff7e0').setOrigin(0.5).setDepth(72);
+      const zone = this.add.zone(x, y, 236 * sz, 200 * sz).setInteractive().setDepth(61);
+      zone.role = { type: 'board' };
+      const u = { kind: 'cold', x, y, sz, base, plate, foodL, tip, warn, zone, food: null, imgs: null };
+      return u;
+    },
+    coldNeed(ing) {
+      const d = (this.cfg.menu || []).map((k) => D.DISH[k]).find((q) => q && q.station === 'cold' && q.ing === ing);
+      return d ? d.season : null;
+    },
+    coldLoad(k) {
+      const u = this.coldBoard; if (!u) return false;
+      if (!D.ING[k] || D.ING[k].box !== 'cold') { this.say('這不是小菜', u.x, u.y - 110 * u.sz); return false; }
+      if (u.food) { this.say('先把這盤裝好或倒掉', u.x, u.y - 110 * u.sz); return false; }
+      u.food = { ing: k, season: null, p: 1, pEnd: 1, tosses: 3 };
+      u.foodL.removeAll(true);
+      const im = this.add.image(0, 0, `${k}_ok`); im.setScale((130 * u.sz) / im.width); u.foodL.add(im);
+      u.foodL.setVisible(true);
+      u.foodL.y = u.y - 40 * u.sz; this.tweens.add({ targets: u.foodL, y: u.y - 6 * u.sz, duration: 220, ease: 'Back.out' });
+      const need = this.coldNeed(k);
+      u.warn.setText(need ? `再淋${D.SEASON[need].name}` : '點一下裝盤');
+      Sfx.drop(); this.markHint('drag'); this.lessonEvent('ing'); this.dirtyRecipe = true;
+      return true;
+    },
+    coldSeason(s) {
+      const u = this.coldBoard; if (!u) return false;
+      if (!u.food) { this.say('先從冷藏櫃拿出小菜', u.x, u.y - 110 * u.sz); return false; }
+      if (u.food.season) { this.say('已經淋過醬了', u.x, u.y - 110 * u.sz); return false; }
+      u.food.season = s;
+      const ic = this.add.image(48 * u.sz, -10 * u.sz, s); ic.setScale((40 * u.sz) / ic.width); u.foodL.add(ic);
+      u.warn.setText('點一下裝盤');
+      Sfx.season(); this.glitter.explode(12, u.x, u.y - 20);
+      this.markHint('season'); this.lessonEvent('season'); this.dirtyRecipe = true;
+      return true;
+    },
+    coldTap() {
+      const u = this.coldBoard; if (!u) return;
+      if (!u.food) { this.say('從冷藏櫃拿出小菜', u.x, u.y - 110 * u.sz); return; }
+      const p = this.resolvePlate();
+      if (!p || p.dish) { this.say('出菜盤滿了', u.x, u.y - 110 * u.sz); return; }
+      this.plateCold(u, p);
+    },
+    plateCold(u, p) {
+      if (!u || !u.food) return false;
+      p = this.resolvePlate(p);
+      if (!p || p.dish) { this.say(this.plates.every((q) => q.dish) ? '出菜盤滿了' : '這個盤子有菜了', (p || this.plates[0]).x, (p || this.plates[0]).y - 60); return false; }
+      if (!this.havePlate()) return false;
+      const f = u.food, need = this.coldNeed(f.ing);
+      const key = D.matchDish('cold', f.ing, [f.season], []) || D.dishKey('cold', f.ing, f.season);
+      const d = D.DISH[key];
+      const q = (need && f.season !== need) ? '半熟' : d ? '完美' : '過熟';
+      this.putOnPlate(p, { key, ing: f.ing, season: f.season, q, tosses: 3, wokhei: false, img: d ? D.dishImg(d) : `${f.ing}_ok`, unknown: !d, station: 'cold' });
+      this.clearCold(u);
+      return true;
+    },
+    clearCold(u) {
+      u = u || this.coldBoard; if (!u) return;
+      this.tweens.killTweensOf(u.foodL);
+      u.food = null; u.imgs = null; u.foodL.removeAll(true); u.foodL.setVisible(true);
+      u.warn.setText('');
+    },
+    dumpCold(u) {
+      u = u || this.coldBoard; if (!u || !u.food) return;
+      const key = D.dishKey('cold', u.food.ing, u.food.season);
+      this.clearCold(u); Sfx.trash();
+      this.tweens.add({ targets: this.tools.bin.img, angle: { from: -10, to: 0 }, duration: 300, ease: 'Elastic.out' });
+      this.mistake(key, 'waste'); this.chargeWaste(D.WASTE.ofDish(key, false, !D.DISH[key]), D.WASTE.scoreDish);
+      this.lessonEvent('dump');
+    },
   });
