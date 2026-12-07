@@ -176,14 +176,6 @@
         im = this.add.image(0, -7, tex);
         // v607 等比 contain：箱子／瓶子都不裁、不撐滿卡片
         im.setScale(Math.min((w - 10) / im.width, (h - 26) / im.height));
-        if (view === 'drinks') {
-          // 圖在「框頂 → 銘牌頂」這段垂直置中：上方留白 = 圖底到銘牌的留白。用可見像素框，不是整張含透明。
-          const stripTop = h / 2 - 22;
-          const wellTop = -h / 2, wellBot = stripTop, mid = (wellTop + wellBot) / 2;
-          const src = this.textures.get(tex).getSourceImage();
-          const box = texBBox(this, tex);
-          im.y = mid - ((box.y + box.h / 2) / src.height - 0.5) * im.displayHeight;
-        }
         c.add(im);
       }
       const name = item.kind === 'ing' ? D.ING[k].name : item.kind === 'season' ? D.SEASON[k].name : '沙拉油';
@@ -478,6 +470,12 @@
       T(this, W / 2, L.workTop + 26, tip, 16, '#3a1606', { stroke: '#e5e7eb', strokeThickness: 3 }).setOrigin(0.5).setDepth(41);
       if (cfg.draftTap) this.buildDraft(G.pos[0]);
     }
+    // 按鈕框在銘牌條底與面板底邊之間垂直置中：咖啡色上方留白 = 下方留白。
+    drinkPanelCardY(fy, fh, cardH) {
+      const headerBot = fy + 4 + 22, panelBot = fy + fh;
+      const pad = ((panelBot - headerBot) - cardH) / 2;
+      return headerBot + pad + cardH / 2;
+    }
     buildDrinkCrates(ty, th) {
       ensureCrateSoda(this);
       const fx = 8, fy = ty - th / 2 - 8, fw = W - 16, fh = th + 16;
@@ -489,7 +487,8 @@
       g.lineStyle(3, 0x3a1606, 1); g.strokeRoundedRect(fx, fy, fw, fh, 14);
       T(this, fx + 18, fy + 13, '常溫飲料', 15, '#fff3d6', { strokeThickness: 0 }).setOrigin(0, 0.5).setDepth(41);
       this.stockLbl = T(this, fx + fw - 18, fy + 13, `庫存 ${this.drinkStock}`, 14, '#ffd166', { strokeThickness: 0 }).setOrigin(1, 0.5).setDepth(41);
-      const cardH = fh - 38, cardY = fy + 28 + cardH / 2;
+      const cardH = fh - 38, cardY = this.drinkPanelCardY(fy, fh, cardH);
+      this.drinkTray = { fx, fy, fw, fh, headerBot: fy + 4 + 22, panelBot: fy + fh, cardH, cardY };
       const crates = [{ k: 'crate', item: 'beer', name: '啤酒箱' }, { k: 'crate_soda', item: 'd_soda', name: '汽水箱' }];
       // 箱子維持 v607 等比（不裁、不撐滿）；按鈕框縮到左右約 10px，再置中。高度與銘牌條不變。
       const gap = 4, side = 10, x0 = fx + 16, x1 = fx + fw - 16;
@@ -524,7 +523,8 @@
       this.stockLbl = T(this, fx + fw - 18, headerY, `庫存 ${this.drinkStock}`, 14, '#ffd166', { strokeThickness: 0 }).setOrigin(1, 0.5).setDepth(41);
       const drinks = (this.cfg.drinks || []).map((k) => ({ kind: 'tool', k }));
       const items = [{ kind: 'tool', k: 'beer' }].concat(drinks);
-      const glassY = fy + 28, glassH = fh - 38, cardH = glassH - 8, cardY = glassY + glassH / 2;
+      const glassY = fy + 28, glassH = fh - 38, cardH = glassH - 8, cardY = this.drinkPanelCardY(fy, fh, cardH);
+      this.drinkTray = { fx, fy, fw, fh, headerBot: fy + 4 + 22, panelBot: fy + fh, cardH, cardY, glassY, glassH };
       // 瓶子維持 v607 單支大小；把按鈕框縮到貼近瓶身（左右約 10px），再置中。
       const gap = 4, side = 10, x0 = fx + 16, x1 = fx + fw - 16;
       const specs = items.map((it) => {
