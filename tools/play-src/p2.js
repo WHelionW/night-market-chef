@@ -436,7 +436,7 @@
         const oz = this.add.zone(x, y, w, h).setInteractive().setDepth(61);
         oz.role = { type: 'src', item: 'opener' };
       } else { this.opener = null; this.openerHome = { x: op.x, y: op.y - 10 }; }
-      // 底部冰箱框（啤酒瓶 + 解鎖的瓶裝飲料）；出餐位在框上方
+      // 底部：沒買冰箱＝常溫箱子；買了冰箱＝冰鎮冰箱框。出餐位在上方。
       const M = D.LAYOUT_MIN, th = M.tank + 6, ty = L.workBot - 6 - th / 2;
       const nb = cfg.beerSlots || 1;
       const cy = (L.workTop + (L.workBot - th - 16)) / 2 + 8;
@@ -449,14 +449,45 @@
         return { i, x, y, ring, zone, state: null, img: null };
       });
       this.drinkStock = cfg.drinkStock || 8; this.restockT = 0;
-      const lv = Math.max(0, Math.min(4, (D.FRIDGE.findIndex((f) => f.name === cfg.fridgeName) >= 0 ? D.FRIDGE.findIndex((f) => f.name === cfg.fridgeName) : 0)));
+      const lv = cfg.fridgeLv != null ? cfg.fridgeLv : Math.max(0, Math.min(4, (D.FRIDGE.findIndex((f) => f.name === cfg.fridgeName) >= 0 ? D.FRIDGE.findIndex((f) => f.name === cfg.fridgeName) : 0)));
+      this.fridgeArt = { lv };
+      if (lv >= 1) this.buildDrinkFridge(ty, th, lv);
+      else this.buildDrinkCrates(ty, th);
+      const tip = (cfg.beertower ? '啤酒會自動開瓶。' : (lv >= 1 ? '啤酒：冰箱拿出 → 開瓶 → 端給客人。' : '啤酒：箱子拿出 → 開瓶 → 端給客人。')) + (cfg.autoBeer ? '生啤機會自動端給客人。' : '');
+      T(this, W / 2, L.workTop + 26, tip, 16, '#3a1606', { stroke: '#e5e7eb', strokeThickness: 3 }).setOrigin(0.5).setDepth(41);
+      if (cfg.draftTap) this.buildDraft(G.pos[0]);
+    }
+    buildDrinkCrates(ty, th) {
+      ensureCrateSoda(this);
+      const fx = 8, fy = ty - th / 2 - 8, fw = W - 16, fh = th + 16;
+      const g = this.add.graphics().setDepth(39);
+      g.fillStyle(0x4a2a12, 1); g.fillRoundedRect(fx + 3, fy + 5, fw, fh, 14);
+      g.fillStyle(0x6b3a17, 1); g.fillRoundedRect(fx, fy, fw, fh, 14);
+      g.fillStyle(0x8f5530, 1); g.fillRoundedRect(fx + 4, fy + 4, fw - 8, fh - 8, 12);
+      g.fillStyle(0x3a1606, 0.92); g.fillRoundedRect(fx + 8, fy + 4, fw - 16, 22, 8);
+      g.lineStyle(3, 0x3a1606, 1); g.strokeRoundedRect(fx, fy, fw, fh, 14);
+      T(this, fx + 18, fy + 13, '常溫飲料', 15, '#fff3d6', { strokeThickness: 0 }).setOrigin(0, 0.5).setDepth(41);
+      this.stockLbl = T(this, fx + fw - 18, fy + 13, `庫存 ${this.drinkStock}`, 14, '#ffd166', { strokeThickness: 0 }).setOrigin(1, 0.5).setDepth(41);
+      const cardH = fh - 38, cardY = fy + 28 + cardH / 2;
+      const crates = [{ k: 'crate', item: 'beer', name: '啤酒箱' }, { k: 'crate_soda', item: 'd_soda', name: '汽水箱' }];
+      this.pagedRow('drinks_crates', crates.map((c) => ({ kind: 'tool', k: c.k })), fx + 16, fx + fw - 16, cardY, cardH, 88, (it, q) => {
+        const spec = crates.find((c) => c.k === it.k);
+        const sl = this.makeBin(it, q, 'drinks');
+        sl.lbl.setText(spec.name);
+        sl.zone.role.item = spec.item;
+        sl.k = spec.item;
+        if (spec.item === 'beer') this.tools.beer = sl;
+        else this.tools[spec.item] = sl;
+        return sl;
+      });
+    }
+    buildDrinkFridge(ty, th, lv) {
       const fx = 8, fy = ty - th / 2 - 8, fw = W - 16, fh = th + 16;
       this.drawFridgeFrame(fx, fy, fw, fh, lv);
       const headerY = fy + 13;
-      T(this, fx + 18, headerY, cfg.fridgeName || '保冷箱', 15, '#fff3d6', { strokeThickness: 0 }).setOrigin(0, 0.5).setDepth(41);
+      T(this, fx + 18, headerY, this.cfg.fridgeName || '單門冰箱', 15, '#fff3d6', { strokeThickness: 0 }).setOrigin(0, 0.5).setDepth(41);
       this.stockLbl = T(this, fx + fw - 18, headerY, `庫存 ${this.drinkStock}`, 14, '#ffd166', { strokeThickness: 0 }).setOrigin(1, 0.5).setDepth(41);
-      this.fridgeArt = { lv };
-      const drinks = (cfg.drinks || []).map((k) => ({ kind: 'tool', k }));
+      const drinks = (this.cfg.drinks || []).map((k) => ({ kind: 'tool', k }));
       const items = [{ kind: 'tool', k: 'beer' }].concat(drinks);
       const glassY = fy + 28, glassH = fh - 38, cardH = glassH - 8, cardY = glassY + glassH / 2;
       this.pagedRow('drinks_fridge', items, fx + 16, fx + fw - 16, cardY, cardH, 88, (it, q) => {
@@ -465,9 +496,6 @@
         else sl.lbl.setText(D.DISH[it.k].name);
         return sl;
       });
-      const tip = (cfg.beertower ? '啤酒會自動開瓶。' : '啤酒：冰箱拿出 → 開瓶 → 端給客人。') + (cfg.autoBeer ? '生啤機會自動端給客人。' : '');
-      T(this, W / 2, L.workTop + 26, tip, 16, '#3a1606', { stroke: '#e5e7eb', strokeThickness: 3 }).setOrigin(0.5).setDepth(41);
-      if (cfg.draftTap) this.buildDraft(G.pos[0]);
     }
     drawFridgeFrame(x, y, w, h, lv) {
       // 寬冰箱框：鋼體＋玻璃門感，階級用顏色／飾條對應保冷箱／單門／雙門／啤酒塔／精釀機

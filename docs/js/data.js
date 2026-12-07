@@ -134,7 +134,7 @@
 
   // 飲料（買「飲料菜單」解鎖；未成年也有得喝）。alcohol＝酒精飲料，未成年不點
   NM.DRINKS = [
-    { id: 'd_soda',     name: '汽水',     price: 35, lv: 1, alcohol: false },
+    { id: 'd_soda',     name: '汽水',     price: 35, lv: 0, alcohol: false },
     { id: 'd_grasstea', name: '青草茶',   price: 40, lv: 2, alcohol: false },
     { id: 'd_melontea', name: '冬瓜茶',   price: 40, lv: 3, alcohol: false },
     { id: 'd_goldbeer', name: '台啤金牌', price: 80, lv: 4, alcohol: true },
@@ -382,7 +382,7 @@
   // 同一種設備最多幾口（炸鍋／蒸籠／燉鍋都是 2×2；炒鍋另外算）
   NM.POT_MAX = 4;
   // 炒鍋火力列：鍋子正下方獨立一條（h 高、gap 和翻鍋區的空隙、pad 觸控區多出的邊、每格寬 segMin～segMax）
-  NM.ASSET_V = '604'; // 素材快取版本：換圖時加一，iPhone Safari 才不會拿到舊圖
+  NM.ASSET_V = '605'; // 素材快取版本：換圖時加一，iPhone Safari 才不會拿到舊圖
   NM.HEAT_STRIP = { h: 60, gap: 10, pad: 14, segMin: 60, segMax: 104 };
   const uniq = (a) => [...new Set(a)];
   // 某分頁需要的食材格：[{ kind: 'oil'|'ing'|'season', k }]（每樣只出現一次）
@@ -449,16 +449,33 @@
   const c01 = (v) => Math.max(0, Math.min(1, v));
   // st：play.js 結算資料（ordered 點了幾道、served、waitSum/waitN、wokhei、food、dirtySec/messes、burnt、lost）
 
-  // 飲料冰箱分階（0＝開店自備的保冷箱；升級 1～4）。slots 出餐位、drinks 解鎖飲料種數、cold 冰鎮加成、stock 每輪庫存
+  // 飲料冰箱分階（0＝還沒買冰箱：常溫箱子；升級 1～4＝冰鎮冰箱）。slots 出餐位、drinks 解鎖飲料種數、cold 冰鎮小費加成、stock 每輪庫存
   NM.FRIDGE = [
-    { name: '保冷箱',       slots: 1, drinks: 0, autoOpen: false, autoServe: false, cold: 0,    stock: 8,  restock: 5,   blurb: '最基本的保冷箱，1 個啤酒位' },
-    { name: '單門冰箱',     slots: 2, drinks: 1, autoOpen: false, autoServe: false, cold: 0.03, stock: 14, restock: 3.5, blurb: '2 個出餐位、解鎖汽水、飲料冰鎮小費 +3%' },
-    { name: '雙門玻璃冰箱', slots: 3, drinks: 3, autoOpen: false, autoServe: false, cold: 0.05, stock: 22, restock: 2.5, blurb: '3 個出餐位、再解鎖青草茶／冬瓜茶、冰鎮 +5%' },
+    { name: '保冷箱',       slots: 1, drinks: 0, autoOpen: false, autoServe: false, cold: 0,    stock: 8,  restock: 5,   blurb: '常溫啤酒箱＋汽水箱，1 個出餐位' },
+    { name: '單門冰箱',     slots: 2, drinks: 1, autoOpen: false, autoServe: false, cold: 0.03, stock: 14, restock: 3.5, blurb: '2 個出餐位、飲料改冰鎮售價（比常溫 +25%）、冰鎮小費 +3%' },
+    { name: '雙門玻璃冰箱', slots: 3, drinks: 3, autoOpen: false, autoServe: false, cold: 0.05, stock: 22, restock: 2.5, blurb: '3 個出餐位、解鎖青草茶／冬瓜茶、冰鎮 +5%' },
     { name: '啤酒塔',       slots: 4, drinks: 4, autoOpen: true,  autoServe: false, cold: 0.07, stock: 32, restock: 1.6, blurb: '4 個出餐位、自動開瓶、解鎖台啤金牌、冰鎮 +7%' },
     { name: '精釀生啤機',   slots: 5, drinks: 5, autoOpen: true,  autoServe: true,  cold: 0.1,  stock: 48, restock: 0.8, blurb: '5 個出餐位、自動把開好的酒端給客人、解鎖快樂水、冰鎮 +10%' },
   ];
   NM.FRIDGE_IMG = ['fr0_cooler', 'fr1_single', 'fr2_double', 'fr3_tower', 'fr4_craft'];
   NM.fridgeOf = (up) => NM.FRIDGE[Math.max(0, Math.min(NM.FRIDGE.length - 1, up && up.fridge || 0))];
+  NM.ROOM_MUL = 0.8;
+  NM.isChilled = (upOrCfg) => {
+    if (!upOrCfg) return false;
+    if (upOrCfg.chilled != null) return !!upOrCfg.chilled;
+    const lv = upOrCfg.fridgeLv != null ? upOrCfg.fridgeLv : (upOrCfg.fridge || 0);
+    return lv >= 1;
+  };
+  NM.drinkName = (key, chilled) => {
+    const d = NM.DISH[key]; if (!d) return '';
+    if (key === 'beer') return chilled ? '冰啤酒' : '啤酒';
+    return d.name;
+  };
+  NM.drinkPrice = (key, chilled, mast) => {
+    const p = NM.priceOf(key, mast);
+    if (!NM.DISH[key] || !NM.DISH[key].beer) return p;
+    return chilled ? p : Math.round((p * NM.ROOM_MUL) / 5) * 5;
+  };
 
   // 食材損耗：丟掉食材或倒掉一盤菜，扣當天營業額（不會變成負的）＋扣評分；有任何損耗當天最高只能拿 A
   NM.WASTE = {

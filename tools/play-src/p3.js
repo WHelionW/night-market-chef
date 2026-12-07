@@ -171,7 +171,7 @@
       }
       if (!h && v === 'drinks' && openB && !done('beerserve')) { const tb = tableFor('beer'); if (tb) h = ['beerserve', '把開好的啤酒端給客人', { x: openB.x, y: openB.y - 20 }, { x: tb.x, y: L.tableY - 40 }]; }
       if (!h && v === 'drinks' && closedB && !done('open')) h = ['open', '拿開瓶器拖到瓶蓋上開瓶', this.openerHome, { x: closedB.x, y: closedB.y - 40 }];
-      if (!h && v === 'drinks' && beerP && !done('beer') && !closedB && !openB) { const s = this.beerSlots[0]; h = ['beer', '客人要啤酒！從冰箱拖到檯子上', { x: this.tools.beer.x, y: this.tools.beer.y }, { x: s.x, y: s.y - 10 }]; }
+      if (!h && v === 'drinks' && beerP && !done('beer') && !closedB && !openB) { const s = this.beerSlots[0]; h = ['beer', this.cfg.chilled ? '客人要冰啤酒！從冰箱拖到檯子上' : '客人要啤酒！從啤酒箱拖到檯子上', { x: this.tools.beer.x, y: this.tools.beer.y }, { x: s.x, y: s.y - 10 }]; }
       // 要做的東西在別的料理台：提示切換分頁（第一次）
       if (!h && !done('tab') && !lesson) {
         const needV = beerP && (!nextFood) ? 'drinks' : nextFood ? (nextFood.station === 'fryer' ? 'fryer' : 'wok') : beerP ? 'drinks' : null;

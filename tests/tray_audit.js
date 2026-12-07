@@ -152,8 +152,16 @@ ok(rWaste.grade.g === 'A' && rWaste.sBlocked, `any waste caps grade at A (got ${
 ok(D.FRIDGE.length === 5 && D.fridgeOf({ fridge: 0 }).name === '保冷箱' && D.fridgeOf({ fridge: 4 }).name === '精釀生啤機', '5 fridge tiers');
 ok(D.fridgeOf({ fridge: 3 }).autoOpen && D.fridgeOf({ fridge: 4 }).autoServe, 'tower opens, tap auto-serves');
 ok(D.UPGRADES.fridge.max === 4 && D.UPGRADES.beertower.hidden && D.UPGRADES.drinks.hidden, 'menu+opener merged into fridge');
+ok(D.DRINKS[0].id === 'd_soda' && D.DRINKS[0].lv === 0, 'soda unlocked from fridge tier 0');
+ok(D.drinkName('beer', false) === '啤酒' && D.drinkName('beer', true) === '冰啤酒', 'room vs chilled beer names');
+ok(D.drinkPrice('beer', false) === 45 && D.drinkPrice('beer', true) === 55, 'room beer 80% rounded to $45');
+ok(D.drinkPrice('d_soda', false) === 30 && D.drinkPrice('d_soda', true) === 35, 'room soda $30 / chilled $35');
+ok(!D.isChilled({ fridge: 0 }) && D.isChilled({ fridge: 1 }) && D.isChilled({ fridgeLv: 2 }), 'chilled pricing at fridge ≥1');
+ok(!/解鎖汽水/.test(D.FRIDGE.map((f) => f.blurb).join('')) && /冰鎮售價/.test(D.FRIDGE[1].blurb), 'tier 1 blurb is chilled price, not soda unlock');
 const play = fs.readFileSync(path.join(__dirname, '..', 'www/js/play.js'), 'utf8');
 const meta = fs.readFileSync(path.join(__dirname, '..', 'www/js/meta.js'), 'utf8');
+ok(/buildDrinkCrates/.test(play) && /crate_soda/.test(play) && /啤酒箱/.test(play) && /汽水箱/.test(play), 'tier 0 drinks view uses beer+soda crates');
+ok(/chilled: \(S\.up\.fridge \|\| 0\) >= 1/.test(meta) && /drinkPrice/.test(meta) && /drinkName/.test(meta), 'shop/recipe uses chilled names and prices');
 ok(/chargeWaste\(/.test(play) && /−\$\{pts\} 分/.test(play), 'in-game waste popup shows -N 分');
 ok(/mode !== 'day'/.test(play) && /Math.min\(amt, Math.max\(0, this.st.earned\)\)/.test(play), 'tutorial skipped; money never negative');
 ok(/kind: 'bin'/.test(play) && /r.item !== 'opener'/.test(play), 'raw ingredients can be trashed');

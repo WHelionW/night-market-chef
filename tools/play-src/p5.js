@@ -38,7 +38,7 @@
       if (st.time - st.lastServe < 8) st.combo++; else st.combo = 1;
       st.lastServe = st.time; st.maxCombo = Math.max(st.maxCombo, st.combo);
       mult *= 1 + 0.08 * Math.min(10, st.combo - 1);
-      const dp = this.mode === 'day' ? D.priceOf(key, this.cfg.mastery) : d.price;   // v6：步驟計價 × 熟練度
+      const dp = this.mode === 'day' ? (d.beer ? D.drinkPrice(key, this.cfg.chilled, this.cfg.mastery) : D.priceOf(key, this.cfg.mastery)) : d.price;   // v6：步驟計價 × 熟練度；飲料常溫 8 折
       const base = Math.round((dp * mult) / 5) * 5;
       const bonus = dish.wokhei ? Math.round((dp * 0.25 * (this.cfg.priceMul || 1)) / 5) * 5 : 0;
       st.served++; st.xp += dish.q === '完美' ? 4 : 3; if (dish.wokhei) st.xp += 1;
@@ -422,7 +422,8 @@
         if (d.beer) im.setScale((sz * 0.95) / im.height); else im.setScale(Math.min(sz / im.width, sz / im.height));
         parts.push(im);
         const stB = { fryer: '炸', steamer: '蒸', stew: '燉' }[d.station]; if (stB) parts.push(T(this, ix - sz / 2 + 6, iy - sz / 2 + 7, stB, 14, '#fff', { backgroundColor: '#c1121f', padding: { x: 2, y: 0 }, strokeThickness: 0 }).setOrigin(0.5));
-        parts.push(T(this, ix, iy + sz / 2 + 7, d.name, d.name.length > 4 ? 14 : 16, '#3a1606', { stroke: '#ffffff', strokeThickness: 3 }).setOrigin(0.5));
+        const nm = d.beer ? D.drinkName(o, this.cfg.chilled) : d.name;
+        parts.push(T(this, ix, iy + sz / 2 + 7, nm, nm.length > 4 ? 14 : 16, '#3a1606', { stroke: '#ffffff', strokeThickness: 3 }).setOrigin(0.5));
         b.add(parts);
         const check = T(this, ix, iy, '✓', 56, '#22c55e', { stroke: '#ffffff', strokeThickness: 5 }).setOrigin(0.5).setVisible(false); b.add(check);
         const z = this.add.zone(ix, iy, cellW, sz + 16).setInteractive(); z.role = { type: 'tkitem', p, k }; b.add(z);
@@ -495,7 +496,7 @@
         const im = this.add.image(ix, iy - 10, D.dishImg(d));
         if (d.beer) im.setScale((sz * 0.95) / im.height); else im.setScale(Math.min(sz / im.width, sz / im.height));
         card.add(im);
-        card.add(T(this, ix, iy + sz / 2 + 8, d.name, 20, '#3a1606', { stroke: '#ffffff', strokeThickness: 3 }).setOrigin(0.5));
+        card.add(T(this, ix, iy + sz / 2 + 8, d.beer ? D.drinkName(o, this.cfg.chilled) : d.name, 20, '#3a1606', { stroke: '#ffffff', strokeThickness: 3 }).setOrigin(0.5));
         if (p.got[i]) {
           im.setAlpha(0.35);
           card.add(T(this, ix, iy - 10, '✓', 72, '#22c55e', { stroke: '#ffffff', strokeThickness: 6 }).setOrigin(0.5));
@@ -770,7 +771,7 @@
       if (this.st.over) return;
       const key = this.cfg.dish;
       this.practiceKey = key;
-      if (this.hudDish) this.hudDish.setText(D.DISH[key].name);
+      if (this.hudDish) this.hudDish.setText(D.DISH[key].beer ? D.drinkName(key, this.cfg.chilled) : D.DISH[key].name);
       const p = { size: 1, chars: [this.mode === 'lesson' ? 'grandpa' : pick(D.CHARS)], order: [key], got: [false], pat: 1e9, patMax: 1e9, qPat: 1e9, state: 'queue', members: [], t: -1, face: 'w' };
       this.spawnParty(p);
       const d = D.DISH[key]; const sv = d.station || 'wok'; if (this.views[sv]) this.switchView(sv, true);
@@ -816,8 +817,8 @@
         title = this.mode === 'day' ? (this.queue.length || this.parties.length ? '等客人點菜…' : '等客人上門…') : '';
       } else {
         const s = this.curSel, vOf = d.beer ? 'drinks' : d.station || 'wok';
-        title = `#${s.p.no || ''} ${d.drink ? d.name : d.beer ? '啤酒' : d.name}`;
-        if (d.drink) chips.push({ tex: d.id, t: '從冰箱拿', ok: false }, { t: '拖到客人桌上', ok: false });
+        title = `#${s.p.no || ''} ${d.beer ? D.drinkName(d.id, this.cfg.chilled) : d.name}`;
+        if (d.drink) chips.push({ tex: d.id, t: this.cfg.chilled ? '從冰箱拿' : '從箱子拿', ok: false }, { t: '拖到客人桌上', ok: false });
         else if (d.beer) {
           const c = this.beerSlots.some((b) => b.state), o = this.beerSlots.some((b) => b.state === 'open');
           chips.push({ tex: 'beer', t: '放上檯', ok: c }, { tex: 'opener', t: '開瓶', ok: o }, { t: '上桌', ok: false });

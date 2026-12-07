@@ -10,12 +10,12 @@
   const W = 720;
   let H = 1400;
   const FIRE = [{ n: '小火', m: 0.6, c: 0x3b82f6 }, { n: '中火', m: 1.0, c: 0xf59e0b }, { n: '大火', m: 1.5, c: 0xef4444 }];
-  const CORE_KIT = ['wok', 'stove', 'plate', 'bin', 'crate', 'beer', 'beer_open', 'opener', 'oil', 'coin', 'tank', 'tank_water', 'tank_wave', 'tank_pump', 'tank_rocks', 'tank_frame', 'basket',
+  const CORE_KIT = ['wok', 'stove', 'plate', 'bin', 'crate', 'beer', 'beer_open', 'opener', 'oil', 'coin', 'd_soda', 'tank', 'tank_water', 'tank_wave', 'tank_pump', 'tank_rocks', 'tank_frame', 'basket',
     'table1', 'table2', 'mess', 'spill', 'rag', 'bg_stall', 'tbl1', 'tbl2'];
   const EXTRA_KIT = ['steamer', 'steamer_lid', 'stewpot', 'stewpot_lid', 'fr0_cooler', 'fr1_single', 'fr2_double', 'fr3_tower', 'fr4_craft',
     'table4', 'table6', 'fan', 'tea', 'tv', 'fryer', 'fbasket', 'helper', 'chef', 'cat_sit', 'cat_purr', 'tbl3', 'tbl4', 'claypot',
     'bg_market', 'bg_rechao', 'bg_harbor', 'bg_chain', 'bg_hotel', 'luckycat', 'ricecooker', 'cardpay', 'automachine', 'h_cook2', 'h_waiter', 'h_cashier',
-    'd_soda', 'd_grasstea', 'd_melontea', 'd_goldbeer', 'd_cola',
+    'd_grasstea', 'd_melontea', 'd_goldbeer', 'd_cola',
     'draft_tap', 'draft_fill_0', 'draft_fill_1', 'draft_fill_2', 'draft_fill_3', 'draft_mug', 'sink',
     'c_uncle_a', 'c_uncle_h', 'c_lady_w'];
   const ASSETS = CORE_KIT.concat(EXTRA_KIT);
@@ -76,6 +76,7 @@
       if (cfg.luckycat) set.add('luckycat');
       if (cfg.cardpay) set.add('cardpay');
       if (cfg.bg) set.add(cfg.bg);
+      set.add('d_soda');
       (cfg.drinks || []).forEach((id) => { const d = D.DISH[id]; if (d && d.img) set.add(d.img); else if (id) set.add(id); });
       if (cfg.draftTap) ['draft_tap', 'draft_fill_0', 'draft_fill_1', 'draft_fill_2', 'draft_fill_3', 'draft_mug'].forEach((k) => set.add(k));
       if (cfg.platesOn) set.add('sink');
@@ -88,7 +89,6 @@
     if (fridgeLv >= 2) set.add('fr2_double');
     if (fridgeLv >= 3) set.add('fr3_tower');
     if (fridgeLv >= 4) set.add('fr4_craft');
-    if (!fridgeLv) set.add('fr0_cooler');
     return [...set].filter(Boolean);
   };
   const firstWaveKeys = () => {
@@ -110,6 +110,24 @@
     return ordered;
   };
 
+  const ensureCrateSoda = (sc) => {
+    if (!sc || !sc.textures) return false;
+    if (sc.textures.exists('crate_soda')) return true;
+    if (!sc.textures.exists('crate') || !sc.textures.exists('d_soda')) return false;
+    const crate = sc.textures.get('crate').getSourceImage();
+    const soda = sc.textures.get('d_soda').getSourceImage();
+    const w = crate.width, h = crate.height;
+    const tex = sc.textures.createCanvas('crate_soda', w, h);
+    const ctx = tex.getContext();
+    ctx.drawImage(crate, 0, 0, w, h);
+    ctx.fillStyle = 'rgba(232, 120, 40, 0.22)';
+    ctx.fillRect(0, 0, w, h);
+    const sca = Math.min((w * 0.26) / soda.width, (h * 0.58) / soda.height);
+    const dw = soda.width * sca, dh = soda.height * sca;
+    [-0.2, 0.02, 0.22].forEach((t) => { ctx.drawImage(soda, w * (0.5 + t) - dw / 2, h * 0.34 - dh * 0.5, dw, dh); });
+    tex.refresh();
+    return true;
+  };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const rnd = (a, b) => a + Math.random() * (b - a);
   const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -150,6 +168,7 @@
       gr.fillRoundedRect(8, 36, 50, 44, 16); gr.strokeRoundedRect(8, 36, 50, 44, 16);
       gr.fillRoundedRect(22, 4, 18, 40, 9);
       gr.generateTexture('hand', 66, 86); gr.destroy();
+      ensureCrateSoda(this);
       const done = () => { NMPlay.ready = true; NMPlay.onReady && NMPlay.onReady(); if (NMPlay.startBgLoad) NMPlay.startBgLoad(this._first || []); };
       if (document.fonts && document.fonts.load) Promise.race([document.fonts.load('40px NMBrush'), new Promise((r) => setTimeout(r, 1500))]).then(done, done);
       else done();
@@ -711,7 +730,7 @@
         const oz = this.add.zone(x, y, w, h).setInteractive().setDepth(61);
         oz.role = { type: 'src', item: 'opener' };
       } else { this.opener = null; this.openerHome = { x: op.x, y: op.y - 10 }; }
-      // 底部冰箱框（啤酒瓶 + 解鎖的瓶裝飲料）；出餐位在框上方
+      // 底部：沒買冰箱＝常溫箱子；買了冰箱＝冰鎮冰箱框。出餐位在上方。
       const M = D.LAYOUT_MIN, th = M.tank + 6, ty = L.workBot - 6 - th / 2;
       const nb = cfg.beerSlots || 1;
       const cy = (L.workTop + (L.workBot - th - 16)) / 2 + 8;
@@ -724,14 +743,45 @@
         return { i, x, y, ring, zone, state: null, img: null };
       });
       this.drinkStock = cfg.drinkStock || 8; this.restockT = 0;
-      const lv = Math.max(0, Math.min(4, (D.FRIDGE.findIndex((f) => f.name === cfg.fridgeName) >= 0 ? D.FRIDGE.findIndex((f) => f.name === cfg.fridgeName) : 0)));
+      const lv = cfg.fridgeLv != null ? cfg.fridgeLv : Math.max(0, Math.min(4, (D.FRIDGE.findIndex((f) => f.name === cfg.fridgeName) >= 0 ? D.FRIDGE.findIndex((f) => f.name === cfg.fridgeName) : 0)));
+      this.fridgeArt = { lv };
+      if (lv >= 1) this.buildDrinkFridge(ty, th, lv);
+      else this.buildDrinkCrates(ty, th);
+      const tip = (cfg.beertower ? '啤酒會自動開瓶。' : (lv >= 1 ? '啤酒：冰箱拿出 → 開瓶 → 端給客人。' : '啤酒：箱子拿出 → 開瓶 → 端給客人。')) + (cfg.autoBeer ? '生啤機會自動端給客人。' : '');
+      T(this, W / 2, L.workTop + 26, tip, 16, '#3a1606', { stroke: '#e5e7eb', strokeThickness: 3 }).setOrigin(0.5).setDepth(41);
+      if (cfg.draftTap) this.buildDraft(G.pos[0]);
+    }
+    buildDrinkCrates(ty, th) {
+      ensureCrateSoda(this);
+      const fx = 8, fy = ty - th / 2 - 8, fw = W - 16, fh = th + 16;
+      const g = this.add.graphics().setDepth(39);
+      g.fillStyle(0x4a2a12, 1); g.fillRoundedRect(fx + 3, fy + 5, fw, fh, 14);
+      g.fillStyle(0x6b3a17, 1); g.fillRoundedRect(fx, fy, fw, fh, 14);
+      g.fillStyle(0x8f5530, 1); g.fillRoundedRect(fx + 4, fy + 4, fw - 8, fh - 8, 12);
+      g.fillStyle(0x3a1606, 0.92); g.fillRoundedRect(fx + 8, fy + 4, fw - 16, 22, 8);
+      g.lineStyle(3, 0x3a1606, 1); g.strokeRoundedRect(fx, fy, fw, fh, 14);
+      T(this, fx + 18, fy + 13, '常溫飲料', 15, '#fff3d6', { strokeThickness: 0 }).setOrigin(0, 0.5).setDepth(41);
+      this.stockLbl = T(this, fx + fw - 18, fy + 13, `庫存 ${this.drinkStock}`, 14, '#ffd166', { strokeThickness: 0 }).setOrigin(1, 0.5).setDepth(41);
+      const cardH = fh - 38, cardY = fy + 28 + cardH / 2;
+      const crates = [{ k: 'crate', item: 'beer', name: '啤酒箱' }, { k: 'crate_soda', item: 'd_soda', name: '汽水箱' }];
+      this.pagedRow('drinks_crates', crates.map((c) => ({ kind: 'tool', k: c.k })), fx + 16, fx + fw - 16, cardY, cardH, 88, (it, q) => {
+        const spec = crates.find((c) => c.k === it.k);
+        const sl = this.makeBin(it, q, 'drinks');
+        sl.lbl.setText(spec.name);
+        sl.zone.role.item = spec.item;
+        sl.k = spec.item;
+        if (spec.item === 'beer') this.tools.beer = sl;
+        else this.tools[spec.item] = sl;
+        return sl;
+      });
+    }
+    buildDrinkFridge(ty, th, lv) {
       const fx = 8, fy = ty - th / 2 - 8, fw = W - 16, fh = th + 16;
       this.drawFridgeFrame(fx, fy, fw, fh, lv);
       const headerY = fy + 13;
-      T(this, fx + 18, headerY, cfg.fridgeName || '保冷箱', 15, '#fff3d6', { strokeThickness: 0 }).setOrigin(0, 0.5).setDepth(41);
+      T(this, fx + 18, headerY, this.cfg.fridgeName || '單門冰箱', 15, '#fff3d6', { strokeThickness: 0 }).setOrigin(0, 0.5).setDepth(41);
       this.stockLbl = T(this, fx + fw - 18, headerY, `庫存 ${this.drinkStock}`, 14, '#ffd166', { strokeThickness: 0 }).setOrigin(1, 0.5).setDepth(41);
-      this.fridgeArt = { lv };
-      const drinks = (cfg.drinks || []).map((k) => ({ kind: 'tool', k }));
+      const drinks = (this.cfg.drinks || []).map((k) => ({ kind: 'tool', k }));
       const items = [{ kind: 'tool', k: 'beer' }].concat(drinks);
       const glassY = fy + 28, glassH = fh - 38, cardH = glassH - 8, cardY = glassY + glassH / 2;
       this.pagedRow('drinks_fridge', items, fx + 16, fx + fw - 16, cardY, cardH, 88, (it, q) => {
@@ -740,9 +790,6 @@
         else sl.lbl.setText(D.DISH[it.k].name);
         return sl;
       });
-      const tip = (cfg.beertower ? '啤酒會自動開瓶。' : '啤酒：冰箱拿出 → 開瓶 → 端給客人。') + (cfg.autoBeer ? '生啤機會自動端給客人。' : '');
-      T(this, W / 2, L.workTop + 26, tip, 16, '#3a1606', { stroke: '#e5e7eb', strokeThickness: 3 }).setOrigin(0.5).setDepth(41);
-      if (cfg.draftTap) this.buildDraft(G.pos[0]);
     }
     drawFridgeFrame(x, y, w, h, lv) {
       // 寬冰箱框：鋼體＋玻璃門感，階級用顏色／飾條對應保冷箱／單門／雙門／啤酒塔／精釀機
@@ -1092,7 +1139,7 @@
       }
       if (!h && v === 'drinks' && openB && !done('beerserve')) { const tb = tableFor('beer'); if (tb) h = ['beerserve', '把開好的啤酒端給客人', { x: openB.x, y: openB.y - 20 }, { x: tb.x, y: L.tableY - 40 }]; }
       if (!h && v === 'drinks' && closedB && !done('open')) h = ['open', '拿開瓶器拖到瓶蓋上開瓶', this.openerHome, { x: closedB.x, y: closedB.y - 40 }];
-      if (!h && v === 'drinks' && beerP && !done('beer') && !closedB && !openB) { const s = this.beerSlots[0]; h = ['beer', '客人要啤酒！從冰箱拖到檯子上', { x: this.tools.beer.x, y: this.tools.beer.y }, { x: s.x, y: s.y - 10 }]; }
+      if (!h && v === 'drinks' && beerP && !done('beer') && !closedB && !openB) { const s = this.beerSlots[0]; h = ['beer', this.cfg.chilled ? '客人要冰啤酒！從冰箱拖到檯子上' : '客人要啤酒！從啤酒箱拖到檯子上', { x: this.tools.beer.x, y: this.tools.beer.y }, { x: s.x, y: s.y - 10 }]; }
       // 要做的東西在別的料理台：提示切換分頁（第一次）
       if (!h && !done('tab') && !lesson) {
         const needV = beerP && (!nextFood) ? 'drinks' : nextFood ? (nextFood.station === 'fryer' ? 'fryer' : 'wok') : beerP ? 'drinks' : null;
@@ -1726,7 +1773,9 @@
       const n = this.drinkStock, wait = this.restockT > 0 && n <= 0;
       const t = wait ? '補貨中…' : `庫存 ${n}`;
       if (this.stockLbl) this.stockLbl.setText(t);
-      if (this.tools && this.tools.beer && this.tools.beer.lbl) this.tools.beer.lbl.setText(wait ? '補貨中' : '啤酒');
+      const crate = this.fridgeArt && this.fridgeArt.lv < 1;
+      if (this.tools && this.tools.beer && this.tools.beer.lbl) this.tools.beer.lbl.setText(wait ? '補貨中' : (crate ? '啤酒箱' : '啤酒'));
+      if (this.tools && this.tools.d_soda && this.tools.d_soda.lbl) this.tools.d_soda.lbl.setText(wait ? '補貨中' : (crate ? '汽水箱' : (D.DISH.d_soda && D.DISH.d_soda.name) || '汽水'));
     }
     placeBeer(b) {
       if (b.state) { this.say('這裡已經有啤酒了', b.x, b.y - 80); return false; }
@@ -1789,7 +1838,7 @@
       if (st.time - st.lastServe < 8) st.combo++; else st.combo = 1;
       st.lastServe = st.time; st.maxCombo = Math.max(st.maxCombo, st.combo);
       mult *= 1 + 0.08 * Math.min(10, st.combo - 1);
-      const dp = this.mode === 'day' ? D.priceOf(key, this.cfg.mastery) : d.price;   // v6：步驟計價 × 熟練度
+      const dp = this.mode === 'day' ? (d.beer ? D.drinkPrice(key, this.cfg.chilled, this.cfg.mastery) : D.priceOf(key, this.cfg.mastery)) : d.price;   // v6：步驟計價 × 熟練度；飲料常溫 8 折
       const base = Math.round((dp * mult) / 5) * 5;
       const bonus = dish.wokhei ? Math.round((dp * 0.25 * (this.cfg.priceMul || 1)) / 5) * 5 : 0;
       st.served++; st.xp += dish.q === '完美' ? 4 : 3; if (dish.wokhei) st.xp += 1;
@@ -2173,7 +2222,8 @@
         if (d.beer) im.setScale((sz * 0.95) / im.height); else im.setScale(Math.min(sz / im.width, sz / im.height));
         parts.push(im);
         const stB = { fryer: '炸', steamer: '蒸', stew: '燉' }[d.station]; if (stB) parts.push(T(this, ix - sz / 2 + 6, iy - sz / 2 + 7, stB, 14, '#fff', { backgroundColor: '#c1121f', padding: { x: 2, y: 0 }, strokeThickness: 0 }).setOrigin(0.5));
-        parts.push(T(this, ix, iy + sz / 2 + 7, d.name, d.name.length > 4 ? 14 : 16, '#3a1606', { stroke: '#ffffff', strokeThickness: 3 }).setOrigin(0.5));
+        const nm = d.beer ? D.drinkName(o, this.cfg.chilled) : d.name;
+        parts.push(T(this, ix, iy + sz / 2 + 7, nm, nm.length > 4 ? 14 : 16, '#3a1606', { stroke: '#ffffff', strokeThickness: 3 }).setOrigin(0.5));
         b.add(parts);
         const check = T(this, ix, iy, '✓', 56, '#22c55e', { stroke: '#ffffff', strokeThickness: 5 }).setOrigin(0.5).setVisible(false); b.add(check);
         const z = this.add.zone(ix, iy, cellW, sz + 16).setInteractive(); z.role = { type: 'tkitem', p, k }; b.add(z);
@@ -2246,7 +2296,7 @@
         const im = this.add.image(ix, iy - 10, D.dishImg(d));
         if (d.beer) im.setScale((sz * 0.95) / im.height); else im.setScale(Math.min(sz / im.width, sz / im.height));
         card.add(im);
-        card.add(T(this, ix, iy + sz / 2 + 8, d.name, 20, '#3a1606', { stroke: '#ffffff', strokeThickness: 3 }).setOrigin(0.5));
+        card.add(T(this, ix, iy + sz / 2 + 8, d.beer ? D.drinkName(o, this.cfg.chilled) : d.name, 20, '#3a1606', { stroke: '#ffffff', strokeThickness: 3 }).setOrigin(0.5));
         if (p.got[i]) {
           im.setAlpha(0.35);
           card.add(T(this, ix, iy - 10, '✓', 72, '#22c55e', { stroke: '#ffffff', strokeThickness: 6 }).setOrigin(0.5));
@@ -2521,7 +2571,7 @@
       if (this.st.over) return;
       const key = this.cfg.dish;
       this.practiceKey = key;
-      if (this.hudDish) this.hudDish.setText(D.DISH[key].name);
+      if (this.hudDish) this.hudDish.setText(D.DISH[key].beer ? D.drinkName(key, this.cfg.chilled) : D.DISH[key].name);
       const p = { size: 1, chars: [this.mode === 'lesson' ? 'grandpa' : pick(D.CHARS)], order: [key], got: [false], pat: 1e9, patMax: 1e9, qPat: 1e9, state: 'queue', members: [], t: -1, face: 'w' };
       this.spawnParty(p);
       const d = D.DISH[key]; const sv = d.station || 'wok'; if (this.views[sv]) this.switchView(sv, true);
@@ -2567,8 +2617,8 @@
         title = this.mode === 'day' ? (this.queue.length || this.parties.length ? '等客人點菜…' : '等客人上門…') : '';
       } else {
         const s = this.curSel, vOf = d.beer ? 'drinks' : d.station || 'wok';
-        title = `#${s.p.no || ''} ${d.drink ? d.name : d.beer ? '啤酒' : d.name}`;
-        if (d.drink) chips.push({ tex: d.id, t: '從冰箱拿', ok: false }, { t: '拖到客人桌上', ok: false });
+        title = `#${s.p.no || ''} ${d.beer ? D.drinkName(d.id, this.cfg.chilled) : d.name}`;
+        if (d.drink) chips.push({ tex: d.id, t: this.cfg.chilled ? '從冰箱拿' : '從箱子拿', ok: false }, { t: '拖到客人桌上', ok: false });
         else if (d.beer) {
           const c = this.beerSlots.some((b) => b.state), o = this.beerSlots.some((b) => b.state === 'open');
           chips.push({ tex: 'beer', t: '放上檯', ok: c }, { tex: 'opener', t: '開瓶', ok: o }, { t: '上桌', ok: false });

@@ -10,12 +10,12 @@
   const W = 720;
   let H = 1400;
   const FIRE = [{ n: '小火', m: 0.6, c: 0x3b82f6 }, { n: '中火', m: 1.0, c: 0xf59e0b }, { n: '大火', m: 1.5, c: 0xef4444 }];
-  const CORE_KIT = ['wok', 'stove', 'plate', 'bin', 'crate', 'beer', 'beer_open', 'opener', 'oil', 'coin', 'tank', 'tank_water', 'tank_wave', 'tank_pump', 'tank_rocks', 'tank_frame', 'basket',
+  const CORE_KIT = ['wok', 'stove', 'plate', 'bin', 'crate', 'beer', 'beer_open', 'opener', 'oil', 'coin', 'd_soda', 'tank', 'tank_water', 'tank_wave', 'tank_pump', 'tank_rocks', 'tank_frame', 'basket',
     'table1', 'table2', 'mess', 'spill', 'rag', 'bg_stall', 'tbl1', 'tbl2'];
   const EXTRA_KIT = ['steamer', 'steamer_lid', 'stewpot', 'stewpot_lid', 'fr0_cooler', 'fr1_single', 'fr2_double', 'fr3_tower', 'fr4_craft',
     'table4', 'table6', 'fan', 'tea', 'tv', 'fryer', 'fbasket', 'helper', 'chef', 'cat_sit', 'cat_purr', 'tbl3', 'tbl4', 'claypot',
     'bg_market', 'bg_rechao', 'bg_harbor', 'bg_chain', 'bg_hotel', 'luckycat', 'ricecooker', 'cardpay', 'automachine', 'h_cook2', 'h_waiter', 'h_cashier',
-    'd_soda', 'd_grasstea', 'd_melontea', 'd_goldbeer', 'd_cola',
+    'd_grasstea', 'd_melontea', 'd_goldbeer', 'd_cola',
     'draft_tap', 'draft_fill_0', 'draft_fill_1', 'draft_fill_2', 'draft_fill_3', 'draft_mug', 'sink',
     'c_uncle_a', 'c_uncle_h', 'c_lady_w'];
   const ASSETS = CORE_KIT.concat(EXTRA_KIT);
@@ -76,6 +76,7 @@
       if (cfg.luckycat) set.add('luckycat');
       if (cfg.cardpay) set.add('cardpay');
       if (cfg.bg) set.add(cfg.bg);
+      set.add('d_soda');
       (cfg.drinks || []).forEach((id) => { const d = D.DISH[id]; if (d && d.img) set.add(d.img); else if (id) set.add(id); });
       if (cfg.draftTap) ['draft_tap', 'draft_fill_0', 'draft_fill_1', 'draft_fill_2', 'draft_fill_3', 'draft_mug'].forEach((k) => set.add(k));
       if (cfg.platesOn) set.add('sink');
@@ -88,7 +89,6 @@
     if (fridgeLv >= 2) set.add('fr2_double');
     if (fridgeLv >= 3) set.add('fr3_tower');
     if (fridgeLv >= 4) set.add('fr4_craft');
-    if (!fridgeLv) set.add('fr0_cooler');
     return [...set].filter(Boolean);
   };
   const firstWaveKeys = () => {
@@ -110,6 +110,24 @@
     return ordered;
   };
 
+  const ensureCrateSoda = (sc) => {
+    if (!sc || !sc.textures) return false;
+    if (sc.textures.exists('crate_soda')) return true;
+    if (!sc.textures.exists('crate') || !sc.textures.exists('d_soda')) return false;
+    const crate = sc.textures.get('crate').getSourceImage();
+    const soda = sc.textures.get('d_soda').getSourceImage();
+    const w = crate.width, h = crate.height;
+    const tex = sc.textures.createCanvas('crate_soda', w, h);
+    const ctx = tex.getContext();
+    ctx.drawImage(crate, 0, 0, w, h);
+    ctx.fillStyle = 'rgba(232, 120, 40, 0.22)';
+    ctx.fillRect(0, 0, w, h);
+    const sca = Math.min((w * 0.26) / soda.width, (h * 0.58) / soda.height);
+    const dw = soda.width * sca, dh = soda.height * sca;
+    [-0.2, 0.02, 0.22].forEach((t) => { ctx.drawImage(soda, w * (0.5 + t) - dw / 2, h * 0.34 - dh * 0.5, dw, dh); });
+    tex.refresh();
+    return true;
+  };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const rnd = (a, b) => a + Math.random() * (b - a);
   const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -150,6 +168,7 @@
       gr.fillRoundedRect(8, 36, 50, 44, 16); gr.strokeRoundedRect(8, 36, 50, 44, 16);
       gr.fillRoundedRect(22, 4, 18, 40, 9);
       gr.generateTexture('hand', 66, 86); gr.destroy();
+      ensureCrateSoda(this);
       const done = () => { NMPlay.ready = true; NMPlay.onReady && NMPlay.onReady(); if (NMPlay.startBgLoad) NMPlay.startBgLoad(this._first || []); };
       if (document.fonts && document.fonts.load) Promise.race([document.fonts.load('40px NMBrush'), new Promise((r) => setTimeout(r, 1500))]).then(done, done);
       else done();

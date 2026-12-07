@@ -47,18 +47,23 @@ def simulate(days=120, ads=False, deluxe=False, starter=False, verbose=True, per
         eff = min(0.97, EFF + 0.04 * U['waiter'] + 0.01 * max(0, U['helper'] - 1) + 0.015 * U['dishwasher'] + 0.02 * U.get('tableN', 0))
         served_food = min(dishes, capacity) * eff
         F = D['fridge'][min(len(D['fridge']) - 1, S['up'].get('fridge', 0))]
-        served_beer = beers * (0.78 + 0.04 * F['slots']) * (1.06 if F['autoOpen'] else 1) * (1.04 if F['autoServe'] else 1) + demand * 0.05 * F['drinks']
+        chilled = S['up'].get('fridge', 0) >= 1
+        served_beer = beers * (0.78 + 0.04 * F['slots']) * (1.06 if F['autoOpen'] else 1) * (1.04 if F['autoServe'] else 1)
+        served_extra = demand * 0.05 * (F['drinks'] if chilled else 1)  # 沒冰箱：常溫汽水；有冰箱：解鎖的瓶裝飲料
         avg_price = sum(x['price'] for x in foods) / len(foods)
         helper_share = (0.35 * U['cook2'] + 0.3 * U['automachine']) / lanes
         q = (PERFECT * 1.0 + (1 - PERFECT) * 0.75) * (1 - helper_share) + 0.78 * helper_share
         pm = loc['price'] * (1 + 0.05 * S['up']['sign']) * (1.1 if deluxe else 1)
         stab = 1 + 0.03 * S['up']['stability']   # 穩定火候 → 完美率提高的等效
         beer_price = next(x['price'] for x in D['dishes'] if x.get('id') == 'beer')
-        rev = served_food * avg_price * pm * q * stab * (1 + 0.25 * WOKHEI) * 1.08 + served_beer * beer_price * pm * (1 + F['cold'])
+        if not chilled:
+            beer_price = int(round(beer_price * 0.8 / 5.0) * 5)  # 常溫 8 折，四捨五入到 $5
+        extra_price = beer_price if chilled else 30
+        rev = served_food * avg_price * pm * q * stab * (1 + 0.25 * WOKHEI) * 1.08 + (served_beer * beer_price + served_extra * extra_price) * pm * (1 + F['cold'])
         lost_frac = max(0, 1 - capacity / max(1, dishes)) * (1 - 0.06 * U.get('chairs', 0))   # 椅子越舒服，客人越願意等
         # 沒有過關門檻：用評價（服務、等待、心情、整潔、鑊氣、火候）決定小費。
         # 一般玩家：出不完的菜＝服務分與等待分下降；整潔 0.8、火候 0.8、鑊氣率 35%（≥30% 就滿分）
-        served_frac = (min(dishes, capacity) * EFF + served_beer) / max(1, demand)
+        served_frac = (min(dishes, capacity) * EFF + served_beer + served_extra) / max(1, demand)
         lost_parties = parties * lost_frac * 0.5
         part = dict(service=served_frac, wait=max(0, 0.75 - lost_frac), calm=max(0, 1 - 0.25 * lost_parties), clean=0.8 + 0.04 * S['up']['rag'],
                     wokhei=min(1, WOKHEI / 0.3), noburn=0.8)

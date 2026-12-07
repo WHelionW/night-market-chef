@@ -622,7 +622,9 @@
       const n = this.drinkStock, wait = this.restockT > 0 && n <= 0;
       const t = wait ? '補貨中…' : `庫存 ${n}`;
       if (this.stockLbl) this.stockLbl.setText(t);
-      if (this.tools && this.tools.beer && this.tools.beer.lbl) this.tools.beer.lbl.setText(wait ? '補貨中' : '啤酒');
+      const crate = this.fridgeArt && this.fridgeArt.lv < 1;
+      if (this.tools && this.tools.beer && this.tools.beer.lbl) this.tools.beer.lbl.setText(wait ? '補貨中' : (crate ? '啤酒箱' : '啤酒'));
+      if (this.tools && this.tools.d_soda && this.tools.d_soda.lbl) this.tools.d_soda.lbl.setText(wait ? '補貨中' : (crate ? '汽水箱' : (D.DISH.d_soda && D.DISH.d_soda.name) || '汽水'));
     }
     placeBeer(b) {
       if (b.state) { this.say('這裡已經有啤酒了', b.x, b.y - 80); return false; }
