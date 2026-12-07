@@ -12,6 +12,7 @@ const ok = (c, m) => { checks++; if (!c) fail(m); };
 
 // 1) 圖檔與名稱
 D.DISHES.forEach((d) => {
+  if (d.tap) { ok(has('draft_mug') && D.dishImg(d) === 'draft_mug', 'draught mug art'); return; }
   if (d.beer) { ok(has('beer') && has('beer_open'), 'beer art'); return; }
   ok(D.ING[d.ing] && D.ING[d.ing].name, `${d.id} ing name`);
   const states = d.station === 'cold' ? ['raw', 'ok'] : ['raw', d.station === 'fryer' ? 'fried' : 'ok', 'burnt'];
@@ -30,12 +31,14 @@ Object.entries(D.ING).filter(([, i]) => i.box === 'tank').forEach(([k]) => {
   ok(has(`${k}_raw`), `tank ${k} prepared art`);
   if (has(`${k}_live`) && has(`${k}_raw`)) ok(fs.readFileSync(path.join(root, 'assets', `${k}_live.webp`)).compare(fs.readFileSync(path.join(root, 'assets', `${k}_raw.webp`))) !== 0, `tank ${k} live differs from prepared`);
 });
-const p2 = fs.readFileSync(path.join(__dirname, '..', 'tools/play-src/p2.js'), 'utf8'), p4 = fs.readFileSync(path.join(__dirname, '..', 'tools/play-src/p4.js'), 'utf8');
+const p2 = fs.readFileSync(path.join(__dirname, '..', 'tools/play-src/p2.js'), 'utf8'), p4 = fs.readFileSync(path.join(__dirname, '..', 'tools/play-src/p4.js'), 'utf8'), p9 = fs.readFileSync(path.join(__dirname, '..', 'tools/play-src/p9.js'), 'utf8');
 ok(/`\$\{k\}_live`/.test(p2) && /'tank'/.test(p2), 'tank bins draw tank art + live seafood');
 ok(/D\.ING\[r\.item\] \? `\$\{r\.item\}_raw`/.test(p4), 'drag ghost uses prepared portion');
 ok(/basket\.add\(\[bImg, foodL\]\)/.test(p2), 'fryer food drawn in front of mesh');
 ok(/cancelDrag/.test(p4) && /pointerupoutside/.test(p4) && /sweepStuckDrag/.test(p4), 'drag has cancel, pointerupoutside and safety reset');
 ok(/plateAt/.test(p4) && /resolvePlate/.test(p4), 'plate drop uses plateAt + resolvePlate (empty-plate fallback)');
+ok(/np > 3 \? 3 : np/.test(p2) && /passRightKeep/.test(p9), '4–6 plates stack 2×3; sink left edge drives plate width');
+ok(/sinkTrashGap/.test(p9) && /sinkRight \+ 2/.test(p9), 'sink sits close to trash with a 2px tap-zone gap');
 ok(/第二指/.test(p4) && /q\.id === this\.drag\.id/.test(p4), 'extra finger during drag is ignored');
 ok(/inStation/.test(p4) && /workTop \+ 6/.test(p4), 'station drop zones clip at pass shelf');
 
@@ -176,8 +179,32 @@ ok(rWaste.grade.g === 'A' && rWaste.sBlocked && (rWaste.sMiss || []).includes('w
 ok(D.FRIDGE.length === 5 && D.fridgeOf({ fridge: 0 }).name === '保冷箱' && D.fridgeOf({ fridge: 4 }).name === '精釀生啤機', '5 fridge tiers');
 ok(D.fridgeOf({ fridge: 3 }).autoOpen && D.fridgeOf({ fridge: 4 }).autoServe, 'tower opens, tap auto-serves');
 ok(D.UPGRADES.fridge.max === 4 && D.UPGRADES.beertower.hidden && D.UPGRADES.drinks.hidden, 'menu+opener merged into fridge');
+ok(D.DRINKS[0].id === 'd_soda' && D.DRINKS[0].lv === 0, 'soda unlocked from fridge tier 0');
+ok(D.drinkName('beer', false) === '啤酒' && D.drinkName('beer', true) === '冰啤酒', 'room vs chilled beer names');
+ok(D.drinkPrice('beer', false) === 45 && D.drinkPrice('beer', true) === 55, 'room beer 80% rounded to $45');
+ok(D.drinkPrice('d_soda', false) === 30 && D.drinkPrice('d_soda', true) === 35, 'room soda $30 / chilled $35');
+ok(D.DISH.d_draft && D.DISH.d_draft.tap && D.DISH.d_draft.alcohol && D.DISH.d_draft.price === 70, '生啤酒 is a distinct tap item at $70');
+ok(D.dishImg(D.DISH.d_draft) === 'draft_mug' && has('draft_mug'), '生啤酒 ticket uses draft_mug');
+ok(D.drinkName('d_draft', false) === '生啤酒' && D.drinkName('d_draft', true) === '生啤酒', 'draught name never 冰');
+ok(D.drinkPrice('d_draft', false) === 70 && D.drinkPrice('d_draft', true) === 70, 'draught never room-temp discounted');
+ok(!D.pickMenu(['beer', 'veg'], 3).includes('d_draft') && D.pickMenu(['beer', 'veg', 'd_draft'], 4).includes('d_draft'), 'draught on menu from day 4 when unlocked');
+ok(D.DISH.d_draft.price / D.DISH.beer.price >= 1.25 && D.DISH.d_draft.price / D.DISH.beer.price <= 1.35, 'draught ~1.3× chilled bottled');
+ok(!D.isChilled({ fridge: 0 }) && D.isChilled({ fridge: 1 }) && D.isChilled({ fridgeLv: 2 }), 'chilled pricing at fridge ≥1');
+ok(!/解鎖汽水/.test(D.FRIDGE.map((f) => f.blurb).join('')) && /冰鎮售價/.test(D.FRIDGE[1].blurb), 'tier 1 blurb is chilled price, not soda unlock');
 const play = fs.readFileSync(path.join(__dirname, '..', 'www/js/play.js'), 'utf8');
 const meta = fs.readFileSync(path.join(__dirname, '..', 'www/js/meta.js'), 'utf8');
+ok(has('crate_soda'), 'soda crate is a cutout sprite (crate_soda.webp)');
+ok(/buildDrinkCrates/.test(play) && /crate_soda/.test(play) && /啤酒箱/.test(play) && /汽水箱/.test(play), 'tier 0 drinks view uses beer+soda crates');
+ok(/crate_soda/.test(p2) && !/_wide/.test(p2) && /\(w - 10\) \/ im\.width/.test(p2), 'crate art uses v607 contain scale (uncropped); fridge bottles stay single');
+ok(/artW \+ side \* 2/.test(p2) && /labelMin/.test(p2) && /啤酒箱/.test(p2), 'crate and fridge frames hug v607-sized art, not a 200px card');
+ok(!/pagedRow\('drinks_crates'/.test(p2), 'tier-0 crate cards are hug-frames, not pagedRow 200px');
+ok(/drinkPanelCardY/.test(p2) && /headerBot/.test(p2) && /panelBot/.test(p2) && !/texBBox/.test(play), 'drink crate frames are vertically centered in the tray panel below the header strip');
+ok(/bluePad = 5/.test(p2) && /glassH = cardH \+ bluePad \* 2/.test(p2) && /cardH = 116/.test(p2), 'fridge blue well is enlarged around the v619 116px bottle frames');
+ok(/source-atop/.test(play), 'crate_soda fallback tint keeps transparent pixels');
+ok(/b\.draft \? 'd_draft' : 'beer'/.test(p4) && /這桌點的是生啤酒/.test(p5), 'draught mug serves 生啤酒; bottle is rejected for that order');
+ok(/canTap && \(!canBot \|\| Math\.random\(\) < 0\.45\)/.test(p5), 'about 45% of beer orders are 生啤酒 once the tap is on');
+ok(/open\.draft \? 'd_draft' : 'beer'/.test(play), 'autoServe matches mug type to the order');
+ok(/chilled: \(S\.up\.fridge \|\| 0\) >= 1/.test(meta) && /drinkPrice/.test(meta) && /drinkName/.test(meta), 'shop/recipe uses chilled names and prices');
 ok(/chargeWaste\(/.test(play) && /−\$\{pts\} 分/.test(play), 'in-game waste popup shows -N 分');
 ok(/mode !== 'day'/.test(play) && /Math.min\(amt, Math.max\(0, this.st.earned\)\)/.test(play), 'tutorial skipped; money never negative');
 ok(/kind: 'bin'/.test(play) && /r.item !== 'opener'/.test(play), 'raw ingredients can be trashed');

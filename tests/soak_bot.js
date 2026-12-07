@@ -49,7 +49,7 @@
     // 開好的啤酒送去
     s.beerSlots.forEach((b) => {
       if (b.state === 'closed') s.openBeer(b);
-      if (b.state === 'open') { const x = s.parties.find((q) => q.state === 'wait' && q.order.some((o, i) => o === 'beer' && !q.got[i])); if (x && s.serve(s.tables[x.t], { key: 'beer', beer: true }, () => s.clearBeer(b), b)) B.served++; else if (Math.random() < 0.01) s.trashBeer(b); }
+      if (b.state === 'open') { const key = b.draft ? 'd_draft' : 'beer'; const x = s.parties.find((q) => q.state === 'wait' && q.order.some((o, i) => o === key && !q.got[i])); if (x && s.serve(s.tables[x.t], { key, beer: true, draft: b.draft }, () => s.clearBeer(b), b)) B.served++; else if (Math.random() < 0.01) s.trashBeer(b); }
     });
     // 4) 推進炒鍋
     s.woks.forEach((w) => {

@@ -23,8 +23,8 @@ const OUT = '/workspace/night-market-chef-shots/v5/';
       if (q.chal) out.chal[q.chal.type] = (out.chal[q.chal.type] || 0) + 1;
       if (q.reg.withFriends) out.friends++;
       if (q.reg.critic) out.critic++;
-      if (q.chars.some((c) => NM.isMinor(c)) && q.order.filter((k) => NM.DISH[k].alcohol || k === 'beer').length > q.chars.filter((c) => !NM.isMinor(c)).length) out.minorBeer++;
-      if (q.chars.length === 1 && NM.isMinor(q.chars[0]) && q.order.some((k) => NM.DISH[k].alcohol || k === 'beer')) out.minorBeer++;
+      if (q.chars.some((c) => NM.isMinor(c)) && q.order.filter((k) => NM.DISH[k].alcohol || k === 'beer' || k === 'd_draft').length > q.chars.filter((c) => !NM.isMinor(c)).length) out.minorBeer++;
+      if (q.chars.length === 1 && NM.isMinor(q.chars[0]) && q.order.some((k) => NM.DISH[k].alcohol || k === 'beer' || k === 'd_draft')) out.minorBeer++;
     }
     return out;
   });

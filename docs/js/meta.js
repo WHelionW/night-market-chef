@@ -59,7 +59,7 @@
     const fromMenu = D.DRINKS.filter((d) => d.lv <= (S.up.drinks || 0)).map((d) => d.id);
     const fromFridge = D.DRINKS.filter((d) => d.lv <= F.drinks).map((d) => d.id);
     const drinks = Array.from(new Set(fromMenu.concat(fromFridge)));
-    return { F, drinks, beerSlots: F.slots, beertower: F.autoOpen || S.up.beertower > 0, cold: F.cold, autoBeer: F.autoServe, drinkStock: F.stock, restock: F.restock, fridgeName: F.name };
+    return { F, drinks, beerSlots: F.slots, beertower: F.autoOpen || S.up.beertower > 0, cold: F.cold, autoBeer: F.autoServe, drinkStock: F.stock, restock: F.restock, fridgeName: F.name, fridgeLv: S.up.fridge || 0, chilled: (S.up.fridge || 0) >= 1 };
   }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 
@@ -92,6 +92,7 @@
     return D.unlockText(d) + (d.premium ? '<br>或海港名菜包' : '');
   }
   function dishState(d) {
+    if (d.tap) return S.day >= ((d.unlock && d.unlock.day) || (D.DRAFT && D.DRAFT.unlockDay) || 4) ? 'menu' : 'locked';
     const own = S.owned[d.id] || unlockMet(d);
     if (own && D.DISH_LOC[d.id] && Math.max(...S.locs) < D.DISH_LOC[d.id] && !(d.premium && S.iap.pack_harbor)) return 'loc';
     if (own) return !hasStation(d.station) ? 'station' : S.learned[d.id] ? 'menu' : 'lesson';
@@ -199,7 +200,7 @@
       rag: S.up.rag > 0 || S.iap.starter, helper: S.up.helper > 0,
       plates: 2 + S.up.plates + S.up.porcelain, porcelain: S.up.porcelain,
       dishwasher: S.up.dishwasher, rice: S.up.rice > 0, menuboard: S.up.menuboard > 0, cardpay: S.up.cardpay, takeout: S.up.takeout > 0,
-      ...((() => { const f = fridgeCfg(); return { beerSlots: f.beerSlots, beertower: f.beertower, drinks: f.drinks, cold: f.cold, autoBeer: f.autoBeer, drinkStock: f.drinkStock, restock: f.restock, fridgeName: f.fridgeName }; })()), luckycat: S.up.luckycat, lantern: S.up.lantern, cashier: S.up.cashier, waiter: S.up.waiter > 0,
+      ...((() => { const f = fridgeCfg(); return { beerSlots: f.beerSlots, beertower: f.beertower, drinks: f.drinks, cold: f.cold, autoBeer: f.autoBeer, drinkStock: f.drinkStock, restock: f.restock, fridgeName: f.fridgeName, fridgeLv: f.fridgeLv, chilled: f.chilled }; })()), luckycat: S.up.luckycat, lantern: S.up.lantern, cashier: S.up.cashier, waiter: S.up.waiter > 0,
       cook2: S.up.cook2, automachine: S.up.automachine, autoDishes: (S.autoDishes || []).slice(0, S.up.automachine),
       helper: S.up.helper, waiter: S.up.waiter, nTables: Math.min(3 + (S.up.tableN || 0), D.TABLE_N_CAP[S.loc || 0] || 3), chairs: S.up.chairs || 0, helperTip: D.helperTip(S.up),
       tipMul: 1 + D.helperTip(S.up) + D.CHAIR_FX.tip * (S.up.chairs || 0) + 0.03 * S.up.porcelain + 0.03 * S.up.cardpay + 0.02 * S.up.luckycat + 0.02 * S.up.lantern,
@@ -223,7 +224,7 @@
       menu: todayMenu(day).concat(fridgeCfg().drinks), hints: S.hints,
       rateMul: (loc.rate || 1) * (S.boost ? S.boost.mul : 1) * (S.up.takeout ? 1 : 1), boostTip: S.boost ? S.boost.tip : 0, boost: S.boost && S.boost.id,
       regulars: D.REGULARS.filter((g) => day >= g.from || (g.critic && criticNeed() > 0 && rankIdx() >= 2)).map((g) => Object.assign({}, g, { aff: (S.regulars[g.id] || {}).aff || 0, visits: (S.regulars[g.id] || {}).visits || 0, boost: !!(g.critic && criticNeed() > 0) })), locIdx: S.loc || 0,
-      mastery: masteryMap(), event: ev, platesOn: day >= 3, draftTap: day >= 4,
+      mastery: masteryMap(), event: ev, platesOn: day >= 3, draftTap: day >= (D.DRAFT.unlockDay || 4),
     });
     if (ev) { if (ev.rateMul) c.rateMul *= ev.rateMul; if (ev.patMul) c.patMul *= ev.patMul; if (ev.forceCritic) c.regulars = c.regulars.concat(D.REGULARS.filter((g) => g.critic && !c.regulars.some((x) => x.id === g.id)).map((g) => Object.assign({}, g, { aff: (S.regulars[g.id] || {}).aff || 0, visits: (S.regulars[g.id] || {}).visits || 0 }))); }
     return c;
@@ -234,6 +235,7 @@
       mode, day: Math.max(1, S.day), dish, menu: [dish],
       nWoks: d.station === 'wok' ? 1 : 0, fryer: d.station === 'fryer', nFry: d.station === 'fryer' ? 1 : 0, nSteam: d.station === 'steamer' ? 1 : 0, nStew: d.station === 'stew' ? 1 : 0, nCold: d.station === 'cold' ? 1 : 0,
       winMul: mode === 'lesson' ? 1.2 : 1, priceMul: 1, helper: false, hints: S.hints,
+      draftTap: !!d.tap,
     });
   }
 
@@ -590,7 +592,7 @@
       body += `<div class="dim" style="margin:4px 2px 10px">食譜不用買：升階級、常客傳授、把基本菜練熟就會解鎖。每天最多上 ${D.menuCap({ woks: nWoks(), stations: ['fryer', 'steamer', 'stew', 'cold'].filter((k) => S.up[k] > 0).length })} 道（最划算的優先，最新學的一定上）。同一道菜做越多、越完美，熟練度星星越多 → 售價越高、客人越常點。</div>`;
       body += groups.map(([st, title]) => `<div class="sec">${title}${st !== 'wok' && !S.up[st] ? `（需要${D.STATIONS[st].name}）` : ''}</div>` + D.DISHES.filter((d) => (d.station || 'wok') === st && !d.beer && !d.drink && !d.kungfu).map(recipeCard).join('')).join('');
       body += `<div class="sec">功夫菜（4～5 種料，最貴）</div>` + D.DISHES.filter((d) => d.kungfu).map(recipeCard).join('');
-      if (D.DISH.beer) body += `<div class="sec">飲料</div>` + recipeCard(D.DISH.beer);
+      if (D.DISH.beer) body += `<div class="sec">飲料</div>` + recipeCard(D.DISH.beer) + (D.DISH.d_draft ? recipeCard(D.DISH.d_draft) : '') + fridgeCfg().drinks.map((k) => recipeCard(D.DISH[k])).join('');
     } else if (shopTab === 'regulars') {
       const metN = D.REGULARS.filter((g) => (S.regulars[g.id] || {}).visits).length;
       body += `<div class="dex-h">常客圖鑑 <b>${metN}/${D.REGULARS.length}</b><small>服務得好 +1 好感、完成特別點單再 +1。好感 3／6／9 解鎖故事；每 2 點好感 +3% 小費（最多 +15%）；好感 6 以上會帶朋友來。</small></div>`;
@@ -627,13 +629,15 @@
       : `<span class="req">需要${(D.STATIONS[d.station] || { name: '設備' }).name}</span>`;
     const ms = S.dishStats[d.id] || { n: 0, perfect: 0 }, lv = d.beer ? 0 : D.masteryLv(ms), nx = D.masteryNext(ms);
     const P = D.dishParts(d);
-    const steps = d.drink && d.id !== 'beer' ? '冰箱拿出 → 上桌' : d.beer ? '啤酒箱 → 開瓶 → 上桌（或生啤拉霸）' : d.station === 'cold' ? `冷藏櫃拿出${D.ING[d.ing].name}${P.seasons.map((x) => ' → 淋' + D.SEASON[x].name).join('')} → 裝盤` : d.station === 'steamer' || d.station === 'stew' ? `${D.ING[d.ing].name} → 放進${D.STATIONS[d.station].name}${P.seasons.map((x) => ' → ' + D.SEASON[x].name).join('')} → ${d.station === 'steamer' ? '蒸' : '燉'}到綠色 → 裝盤` : d.station === 'fryer' ? `${D.ING[d.ing].name} → 下鍋炸 → 甩油${P.seasons.map((x) => ' → ' + D.SEASON[x].name).join('')}` : `（+沙拉油）→ ${D.ING[d.ing].name}${P.adds.map((x) => ' → ' + D.ING[x].name).join('')}${P.seasons.map((x) => ' → ' + D.SEASON[x].name).join('')} → 翻炒`;
+    const from = D.isChilled(S.up) ? '冰箱拿出' : '箱子拿出';
+    const steps = d.tap ? '拉霸按住倒到綠色泡沫線 → 放開 → 上桌' : d.drink && d.id !== 'beer' ? `${from} → 上桌` : d.beer ? `${from} → 開瓶 → 上桌` : d.station === 'cold' ? `冷藏櫃拿出${D.ING[d.ing].name}${P.seasons.map((x) => ' → 淋' + D.SEASON[x].name).join('')} → 裝盤` : d.station === 'steamer' || d.station === 'stew' ? `${D.ING[d.ing].name} → 放進${D.STATIONS[d.station].name}${P.seasons.map((x) => ' → ' + D.SEASON[x].name).join('')} → ${d.station === 'steamer' ? '蒸' : '燉'}到綠色 → 裝盤` : d.station === 'fryer' ? `${D.ING[d.ing].name} → 下鍋炸 → 甩油${P.seasons.map((x) => ' → ' + D.SEASON[x].name).join('')}` : `（+沙拉油）→ ${D.ING[d.ing].name}${P.adds.map((x) => ' → ' + D.ING[x].name).join('')}${P.seasons.map((x) => ' → ' + D.SEASON[x].name).join('')} → 翻炒`;
     // v5.3.1：最常做（至少 5 盤）的那道菜掛「本店招牌」
     const sig = signatureDish() === d.id ? ' <span class="tag sigtag">本店招牌</span>' : '';
     const kf = d.kungfu ? ' <span class="tag kftag">功夫菜</span>' : '';
-    const price = d.beer ? d.price : D.priceOf(d.id, { [d.id]: lv });
+    const price = d.beer ? D.drinkPrice(d.id, D.isChilled(S.up), { [d.id]: lv }) : D.priceOf(d.id, { [d.id]: lv });
     const mline = d.beer ? '' : `<div class="dim">熟練度「${D.MASTERY.names[lv]}」· 做過 ${ms.n} 道 · 完美 ${ms.perfect}${nx ? ` · 再 ${nx} 點升星` : ' · 滿星！'}</div>`;
-    return `<div class="card ${s === 'locked' || s === 'station' || s === 'loc' ? 'lock' : ''}${sig ? ' hot' : ''}"><div class="item">${dishIcon(d)}<div class="grow"><h4>${d.name}${sig}${kf}${d.beer ? '' : ` <span class="mstar">${'★'.repeat(lv)}${'☆'.repeat(5 - lv)}</span>`}</h4><div class="dim">售價 $${price}${lv ? `（基本 $${d.price}，熟練 +${Math.round(lv * D.MASTERY.priceStep * 100)}%）` : ''} · ${D.dishSteps(d)} 步${s === 'menu' ? (todayMenu(S.day).includes(d.id) ? ' · 今日供應' : ' · 今天休息') : s === 'lesson' ? ' · 待教學' : ''}</div><div class="steps">${steps}</div>${mline}</div>${right}</div></div>`;
+    const shown = d.beer ? D.drinkName(d.id, D.isChilled(S.up)) : d.name;
+    return `<div class="card ${s === 'locked' || s === 'station' || s === 'loc' ? 'lock' : ''}${sig ? ' hot' : ''}"><div class="item">${dishIcon(d)}<div class="grow"><h4>${shown}${sig}${kf}${d.beer ? '' : ` <span class="mstar">${'★'.repeat(lv)}${'☆'.repeat(5 - lv)}</span>`}</h4><div class="dim">售價 $${price}${lv ? `（基本 $${d.price}，熟練 +${Math.round(lv * D.MASTERY.priceStep * 100)}%）` : ''} · ${D.dishSteps(d)} 步${s === 'menu' ? (todayMenu(S.day).includes(d.id) ? ' · 今日供應' : ' · 今天休息') : s === 'lesson' ? ' · 待教學' : ''}</div><div class="steps">${steps}</div>${mline}</div>${right}</div></div>`;
   }
   function buyUpgrade(id, discounted) {
     const u = D.UPGRADES[id], lv = S.up[id] || 0;
@@ -689,7 +693,9 @@
       <li>熟度條到<b>綠色</b>＝完美。<b>大火連翻 3 次</b>炒出「鑊氣」，多賺 25%！</li>
       <li>把菜<b>拖到盤子</b>，再把盤子<b>拖到點菜那一桌</b>。一桌一張點菜單，點的菜都上齊客人才開吃。</li>
       <li>客人吃完會留下髒桌子：<b>點桌子</b>收乾淨才有下一組客人。地上打翻的湯汁也要點掉。</li>
-      <li>啤酒：從啤酒箱拖到出餐口 → 開瓶器拖到瓶蓋 → 拖給客人。</li>
+      <li>瓶裝啤酒：從箱子或冰箱拖到出餐口 → 開瓶器拖到瓶蓋 → 拖給客人。沒買冰箱是常溫（比較便宜），有冰箱是冰鎮。瓶裝不能拿去充生啤酒訂單。</li>
+      <li>生啤酒（第 4 天起）：客人點「生啤酒」時，按住拉霸倒到綠色泡沫線再放開，把杯子拖給客人。完美泡沫有小費；倒太少會扣。瓶裝啤酒不能代替。</li>
+      <li>汽水：從汽水箱或冰箱直接拖到客人桌上。</li>
       <li>炸鍋：食材拖進炸籃 → 點炸鍋下鍋 → 金黃時再點起鍋 → 連點甩油 3 下 → 撒胡椒鹽 → 裝盤。</li>
       <li>新菜要先上教學；隨時可以到<b>練習廚房</b>慢慢練。</li></ol>
       <p class="dim">標題書法字：Yuji Boku（SIL OFL 1.1）。</p>`, buttons: [{ text: '知道了', cls: 'gold' }] });

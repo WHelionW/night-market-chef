@@ -7,7 +7,14 @@
       const k = party.order.findIndex((o, i) => o === key && !party.got[i]);
       if (k < 0) {
         const wantSameIng = !dish.beer && party.order.some((o, i) => !party.got[i] && D.DISH[o].ing === dish.ing);
-        this.say(dish.unknown ? '這道菜不在菜單上！' : wantSameIng ? '調味不對！看清楚點菜單' : '這桌沒點這個', table.x, this.L.tableY - 40);
+        const wantTap = party.order.some((o, i) => o === 'd_draft' && !party.got[i]);
+        const wantBot = party.order.some((o, i) => o === 'beer' && !party.got[i]);
+        const served = D.DISH[key];
+        const msg = dish.unknown ? '這道菜不在菜單上！' : wantSameIng ? '調味不對！看清楚點菜單'
+          : (key === 'beer' && wantTap && !wantBot) ? '這桌點的是生啤酒，請用拉霸倒'
+          : (served && served.tap && wantBot && !wantTap) ? '這桌點的是瓶裝啤酒'
+          : '這桌沒點這個';
+        this.say(msg, table.x, this.L.tableY - 40);
         this.wrongDish(party, table, dish);
         return false;
       }
@@ -24,7 +31,7 @@
         if (dish.season) st.season++;
       } else {
         st.beer++;
-        if (this.cfg.cold) { mult *= 1 + this.cfg.cold; tags.push('冰鎮'); }
+        if (d && !d.tap && this.cfg.cold) { mult *= 1 + this.cfg.cold; tags.push('冰鎮'); }
         if (dish.draft === 'perfect') { mult *= 1 + D.DRAFT.tip; tags.push('生啤'); } else if (dish.draft === 'low') mult *= 0.85;
       }
       if (party.pat / party.patMax > 0.6) mult *= 1.1;
@@ -38,7 +45,7 @@
       if (st.time - st.lastServe < 8) st.combo++; else st.combo = 1;
       st.lastServe = st.time; st.maxCombo = Math.max(st.maxCombo, st.combo);
       mult *= 1 + 0.08 * Math.min(10, st.combo - 1);
-      const dp = this.mode === 'day' ? D.priceOf(key, this.cfg.mastery) : d.price;   // v6：步驟計價 × 熟練度
+      const dp = this.mode === 'day' ? (d.beer ? D.drinkPrice(key, this.cfg.chilled, this.cfg.mastery) : D.priceOf(key, this.cfg.mastery)) : d.price;   // v6：步驟計價 × 熟練度；飲料常溫 8 折
       const base = Math.round((dp * mult) / 5) * 5;
       const bonus = dish.wokhei ? Math.round((dp * 0.25 * (this.cfg.priceMul || 1)) / 5) * 5 : 0;
       st.served++; st.xp += dish.q === '完美' ? 4 : 3; if (dish.wokhei) st.xp += 1;
@@ -48,7 +55,7 @@
       const nOn = party.order.length, cols = Math.min(3, nOn), tw = Math.min(150, D.TABLES[this.cfg.tableLv || 0].w - 10);
       const tx = table.x + ((slot % cols) - (cols - 1) / 2) * (tw / cols), ty = this.L.tableY + 4 - Math.floor(slot / 3) * 12;
       const fly = this.add.container(src.x, src.y - 20).setDepth(23);
-      if (dish.beer) { const b = this.add.image(0, -14, D.DISH[dish.key] && D.DISH[dish.key].drink ? dish.key : 'beer_open'); b.setScale(46 / b.height); fly.add(b); }
+      if (dish.beer) { const tex = (d && d.tap) || dish.draft ? 'draft_mug' : (d && d.drink ? dish.key : 'beer_open'); const b = this.add.image(0, -14, tex); b.setScale(46 / b.height); fly.add(b); }
       else {
         const pl = this.add.image(0, 0, 'plate'); pl.setScale(Math.min(64, tw / cols + 6) / pl.width);
         const fd = this.add.image(0, -5, dish.img); fd.setScale((pl.displayWidth * 0.78) / fd.width);
@@ -186,7 +193,11 @@
         // 未成年不點酒：啤酒數量最多＝成年人數
         const drinks = (cfg.drinks || []).filter((k) => !D.DISH[k].alcohol || !info.some((x) => x.minor));
         if (drinks.length && Math.random() < (info.some((x) => x.minor) ? 0.3 : 0.14)) { order.push(pick(drinks)); continue; }
-        if (cfg.menu.includes('beer') && beers < Math.min(adults.length, Math.ceil(size / 2)) && Math.random() < C.beerChance(day) * beerW) { order.push('beer'); beers++; }
+        const canBot = cfg.menu.includes('beer'), canTap = cfg.draftTap && cfg.menu.includes('d_draft');
+        if ((canBot || canTap) && beers < Math.min(adults.length, Math.ceil(size / 2)) && Math.random() < C.beerChance(day) * beerW) {
+          order.push(canTap && (!canBot || Math.random() < 0.45) ? 'd_draft' : 'beer');
+          beers++;
+        }
         else {
           let k = favs.length && Math.random() < 0.35 ? pick(favs) : this.pickFood(foods);
           if (order.includes(k) && foods.length > 2) k = this.pickFood(foods);
@@ -196,7 +207,7 @@
       let chal = null;
       if (reg) {
         const fav = [reg.fav].concat(reg.favs || []).find((k) => foods.includes(k));
-        if (fav) { const fi = order.findIndex((o) => o !== 'beer'); if (fi >= 0) order[fi] = fav; else order.unshift(fav); }
+        if (fav) { const fi = order.findIndex((o) => !(D.DISH[o] && D.DISH[o].beer)); if (fi >= 0) order[fi] = fav; else order.unshift(fav); }
         chal = this.pickChallenge(reg, order, foods, day);
       }
       if (this.st.parties === 0 && day === 1) order[0] = foods[0];
@@ -207,7 +218,7 @@
         const extra = this.pickFood(colds.filter((k) => !order.includes(k)).concat(colds));
         if (extra && !order.includes(extra)) order.push(extra);
       }
-      order.sort((a, b) => (a === 'beer') - (b === 'beer'));
+      order.sort((a, b) => !!(D.DISH[a] && D.DISH[a].beer) - !!(D.DISH[b] && D.DISH[b].beer));
       const patW = info.reduce((a, x) => a + (x.pat || 1), 0) / info.length;
       let pat = C.patience(day, order.length) * (cfg.patMul || 1) * patW * rnd(0.94, 1.06);
       if (day === 1 && this.st.parties < 2) pat *= 1.3;
@@ -429,7 +440,8 @@
         if (d.beer) im.setScale((sz * 0.95) / im.height); else im.setScale(Math.min(sz / im.width, sz / im.height));
         parts.push(im);
         const stB = { fryer: '炸', steamer: '蒸', stew: '燉', cold: '小' }[d.station]; if (stB) parts.push(T(this, ix - sz / 2 + 6, iy - sz / 2 + 7, stB, 14, '#fff', { backgroundColor: '#c1121f', padding: { x: 2, y: 0 }, strokeThickness: 0 }).setOrigin(0.5));
-        parts.push(T(this, ix, iy + sz / 2 + 7, d.name, d.name.length > 4 ? 14 : 16, '#3a1606', { stroke: '#ffffff', strokeThickness: 3 }).setOrigin(0.5));
+        const nm = d.beer ? D.drinkName(o, this.cfg.chilled) : d.name;
+        parts.push(T(this, ix, iy + sz / 2 + 7, nm, nm.length > 4 ? 14 : 16, '#3a1606', { stroke: '#ffffff', strokeThickness: 3 }).setOrigin(0.5));
         b.add(parts);
         const check = T(this, ix, iy, '✓', 56, '#22c55e', { stroke: '#ffffff', strokeThickness: 5 }).setOrigin(0.5).setVisible(false); b.add(check);
         const z = this.add.zone(ix, iy, cellW, sz + 16).setInteractive(); z.role = { type: 'tkitem', p, k }; b.add(z);
@@ -502,7 +514,7 @@
         const im = this.add.image(ix, iy - 10, D.dishImg(d));
         if (d.beer) im.setScale((sz * 0.95) / im.height); else im.setScale(Math.min(sz / im.width, sz / im.height));
         card.add(im);
-        card.add(T(this, ix, iy + sz / 2 + 8, d.name, 20, '#3a1606', { stroke: '#ffffff', strokeThickness: 3 }).setOrigin(0.5));
+        card.add(T(this, ix, iy + sz / 2 + 8, d.beer ? D.drinkName(o, this.cfg.chilled) : d.name, 20, '#3a1606', { stroke: '#ffffff', strokeThickness: 3 }).setOrigin(0.5));
         if (p.got[i]) {
           im.setAlpha(0.35);
           card.add(T(this, ix, iy - 10, '✓', 72, '#22c55e', { stroke: '#ffffff', strokeThickness: 6 }).setOrigin(0.5));
@@ -777,7 +789,7 @@
       if (this.st.over) return;
       const key = this.cfg.dish;
       this.practiceKey = key;
-      if (this.hudDish) this.hudDish.setText(D.DISH[key].name);
+      if (this.hudDish) this.hudDish.setText(D.DISH[key].beer ? D.drinkName(key, this.cfg.chilled) : D.DISH[key].name);
       const p = { size: 1, chars: [this.mode === 'lesson' ? 'grandpa' : pick(D.CHARS)], order: [key], got: [false], pat: 1e9, patMax: 1e9, qPat: 1e9, state: 'queue', members: [], t: -1, face: 'w' };
       this.spawnParty(p);
       const d = D.DISH[key]; const sv = d.station || 'wok'; if (this.views[sv]) this.switchView(sv, true);
@@ -824,8 +836,8 @@
         title = this.mode === 'day' ? (this.queue.length || this.parties.length ? '等客人點菜…' : '等客人上門…') : '';
       } else {
         const s = this.curSel, vOf = d.beer ? 'drinks' : d.station || 'wok';
-        title = `#${s.p.no || ''} ${d.drink ? d.name : d.beer ? '啤酒' : d.name}`;
-        if (d.drink) chips.push({ tex: d.id, t: '從冰箱拿', ok: false }, { t: '拖到客人桌上', ok: false });
+        title = `#${s.p.no || ''} ${d.beer ? D.drinkName(d.id, this.cfg.chilled) : d.name}`;
+        if (d.drink) chips.push({ tex: d.id, t: this.cfg.chilled ? '從冰箱拿' : '從箱子拿', ok: false }, { t: '拖到客人桌上', ok: false });
         else if (d.beer) {
           const c = this.beerSlots.some((b) => b.state), o = this.beerSlots.some((b) => b.state === 'open');
           chips.push({ tex: 'beer', t: '放上檯', ok: c }, { tex: 'opener', t: '開瓶', ok: o }, { t: '上桌', ok: false });
