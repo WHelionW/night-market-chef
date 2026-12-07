@@ -83,10 +83,20 @@
       this.hintBox.add([this.hintBg, this.hintTxt]);
       this.hand = this.add.image(0, 0, 'hand').setOrigin(0.35, 0.05).setDepth(151).setVisible(false).setScale(0.95);
     }
+    // 提示氣泡的 x：目前料理台裝盤區中心（涼拌＝裝盤台、炒鍋／炸鍋／蒸燉＝鍋心），不是螢幕正中。右邊調味架會把工作區往左推。
+    stationCenterX() {
+      const v = this.view;
+      if (v === 'cold' && this.coldBoard) return this.coldBoard.x;
+      const units = v === 'wok' ? this.woks : v === 'fryer' ? this.fryers : (this.pots && this.pots[v]) || [];
+      if (units.length) return units.reduce((s, u) => s + u.x, 0) / units.length;
+      return W / 2;
+    }
     showHint(id, text, from, to) {
+      this.hintBox.setPosition(this.stationCenterX(), this.L.workTop + 30);
       if (this.hint.cur === id) return;
       this.clearHint();
       this.hint.cur = id;
+      this.hintBox.setPosition(this.stationCenterX(), this.L.workTop + 30);
       if (this.mode === 'lesson') this.setLessonText(text);
       else {
         this.hintTxt.setText(text);
