@@ -61,7 +61,7 @@
       if (window.__NM_AUTOAPPROVE) return resolve(true);
       const el = mock();
       el.classList.remove('hidden');
-      el.innerHTML = `<div class="mock-box">${html}
+      el.innerHTML = `<div class="mock-box"><div class="mclip"><div class="mbody">${html}</div></div>
         <div class="mock-btns"><button class="btn ghost" id="mk-no">取消</button><button class="btn" id="mk-ok" ${ms ? 'disabled' : ''}>${okText}</button></div></div>`;
       const ok = el.querySelector('#mk-ok');
       const close = (v) => { el.classList.add('hidden'); el.innerHTML = ''; resolve(v); };
