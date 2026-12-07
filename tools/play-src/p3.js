@@ -165,12 +165,15 @@
         const f = wok.food, d = nextFood && nextFood.station === 'wok' && nextFood.ing === f.ing ? nextFood : null;
         const P = d ? D.dishParts(d) : { adds: [], seasons: [] }, fs = [f.season, f.season2], fa = f.adds || [];
         const needS = P.seasons.find((x) => !fs.includes(x)), needA = P.adds.find((x) => !fa.includes(x));
+        if (needA) this.showBin(needA, 'wok');
+        if (needS) this.showBin(needS, 'wok');
         const sb = needS ? binOf(needS, 'wok') : null, ab = needA ? binOf(needA, 'wok') : null, ob = binOf('oil', 'wok');
-        if (d && needA && ab && (d.kungfu || lesson || !done('kf_add'))) h = ['kf_add', `「${d.name}」還要加${D.ING[needA].name}，拖進鍋裡！`, { x: ab.x, y: ab.y - 34 }, this.P(wok)];
-        else if (d && needS && sb && (!done('season') || lesson || d.kungfu)) h = ['season', `「${d.name}」要加${D.SEASON[needS].name}，拖進鍋裡！`, this.P(sb), this.P(wok)];
+        // id 要帶料名：客家大鍋炒連續加中卷／韭菜、蒜頭／辣椒時，同一顆 id 會讓手指卡在第一樣
+        if (d && needA && ab && (d.kungfu || lesson || !done('kf_add'))) h = ['kf_add:' + needA, `「${d.name}」還要加${D.ING[needA].name}，拖進鍋裡！`, { x: ab.x, y: ab.y - 34 }, this.P(wok)];
+        else if (d && needS && sb && (!done('season') || lesson || d.kungfu)) h = ['season:' + needS, `「${d.name}」要加${D.SEASON[needS].name}，拖進鍋裡！`, this.P(sb), this.P(wok)];
         else if (f.p >= 1 && emptyPlate && (!done('plate') || lesson)) h = ['plate', '變色就熟了！拖到盤子上', this.P(wok), { x: emptyPlate.x, y: emptyPlate.y }];
         else if (!lesson && ob && !done('oil') && f.p < 0.7 && !f.oiled) h = ['oil', '加分技巧：沙拉油拖進鍋 → 火力全開、熟更快、不黏鍋（可不加）', this.P(ob), this.P(wok)];
-        else if (lesson && wok.fire !== 2 && !f.wokhei && f.p < 0.9) h = ['l_fire', '點右邊旋鈕轉成「大火」', { x: wok.x + 112 * wok.sz, y: wok.y + 52 * wok.sz }, null];
+        else if (lesson && wok.fire !== 2 && !f.wokhei && f.p < 0.9) h = ['l_fire', '點下面「大火」', { x: wok.x + wok.segW, y: wok.knob.y }, null];
         else if (lesson && !f.wokhei && f.p < 1.2) h = ['l_toss', '大火連翻 3 下 → 鑊氣！（點鍋子）', this.P(wok), null];
         else if (!done('toss') && f.p < 1) h = ['toss', '一直點鍋子翻炒！不翻會黏鍋', { x: wok.x + 10, y: wok.y - 20 }, null];
         else if (!done('wokhei') && wok.fire === 2 && !f.wokhei && this.cfg.day >= 2) h = ['wokhei', '大火連翻 3 下有「鑊氣」加價！', this.P(wok), null];
@@ -178,6 +181,8 @@
       }
       if (!h && v === 'cold' && this.coldBoard && nextFood && nextFood.station === 'cold') {
         const u = this.coldBoard, f = u.food, b = binOf(nextFood.ing, 'cold');
+        if (nextFood.ing) this.showBin(nextFood.ing, 'cold');
+        if (nextFood.season) this.showBin(nextFood.season, 'cold');
         const sb = nextFood.season ? binOf(nextFood.season, 'cold') : null;
         if (!f && b) h = ['drag', `點一下或把${D.ING[nextFood.ing].name}放到裝盤台上`, { x: b.x, y: b.y - 34 }, this.P(u)];
         else if (f && nextFood.season && f.season !== nextFood.season && sb) h = ['season', `淋上${D.SEASON[nextFood.season].name}`, this.P(sb), this.P(u)];
@@ -186,6 +191,7 @@
       if (!h && nextFood && (!done('drag') || lesson)) {
         const sv = nextFood.station || 'wok';
         const target = sv === 'fryer' ? (fr && !fr.food ? fr.basket : null) : sv === 'cold' ? (this.coldBoard && !this.coldBoard.food ? this.coldBoard : null) : (this.pots[sv] ? (this.pots[sv].find((u) => !u.food) || null) : (emptyWok && !wok ? emptyWok : null));
+        if (nextFood.ing) this.showBin(nextFood.ing, sv);
         const b = binOf(nextFood.ing, sv);
         const where = sv === 'fryer' ? '炸籃' : sv === 'cold' ? '裝盤台' : sv === 'steamer' ? '蒸籠' : sv === 'stew' ? '燉鍋' : '炒鍋';
         if (v === sv && target && b) h = ['drag', `把${D.ING[nextFood.ing].name}拖進${where}`, { x: b.x, y: b.y - 34 }, this.P(target)];

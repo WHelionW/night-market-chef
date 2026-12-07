@@ -45,24 +45,23 @@
       g.lineStyle(1, 0xffffff, 0.12);
       for (let y = L.workTop + 6; y < L.workBot; y += 7) g.lineBetween(0, y, W, y);
       g.fillStyle(0xffffff, 0.18); g.fillRect(0, L.workTop, W, 4);
-      // 出菜盤：≤3 一排放大；4–6 改上下兩排（每排最多 3）才放得下較大的盤
-      const np = cfg.plates || 2;
+      // 出菜盤：永遠單排、最多 4 個（升級加總超過 4 仍只開 4 格）
+      const np = Math.min(D.PLATE_SLOTS_MAX || 4, Math.max(1, cfg.plates || 2));
       const platesOn = this.mode === 'day' && cfg.platesOn;
       const rightKeep = platesOn ? this.passRightKeep() : 150;   // 流理台左緣＋縫，盤子不要疊上去
-      const cols = np > 3 ? 3 : np, rows = np > 3 ? 2 : 1;
+      const cols = np, rows = 1;
       const avail = W - rightKeep - (cfg.automachine ? 96 : 0) - 12;
-      const sp = Math.min(rows === 1 ? 122 : 168, avail / cols);
-      const gapY = rows === 2 ? 4 : 0, padY = rows === 2 ? 6 : 16;
-      const maxPh = (L.passH - padY - gapY) / rows;
+      const sp = Math.min(122, avail / cols);
+      const padY = 16;
+      const maxPh = L.passH - padY;
       const pw = Math.min(116, sp - 4, maxPh / 0.62), ph = pw * 0.62;
-      const blockH = rows * ph + (rows - 1) * gapY;
-      const yTop = L.passTop + (L.passH - blockH) / 2 + ph / 2;
+      const yTop = L.passTop + (L.passH - ph) / 2 + ph / 2;
+      this.plateCols = cols; this.plateRows = rows;
       this.plates = Array.from({ length: np }, (_, i) => {
-        const col = i % cols, row = Math.floor(i / cols);
-        const x = 12 + sp / 2 + col * sp, y = yTop + row * (ph + gapY);
+        const col = i % cols, row = 0;
+        const x = 12 + sp / 2 + col * sp, y = yTop;
         const img = this.add.image(x, y, 'plate').setDisplaySize(pw, ph).setDepth(40);
-        const zh = rows === 1 ? L.passH : ph + 6;
-        const zone = this.add.zone(x, y - (rows === 1 ? 4 : 0), sp, zh).setInteractive().setDepth(60);
+        const zone = this.add.zone(x, y - 4, sp, L.passH).setInteractive().setDepth(60);
         zone.role = { type: 'plate', i };
         return { i, x, y, img, zone, dish: null, food: null, lbl: null, pw, ph, sp, row, col };
       });
@@ -438,9 +437,13 @@
       return pg;
     }
     // 讓某個食材那一頁翻出來（教學提示、機器人測試用）
-    showBin(k) {
-      Object.values(this.pagers || {}).forEach((pg) => { const i = pg.slots.findIndex((q) => q.k === k && q.view === 'wok'); if (i >= 0 && Math.floor(i / pg.per) !== pg.page) pg.set(Math.floor(i / pg.per)); });
-      return this.tools[k];
+    showBin(k, view) {
+      const vw = view || this.view || 'wok';
+      Object.values(this.pagers || {}).forEach((pg) => {
+        const i = pg.slots.findIndex((q) => q.k === k && q.view === vw);
+        if (i >= 0 && Math.floor(i / pg.per) !== pg.page) pg.set(Math.floor(i / pg.per));
+      });
+      return this.bins.find((s) => s.k === k && s.view === vw) || this.tools[k];
     }
     buildFryView() {
       const items = D.trayFor(this.cfg.menu, 'fryer');
