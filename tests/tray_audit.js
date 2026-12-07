@@ -31,7 +31,7 @@ Object.entries(D.ING).filter(([, i]) => i.box === 'tank').forEach(([k]) => {
   ok(has(`${k}_raw`), `tank ${k} prepared art`);
   if (has(`${k}_live`) && has(`${k}_raw`)) ok(fs.readFileSync(path.join(root, 'assets', `${k}_live.webp`)).compare(fs.readFileSync(path.join(root, 'assets', `${k}_raw.webp`))) !== 0, `tank ${k} live differs from prepared`);
 });
-const p2 = fs.readFileSync(path.join(__dirname, '..', 'tools/play-src/p2.js'), 'utf8'), p4 = fs.readFileSync(path.join(__dirname, '..', 'tools/play-src/p4.js'), 'utf8'), p9 = fs.readFileSync(path.join(__dirname, '..', 'tools/play-src/p9.js'), 'utf8');
+const p2 = fs.readFileSync(path.join(__dirname, '..', 'tools/play-src/p2.js'), 'utf8'), p3 = fs.readFileSync(path.join(__dirname, '..', 'tools/play-src/p3.js'), 'utf8'), p4 = fs.readFileSync(path.join(__dirname, '..', 'tools/play-src/p4.js'), 'utf8'), p9 = fs.readFileSync(path.join(__dirname, '..', 'tools/play-src/p9.js'), 'utf8');
 ok(/`\$\{k\}_live`/.test(p2) && /'tank'/.test(p2), 'tank bins draw tank art + live seafood');
 ok(/D\.ING\[r\.item\] \? `\$\{r\.item\}_raw`/.test(p4), 'drag ghost uses prepared portion');
 ok(/basket\.add\(\[bImg, foodL\]\)/.test(p2), 'fryer food drawn in front of mesh');
@@ -193,6 +193,10 @@ ok(D.DRAFT.fillSec >= 2.6 && D.DRAFT.perfect[0] <= 0.72 && (D.DRAFT.perfect[1] -
 ok(D.DRAFT.ok[0] <= 0.52 && D.DRAFT.ok[1] >= 1.06, 'draught ok window includes grace past a full mug');
 ok(((D.DRAFT.perfect[1] - D.DRAFT.perfect[0]) / (D.DRAFT.slowMul || 1)) * D.DRAFT.fillSec >= 0.55, 'perfect lasts ≥0.55s after the near-top slowdown');
 ok(/draftBody/.test(p9) && /t\.liq/.test(p9) && !/draftFillKey/.test(p9), 'draught mug uses continuous liquid aligned to the green band');
+ok(/draftShowStage/.test(p9) && /state = 'pouring'/.test(p9) && /拉霸 按住倒/.test(p9), 'draught pour fills a large mug on a reserved beer slot; tap card is hold-only');
+ok(/看中間杯子倒到綠線/.test(p3) && /把中間的生啤酒拖給客人/.test(p3), 'draft / draftserve hints point at the center mug');
+ok(/看中間杯子倒到綠線/.test(p2), 'drinks-view tip points at the center mug');
+ok(/b\.state === 'pouring'/.test(p4) && /這裡正在倒生啤/.test(p4), 'pouring slot blocks bottles and drag');
 ok(/on\('pointercancel', holdUp\)/.test(p4), 'hold release also fires on pointercancel');
 ok(!D.isChilled({ fridge: 0 }) && D.isChilled({ fridge: 1 }) && D.isChilled({ fridgeLv: 2 }), 'chilled pricing at fridge ≥1');
 ok(!/解鎖汽水/.test(D.FRIDGE.map((f) => f.blurb).join('')) && /冰鎮售價/.test(D.FRIDGE[1].blurb), 'tier 1 blurb is chilled price, not soda unlock');
@@ -201,10 +205,10 @@ const meta = fs.readFileSync(path.join(__dirname, '..', 'www/js/meta.js'), 'utf8
 ok(has('crate_soda'), 'soda crate is a cutout sprite (crate_soda.webp)');
 ok(/buildDrinkCrates/.test(play) && /crate_soda/.test(play) && /啤酒箱/.test(play) && /汽水箱/.test(play), 'tier 0 drinks view uses beer+soda crates');
 ok(/crate_soda/.test(p2) && !/_wide/.test(p2) && /\(w - 10\) \/ im\.width/.test(p2), 'crate art uses v607 contain scale (uncropped); fridge bottles stay single');
-ok(/artW \+ side \* 2/.test(p2) && /labelMin/.test(p2) && /啤酒箱/.test(p2), 'crate and fridge frames hug v607-sized art, not a 200px card');
+ok(/artW \+ side \* 2/.test(p2) && /minTouch/.test(p2) && /啤酒箱/.test(p2), 'drink buttons keep proportional art and a 64css min touch target');
 ok(!/pagedRow\('drinks_crates'/.test(p2), 'tier-0 crate cards are hug-frames, not pagedRow 200px');
 ok(/drinkPanelCardY/.test(p2) && /headerBot/.test(p2) && /panelBot/.test(p2) && !/texBBox/.test(play), 'drink crate frames are vertically centered in the tray panel below the header strip');
-ok(/bluePad = 5/.test(p2) && /glassH = cardH \+ bluePad \* 2/.test(p2) && /cardH = 116/.test(p2), 'fridge blue well is enlarged around the v619 116px bottle frames');
+ok(/drinkPanelH/.test(p2) && /bluePad/.test(p2) && /glassH = cardH \+ bluePad \* 2/.test(p2) && /minTouch = 118/.test(p2), 'taller drink panel; fridge blue well contains bigger beer/soda buttons');
 ok(/source-atop/.test(play), 'crate_soda fallback tint keeps transparent pixels');
 ok(/b\.draft \? 'd_draft' : 'beer'/.test(p4) && /這桌點的是生啤酒/.test(p5), 'draught mug serves 生啤酒; bottle is rejected for that order');
 ok(/canTap && \(!canBot \|\| Math\.random\(\) < 0\.45\)/.test(p5), 'about 45% of beer orders are 生啤酒 once the tap is on');

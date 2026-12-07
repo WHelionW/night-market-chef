@@ -200,7 +200,7 @@
         this.tweens.killTweensOf(u.foodL); u.foodL.setVisible(false);
       }
       if (r.type === 'plate') { const p = this.plates[r.i]; if (!p.dish) return false; }
-      if (r.type === 'beerslot') { const b = this.beerSlots[r.i]; if (!b.state) return false; b.img.setVisible(false); }
+      if (r.type === 'beerslot') { const b = this.beerSlots[r.i]; if (!b.state || b.state === 'pouring' || !b.img) return false; b.img.setVisible(false); }
       if (r.type === 'src' && r.item === 'opener') this.opener.setVisible(false);
       const g = this.add.container(d.x0, d.y0 - 50).setDepth(120);
       if (r.type === 'plate') {
@@ -371,8 +371,9 @@
         else this.say('拖到客人桌上', p.x, p.y - 70);
       } else if (r.type === 'beerslot') {
         const b = this.beerSlots[r.i];
+        if (b.state === 'pouring') { this.say('還在倒酒，先放開拉霸', b.x, b.y - 80); return false; }
         if (t.kind === 'table') {
-          if (b.state !== 'open') this.say('先用開瓶器開瓶！', b.x, b.y - 80);
+          if (b.state !== 'open') this.say(b.draft ? '先把生啤倒好' : '先用開瓶器開瓶！', b.x, b.y - 80);
           else ok = this.serve(t.t, { key: b.draft ? 'd_draft' : 'beer', beer: true, draft: b.draft }, () => this.clearBeer(b), b);
         } else if (t.kind === 'bin') { this.trashBeer(b); ok = true; }
         else this.say('飲料不用裝盤，直接拖到客人桌上', b.x, b.y - 80);
@@ -396,7 +397,12 @@
         this.say(tip, pos.x, pos.y - 80);
       }
       if (r.type === 'plate' && this.plates[r.i].dish) this.say('拖到客人桌上', this.plates[r.i].x, this.plates[r.i].y - 70);
-      if (r.type === 'beerslot') { const b = this.beerSlots[r.i]; if (b.state === 'closed') this.say('用開瓶器開瓶', b.x, b.y - 80); else if (b.state === 'open') this.say('拖到客人桌上', b.x, b.y - 80); }
+      if (r.type === 'beerslot') {
+        const b = this.beerSlots[r.i];
+        if (b.state === 'pouring') this.say('看中間杯子倒到綠線再放開', b.x, b.y - 80);
+        else if (b.state === 'closed') this.say('用開瓶器開瓶', b.x, b.y - 80);
+        else if (b.state === 'open') this.say('拖到客人桌上', b.x, b.y - 80);
+      }
     }
 
     // ---------- 炒鍋 ----------
@@ -736,6 +742,7 @@
       if (this.tools && this.tools.d_soda && this.tools.d_soda.lbl) this.tools.d_soda.lbl.setText(wait ? '補貨中' : (crate ? '汽水箱' : (D.DISH.d_soda && D.DISH.d_soda.name) || '汽水'));
     }
     placeBeer(b) {
+      if (b.state === 'pouring') { this.say('這裡正在倒生啤', b.x, b.y - 80); return false; }
       if (b.state) { this.say('這裡已經有啤酒了', b.x, b.y - 80); return false; }
       if (!this.takeStock()) return false;
       b.state = 'closed';
@@ -746,6 +753,7 @@
       return true;
     }
     openBeer(b) {
+      if (b.state === 'pouring') { this.say('還在倒生啤', b.x, b.y - 80); return false; }
       if (b.state !== 'closed') { this.say(b.state ? '已經開了' : '先拿啤酒過來', b.x, b.y - 80); return false; }
       b.state = 'open'; b.img.setTexture('beer_open'); b.img.setScale(130 / b.img.height);
       Sfx.pop(); this.foam.explode(26, b.x, b.y - 56);
@@ -755,4 +763,13 @@
       this.markHint('open');
       return true;
     }
-    clearBeer(b) { b.state = null; b.draft = null; if (b.img) b.img.destroy(); b.img = null; }
+    clearBeer(b) {
+      if (this.draft && (this.draft.slot === b || b.state === 'pouring')) {
+        const t = this.draft;
+        t.pouring = false; t.f = 0; t.stage = t.mug = t.liq = t.band = t.slot = null;
+        if (t.tap) t.tap.clearTint();
+      }
+      b.state = null; b.draft = null;
+      if (b.img) { b.img.destroy(); b.img = null; }
+      if (b.zone && b.zoneW) b.zone.setSize(b.zoneW, b.zoneH);
+    }
