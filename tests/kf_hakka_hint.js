@@ -144,11 +144,20 @@ const assert = (c, m) => { if (!c) { console.error('FAIL', m); throw new Error(m
     const s = NMPlay.scene();
     const ys = [...new Set(s.plates.map((q) => +q.y.toFixed(1)))];
     const xs = s.plates.map((q) => +q.x.toFixed(1)).sort((a, b) => a - b);
-    s.plates.forEach((q, i) => s.putOnPlate(q, { key: 'veg', ing: 'veg', q: '完美', tosses: 3, img: 'veg_ok' }));
+    s.plates.forEach((q) => s.putOnPlate(q, { key: 'veg', ing: 'veg', q: '完美', tosses: 3, img: 'veg_ok' }));
+    const q0 = s.plates[0];
+    const lbls = s.plates.map((q) => q.lbl ? {
+      x: +q.lbl.x.toFixed(1), y: +q.lbl.y.toFixed(1),
+      w: +q.lbl.width.toFixed(1), h: +q.lbl.height.toFixed(1), t: q.lbl.text,
+    } : null);
     return {
       n: s.plates.length, ys, xs, rows: s.plateRows, cols: s.plateCols,
       cfg: s.cfg.plates, max: NM.PLATE_SLOTS_MAX,
-      pass: { top: s.L.passTop, h: s.L.passH, work: s.L.workTop },
+      pw: +q0.pw.toFixed(1), ph: +q0.ph.toFixed(1), sp: +q0.sp.toFixed(1),
+      foodScale: q0.food ? +q0.food.scaleX.toFixed(3) : 0,
+      foodW: q0.food ? +(q0.food.displayWidth).toFixed(1) : 0,
+      lbls,
+      pass: { top: s.L.passTop, h: s.L.passH, work: s.L.workTop, rcBot: s.L.rcTop + s.L.rcH },
     };
   });
   assert(pl.max === 4, 'PLATE_SLOTS_MAX 4');
@@ -157,17 +166,24 @@ const assert = (c, m) => { if (!c) { console.error('FAIL', m); throw new Error(m
   assert(pl.rows === 1, 'single row, rows=' + pl.rows);
   assert(pl.ys.length === 1, 'all plates same y, ys=' + pl.ys.join(','));
   assert(pl.cols === 4, '4 columns');
-  shots.push(await shot('plates_4_single_row'));
+  // before this follow-up: pw≈106.5 ph≈66 foodW≈90.6
+  assert(pl.pw >= 110, 'plates wider than old 106.5, pw=' + pl.pw);
+  assert(pl.ph >= 76, 'plates taller than old 66, ph=' + pl.ph);
+  assert(pl.foodW >= 100, 'food larger than old ~90, foodW=' + pl.foodW);
+  await p.waitForTimeout(1600);
+  shots.push(await shot('plates_4_larger_wok'));
 
   for (const view of ['fryer', 'steamer', 'stew', 'cold']) {
     await p.evaluate((v) => { const s = NMPlay.scene(); s.switchView(v, true); }, view);
     await p.waitForTimeout(120);
     const n = await p.evaluate(() => {
       const s = NMPlay.scene();
-      return { n: s.plates.length, rows: s.plateRows, ys: [...new Set(s.plates.map((q) => +q.y.toFixed(1)))] };
+      const q = s.plates[0];
+      return { n: s.plates.length, rows: s.plateRows, ys: [...new Set(s.plates.map((q) => +q.y.toFixed(1)))], pw: q.pw, ph: q.ph };
     });
     assert(n.n === 4 && n.rows === 1 && n.ys.length === 1, view + ' still 4 plates one row ' + JSON.stringify(n));
-    shots.push(await shot('plates_4_' + view));
+    assert(n.pw >= 110 && n.ph >= 76, view + ' plate size ' + JSON.stringify(n));
+    shots.push(await shot('plates_4_larger_' + view));
   }
   await p.evaluate(() => { const s = NMPlay.scene(); s.switchView('wok', true); });
 
@@ -175,10 +191,28 @@ const assert = (c, m) => { if (!c) { console.error('FAIL', m); throw new Error(m
     const s = NMPlay.scene();
     const sinkLeft = s.sink && s.sink.lay ? (s.sink.x - s.sink.lay.artW / 2) : 720;
     const right = Math.max(...s.plates.map((q) => q.x + (q.pw || 100) / 2));
-    return { right, sinkLeft, gap: sinkLeft - right, workTop: s.L.workTop, passBot: s.L.passTop + s.L.passH };
+    const plateTop = Math.min(...s.plates.map((q) => q.y - q.ph / 2));
+    const lbls = s.plates.map((q) => q.lbl).filter(Boolean);
+    const labelHits = [];
+    for (let i = 0; i < lbls.length; i++) {
+      const a = lbls[i], top = a.y - a.height / 2, bot = a.y + a.height / 2;
+      const q = s.plates[i];
+      if (top < s.L.passTop - 1) labelHits.push('label above pass ' + a.text);
+      if (bot > q.y - q.ph / 2 + 6) labelHits.push('label overlaps plate ' + a.text);
+      if (i) {
+        const b = lbls[i - 1];
+        if (b.x + b.width / 2 > a.x - a.width / 2 - 1) labelHits.push('labels overlap ' + b.text + '/' + a.text);
+      }
+    }
+    return {
+      right, sinkLeft, gap: sinkLeft - right, workTop: s.L.workTop,
+      passBot: s.L.passTop + s.L.passH, plateTop, passTop: s.L.passTop, labelHits,
+    };
   });
   assert(overlap.gap > 2, 'plates do not overlap sink, gap=' + overlap.gap);
   assert(overlap.passBot <= overlap.workTop + 1, 'pass stays above worktop');
+  assert(overlap.plateTop > overlap.passTop + 16, 'plates sit below label band');
+  assert(!overlap.labelHits.length, 'label overlap ' + overlap.labelHits.join('; '));
 
   console.log(JSON.stringify({
     shots, food: m.food, sIcons: tex, plates: pl, overlap, pageErrors: errs,

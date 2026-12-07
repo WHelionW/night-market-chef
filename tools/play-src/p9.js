@@ -44,7 +44,7 @@
     passRightKeep() {
       const src = this.textures.exists('sink') ? this.textures.get('sink').getSourceImage() : { width: 376, height: 277 };
       const lay = this.sinkLayout(src);
-      return Math.round(W - (lay.sx - lay.artW / 2) + 8);
+      return Math.round(W - (lay.sx - lay.artW / 2) + 4);
     },
     applySinkArt() {
       const s = this.sink; if (!s || !s.img) return;
