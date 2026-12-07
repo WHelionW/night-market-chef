@@ -288,7 +288,7 @@
       });
       if (this.mode !== 'day') {
         this.tables.forEach((t, i) => { if (i !== 1) { t.img.setAlpha(0.25); t.disabled = true; } });
-        TB(this, W / 2, L.hud + 40, this.mode === 'lesson' ? '新菜教學' : '練習廚房', 40, '#ffd166').setOrigin(0.5).setDepth(5);
+        T(this, W / 2, L.hud + 40, this.mode === 'lesson' ? '新菜教學' : '練習廚房', 40, '#ffd166').setOrigin(0.5).setDepth(5);
       }
       if (cfg.helper) {
         this.helper = this.fitChar(this.add.image(-60, L.floorY + 12, 'helper'), 'helper').setDepth(31);

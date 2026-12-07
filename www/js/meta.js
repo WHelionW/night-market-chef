@@ -388,10 +388,10 @@
     const r = x.r, rt = x.rt, G = rt.grade, P = rt.part;
     const bar = (name, v, note) => `<div class="rrow"><span>${name}</span><div class="bar"><i style="width:${Math.round(v * 100)}%"></i></div><small>${note}</small></div>`;
     $('#scr-result').innerHTML = `<div class="panel result"><div class="rclip"><div class="rbody">
-      <div class="sign brush">${x.cfg.day === 1 ? '開張大吉！' : '今天打烊囉'}</div>
+      <div class="sign"><img src="assets/${x.cfg.day === 1 ? 'sign_open' : 'sign_close'}.webp?v=${D.ASSET_V}" alt="${x.cfg.day === 1 ? '開張大吉！' : '今日收工'}"></div>
       <div class="couplet">${x.cfg.day === 1 ? '歡迎光臨・生意興隆' : '銘謝惠顧・明天請早'}</div><div class="dim">第 ${x.cfg.day} 天 · ${x.cfg.loc.name}</div>
       ${x.cfg.event ? `<div class="evbox">${eventLine(x.cfg.event)}</div>` : ''}
-      <div class="grade g${G.g}">${G.g}</div><div class="score-line">評分 ${rt.score}</div><div class="grade-txt">${G.text}</div>
+      <div class="grade g${G.g}"><img src="assets/grade_${G.g}.webp?v=${D.ASSET_V}" alt="${G.g}"></div><div class="score-line">評分 ${rt.score}</div><div class="grade-txt">${G.text}</div>
       <div class="stars">${[0, 1, 2].map((i) => uico(i < G.stars ? 'ui_star' : 'ui_star_off', 'star')).join('')}</div>
       <div class="big-money">${coin}$${fmt(x.earned)} <small>營業額</small></div>
       <div class="dim">評價＋加成小費：<b>+$${fmt(x.tip)}</b>${x.takeout ? ` · 外帶 +$${fmt(x.takeout)}` : ''} · XP +${x.xpGain}</div>

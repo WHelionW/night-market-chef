@@ -1,11 +1,9 @@
-nmbrush.woff — 書法標題字（v5.3.4 起換回 v5.3 以前的原版；橫幅大標題、結算等級、遊戲內書法字）
+nmbrush.woff — 書法字（v6.0.3：只給鑊氣印章 TB('鑊氣！')；橫幅與其他介面改系統黑體 PingFang TC）
 來源：Yuji Boku（Copyright 2021 The Yuji Project Authors, https://github.com/Kinutafontfactory/Yuji ；Google Fonts ofl/yujiboku）
 授權：SIL Open Font License 1.1（全文見 OFL.txt），無保留字型名稱（Reserved Font Name）。
-修改：只保留遊戲用到的字（subset）；「鑊 囉 啤 烊」原字型沒有，用同字型的既有筆畫裁切合併而成。
-      v5.3.4 拿掉日文字形的「值（値）房（戸）練（東）」→ 這三個字改由系統字（PingFang TC）顯示。
+修改：子集只留「鑊氣！」三字（「鑊」原字型沒有，用同字型既有筆畫裁切合併而成）。
       子集沒有的字一律由系統字顯示（不會缺字）。分頁、按鈕、商品名、對話框等介面文字直接用系統字。
 修改後的字型同樣依 OFL 1.1 釋出，可自由隨遊戲散布、可商用，但不可單獨販售字型檔。
-製作腳本：/workspace/nmc-art/fonts/compose.py、subset.py
 （v5.3.1～v5.3.3 用過的 Reggae One 子集已不載入，留在 tools/v531/fonts_ref/ 參考。）
 
 首頁招牌標題「台式 熱炒王」與「開店！」按鈕（assets/logo.webp、assets/btn_open.webp，v5.3.3 起）：
@@ -15,4 +13,9 @@ nmbrush.woff — 書法標題字（v5.3.4 起換回 v5.3 以前的原版；橫�
   招牌上的小字（現炒／宵夜／營業中／生猛海鮮・冰啤酒）用 Reggae One（OFL，見上）。
   產生腳本 tools/v531/signboard.py（字型請自行從 https://izumoji.robse.jp/download 下載）：
     python3 tools/v531/signboard.py www/assets/logo.webp <IzumojiUppurui-Regular.ttf> www/assets/btn_open.webp
+  結算等級字母 S/A/B/C/D（assets/grade_S.webp 等）同一字型、同一白字黃紅描邊：
+    python3 tools/v531/grade_letters.py <IzumojiUppurui-Regular.ttf> www/assets
+  結算招牌「開張大吉！」「今日收工」（assets/sign_open.webp、sign_close.webp）：同一字型與描邊。
+    每個字都必須在十六島 cmap 裡（不組合缺字）。打烊不用「烊／囉／啦」（字型沒有）：
+    python3 tools/v531/result_sign.py <IzumojiUppurui-Regular.ttf> www/assets
   還原舊版：tools/v531/logo_reggae_lightbox_revert.webp（v5.3.2 Reggae 亮面燈箱）

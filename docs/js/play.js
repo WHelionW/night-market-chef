@@ -288,7 +288,7 @@
       });
       if (this.mode !== 'day') {
         this.tables.forEach((t, i) => { if (i !== 1) { t.img.setAlpha(0.25); t.disabled = true; } });
-        TB(this, W / 2, L.hud + 40, this.mode === 'lesson' ? '新菜教學' : '練習廚房', 40, '#ffd166').setOrigin(0.5).setDepth(5);
+        T(this, W / 2, L.hud + 40, this.mode === 'lesson' ? '新菜教學' : '練習廚房', 40, '#ffd166').setOrigin(0.5).setDepth(5);
       }
       if (cfg.helper) {
         this.helper = this.fitChar(this.add.image(-60, L.floorY + 12, 'helper'), 'helper').setDepth(31);
@@ -809,11 +809,29 @@
       const drinks = (this.cfg.drinks || []).map((k) => ({ kind: 'tool', k }));
       const items = [{ kind: 'tool', k: 'beer' }].concat(drinks);
       const glassY = fy + 28, glassH = fh - 38, cardH = glassH - 8, cardY = glassY + glassH / 2;
-      this.pagedRow('drinks_fridge', items, fx + 16, fx + fw - 16, cardY, cardH, 88, (it, q) => {
-        const sl = this.makeBin(it, q, 'drinks');
-        if (it.k === 'beer') { sl.lbl.setText('啤酒'); sl.zone.role.item = 'beer'; sl.k = 'beer'; this.tools.beer = sl; }
-        else sl.lbl.setText(D.DISH[it.k].name);
-        return sl;
+      // 瓶子維持 v607 單支大小；把按鈕框縮到貼近瓶身（左右約 10px），再置中。
+      const gap = 4, side = 10, x0 = fx + 16, x1 = fx + fw - 16;
+      const specs = items.map((it) => {
+        const name = it.k === 'beer' ? '啤酒' : ((D.DISH[it.k] && D.DISH[it.k].name) || it.k);
+        let artW = 36;
+        if (this.textures.exists(it.k)) {
+          const src = this.textures.get(it.k).getSourceImage();
+          artW = src.width * Math.min(1, (cardH - 26) / Math.max(1, src.height));
+        }
+        const labelMin = 16 + Math.max(2, name.length) * 13;
+        return { it, name, w: Math.round(Math.max(artW + side * 2, labelMin, 52)) };
+      });
+      const used = specs.reduce((s, x) => s + x.w, 0) + gap * Math.max(0, specs.length - 1);
+      let x = Math.max(x0, (x0 + x1) / 2 - used / 2);
+      specs.forEach((spec) => {
+        const q = { x: x + spec.w / 2, y: cardY, w: spec.w, h: cardH };
+        const sl = this.makeBin(spec.it, q, 'drinks');
+        sl.lbl.setText(spec.name);
+        sl.lbl.setFontSize(Math.max(12, Math.min(15, Math.floor((spec.w - 12) / Math.max(2, spec.name.length)))));
+        sl.zone.role.item = spec.it.k;
+        sl.k = spec.it.k;
+        if (spec.it.k === 'beer') this.tools.beer = sl;
+        x += spec.w + gap;
       });
     }
     drawFridgeFrame(x, y, w, h, lv) {
@@ -1014,7 +1032,7 @@
       this.btnMute = mk(W - 92, '音', () => { Sfx.setOn(!Sfx.on); this.btnMute.label.setColor(Sfx.on ? '#ffd166' : '#777'); this.cb.onMute && this.cb.onMute(Sfx.on); });
       this.btnMute.label.setColor(Sfx.on ? '#ffd166' : '#777');
       if (this.mode !== 'day') {
-        TB(this, 18, L.hud / 2 - 2, this.mode === 'lesson' ? '教學' : '練習', 34, '#ffd166').setOrigin(0, 0.5).setDepth(201);
+        T(this, 18, L.hud / 2 - 2, this.mode === 'lesson' ? '教學' : '練習', 34, '#ffd166').setOrigin(0, 0.5).setDepth(201);
         this.hudDish = T(this, 110, L.hud / 2 - 2, '', 22, '#fff3d6').setOrigin(0, 0.5).setDepth(201);
         this.btnExit = mk(W - 42, '離開', () => this.cb.onExit && this.cb.onExit(), 64);
         if (this.mode === 'practice') this.btnMenu = mk(W - 170, '換菜', () => this.cb.onPracticeMenu && this.cb.onPracticeMenu(), 64);
@@ -2798,9 +2816,61 @@
     }
     say(s, x, y) { this.lastSay = s; this.floatTxt(s, x, y, '#fff7e0', 22); Sfx.bad(); }
     banner(s, color) {
-      const t = TB(this, W / 2, this.L.kTop - 170, s, 60, color || '#fff', { stroke: '#3a1606', strokeThickness: 10 }).setOrigin(0.5).setDepth(230).setScale(0.3);
-      this.tweens.add({ targets: t, scale: 1, duration: 300, ease: 'Back.out' });
-      this.tweens.add({ targets: t, alpha: 0, delay: 1300, duration: 400, onComplete: () => t.destroy() });
+      // 座位區橫幅：系統黑體，中文逐字換行、優先在標點處斷行；太高再縮小字級。
+      const padX = 28, pop = 1.08;
+      const maxW = Math.floor((W - padX * 2) / pop);
+      const topLimit = (this.L.hud || 76) + 8;
+      const botLimit = this.L.kTop - 8;
+      const maxH = Math.max(72, botLimit - topLimit);
+      const brk = /[：:，,、。；;！!？?\s]/;
+      const wrapCjk = (text, obj) => {
+        const ctx = obj.context;
+        const limit = Math.max(40, (obj.style && obj.style.wordWrapWidth) || maxW);
+        const lines = [];
+        String(text).split(/\n/).forEach((para) => {
+          let line = '';
+          for (let i = 0; i < para.length; i++) {
+            const ch = para[i];
+            const trial = line + ch;
+            if (line && ctx.measureText(trial).width > limit) {
+              let cut = -1;
+              for (let j = line.length - 1; j > Math.floor(line.length * 0.35); j--) {
+                if (brk.test(line[j])) { cut = j + 1; break; }
+              }
+              if (cut > 0) { lines.push(line.slice(0, cut).trimEnd()); line = line.slice(cut) + ch; }
+              else { lines.push(line); line = ch; }
+            } else line = trial;
+          }
+          if (line) lines.push(line);
+        });
+        return lines;
+      };
+      const mk = (sz) => {
+        const stroke = Math.max(6, Math.round(sz / 6));
+        return T(this, W / 2, this.L.kTop - 170, s, sz, color || '#fff', {
+          stroke: '#3a1606', strokeThickness: stroke, align: 'center',
+          wordWrap: { width: Math.max(80, maxW - stroke), useAdvancedWrap: true, callback: wrapCjk },
+        }).setOrigin(0.5).setDepth(230);
+      };
+      let size = 60, t = mk(size);
+      t.setName('nmBanner');
+      const tooTall = () => t.height > maxH + 2 || t.height > size * 2.85;
+      while (size > 28 && (t.width > maxW + 2 || tooTall())) {
+        t.destroy();
+        size -= 2;
+        t = mk(size);
+        t.setName('nmBanner');
+      }
+      let y = this.L.kTop - 170;
+      const hh = t.height;
+      if (y - hh / 2 < topLimit) y = topLimit + hh / 2;
+      if (y + hh / 2 > botLimit) y = Math.max(topLimit + hh / 2, botLimit - hh / 2);
+      t.setPosition(W / 2, y);
+      this._banner = t;
+      t.setScale(0.3);
+      const backOut = (v) => { v = v - 1; const o = 0.7; return v * v * ((o + 1) * v + o) + 1; };
+      this.tweens.add({ targets: t, scale: 1, duration: 300, ease: backOut });
+      this.tweens.add({ targets: t, alpha: 0, delay: 1300, duration: 400, onComplete: () => { if (this._banner === t) this._banner = null; t.destroy(); } });
     }
 
     // ---------- 主迴圈 ----------
