@@ -194,7 +194,8 @@ ok(/buildDrinkCrates/.test(play) && /crate_soda/.test(play) && /啤酒箱/.test(
 ok(/crate_soda/.test(p2) && !/_wide/.test(p2) && /\(w - 10\) \/ im\.width/.test(p2), 'crate art uses v607 contain scale (uncropped); fridge bottles stay single');
 ok(/artW \+ side \* 2/.test(p2) && /labelMin/.test(p2) && /啤酒箱/.test(p2), 'crate and fridge frames hug v607-sized art, not a 200px card');
 ok(!/pagedRow\('drinks_crates'/.test(p2), 'tier-0 crate cards are hug-frames, not pagedRow 200px');
-ok(/drinkPanelCardY/.test(p2) && /headerBot/.test(p2) && /panelBot/.test(p2) && !/texBBox/.test(play), 'drink crate/fridge frames are vertically centered in the tray panel below the header strip');
+ok(/drinkPanelCardY/.test(p2) && /headerBot/.test(p2) && /panelBot/.test(p2) && !/texBBox/.test(play), 'drink crate frames are vertically centered in the tray panel below the header strip');
+ok(/bluePad = 5/.test(p2) && /glassH = cardH \+ bluePad \* 2/.test(p2) && /cardH = 116/.test(p2), 'fridge blue well is enlarged around the v619 116px bottle frames');
 ok(/source-atop/.test(play), 'crate_soda fallback tint keeps transparent pixels');
 ok(/b\.draft \? 'd_draft' : 'beer'/.test(p4) && /這桌點的是生啤酒/.test(p5), 'draught mug serves 生啤酒; bottle is rejected for that order');
 ok(/canTap && \(!canBot \|\| Math\.random\(\) < 0\.45\)/.test(p5), 'about 45% of beer orders are 生啤酒 once the tap is on');

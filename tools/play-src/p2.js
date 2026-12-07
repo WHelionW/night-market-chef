@@ -517,14 +517,18 @@
     }
     buildDrinkFridge(ty, th, lv) {
       const fx = 8, fy = ty - th / 2 - 8, fw = W - 16, fh = th + 16;
-      this.drawFridgeFrame(fx, fy, fw, fh, lv);
+      const headerBot = fy + 4 + 22, panelBot = fy + fh;
+      // v619 瓶子框高度固定 116；藍色井放大包住框，上下各留 5px，井再置中於銘牌～面板底。
+      const cardH = 116, bluePad = 5, glassH = cardH + bluePad * 2;
+      const mid = (headerBot + panelBot) / 2;
+      const glassY = mid - glassH / 2, glassX = fx + 12, glassW = fw - 24, cardY = mid;
+      this.drawFridgeFrame(fx, fy, fw, fh, lv, { x: glassX, y: glassY, w: glassW, h: glassH });
       const headerY = fy + 13;
       T(this, fx + 18, headerY, this.cfg.fridgeName || '單門冰箱', 15, '#fff3d6', { strokeThickness: 0 }).setOrigin(0, 0.5).setDepth(41);
       this.stockLbl = T(this, fx + fw - 18, headerY, `庫存 ${this.drinkStock}`, 14, '#ffd166', { strokeThickness: 0 }).setOrigin(1, 0.5).setDepth(41);
       const drinks = (this.cfg.drinks || []).map((k) => ({ kind: 'tool', k }));
       const items = [{ kind: 'tool', k: 'beer' }].concat(drinks);
-      const glassY = fy + 28, glassH = fh - 38, cardH = glassH - 8, cardY = this.drinkPanelCardY(fy, fh, cardH);
-      this.drinkTray = { fx, fy, fw, fh, headerBot: fy + 4 + 22, panelBot: fy + fh, cardH, cardY, glassY, glassH };
+      this.drinkTray = { fx, fy, fw, fh, headerBot, panelBot, cardH, cardY, glassY, glassH, glassX, glassW, bluePad };
       // 瓶子維持 v607 單支大小；把按鈕框縮到貼近瓶身（左右約 10px），再置中。
       const gap = 4, side = 10, x0 = fx + 16, x1 = fx + fw - 16;
       const specs = items.map((it) => {
@@ -550,7 +554,7 @@
         x += spec.w + gap;
       });
     }
-    drawFridgeFrame(x, y, w, h, lv) {
+    drawFridgeFrame(x, y, w, h, lv, glass) {
       // 寬冰箱框：鋼體＋玻璃門感，階級用顏色／飾條對應保冷箱／單門／雙門／啤酒塔／精釀機
       const g = this.add.graphics().setDepth(39);
       const cool = lv === 0;
@@ -571,7 +575,8 @@
       else g.fillStyle(0x3a1606, 0.92);
       g.fillRoundedRect(x + 8, y + 4, w - 16, 22, 8);
       if (lv >= 2 && lv < 3) { g.fillStyle(0xe11d48, 0.4); g.fillRect(x + 12, y + 6, w - 24, 7); }
-      const ix = x + 12, iy = y + 28, iw = w - 24, ih = h - 38;
+      const ix = glass ? glass.x : x + 12, iy = glass ? glass.y : y + 28;
+      const iw = glass ? glass.w : w - 24, ih = glass ? glass.h : h - 38;
       g.fillStyle(0x1e2d38, 1); g.fillRoundedRect(ix, iy, iw, ih, 8);
       g.fillStyle(lv >= 3 ? 0xffe08a : 0x7ec8e8, lv >= 1 ? 0.5 : 0.32);
       g.fillRoundedRect(ix + 5, iy + 5, iw - 10, ih - 10, 6);
