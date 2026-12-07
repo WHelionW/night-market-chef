@@ -282,7 +282,7 @@
       if (!list.length) return [];
       let avail = x1 - x0, n = list.length, per = n, aw = 0;
       if (avail / n < minW) { aw = 56; per = Math.max(1, Math.floor((avail - 2 * aw) / minW)); }
-      const w = Math.min(id === 'rack' ? 112 : id === 'drinks_fridge' ? 128 : 200, Math.floor((avail - 2 * aw) / per) - 4);
+      const w = Math.min(id === 'rack' ? 112 : 200, Math.floor((avail - 2 * aw) / per) - 4);
       const used = per * (w + 4) - 4, sx = (x0 + x1) / 2 - used / 2;
       const slots = list.map((it, i) => mk(it, { x: sx + (i % per) * (w + 4) + w / 2, y, w, h }));
       if (id === 'tank') for (let j = 1; j < Math.min(per, n); j++) { const gx = sx + j * (w + 4) - 2; const g = this.add.graphics().setDepth(41); g.fillStyle(0xdff4ff, 0.55); g.fillRect(gx - 2, y - h / 2 + 6, 4, h - 42); g.fillStyle(0xffffff, 0.8); g.fillRect(gx - 1, y - h / 2 + 6, 1.5, h - 42); }
@@ -458,7 +458,8 @@
       this.fridgeArt = { lv };
       const drinks = (cfg.drinks || []).map((k) => ({ kind: 'tool', k }));
       const items = [{ kind: 'tool', k: 'beer' }].concat(drinks);
-      this.pagedRow('drinks_fridge', items, fx + 28, fx + fw - 28, ty + 16, 100, 90, (it, q) => {
+      const glassY = fy + 28, glassH = fh - 38, cardH = glassH - 8, cardY = glassY + glassH / 2;
+      this.pagedRow('drinks_fridge', items, fx + 16, fx + fw - 16, cardY, cardH, 88, (it, q) => {
         const sl = this.makeBin(it, q, 'drinks');
         if (it.k === 'beer') { sl.lbl.setText('啤酒'); sl.zone.role.item = 'beer'; sl.k = 'beer'; this.tools.beer = sl; }
         else sl.lbl.setText(D.DISH[it.k].name);
@@ -494,7 +495,6 @@
       g.fillStyle(lv >= 3 ? 0xffe08a : 0x7ec8e8, lv >= 1 ? 0.5 : 0.32);
       g.fillRoundedRect(ix + 5, iy + 5, iw - 10, ih - 10, 6);
       g.fillStyle(0xffffff, 0.2); g.fillRoundedRect(ix + 10, iy + 8, iw * 0.22, ih - 18, 4);
-      g.fillStyle(0x4b5560, 0.55); g.fillRect(ix + 10, iy + ih * 0.52, iw - 20, 3);
       g.lineStyle(3, 0x3a1606, 1); g.strokeRoundedRect(x, y, w, h, 14);
       g.lineStyle(2, 0xe8f1f6, 0.4); g.strokeRoundedRect(ix, iy, iw, ih, 8);
       return g;
