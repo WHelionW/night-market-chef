@@ -8,15 +8,23 @@
 
 ## ⏳ v6.0.3 開店橫幅不溢出＋字型整理（PR #3，尚未合併）
 
-- SW `nmchef-v6-0-10`、`?v=610`、`NM.ASSET_V='610'`（其他 open PR 用到 609，這支用 610）
+- SW `nmchef-v6-0-11`、`?v=611`、`NM.ASSET_V='611'`
 - 問題：點「開店」後，座位區橫幅沒換行會溢出；書法子集缺字時還會逐字 fallback（例：「加 50%」混用兩種字）。擴充子集做出來的「桌」也不好看。
 - 修正：
   - `banner()` 中文逐字換行、優先在標點處斷行、左右留白、太高就縮小字級（短句維持 60px 單行）；橫幅改系統黑體 `T()`，不再用 NMBrush。
   - **NMBrush 只留在**鑊氣印章 `TB('鑊氣！')`。`nmbrush.woff` 已縮成這三個字（含組合字「鑊」）。
-  - 結算招牌「開張大吉！／今天打烊囉」與 **S/A/B/C/D 等級字母**、首頁「熱炒王」同一套字：IZUMOJI 十六島（Uppurui）預先畫成 `sign_open.webp`／`sign_close.webp`、`grade_S.webp` 等（字型檔不進包，授權不可散布）。十六島沒有「烊／囉」，用同字型「火+羊」「口+羅」組成（`tools/v531/result_sign.py`）。
+  - 結算招牌「開張大吉！／今日收工」與 **S/A/B/C/D 等級字母**、首頁「熱炒王」同一套字：IZUMOJI 十六島（Uppurui）預先畫成 `sign_open.webp`／`sign_close.webp`、`grade_S.webp` 等（字型檔不進包，授權不可散布）。打烊標題不用組合字：十六島 cmap 沒有烊／囉／啦，改用字型裡都有的「今日收工」。
   - 其餘（topbar、新菜教學、練習廚房 HUD、彈窗、toast、商店、價格按鈕）改系統黑體（PingFang TC／Noto Sans TC／Microsoft JhengHei）；拿掉 DIN Condensed。
   - 分享卡仍用 `card_sans.woff2`（Noto 黑體子集，不是裝飾字）。`docs/beta/` 沒動。
 - 測試：`NODE_PATH=… node tests/banner_fit.js`（6 種特殊日 + 普通日 + 第 134／9999 天；390×664 等；橫幅 getBounds 必須在畫布內）
+
+---
+
+## v6.0.3 裝盤拖放（尚未上線）
+
+- SW `nmchef-v6-0-3`、`?v=603`、`NM.ASSET_V='603'`；`/beta/` 沒動
+- 修正：熟菜拖到盤子「有時放不下去」（出菜檯熱區太窄、鍋具熱區吃掉對準盤子的放開、滿盤蓋住空盤、第二指誤觸取消拖曳、拒絕時沒提示／沒彈回）
+- 測試：`node tests/plate_drop.js` 13/13；`node tests/e2e_dishes.js` 51/51、pageErrors=0
 
 ---
 

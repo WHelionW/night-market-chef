@@ -1,9 +1,10 @@
-# 結算招牌「開張大吉！」「今天打烊囉」：與首頁「熱炒王」、結算等級同一 IZUMOJI 十六島（Uppurui）。
-# 字型沒有「烊／囉」，用同字型「火+羊」「口+羅」組成（字型檔不進 repo）。
+# 結算招牌「開張大吉！」「今日收工」：與首頁「熱炒王」、結算等級同一 IZUMOJI 十六島（Uppurui）。
+# 每個字必須在字型 cmap 裡（不組合缺字）。字型檔不進 repo。
 # 用法：python3 tools/v531/result_sign.py /path/to/IzumojiUppurui-Regular.ttf www/assets
 import os, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
+from fontTools.ttLib import TTFont
 from scipy.ndimage import distance_transform_edt
 
 TF = sys.argv[1]
@@ -13,6 +14,20 @@ SZ = 200
 STEP = 196
 # 與 grade_letters.py／signboard.py「熱炒王」同一層厚度（字級 200）
 GROW_YEL, GROW_DD, GROW_D = 13, 10, 7
+
+def cmap_of(path):
+    f = TTFont(path)
+    out = set()
+    for t in f['cmap'].tables:
+        out.update(t.cmap.keys())
+    return out
+
+CMAP = cmap_of(TF)
+
+def require_native(txt):
+    miss = [c for c in txt if ord(c) not in CMAP]
+    if miss:
+        raise SystemExit('十六島 missing native glyphs for %r: %s' % (txt, miss))
 
 def FT(sz):
     return ImageFont.truetype(TF, sz)
@@ -27,46 +42,6 @@ def ink_char(ch, sz):
         raise SystemExit('no glyph for %r in 十六島' % ch)
     return g.crop(bb)
 
-def _fit_h(mask, h, max_w):
-    s = h / mask.size[1]
-    w = max(1, int(round(mask.size[0] * s)))
-    if w > max_w:
-        w = max_w
-        h = max(1, int(round(mask.size[1] * (max_w / mask.size[0]))))
-    return mask.resize((w, h), Image.LANCZOS)
-
-def compose_lr(left, right, sz, left_frac=0.34, overlap=0.08):
-    """左偏旁 + 右聲符，墨跡取聯集，排進一個字格。"""
-    cell = sz + 28
-    acc = np.zeros((cell, cell), dtype=np.uint8)
-    L = ink_char(left, sz)
-    R = ink_char(right, sz)
-    th = int(sz * 0.96)
-    lw = int(sz * left_frac)
-    rw = int(sz * (1.0 - left_frac + overlap))
-    Ls = _fit_h(L, th, lw + 8)
-    Rs = _fit_h(R, th, rw)
-    ly = (cell - Ls.size[1]) // 2
-    ry = (cell - Rs.size[1]) // 2
-    lx = 4
-    rx = lx + int(sz * left_frac) - int(sz * overlap)
-    def stamp(img, x, y):
-        a = np.array(img)
-        x2, y2 = min(cell, x + a.shape[1]), min(cell, y + a.shape[0])
-        acc[y:y2, x:x2] = np.maximum(acc[y:y2, x:x2], a[: y2 - y, : x2 - x])
-    stamp(Ls, lx, ly)
-    stamp(Rs, rx, ry)
-    m = Image.fromarray(acc, 'L')
-    bb = m.getbbox()
-    return m.crop(bb)
-
-def glyph(ch, sz):
-    if ch == '烊':
-        return compose_lr('火', '羊', sz, 0.34, 0.10)
-    if ch == '囉':
-        return compose_lr('口', '羅', sz, 0.30, 0.10)
-    return ink_char(ch, sz)
-
 def grow(mask, r):
     a = np.array(mask) > 100
     return Image.fromarray(((distance_transform_edt(~a) <= r) * 255).astype(np.uint8), 'L')
@@ -75,7 +50,8 @@ def solid(c, size):
     return Image.new('RGBA', size, c + (255,) if len(c) == 3 else c)
 
 def phrase(txt, name):
-    glyphs = [glyph(ch, SZ) for ch in txt]
+    require_native(txt)
+    glyphs = [ink_char(ch, SZ) for ch in txt]
     pad = GROW_YEL * 3 + 18
     W = pad * 2 + STEP * len(glyphs)
     H = pad * 2 + SZ + 48
@@ -110,4 +86,4 @@ def phrase(txt, name):
 
 if __name__ == '__main__':
     phrase('開張大吉！', 'sign_open.webp')
-    phrase('今天打烊囉', 'sign_close.webp')
+    phrase('今日收工', 'sign_close.webp')

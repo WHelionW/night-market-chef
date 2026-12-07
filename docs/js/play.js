@@ -1083,7 +1083,12 @@
       this.input.on('pointerdown', (p, over) => {
         Sfx.unlock();
         // 新的一觸：先清掉上一筆沒結束的拖曳（iPhone 有時收不到 pointerup）
-        if (this.drag) this.cancelDrag();
+        // 但第二指／手掌誤觸不能取消正在進行的拖曳，否則裝盤會「偶爾放不下去」
+        if (this.drag) {
+          const held = this.input.manager.pointers.some((q) => q.isDown && q.id === this.drag.id && q.id !== p.id);
+          if (held) return;
+          this.cancelDrag();
+        }
         if (this.tkPtr) { this.tkPtr = null; this.tkDragging = false; }
         // 放大菜單開著：只處理關閉鈕／點外面關，不開始炒菜拖曳（遊戲不暫停）
         if (this.tkModal) {
@@ -1184,8 +1189,17 @@
       if (!t && sc && p && p.x >= sc.x0 - 12 && p.x <= sc.x1 + 12 && Math.abs(p.x - d.x0) > 30 && Math.abs(p.y - d.y0) < 70) {
         this.killGhost(d, true); this.restoreDrag(d); sc.set(sc.page + (p.x < d.x0 ? 1 : -1)); Sfx.click(); return;
       }
-      if (t) { this.killGhost(d, true); this.finishDrag(d, t); }
-      else this.snapBack(d);
+      if (t) {
+        const ok = this.finishDrag(d, t);
+        if (ok) this.killGhost(d, true);
+        else this.snapBack(d);
+      } else {
+        this.snapBack(d);
+        // 熟菜對準出菜檯卻沒命中盤子：不要無聲失敗
+        if ((d.r.type === 'wok' || d.r.type === 'fry' || d.r.type === 'pot') && p && p.y < this.L.workTop + 90) {
+          this.say(this.plates.every((q) => q.dish) ? '出菜盤滿了' : '拖到盤子上裝盤', p.x, this.L.counterY - 40);
+        }
+      }
     }
     cancelDrag(instant) {
       if (this.tkPtr) { this.tkPtr = null; this.tkDragging = false; this.tkScrollV = 0; }
@@ -1240,9 +1254,21 @@
       const r = d.r;
       if (r.type === 'table') return false;
       if (r.type === 'src' && !r.item) return false;
-      if (r.type === 'wok') { const w = this.woks[r.i]; if (!w.food) return false; w.foodLayer.setVisible(false); w.glow.setAlpha(0); }
-      if (r.type === 'pot') { const u = this.potUnit(r); if (!u || !u.food || (u.food.p < 0.8 && !u.burnt)) return false; u.foodL.setVisible(false); }
-      if (r.type === 'fry') { const f = (this.fryers && this.fryers[r.i || 0]); if (!f.food || (f.state !== 'up' && !f.burnt)) return false; f.foodL.setVisible(false); }
+      if (r.type === 'wok') {
+        const w = this.woks[r.i]; if (!w.food) return false;
+        this.tweens.killTweensOf([w.cont, w.foodLayer]);
+        w.cont.y = w.y; w.cont.angle = 0; w.foodLayer.y = -20 * w.sz; w.foodLayer.angle = 0; w.foodLayer.setScale(1);
+        w.foodLayer.setVisible(false); w.glow.setAlpha(0);
+      }
+      if (r.type === 'pot') {
+        const u = this.potUnit(r); if (!u || !u.food || (u.food.p < 0.8 && !u.burnt)) return false;
+        this.tweens.killTweensOf(u.foodL); u.foodL.setVisible(false);
+      }
+      if (r.type === 'fry') {
+        const f = (this.fryers && this.fryers[r.i || 0]); if (!f || !f.food || (f.state !== 'up' && !f.burnt)) return false;
+        this.tweens.killTweensOf(f.basket); f.basket.setPosition(f.upPos.x, f.upPos.y); f.basket.setAngle(0);
+        f.foodL.setVisible(false);
+      }
       if (r.type === 'plate') { const p = this.plates[r.i]; if (!p.dish) return false; }
       if (r.type === 'beerslot') { const b = this.beerSlots[r.i]; if (!b.state) return false; b.img.setVisible(false); }
       if (r.type === 'src' && r.item === 'opener') this.opener.setVisible(false);
@@ -1267,24 +1293,66 @@
       Sfx.click();
       return true;
     }
+    // 出菜盤命中：用手指或「菜」（畫在手指上方 50px）任一點；熟菜優先空盤，避免滿盤蓋住隔壁空盤
+    plateAt(x, y, cooked) {
+      const L = this.L, gy = y - 50, hh = (L.passH + 20) / 2, hw = 74;
+      const hits = [];
+      for (const q of this.plates) {
+        if (x <= q.x - hw || x >= q.x + hw) continue;
+        const finger = y > q.y - hh && y < q.y + hh;
+        const ghost = gy > q.y - hh && gy < q.y + hh;
+        const aim = cooked && gy > L.passTop - 12 && gy < L.workTop + 16 && y < L.workTop + 70;
+        if (finger || (cooked && (ghost || aim))) hits.push(q);
+      }
+      if (!hits.length) return null;
+      const emptyHit = hits.find((q) => !q.dish);
+      if (emptyHit) return emptyHit;
+      // 對準已有菜的盤子、旁邊還有空盤 → 落到空盤（不要用「這個盤子有菜了」卡住）
+      return this.nearestPlate(x, true) || hits[0];
+    }
+    nearestPlate(x, emptyOnly) {
+      let best = null, bd = 1e9;
+      for (const q of this.plates) {
+        if (emptyOnly && q.dish) continue;
+        const d = Math.abs(q.x - x);
+        if (d < bd) { bd = d; best = q; }
+      }
+      return best;
+    }
+    resolvePlate(p) { return (p && !p.dish) ? p : (this.plates.find((q) => !q.dish) || p); }
     dropTarget(x, y, d) {
-      const r = d.r, v = this.view, inR = (cx, cy, w, h) => x > cx - w / 2 && x < cx + w / 2 && y > cy - h / 2 && y < cy + h / 2;
-      if (Phaser.Geom.Rectangle.Contains(this.binRect, x, y) && r.item !== 'opener') return { kind: 'bin' };
-      // v5 修正「鹹酥溪蝦裝不了盤」：拖曳時菜是畫在手指上方 50px，玩家把「菜」對準盤子時手指其實在盤子下緣／料理台上，
-      // 以前會先被「炸鍋的放置範圍」（往上延伸到出菜檯）吃掉 → 變成丟回炸鍋。現在先判斷盤子（手指或菜的位置任一個在盤子上都算），
-      // 而且鍋子的放置範圍不會超過料理台上緣。
-      const gy = y - 50;
+      const r = d.r, v = this.view, L = this.L, gy = y - 50;
+      const inR = (cx, cy, w, h) => x > cx - w / 2 && x < cx + w / 2 && y > cy - h / 2 && y < cy + h / 2;
       const cooked = r.type === 'wok' || r.type === 'fry' || r.type === 'pot';
-      if (r.type !== 'src' || !D.SEASON[r.item]) for (const q of this.plates) if (inR(q.x, q.y, 124, this.L.passH + 8) || (cooked && x > q.x - 62 && x < q.x + 62 && gy > q.y - this.L.passH / 2 && gy < q.y + this.L.passH / 2)) return { kind: 'plate', p: q };
-      if (y < this.L.workTop + 2 && y > this.L.passTop) return null;
-      if (v === 'wok') for (const w of this.woks) if (inR(w.x, w.y, 270 * w.sz, 240 * w.sz)) return { kind: 'wok', w };
-      if (v === 'fryer') for (const fr of this.fryers) if (inR(fr.x + 10 * fr.sz, fr.y - 20 * fr.sz, 340 * fr.sz, 270 * fr.sz)) return { kind: 'fry', fr };
-      if (this.pots[v]) for (const u of this.pots[v]) if (inR(u.x, u.y - 10 * u.sz, 250 * u.sz, 240 * u.sz)) return { kind: 'pot', u };
-      for (const p of this.plates) if (inR(p.x, p.y, 120, this.L.passH)) return { kind: 'plate', p };
+      const overBin = Phaser.Geom.Rectangle.Contains(this.binRect, x, y) && r.item !== 'opener';
+      // 熟菜先判斷盤子（手指或菜在出菜檯上都算），垃圾桶不能搶走對準盤子的放開
+      if (r.type !== 'src' || !D.SEASON[r.item]) {
+        const hit = this.plateAt(x, y, cooked);
+        if (hit) return { kind: 'plate', p: hit };
+      }
+      if (overBin) return { kind: 'bin' };
+      // 熟菜：菜／手指掃過出菜檯整排 → 落到最近的空盤（對準時圖比熱區大，中心常常還在料理台）
+      if (cooked) {
+        const lo = Math.min(y, gy), hi = Math.max(y, gy);
+        const xs = this.plates.map((q) => q.x), left = Math.min(...xs) - 88, right = Math.max(...xs) + 88;
+        if (hi > L.passTop - 14 && lo < L.workTop + 36 && x > left && x < right) {
+          const p = this.nearestPlate(x, true) || this.nearestPlate(x, false);
+          if (p) return { kind: 'plate', p };
+        }
+      }
+      if (y < L.workTop + 4 && y > L.passTop) return null;
+      // 鍋具熱區不跨出料理台上緣，避免「對準盤子卻被鍋子吃掉」
+      const inStation = (cx, cy, w, h) => {
+        const top = Math.max(cy - h / 2, L.workTop + 6), hh = (cy + h / 2) - top;
+        return hh > 8 && x > cx - w / 2 && x < cx + w / 2 && y > top && y < top + hh;
+      };
+      if (v === 'wok') for (const w of this.woks) if (inStation(w.x, w.y, 270 * w.sz, 240 * w.sz)) return { kind: 'wok', w };
+      if (v === 'fryer') for (const fr of this.fryers) if (inStation(fr.x + 10 * fr.sz, fr.y - 20 * fr.sz, 340 * fr.sz, 270 * fr.sz)) return { kind: 'fry', fr };
+      if (this.pots[v]) for (const u of this.pots[v]) if (inStation(u.x, u.y - 10 * u.sz, 250 * u.sz, 240 * u.sz)) return { kind: 'pot', u };
+      for (const p of this.plates) if (inR(p.x, p.y, 120, L.passH)) return { kind: 'plate', p };
       if (v === 'drinks') for (const b of this.beerSlots) if (inR(b.x, b.y - 10, 100, 170)) return { kind: 'beerslot', b };
-      // 拖到點單也算上菜給那一桌
       const tp = this.ticketAt(x, y); if (tp) { const t = this.tables[tp.t]; if (t) return { kind: 'table', t }; }
-      const L = this.L, top = L.hud, bot = L.floorY + 20;
+      const top = L.hud, bot = L.floorY + 20;
       for (const t of this.tables) if (!t.disabled && inR(t.x, (top + bot) / 2, 200, bot - top)) return { kind: 'table', t };
       return null;
     }
@@ -1311,15 +1379,7 @@
     }
     finishDrag(d, t) {
       const r = d.r;
-      const restore = () => {
-        if (r.type === 'wok') this.woks[r.i].foodLayer.setVisible(true);
-        const fr0 = r.type === 'fry' && (this.fryers && this.fryers[r.i || 0]); if (fr0 && fr0.food) fr0.foodL.setVisible(true);
-        const pu0 = r.type === 'pot' && this.potUnit(r); if (pu0 && pu0.food) pu0.foodL.setVisible(true);
-        if (r.type === 'plate') { const p = this.plates[r.i]; if (p.dish) { p.img.setAlpha(1); p.food.setVisible(true); if (p.sIcon) p.sIcon.setVisible(true); } }
-        if (r.type === 'beerslot') { const b = this.beerSlots[r.i]; if (b.img) b.img.setVisible(true); }
-        if (r.type === 'src' && r.item === 'opener') this.opener.setVisible(true);
-      };
-      if (!t) { restore(); return; }
+      if (!t) return false;
       let ok = false;
       if (r.type === 'src') {
         const it = r.item;
@@ -1336,6 +1396,7 @@
         else if (D.DISH[it] && D.DISH[it].drink) this.say('拖到點這杯飲料的客人桌上', this.input.activePointer.worldX, this.L.workTop + 40);
         else if (it === 'beer' && t.kind === 'beerslot') ok = this.placeBeer(t.b);
         else if (it === 'beer' && t.kind === 'table') this.say('先放到檯子上，再用開瓶器開瓶', t.t.x, this.L.tableY);
+        else if (it === 'beer' && t.kind === 'plate') this.say('啤酒不用裝盤，放到檯子上再開瓶', t.p.x, t.p.y - 50);
         else if (it === 'opener' && t.kind === 'beerslot') ok = this.openBeer(t.b);
         else if (t.kind === 'bin' && it !== 'opener') { this.trashItem(it); ok = true; }
         else if (D.ING[it] && t.kind === 'plate') this.say('要先下鍋喔！', t.p.x, t.p.y - 50);
@@ -1344,28 +1405,34 @@
         if (t.kind === 'plate') ok = this.plateFood(w, t.p);
         else if (t.kind === 'bin') { this.dumpWok(w); ok = true; }
         else if (t.kind === 'table') this.say('先裝盤再上菜！', t.t.x, this.L.tableY);
+        else this.say('拖到盤子上裝盤', w.x, w.y - 100);
       } else if (r.type === 'fry') {
-        const fr = (this.fryers && this.fryers[r.i || 0]);
+        const fr = (this.fryers && this.fryers[r.i || 0]); if (!fr) return false;
         if (t.kind === 'plate') ok = this.plateFry(t.p, fr);
         else if (t.kind === 'bin') { this.dumpFry(fr); ok = true; }
+        else if (t.kind === 'table') this.say('先裝盤再上菜！', t.t.x, this.L.tableY);
+        else this.say('拖到盤子上裝盤', fr.x, fr.y - 120);
       } else if (r.type === 'pot') {
         const u = this.potUnit(r);
         if (t.kind === 'plate') ok = this.platePot(u, t.p);
         else if (t.kind === 'bin') { this.dumpPot(u); ok = true; }
         else if (t.kind === 'table') this.say('先裝盤再上菜！', t.t.x, this.L.tableY);
+        else this.say('拖到盤子上裝盤', u.x, u.y - 120 * u.sz);
       } else if (r.type === 'plate') {
         const p = this.plates[r.i];
         if (t.kind === 'table') ok = this.serve(t.t, p.dish, () => { this.clearPlate(p); this.plateOut(t.t); }, p);
         else if (t.kind === 'bin') { this.trashPlate(p); ok = true; }
+        else this.say('拖到客人桌上', p.x, p.y - 70);
       } else if (r.type === 'beerslot') {
         const b = this.beerSlots[r.i];
         if (t.kind === 'table') {
           if (b.state !== 'open') this.say('先用開瓶器開瓶！', b.x, b.y - 80);
           else ok = this.serve(t.t, { key: 'beer', beer: true, draft: b.draft }, () => this.clearBeer(b), b);
         } else if (t.kind === 'bin') { this.trashBeer(b); ok = true; }
+        else this.say('飲料不用裝盤，直接拖到客人桌上', b.x, b.y - 80);
       }
-      if (!ok) { restore(); Sfx.bad(); }
-      else if (r.type === 'src' && r.item === 'opener') this.opener.setVisible(true);
+      if (ok && r.type === 'src' && r.item === 'opener') this.opener.setVisible(true);
+      return ok;
     }
     tap(r) {
       if (r.type === 'wok') return this.toss(this.woks[r.i]);
@@ -1514,8 +1581,10 @@
     }
     plateFood(w, p) {
       if (w.burnt) { this.say('燒焦了，倒進垃圾桶！', w.x, w.y - 100); return false; }
-      if (p.dish) { this.say('這個盤子有菜了', p.x, p.y - 60); return false; }
+      p = this.resolvePlate(p);
+      if (!p || p.dish) { this.say(this.plates.every((q) => q.dish) ? '出菜盤滿了' : '這個盤子有菜了', (p || this.plates[0]).x, (p || this.plates[0]).y - 60); return false; }
       const f = w.food;
+      if (!f) return false;
       if (f.p < 0.8) { this.say('還沒熟！再炒一下', w.x, w.y - 100); return false; }
       if (!this.havePlate()) return false;
       const q = f.p < 1 ? '半熟' : f.p <= f.pEnd ? '完美' : '過熟';
@@ -1548,7 +1617,9 @@
       p.food = p.sIcon = p.lbl = null; p.img.setAlpha(1);
     }
     clearWok(w) {
-      w.food = null; w.burnt = false; w.foodLayer.removeAll(true); w.foodLayer.setVisible(true); w.imgs = null; w.sIcon = null;
+      this.tweens.killTweensOf([w.cont, w.foodLayer]);
+      w.cont.y = w.y; w.cont.angle = 0;
+      w.food = null; w.burnt = false; w.foodLayer.removeAll(true); w.foodLayer.setVisible(true); w.foodLayer.setScale(1); w.foodLayer.angle = 0; w.imgs = null; w.sIcon = null;
       w.wokImg.clearTint(); w.warn.setVisible(false); w.bar.clear(); w.smoke.stop(); w.steam.stop(); w.glow.setAlpha(0); this.drawKnob(w);
     }
     dumpWok(w) {
@@ -1587,8 +1658,8 @@
       if (fr.state === 'up' && f.shakes >= 3 && f.p >= 0.8) {
         // v6：甩完油後「點一下」不再自動裝盤（常常誤觸）→ 要自己拖到盤子上；買了「自動裝盤」才會點一下就裝
         if (!this.cfg.autoPlate) { this.say('拖到盤子上裝盤', fr.x, fr.y - 120); return; }
-        const pl = this.plates.find((q) => !q.dish);
-        if (pl) { this.plateFry(pl, fr); return; }
+        const pl = this.resolvePlate();
+        if (pl && !pl.dish) { this.plateFry(pl, fr); return; }
         this.say('出菜盤滿了', fr.x, fr.y - 120); return;
       }
       if (fr.state === 'up') { // 甩油
@@ -1636,9 +1707,11 @@
       return true;
     }
     plateFry(p, fr0) {
-      const fr = fr0 || this.fryer, f = fr.food;
+      const fr = fr0 || this.fryer, f = fr && fr.food;
+      if (!fr || !f) return false;
       if (fr.burnt) { this.say('焦掉了，倒進垃圾桶', fr.x, fr.y - 120); return false; }
-      if (p.dish) { this.say('這個盤子有菜了', p.x, p.y - 60); return false; }
+      p = this.resolvePlate(p);
+      if (!p || p.dish) { this.say(this.plates.every((q) => q.dish) ? '出菜盤滿了' : '這個盤子有菜了', (p || this.plates[0]).x, (p || this.plates[0]).y - 60); return false; }
       if (f.p < 0.8) { this.say('還沒炸熟！', fr.x, fr.y - 120); return false; }
       if (!this.havePlate()) return false;
       const q = f.p < 1 ? '半熟' : f.p <= f.pEnd ? '完美' : '過熟';
@@ -1649,9 +1722,11 @@
       return true;
     }
     clearFry(fr0) {
-      const fr = fr0 || this.fryer; fr.food = null; fr.burnt = false; fr.state = 'empty'; fr.foodL.removeAll(true); fr.foodL.setVisible(true); fr.imgs = null;
+      const fr = fr0 || this.fryer;
+      this.tweens.killTweensOf(fr.basket); fr.basket.setPosition(fr.upPos.x, fr.upPos.y); fr.basket.setAngle(0);
+      fr.food = null; fr.burnt = false; fr.state = 'empty'; fr.foodL.removeAll(true); fr.foodL.setVisible(true); fr.imgs = null;
       fr.bubbles.stop(); fr.bar.clear(); fr.tip.setText(''); fr.bImg.clearTint();
-      this.tweens.killTweensOf(fr.basket); fr.basket.setPosition(fr.upPos.x, fr.upPos.y); fr.basket.setDepth(73); fr.oilFront.setVisible(false);
+      fr.basket.setDepth(73); fr.oilFront.setVisible(false);
     }
     dumpFry(fr0) {
       const fr = fr0 || this.fryer, food = fr && fr.food, burnt = fr && fr.burnt, key = food ? (D.dishKey('fryer', food.ing, food.season) || food.ing) : null;
@@ -2604,7 +2679,7 @@
       const t = T(this, clamp(x, 100, W - 100), y, s, size || 26, color || '#fff').setOrigin(0.5).setDepth(220);
       this.tweens.add({ targets: t, y: y - 60, alpha: { from: 1, to: 0 }, duration: 1200, ease: 'Cubic.out', onComplete: () => t.destroy() });
     }
-    say(s, x, y) { this.floatTxt(s, x, y, '#fff7e0', 22); Sfx.bad(); }
+    say(s, x, y) { this.lastSay = s; this.floatTxt(s, x, y, '#fff7e0', 22); Sfx.bad(); }
     banner(s, color) {
       // 座位區橫幅：系統黑體，中文逐字換行、優先在標點處斷行；太高再縮小字級。
       const padX = 28, pop = 1.08;
@@ -2925,7 +3000,7 @@
       c.t += dt; c.bar.width = 100 * Math.min(1, c.t / c.T) * (c.kind === 'mach' ? 0.72 : 1);
       if (c.kind === 'cook' && c.t > c.T * 0.5) c.food.setTexture(`${D.DISH[c.key].ing}_ok`);
       if (c.t < c.T) return;
-      const p = this.plates.find((q) => !q.dish); if (!p) return; // 等空盤
+      const p = this.resolvePlate(); if (!p || p.dish) return; // 等空盤
       if (!this.havePlate(true)) return;   // v6：沒有乾淨盤子就等
       const d = D.DISH[c.key], r = Math.random();
       // 二廚：偶爾失手；料理機：穩定但普通。都沒有鍋氣
@@ -3062,13 +3137,14 @@
       if (!u.food) { this.say(`把食材拖進${u.sp.name}`, u.x, u.y - 120 * u.sz); return; }
       if (u.burnt) { this.say(`${u.sp.burnTxt}拖去垃圾桶`, u.x, u.y - 120 * u.sz); Sfx.bad(); return; }
       if (u.food.p < 0.8) { this.say('還沒好，再等一下', u.x, u.y - 120 * u.sz); return; }
-      const p = this.plates.find((q) => !q.dish);
-      if (!p) { this.say('出菜盤滿了', u.x, u.y - 120 * u.sz); return; }
+      const p = this.resolvePlate();
+      if (!p || p.dish) { this.say('出菜盤滿了', u.x, u.y - 120 * u.sz); return; }
       this.platePot(u, p);
     },
     platePot(u, p) {
       if (u.burnt) { this.say(`${u.sp.burnTxt}倒進垃圾桶`, u.x, u.y - 120 * u.sz); return false; }
-      if (p.dish) { this.say('這個盤子有菜了', p.x, p.y - 60); return false; }
+      p = this.resolvePlate(p);
+      if (!p || p.dish) { this.say(this.plates.every((q) => q.dish) ? '出菜盤滿了' : '這個盤子有菜了', (p || this.plates[0]).x, (p || this.plates[0]).y - 60); return false; }
       const f = u.food; if (!f) return false;
       if (f.p < 0.8) { this.say('還沒好！再等一下', u.x, u.y - 120 * u.sz); return false; }
       if (!this.havePlate()) return false;
@@ -3084,6 +3160,7 @@
       return true;
     },
     clearPot(u) {
+      this.tweens.killTweensOf(u.foodL);
       u.food = null; u.burnt = false; u.imgs = null; u.foodL.removeAll(true); u.foodL.setVisible(true);
       u.steam.stop(); u.bar.clear(); u.warn.setText(''); u.base.clearTint(); u._bt = 0;
       this.potLid(u, false);
@@ -3172,8 +3249,11 @@
     havePlate(silent) {
       const d = this.dishes; if (!d) return true;
       if (d.clean > 0) { d.clean--; this.refreshSink(); return true; }
-      if (!silent) { this.say('沒有乾淨的盤子！點洗碗槽洗碗', this.sink.x - 60, this.sink.y - 70); this.tweens.add({ targets: this.sink.c, x: { from: this.sink.x - 6, to: this.sink.x }, duration: 60, repeat: 3 }); }
-      this.st.noPlate = (this.st.noPlate || 0) + 1;
+      if (!silent) {
+        this.say('沒有乾淨的盤子！點洗碗槽洗碗', this.sink.x - 60, this.sink.y - 70);
+        this.tweens.add({ targets: this.sink.c, x: { from: this.sink.x - 6, to: this.sink.x }, duration: 60, repeat: 3 });
+        this.st.noPlate = (this.st.noPlate || 0) + 1;
+      }
       return false;
     },
     plateOut(table) { if (this.dishes && table) table.plates = (table.plates || 0) + 1; },

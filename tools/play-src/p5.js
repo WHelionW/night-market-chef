@@ -879,7 +879,7 @@
       const t = T(this, clamp(x, 100, W - 100), y, s, size || 26, color || '#fff').setOrigin(0.5).setDepth(220);
       this.tweens.add({ targets: t, y: y - 60, alpha: { from: 1, to: 0 }, duration: 1200, ease: 'Cubic.out', onComplete: () => t.destroy() });
     }
-    say(s, x, y) { this.floatTxt(s, x, y, '#fff7e0', 22); Sfx.bad(); }
+    say(s, x, y) { this.lastSay = s; this.floatTxt(s, x, y, '#fff7e0', 22); Sfx.bad(); }
     banner(s, color) {
       // 座位區橫幅：系統黑體，中文逐字換行、優先在標點處斷行；太高再縮小字級。
       const padX = 28, pop = 1.08;

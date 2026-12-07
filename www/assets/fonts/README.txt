@@ -15,7 +15,7 @@ nmbrush.woff — 書法字（v6.0.3：只給鑊氣印章 TB('鑊氣！')；橫�
     python3 tools/v531/signboard.py www/assets/logo.webp <IzumojiUppurui-Regular.ttf> www/assets/btn_open.webp
   結算等級字母 S/A/B/C/D（assets/grade_S.webp 等）同一字型、同一白字黃紅描邊：
     python3 tools/v531/grade_letters.py <IzumojiUppurui-Regular.ttf> www/assets
-  結算招牌「開張大吉！」「今天打烊囉」（assets/sign_open.webp、sign_close.webp）：同一字型與描邊。
-    十六島沒有「烊／囉」，腳本用同字型「火+羊」「口+羅」組成（字型檔仍不進 repo）：
+  結算招牌「開張大吉！」「今日收工」（assets/sign_open.webp、sign_close.webp）：同一字型與描邊。
+    每個字都必須在十六島 cmap 裡（不組合缺字）。打烊不用「烊／囉／啦」（字型沒有）：
     python3 tools/v531/result_sign.py <IzumojiUppurui-Regular.ttf> www/assets
   還原舊版：tools/v531/logo_reggae_lightbox_revert.webp（v5.3.2 Reggae 亮面燈箱）
