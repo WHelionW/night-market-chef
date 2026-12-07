@@ -386,7 +386,7 @@
     const r = x.r, rt = x.rt, G = rt.grade, P = rt.part;
     const bar = (name, v, note) => `<div class="rrow"><span>${name}</span><div class="bar"><i style="width:${Math.round(v * 100)}%"></i></div><small>${note}</small></div>`;
     $('#scr-result').innerHTML = `<div class="panel result"><div class="rbody">
-      <div class="sign brush">${x.cfg.day === 1 ? '開張大吉！' : '今天打烊囉'}</div>
+      <div class="sign"><img src="assets/${x.cfg.day === 1 ? 'sign_open' : 'sign_close'}.webp?v=${D.ASSET_V}" alt="${x.cfg.day === 1 ? '開張大吉！' : '今天打烊囉'}"></div>
       <div class="couplet">${x.cfg.day === 1 ? '歡迎光臨・生意興隆' : '銘謝惠顧・明天請早'}</div><div class="dim">第 ${x.cfg.day} 天 · ${x.cfg.loc.name}</div>
       ${x.cfg.event ? `<div class="evbox">${eventLine(x.cfg.event)}</div>` : ''}
       <div class="grade g${G.g}"><img src="assets/grade_${G.g}.webp?v=${D.ASSET_V}" alt="${G.g}"></div><div class="score-line">評分 ${rt.score}</div><div class="grade-txt">${G.text}</div>
