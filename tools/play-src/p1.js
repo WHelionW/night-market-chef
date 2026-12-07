@@ -146,6 +146,30 @@
     }, extra || {}));
   }
   const TB = (sc, x, y, s, size, color, extra) => T(sc, x, y, s, size, color, Object.assign({ fontFamily: BRUSH, fontStyle: 'normal' }, extra || {}));
+  // 名稱銘牌：全圓角膠囊（出菜盤菜名、流理台乾淨盤…）。T() 預設描邊在縮小後會疊出雙影，這裡不用描邊。
+  function pill(g, x, y, w, h, fill, alpha) {
+    g.fillStyle(fill == null ? 0x3a1606 : fill, alpha == null ? 0.88 : alpha);
+    g.fillRoundedRect(x, y, w, h, h / 2);
+  }
+  function nameBar(sc, x, y, s, size, extra) {
+    extra = extra || {};
+    const h = extra.h || 22, padX = extra.padX != null ? extra.padX : 10;
+    const txt = T(sc, 0, 0, s, size || 14, extra.color || '#fff3d6', Object.assign({ strokeThickness: 0 }, extra.style || {}));
+    txt.setOrigin(0.5);
+    const w = Math.max(h, Math.ceil(txt.width) + padX * 2);
+    const g = sc.add.graphics();
+    pill(g, -w / 2, -h / 2, w, h);
+    const c = sc.add.container(x, y, [g, txt]);
+    if (extra.depth != null) c.setDepth(extra.depth);
+    c.bar = g; c.txt = txt; c.barH = h; c.padX = padX;
+    c.setCaption = (ns, col) => {
+      if (col) txt.setColor(col);
+      txt.setText(ns);
+      const nw = Math.max(h, Math.ceil(txt.width) + padX * 2);
+      g.clear(); pill(g, -nw / 2, -h / 2, nw, h);
+    };
+    return c;
+  }
   const fmt = (n) => Math.round(n).toLocaleString('en-US');
   const fitTo = (img, w, h) => { img.setScale(Math.min(w / img.width, (h || 1e9) / img.height)); return img; };
 

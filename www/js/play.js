@@ -146,6 +146,30 @@
     }, extra || {}));
   }
   const TB = (sc, x, y, s, size, color, extra) => T(sc, x, y, s, size, color, Object.assign({ fontFamily: BRUSH, fontStyle: 'normal' }, extra || {}));
+  // 名稱銘牌：全圓角膠囊（出菜盤菜名、流理台乾淨盤…）。T() 預設描邊在縮小後會疊出雙影，這裡不用描邊。
+  function pill(g, x, y, w, h, fill, alpha) {
+    g.fillStyle(fill == null ? 0x3a1606 : fill, alpha == null ? 0.88 : alpha);
+    g.fillRoundedRect(x, y, w, h, h / 2);
+  }
+  function nameBar(sc, x, y, s, size, extra) {
+    extra = extra || {};
+    const h = extra.h || 22, padX = extra.padX != null ? extra.padX : 10;
+    const txt = T(sc, 0, 0, s, size || 14, extra.color || '#fff3d6', Object.assign({ strokeThickness: 0 }, extra.style || {}));
+    txt.setOrigin(0.5);
+    const w = Math.max(h, Math.ceil(txt.width) + padX * 2);
+    const g = sc.add.graphics();
+    pill(g, -w / 2, -h / 2, w, h);
+    const c = sc.add.container(x, y, [g, txt]);
+    if (extra.depth != null) c.setDepth(extra.depth);
+    c.bar = g; c.txt = txt; c.barH = h; c.padX = padX;
+    c.setCaption = (ns, col) => {
+      if (col) txt.setColor(col);
+      txt.setText(ns);
+      const nw = Math.max(h, Math.ceil(txt.width) + padX * 2);
+      g.clear(); pill(g, -nw / 2, -h / 2, nw, h);
+    };
+    return c;
+  }
   const fmt = (n) => Math.round(n).toLocaleString('en-US');
   const fitTo = (img, w, h) => { img.setScale(Math.min(w / img.width, (h || 1e9) / img.height)); return img; };
 
@@ -1400,7 +1424,7 @@
       const fr0 = r.type === 'fry' && (this.fryers && this.fryers[r.i || 0]); if (fr0 && fr0.food) fr0.foodL.setVisible(true);
       const pu0 = r.type === 'pot' && this.potUnit(r); if (pu0 && pu0.food) pu0.foodL.setVisible(true);
       if (r.type === 'board' && this.coldBoard && this.coldBoard.food) this.coldBoard.foodL.setVisible(true);
-      if (r.type === 'plate') { const p = this.plates[r.i]; if (p && p.dish) { p.img.setAlpha(1); if (p.food) p.food.setVisible(true); if (p.sIcon) p.sIcon.setVisible(true); } }
+      if (r.type === 'plate') { const p = this.plates[r.i]; if (p && p.dish) { p.img.setAlpha(1); if (p.food) p.food.setVisible(true); if (p.sIcon) p.sIcon.setVisible(true); if (p.lbl) p.lbl.setVisible(true); } }
       if (r.type === 'beerslot' && this.beerSlots[r.i] && this.beerSlots[r.i].img) this.beerSlots[r.i].img.setVisible(true);
       if (r.type === 'src' && r.item === 'opener' && this.opener) this.opener.setVisible(true);
     }
@@ -1469,7 +1493,7 @@
         g.add(this.add.image(0, 0, 'plate').setDisplaySize(130, 82));
         const f = this.add.image(0, -8, p.food.texture.key); f.setScale(p.food.scaleX); g.add(f);
         if (p.dish.wokhei) f.setTint(0xffe9a8);
-        p.img.setAlpha(0.35); p.food.setVisible(false); if (p.sIcon) p.sIcon.setVisible(false);
+        p.img.setAlpha(0.35); p.food.setVisible(false); if (p.sIcon) p.sIcon.setVisible(false); if (p.lbl) p.lbl.setVisible(false);
       } else {
         const im = this.add.image(0, 0, this.ghostTex(d));
         const big = r.type === 'wok' || r.type === 'fry' || r.type === 'pot' || r.type === 'board' ? 150 : D.ING[r.item] ? 130 : 96;
@@ -1806,6 +1830,9 @@
       return true;
     }
     putOnPlate(p, dish) {
+      // 舊銘牌／食物不先銷毀的話，再次裝盤會疊出第二塊菜名（T() 描邊在縮小後也會看起來像兩塊牌子）
+      if (p.food) p.food.destroy(); if (p.sIcon) p.sIcon.destroy(); if (p.lbl) p.lbl.destroy();
+      p.food = p.sIcon = p.lbl = null;
       p.dish = dish;
       const pw = p.pw || 100, ph = p.ph || 62, stacked = this.plates.length > 3;
       const im = this.add.image(p.x, p.y - ph * 0.16, dish.img).setDepth(41);
@@ -1819,7 +1846,8 @@
       const nm = D.DISH[dish.key] ? D.DISH[dish.key].name : '亂炒一通';
       // 兩排沒有上方空位寫菜名，疊字會蓋住菜；名稱改在拖曳／上菜時看
       if (!stacked) {
-        p.lbl = T(this, p.x, Math.max(this.L.passTop + 10, p.y - 64), nm, 16, dish.wokhei ? '#ffb02e' : dish.q === '完美' ? '#ffd166' : '#fff').setOrigin(0.5).setDepth(44);
+        const col = dish.wokhei ? '#ffb02e' : dish.q === '完美' ? '#ffd166' : '#fff3d6';
+        p.lbl = nameBar(this, p.x, Math.max(this.L.passTop + 14, p.y - 58), nm, 15, { depth: 44, color: col, h: 22, padX: 10 });
       }
       p.img.setAlpha(1);
       this.tweens.add({ targets: im, scale: { from: im.scale * 1.3, to: im.scale }, duration: 200, ease: 'Back.out' });
@@ -3587,8 +3615,6 @@
       fitTo(s.img, lay.artW, lay.artH);
       s.stack.setPosition(lay.basinX, lay.basinY);
       s.sign.clear();
-      s.sign.fillStyle(0x3a1606, 0.88);
-      s.sign.fillRoundedRect(-lay.plateW / 2, lay.plateY, lay.plateW, lay.plateH, 8);
       s.dirtyBadge.setPosition(lay.badgeX, lay.badgeY);
       s.zone.setPosition(lay.sx, lay.sy - 4);
       s.zone.setSize(lay.zoneW, lay.zoneH);
@@ -3626,11 +3652,14 @@
       const lay = s.lay || this.sinkLayout(s.img);
       s.cleanN.setText(String(d.clean));
       s.cleanN.setColor(d.clean <= 1 ? '#ef4444' : '#ffd166');
-      const gap = 6;
+      const gap = 6, padX = 12, h = 22;
       s.cleanN.setPosition(s.cleanLbl.width + gap, 0);
       const tw = s.cleanLbl.width + gap + s.cleanN.width;
-      // +2：毛筆字視覺偏上，往下挪一點才像在銘牌正中
-      s.labelRow.setPosition(-tw / 2, lay.plateY + lay.plateH / 2 + 2);
+      const bw = Math.max(h, tw + padX * 2);
+      s.sign.clear();
+      pill(s.sign, -bw / 2, lay.plateY, bw, h);
+      // +2：字視覺偏上，往下挪一點才像在銘牌正中
+      s.labelRow.setPosition(-tw / 2, lay.plateY + h / 2 + 2);
       if (d.dirty > 0) {
         // 洗碗機正在洗：紅標寫「清潔中」，並掛在槽頂上方以免蓋住龍頭
         s.dirtyBadge.setText(this.cfg.dishwasher ? '清潔中' : `髒 ${d.dirty}`);

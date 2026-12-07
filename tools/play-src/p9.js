@@ -56,8 +56,6 @@
       fitTo(s.img, lay.artW, lay.artH);
       s.stack.setPosition(lay.basinX, lay.basinY);
       s.sign.clear();
-      s.sign.fillStyle(0x3a1606, 0.88);
-      s.sign.fillRoundedRect(-lay.plateW / 2, lay.plateY, lay.plateW, lay.plateH, 8);
       s.dirtyBadge.setPosition(lay.badgeX, lay.badgeY);
       s.zone.setPosition(lay.sx, lay.sy - 4);
       s.zone.setSize(lay.zoneW, lay.zoneH);
@@ -95,11 +93,14 @@
       const lay = s.lay || this.sinkLayout(s.img);
       s.cleanN.setText(String(d.clean));
       s.cleanN.setColor(d.clean <= 1 ? '#ef4444' : '#ffd166');
-      const gap = 6;
+      const gap = 6, padX = 12, h = 22;
       s.cleanN.setPosition(s.cleanLbl.width + gap, 0);
       const tw = s.cleanLbl.width + gap + s.cleanN.width;
-      // +2：毛筆字視覺偏上，往下挪一點才像在銘牌正中
-      s.labelRow.setPosition(-tw / 2, lay.plateY + lay.plateH / 2 + 2);
+      const bw = Math.max(h, tw + padX * 2);
+      s.sign.clear();
+      pill(s.sign, -bw / 2, lay.plateY, bw, h);
+      // +2：字視覺偏上，往下挪一點才像在銘牌正中
+      s.labelRow.setPosition(-tw / 2, lay.plateY + h / 2 + 2);
       if (d.dirty > 0) {
         // 洗碗機正在洗：紅標寫「清潔中」，並掛在槽頂上方以免蓋住龍頭
         s.dirtyBadge.setText(this.cfg.dishwasher ? '清潔中' : `髒 ${d.dirty}`);
