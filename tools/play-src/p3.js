@@ -21,7 +21,7 @@
       this.btnMute = mk(W - 92, '音', () => { Sfx.setOn(!Sfx.on); this.btnMute.label.setColor(Sfx.on ? '#ffd166' : '#777'); this.cb.onMute && this.cb.onMute(Sfx.on); });
       this.btnMute.label.setColor(Sfx.on ? '#ffd166' : '#777');
       if (this.mode !== 'day') {
-        TB(this, 18, L.hud / 2 - 2, this.mode === 'lesson' ? '教學' : '練習', 34, '#ffd166').setOrigin(0, 0.5).setDepth(201);
+        T(this, 18, L.hud / 2 - 2, this.mode === 'lesson' ? '教學' : '練習', 34, '#ffd166').setOrigin(0, 0.5).setDepth(201);
         this.hudDish = T(this, 110, L.hud / 2 - 2, '', 22, '#fff3d6').setOrigin(0, 0.5).setDepth(201);
         this.btnExit = mk(W - 42, '離開', () => this.cb.onExit && this.cb.onExit(), 64);
         if (this.mode === 'practice') this.btnMenu = mk(W - 170, '換菜', () => this.cb.onPracticeMenu && this.cb.onPracticeMenu(), 64);

@@ -262,7 +262,7 @@
       });
       if (this.mode !== 'day') {
         this.tables.forEach((t, i) => { if (i !== 1) { t.img.setAlpha(0.25); t.disabled = true; } });
-        TB(this, W / 2, L.hud + 40, this.mode === 'lesson' ? '新菜教學' : '練習廚房', 40, '#ffd166').setOrigin(0.5).setDepth(5);
+        T(this, W / 2, L.hud + 40, this.mode === 'lesson' ? '新菜教學' : '練習廚房', 40, '#ffd166').setOrigin(0.5).setDepth(5);
       }
       if (cfg.helper) {
         this.helper = this.fitChar(this.add.image(-60, L.floorY + 12, 'helper'), 'helper').setDepth(31);
@@ -916,7 +916,7 @@
       this.btnMute = mk(W - 92, '音', () => { Sfx.setOn(!Sfx.on); this.btnMute.label.setColor(Sfx.on ? '#ffd166' : '#777'); this.cb.onMute && this.cb.onMute(Sfx.on); });
       this.btnMute.label.setColor(Sfx.on ? '#ffd166' : '#777');
       if (this.mode !== 'day') {
-        TB(this, 18, L.hud / 2 - 2, this.mode === 'lesson' ? '教學' : '練習', 34, '#ffd166').setOrigin(0, 0.5).setDepth(201);
+        T(this, 18, L.hud / 2 - 2, this.mode === 'lesson' ? '教學' : '練習', 34, '#ffd166').setOrigin(0, 0.5).setDepth(201);
         this.hudDish = T(this, 110, L.hud / 2 - 2, '', 22, '#fff3d6').setOrigin(0, 0.5).setDepth(201);
         this.btnExit = mk(W - 42, '離開', () => this.cb.onExit && this.cb.onExit(), 64);
         if (this.mode === 'practice') this.btnMenu = mk(W - 170, '換菜', () => this.cb.onPracticeMenu && this.cb.onPracticeMenu(), 64);
@@ -2606,7 +2606,7 @@
     }
     say(s, x, y) { this.floatTxt(s, x, y, '#fff7e0', 22); Sfx.bad(); }
     banner(s, color) {
-      // 座位區橫幅：系統黑體（PingFang／T()），中文逐字換行、優先在標點處斷行；太高再縮小字級。
+      // 座位區橫幅：系統黑體，中文逐字換行、優先在標點處斷行；太高再縮小字級。
       const padX = 28, pop = 1.08;
       const maxW = Math.floor((W - padX * 2) / pop);
       const topLimit = (this.L.hud || 76) + 8;

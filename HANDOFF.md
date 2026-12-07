@@ -6,12 +6,17 @@
 
 ---
 
-## ⏳ v6.0.3 開店橫幅不溢出＋改回黑體（PR #3，尚未合併）
+## ⏳ v6.0.3 開店橫幅不溢出＋其餘改回黑體（PR #3，尚未合併）
 
 - SW `nmchef-v6-0-4`、`?v=604`、`NM.ASSET_V='604'`（PR #7 預計先佔 603，所以這支用 604）
-- 問題：點「開店」後，座位區橫幅「第 N 天　開店囉！」以及特殊日說明（颱風天／發薪日／廟會大拜拜／網紅直播／停電／評論家突擊）是 60px 書法字、沒有換行，特殊日一句可寬到 1000～1800px，在 720 寬的畫布（iPhone 390×664 等）左右被切掉。書法子集缺字時還會逐字 fallback（例：「加 50%」混用兩種字）。
-- 修正：`tools/play-src/p5.js` 的 `banner()`（再 `bash tools/build-play.sh`）：中文逐字換行、優先在標點處斷行、左右留白、太高就縮小字級；短句（第 1 天）維持 60px 單行。橫幅改走原本的系統黑體（`T()`＝PingFang TC／Noto Sans TC／Microsoft JhengHei），不再用 NMBrush，所以 `%`、數字、標點都同一套字。`nmbrush.woff` 維持 v5.3.4 原檔（鑊氣、結算等級、開張大吉等書法標題不動）。`docs/beta/` 沒動。
-- 測試：`NODE_PATH=… node tests/banner_fit.js`（6 種特殊日 + 普通日 + 第 134／9999 天；390×664、430×932、360 寬 Android、桌面視窗；橫幅 getBounds 必須在畫布內）
+- 問題：點「開店」後，座位區橫幅沒換行會溢出；書法子集缺字時還會逐字 fallback（例：「加 50%」混用兩種字）。擴充子集做出來的「桌」也不好看。
+- 修正：
+  - `banner()` 中文逐字換行、優先在標點處斷行、左右留白、太高就縮小字級（短句維持 60px 單行）；橫幅改系統黑體 `T()`，不再用 NMBrush。
+  - **NMBrush 只留在**：鑊氣印章 `TB('鑊氣！')`、結算招牌「開張大吉／今天打烊囉」（結算其餘先不改）。
+  - 結算 **S/A/B/C/D 等級字母**改成與首頁「熱炒王」同一套字：IZUMOJI 十六島（Uppurui）預先畫成 `grade_S.webp` 等圖片（字型檔不進包，授權不可散布）。
+  - 其餘（topbar、新菜教學、練習廚房 HUD、彈窗、toast、商店、價格按鈕）改系統黑體（PingFang TC／Noto Sans TC／Microsoft JhengHei）；拿掉 DIN Condensed。
+  - `nmbrush.woff` 維持 v5.3.4 原檔（61KB／100 glyphs，含鑊氣與結算已有的字），沒有組合字「桌／丟／趕」。分享卡仍用 `card_sans.woff2`（Noto 黑體子集，不是裝飾字）。`docs/beta/` 沒動。
+- 測試：`NODE_PATH=… node tests/banner_fit.js`（6 種特殊日 + 普通日 + 第 134／9999 天；390×664 等；橫幅 getBounds 必須在畫布內）
 
 ---
 

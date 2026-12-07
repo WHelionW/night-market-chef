@@ -1,4 +1,4 @@
-nmbrush.woff — 書法標題字（v5.3.4 起換回 v5.3 以前的原版；橫幅大標題、結算等級、遊戲內書法字）
+nmbrush.woff — 書法字（v6.0.3：鑊氣印章、結算招牌「開張大吉／今天打烊囉」；橫幅與其他介面改系統黑體 PingFang TC）
 來源：Yuji Boku（Copyright 2021 The Yuji Project Authors, https://github.com/Kinutafontfactory/Yuji ；Google Fonts ofl/yujiboku）
 授權：SIL Open Font License 1.1（全文見 OFL.txt），無保留字型名稱（Reserved Font Name）。
 修改：只保留遊戲用到的字（subset）；「鑊 囉 啤 烊」原字型沒有，用同字型的既有筆畫裁切合併而成。
@@ -15,4 +15,6 @@ nmbrush.woff — 書法標題字（v5.3.4 起換回 v5.3 以前的原版；橫�
   招牌上的小字（現炒／宵夜／營業中／生猛海鮮・冰啤酒）用 Reggae One（OFL，見上）。
   產生腳本 tools/v531/signboard.py（字型請自行從 https://izumoji.robse.jp/download 下載）：
     python3 tools/v531/signboard.py www/assets/logo.webp <IzumojiUppurui-Regular.ttf> www/assets/btn_open.webp
+  結算等級字母 S/A/B/C/D（assets/grade_S.webp 等）同一字型、同一白字黃紅描邊：
+    python3 tools/v531/grade_letters.py <IzumojiUppurui-Regular.ttf> www/assets
   還原舊版：tools/v531/logo_reggae_lightbox_revert.webp（v5.3.2 Reggae 亮面燈箱）

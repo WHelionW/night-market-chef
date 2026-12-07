@@ -881,7 +881,7 @@
     }
     say(s, x, y) { this.floatTxt(s, x, y, '#fff7e0', 22); Sfx.bad(); }
     banner(s, color) {
-      // 座位區橫幅：系統黑體（PingFang／T()），中文逐字換行、優先在標點處斷行；太高再縮小字級。
+      // 座位區橫幅：系統黑體，中文逐字換行、優先在標點處斷行；太高再縮小字級。
       const padX = 28, pop = 1.08;
       const maxW = Math.floor((W - padX * 2) / pop);
       const topLimit = (this.L.hud || 76) + 8;
