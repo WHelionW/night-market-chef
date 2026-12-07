@@ -5,12 +5,13 @@
 
 ---
 
-## ⏳ v6.0.3 開店橫幅不溢出（PR，尚未合併）
+## ⏳ v6.0.3 開店橫幅不溢出＋橫幅字型一致（PR，尚未合併）
 
-- SW `nmchef-v6-0-3`、`?v=603`、`NM.ASSET_V='603'`
+- SW `nmchef-v6-0-4`、`?v=604`、`NM.ASSET_V='604'`
 - 問題：點「開店」後，座位區橫幅「第 N 天　開店囉！」以及特殊日說明（颱風天／發薪日／廟會大拜拜／網紅直播／停電／評論家突擊）是 60px 書法字、沒有換行，特殊日一句可寬到 1000～1800px，在 720 寬的畫布（iPhone 390×664 等）左右被切掉。
 - 修正：只改 `tools/play-src/p5.js` 的 `banner()`（再 `bash tools/build-play.sh`）：中文逐字換行、優先在標點處斷行、左右留白、太高就縮小字級；短句（第 1 天）維持原來 60px 單行。`docs/beta/` 沒動。
-- 測試：`NODE_PATH=… node tests/banner_fit.js`（6 種特殊日 + 普通日 + 第 134／9999 天；390×664、430×932、360 寬 Android、桌面視窗；橫幅 getBounds 必須在畫布內）
+- 字型（同一 PR）：舊 `nmbrush.woff` 子集沒有 `%`、`評／帳／費／：` 等字，橫幅 `font-family: NMBrush, PingFang…` 會逐字 fallback，所以「加 50%」裡「加／50」是書法、`%` 是系統字。已用 `tools/subset_nmbrush.py` 從 Yuji Boku 重做子集（約 61KB→80KB、100→182 glyphs），覆蓋橫幅與剩餘書法 UI；Yuji 沒有的「桌／丟／趕」用同字型部件組合；停電「來電了」拿掉 emoji。v5.3.4 刻意不收的「值／房／練」仍走系統字（練習廚房／練習 HUD）。
+- 測試：`NODE_PATH=… node tests/banner_fit.js`（6 種特殊日 + 普通日 + 第 134／9999 天；390×664、430×932、360 寬 Android、桌面視窗；橫幅 getBounds 必須在畫布內）；`python3 tests/nmbrush_cover.py` 對橫幅用字對 cmap。
 
 ---
 
