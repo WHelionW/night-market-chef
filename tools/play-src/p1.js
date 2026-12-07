@@ -17,17 +17,21 @@
     'bg_market', 'bg_rechao', 'bg_harbor', 'bg_chain', 'bg_hotel', 'luckycat', 'ricecooker', 'cardpay', 'automachine', 'h_cook2', 'h_waiter', 'h_cashier',
     'd_grasstea', 'd_melontea', 'd_goldbeer', 'd_cola',
     'draft_tap', 'draft_fill_0', 'draft_fill_1', 'draft_fill_2', 'draft_fill_3', 'draft_mug', 'sink',
-    'c_uncle_a', 'c_uncle_h', 'c_lady_w'];
+    'c_uncle_a', 'c_uncle_h', 'c_lady_w', 'coldcase'];
   const ASSETS = CORE_KIT.concat(EXTRA_KIT);
   Object.keys(D.SEASON).forEach((s) => ASSETS.push(s));
-  Object.keys(D.ING).forEach((k) => { ['raw', 'ok', 'burnt'].forEach((s) => ASSETS.push(`${k}_${s}`)); if (D.ING[k].fry) ASSETS.push(`${k}_fried`); });
+  Object.keys(D.ING).forEach((k) => {
+    const states = D.ING[k].box === 'cold' ? ['raw', 'ok'] : ['raw', 'ok', 'burnt'];
+    states.forEach((s) => ASSETS.push(`${k}_${s}`));
+    if (D.ING[k].fry) ASSETS.push(`${k}_fried`);
+  });
   D.DISH_ART.forEach((k) => ASSETS.push(`dish_${k}`));
   Object.keys(D.ING).forEach((k) => { if (D.ING[k].box === 'tank') ASSETS.push(`${k}_live`); });
   D.ALL_CHARS.forEach((c) => ['walk', 'sit', 'eat'].forEach((e) => ASSETS.push(`c_${c}_${e}`)));
 
   const ingKeys = (k) => {
     if (!k || !D.ING[k]) return [];
-    const out = [`${k}_raw`, `${k}_ok`, `${k}_burnt`];
+    const out = D.ING[k].box === 'cold' ? [`${k}_raw`, `${k}_ok`] : [`${k}_raw`, `${k}_ok`, `${k}_burnt`];
     if (D.ING[k].fry) out.push(`${k}_fried`);
     if (D.ING[k].box === 'tank') out.push(`${k}_live`);
     return out;
@@ -65,6 +69,7 @@
       if (cfg.fryer || cfg.nFry) { set.add('fryer'); set.add('fbasket'); set.add('oil'); }
       if (cfg.nSteam) { set.add('steamer'); set.add('steamer_lid'); }
       if (cfg.nStew) { set.add('stewpot'); set.add('stewpot_lid'); set.add('claypot'); }
+      if (cfg.nCold) set.add('coldcase');
       if (cfg.helper) set.add('helper');
       if (cfg.waiter) set.add('h_waiter');
       if (cfg.cook2) set.add('h_cook2');
@@ -104,7 +109,7 @@
     ['shrimp', 'squid', 'hardclam', 'oyster', 'cabbage', 'rice', 'chive', 'lamb'].forEach((k) => ingKeys(k).forEach((x) => pri.push(x)));
     (D.DISH_ART || []).forEach((k) => pri.push(`dish_${k}`));
     D.ALL_CHARS.forEach((c) => ['sit', 'eat', 'walk'].forEach((p) => pri.push(`c_${c}_${p}`)));
-    ['fryer', 'fbasket', 'steamer', 'steamer_lid', 'helper', 'h_waiter', 'bg_market'].forEach((k) => pri.push(k));
+    ['fryer', 'fbasket', 'steamer', 'steamer_lid', 'helper', 'h_waiter', 'bg_market', 'coldcase'].forEach((k) => pri.push(k));
     const ordered = [], seen = new Set();
     pri.concat(ASSETS).forEach((k) => { if (k && !have.has(k) && !seen.has(k)) { seen.add(k); ordered.push(k); } });
     return ordered;

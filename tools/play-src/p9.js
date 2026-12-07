@@ -34,7 +34,8 @@
         plateH: 26,
         plateY: landscape ? Math.round(artY + (0.82 - 0.5) * artH - 13) : 16,  // 乾淨盤銘牌在流理台前緣
         badgeX: Math.round(artW / 2) - 4,
-        badgeY: landscape ? Math.round(artY - artH / 2 + 4) : -46,
+        // 橫式流理台：紅標貼在槽頂上方（約 20px 空隙），不要蓋住龍頭／盆
+        badgeY: landscape ? Math.round(artY - artH / 2) - 36 : -46,
         zoneW: Math.max(88, artW),          // 不要比圖更寬，否則會吃到最右出菜盤的點擊／拖放
         zoneH: Math.max(L.passH, artH),
       };
@@ -99,8 +100,11 @@
       const tw = s.cleanLbl.width + gap + s.cleanN.width;
       // +2：毛筆字視覺偏上，往下挪一點才像在銘牌正中
       s.labelRow.setPosition(-tw / 2, lay.plateY + lay.plateH / 2 + 2);
-      if (d.dirty > 0) { s.dirtyBadge.setText(`髒 ${d.dirty}`); s.dirtyBadge.setVisible(true); }
-      else s.dirtyBadge.setVisible(false);
+      if (d.dirty > 0) {
+        // 洗碗機正在洗：紅標寫「清潔中」，並掛在槽頂上方以免蓋住龍頭
+        s.dirtyBadge.setText(this.cfg.dishwasher ? '清潔中' : `髒 ${d.dirty}`);
+        s.dirtyBadge.setVisible(true);
+      } else s.dirtyBadge.setVisible(false);
       s.stack.removeAll(true);
       const n = Math.min(5, d.dirty);
       for (let i = 0; i < n; i++) {

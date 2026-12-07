@@ -13,7 +13,7 @@ const DAY = process.env.DAY === '1'; // 1＝用正式營業的版面（多鍋、
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   await p.goto(URL); await p.waitForFunction(() => window.NMPlay && NMPlay.ready, null, { timeout: 90000 });
   await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForFunction(() => window.NMPlay && NMPlay.ready, null, { timeout: 90000 });
-  await p.evaluate(() => { const S = NMGame.S; NM.DISHES.forEach((d) => { S.owned[d.id] = 1; S.learned[d.id] = 1; }); ['fryer', 'steamer', 'stew'].forEach((k) => { if (k in S.up) S.up[k] = 1; }); S.xp = 30000; S.day = 12; S.menuAll = true; S.locs = NM.LOCS.map((_, i) => i); S.iap.pack_harbor = true; S.hints = Object.assign(S.hints || {}, {}); NMGame.save(); });
+  await p.evaluate(() => { const S = NMGame.S; NM.DISHES.forEach((d) => { S.owned[d.id] = 1; S.learned[d.id] = 1; }); ['fryer', 'steamer', 'stew', 'cold'].forEach((k) => { if (k in S.up) S.up[k] = 1; }); S.xp = 30000; S.day = 12; S.menuAll = true; S.locs = NM.LOCS.map((_, i) => i); S.iap.pack_harbor = true; S.hints = Object.assign(S.hints || {}, {}); NMGame.save(); });
   const dishes = await p.evaluate(() => NM.DISHES.filter((d) => !d.beer && !d.drink && d.station).map((d) => { const P = NM.dishParts(d); return { id: d.id, st: d.station, ing: d.ing, adds: P.adds, seasons: P.seasons, season: P.seasons[0], name: d.name }; }));
   const sleep = (ms) => p.waitForTimeout(ms);
   const toPage = (x, y) => p.evaluate(([x, y]) => { const c = document.querySelector('#stage canvas'), r = c.getBoundingClientRect(), k = r.width / NMPlay.game.config.width; return [r.left + x * k, r.top + y * k]; }, [x, y]);
@@ -24,7 +24,7 @@ const DAY = process.env.DAY === '1'; // 1＝用正式營業的版面（多鍋、
     Object.values(s.pagers || {}).forEach((pg) => { const i = pg.slots.indexOf(q); if (i >= 0 && Math.floor(i / pg.per) !== pg.page) pg.set(Math.floor(i / pg.per)); });
     return { x: q.zone.x, y: q.zone.y };
   }, [k, v]);
-  const unit = (st) => p.evaluate((st) => { const s = NMPlay.scene(); const u = st === 'wok' ? s.woks[0] : st === 'fryer' ? (s.fryers ? s.fryers[0] : s.fryer) : s.pots[st][0]; const z = u.zone; return { x: z.x, y: z.y, state: u.state, p: u.food ? u.food.p : null, pEnd: u.food ? u.food.pEnd : null, shakes: u.food ? u.food.shakes : null, season: u.food ? u.food.season : null, burnt: u.burnt }; }, st);
+  const unit = (st) => p.evaluate((st) => { const s = NMPlay.scene(); const u = st === 'wok' ? s.woks[0] : st === 'fryer' ? (s.fryers ? s.fryers[0] : s.fryer) : st === 'cold' ? s.coldBoard : s.pots[st][0]; const z = u.zone; return { x: z.x, y: z.y, state: u.state, p: u.food ? u.food.p : null, pEnd: u.food ? u.food.pEnd : null, shakes: u.food ? u.food.shakes : null, season: u.food ? u.food.season : null, burnt: u.burnt }; }, st);
   const waitP = async (st, target) => { await p.evaluate(() => NMPlay.setSpeed(3)); for (let i = 0; i < 200; i++) { const u = await unit(st); if (u.p !== null && u.p >= target) break; await sleep(100); } await p.evaluate(() => NMPlay.setSpeed(1)); };
   const res = [];
   for (const d of dishes) {
@@ -57,6 +57,9 @@ const DAY = process.env.DAY === '1'; // 1＝用正式營業的版面（多鍋、
         for (let i = 0; i < 3; i++) await tap(await unit('fryer'));
         r.steps.push('shake' + (await unit('fryer')).shakes);
         if (d.season) { await drag(await binPos(d.season, 'fryer'), await unit('fryer')); r.steps.push('season:' + (await unit('fryer')).season); }
+      } else if (v === 'cold') {
+        await drag(await binPos(d.ing, 'cold'), await unit('cold')); r.steps.push('ing');
+        if (d.season) { await drag(await binPos(d.season, 'cold'), await unit('cold')); r.steps.push('season:' + (await unit('cold')).season); }
       } else {
         await drag(await binPos(d.ing, v), await unit(v)); r.steps.push('ing');
         if (d.season) { await drag(await binPos(d.season, v), await unit(v)); r.steps.push('season'); }

@@ -25,7 +25,7 @@
       const tags = [];
       if (!dish.beer) {
         if (dish.q === '完美') { st.perfect++; } else if (dish.q === '半熟') mult *= 0.7; else mult *= 0.75;
-        if (dish.station !== 'fryer' && dish.tosses < ((D.ING[dish.ing] || {}).toss || 2) && !dish.fried) mult *= 0.85;
+        if (dish.station !== 'fryer' && dish.station !== 'cold' && dish.tosses < ((D.ING[dish.ing] || {}).toss || 2) && !dish.fried) mult *= 0.85;
         if (dish.greasy) { mult *= 0.85; tags.push('油膩'); }
         if (dish.fried) st.fried++;
         if (dish.season) st.season++;
@@ -211,6 +211,13 @@
         chal = this.pickChallenge(reg, order, foods, day);
       }
       if (this.st.parties === 0 && day === 1) order[0] = foods[0];
+      // 熱炒配小菜：有主菜時約四成機會再點一道涼拌（便宜、快、補空檔）
+      const colds = foods.filter((k) => D.DISH[k] && D.DISH[k].station === 'cold');
+      const hasMain = order.some((k) => { const d = D.DISH[k]; return d && !d.beer && !d.drink && d.station !== 'cold'; });
+      if (colds.length && hasMain && order.length < 6 && Math.random() < 0.42) {
+        const extra = this.pickFood(colds.filter((k) => !order.includes(k)).concat(colds));
+        if (extra && !order.includes(extra)) order.push(extra);
+      }
       order.sort((a, b) => !!(D.DISH[a] && D.DISH[a].beer) - !!(D.DISH[b] && D.DISH[b].beer));
       const patW = info.reduce((a, x) => a + (x.pat || 1), 0) / info.length;
       let pat = C.patience(day, order.length) * (cfg.patMul || 1) * patW * rnd(0.94, 1.06);
@@ -432,7 +439,7 @@
         const im = this.add.image(ix, iy, D.dishImg(d));
         if (d.beer) im.setScale((sz * 0.95) / im.height); else im.setScale(Math.min(sz / im.width, sz / im.height));
         parts.push(im);
-        const stB = { fryer: '炸', steamer: '蒸', stew: '燉' }[d.station]; if (stB) parts.push(T(this, ix - sz / 2 + 6, iy - sz / 2 + 7, stB, 14, '#fff', { backgroundColor: '#c1121f', padding: { x: 2, y: 0 }, strokeThickness: 0 }).setOrigin(0.5));
+        const stB = { fryer: '炸', steamer: '蒸', stew: '燉', cold: '小' }[d.station]; if (stB) parts.push(T(this, ix - sz / 2 + 6, iy - sz / 2 + 7, stB, 14, '#fff', { backgroundColor: '#c1121f', padding: { x: 2, y: 0 }, strokeThickness: 0 }).setOrigin(0.5));
         const nm = d.beer ? D.drinkName(o, this.cfg.chilled) : d.name;
         parts.push(T(this, ix, iy + sz / 2 + 7, nm, nm.length > 4 ? 14 : 16, '#3a1606', { stroke: '#ffffff', strokeThickness: 3 }).setOrigin(0.5));
         b.add(parts);
@@ -793,7 +800,8 @@
         const g = this.lastGrade || {};
         this.lessonDone = true;
         this.clearHint();
-        this.setLessonText(g.q === '完美' ? `學會了！做得很完美${g.wokhei ? '，還有鑊氣' : ''}！` : '學會了！下次試著在綠色區間起鍋。');
+        const cold = D.DISH[this.cfg.dish] && D.DISH[this.cfg.dish].station === 'cold';
+        this.setLessonText(g.q === '完美' ? `學會了！做得很完美${g.wokhei ? '，還有鑊氣' : ''}！` : cold ? '學會了！下次記得淋對醬再裝盤。' : '學會了！下次試著在綠色區間起鍋。');
         this.time.delayedCall(1700, () => this.cb.onLessonDone && this.cb.onLessonDone(this.cfg.dish, g));
       }
     }
@@ -842,6 +850,11 @@
           chips.push({ tex: `${d.ing}_raw`, t: D.ING[d.ing].name, ok: !!f });
           if (d.season) chips.push({ tex: d.season, t: D.SEASON[d.season].name, ok: !!(f && f.season === d.season) });
           chips.push({ t: vOf === 'steamer' ? '蒸到綠色' : '燉到綠色', ok: !!(f && f.p >= 1) }, { t: '點一下裝盤', ok: false });
+        } else if (vOf === 'cold') {
+          const u = this.coldBoard, f = u && u.food && u.food.ing === d.ing ? u.food : null;
+          chips.push({ tex: `${d.ing}_ok`, t: D.ING[d.ing].name, ok: !!f });
+          if (d.season) chips.push({ tex: d.season, t: '淋' + D.SEASON[d.season].name, ok: !!(f && f.season === d.season) });
+          chips.push({ t: '點一下裝盤', ok: false });
         } else {
           const w = this.woks.find((x) => x.food && !x.burnt && x.food.ing === d.ing && (!x.food.season || x.food.season === d.season)) || this.woks.find((x) => x.food && x.food.ing === d.ing);
           const f = w ? w.food : null, need = D.ING[d.ing].toss || 2;
