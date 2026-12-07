@@ -192,10 +192,11 @@ ok(D.DISH.d_draft.price / D.DISH.beer.price >= 1.25 && D.DISH.d_draft.price / D.
 ok(D.DRAFT.fillSec >= 2.6 && D.DRAFT.perfect[0] <= 0.72 && (D.DRAFT.perfect[1] - D.DRAFT.perfect[0]) >= 0.2, 'draught perfect window is wider and a bit slower to fill');
 ok(D.DRAFT.ok[0] <= 0.52 && D.DRAFT.ok[1] >= 1.06, 'draught ok window includes grace past a full mug');
 ok(((D.DRAFT.perfect[1] - D.DRAFT.perfect[0]) / (D.DRAFT.slowMul || 1)) * D.DRAFT.fillSec >= 0.55, 'perfect lasts ≥0.55s after the near-top slowdown');
-ok(/draftBody/.test(p9) && /t\.liq/.test(p9) && !/draftFillKey/.test(p9), 'draught mug uses continuous liquid aligned to the green band');
+ok(/draftBody/.test(p9) && /setCrop/.test(p9) && /draft_fill_3/.test(p9) && /draftFillTex/.test(p9) && !/draftFillKey/.test(p9) && !/fillStyle\(0xe08a10/.test(p9), 'draught mug reveals painted fill_3 with a crop, no flat orange fill');
+ok(/artW \* 0\.58/.test(p9) && /artW \* 0\.42/.test(p9) && /-artW \* 0\.18/.test(p9) && /artW \* 0\.28, -6/.test(p9), 'tap card mug+tap keep original main size and position');
 ok(/draftShowStage/.test(p9) && /state = 'pouring'/.test(p9) && /拉霸 按住倒/.test(p9), 'draught pour fills a large mug on a reserved beer slot; tap card is hold-only');
 ok(/看中間杯子倒到綠線/.test(p3) && /把中間的生啤酒拖給客人/.test(p3), 'draft / draftserve hints point at the center mug');
-ok(/看中間杯子倒到綠線/.test(p2), 'drinks-view tip points at the center mug');
+ok(/看中間杯子倒到綠線/.test(p2) && /wordWrap/.test(p2) && /gapW/.test(p2), 'drinks-view tip wraps in the gap between tap and opener');
 ok(/b\.state === 'pouring'/.test(p4) && /這裡正在倒生啤/.test(p4), 'pouring slot blocks bottles and drag');
 ok(/on\('pointercancel', holdUp\)/.test(p4), 'hold release also fires on pointercancel');
 ok(!D.isChilled({ fridge: 0 }) && D.isChilled({ fridge: 1 }) && D.isChilled({ fridgeLv: 2 }), 'chilled pricing at fridge ≥1');

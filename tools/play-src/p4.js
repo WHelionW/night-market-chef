@@ -766,7 +766,8 @@
     clearBeer(b) {
       if (this.draft && (this.draft.slot === b || b.state === 'pouring')) {
         const t = this.draft;
-        t.pouring = false; t.f = 0; t.stage = t.mug = t.liq = t.band = t.slot = null;
+        t.pouring = false; t.f = 0;
+        this.draftClearRefs();
         if (t.tap) t.tap.clearTint();
       }
       b.state = null; b.draft = null;

@@ -142,35 +142,33 @@ fs.mkdirSync(OUT, { recursive: true });
     const hi = check(P.perfect[1]);
     const mid = check((P.perfect[0] + P.perfect[1]) / 2);
     const t = s.draft;
+    const artW = t.w - 10, artH = t.h - 28;
+    const mini = t.mini;
+    const mainMugScale = mini ? Math.min((artW * 0.58) / mini.width, (artH - 4) / mini.height) : 0;
+    const mainTapScale = t.tap ? Math.min((artW * 0.42) / t.tap.width, artH / t.tap.height) : 0;
     return {
       lo, hi, mid,
       loOk: Math.abs(lo.fillTop - lo.y1) < 1.5,
       hiOk: Math.abs(hi.fillTop - hi.y0) < 1.5,
       midIn: mid.fillTop < mid.y1 && mid.fillTop > mid.y0,
-      centerMug: !!(t.stage && t.mug && t.band && t.slot && t.slot.state === 'pouring'),
+      centerMug: !!(t.stage && t.mug && t.filled && t.filled.isCropped && t.marks && t.slot && t.slot.state === 'pouring'),
+      painted: !!(t.filled && t.filled.texture && /draft_fill_3|draft_mug/.test(t.filled.texture.key) && !t.liq),
       mugX: t.stage ? +t.stage.x.toFixed(1) : null,
       tapX: +t.x.toFixed(1),
       mugH: t.mug ? +t.mug.displayHeight.toFixed(1) : 0,
       split: t.stage && Math.abs(t.stage.x - t.x) > 80,
+      miniScale: mini ? +mini.scaleX.toFixed(4) : 0,
+      tapScale: t.tap ? +t.tap.scaleX.toFixed(4) : 0,
+      miniX: mini ? +mini.x.toFixed(1) : null,
+      tapCardX: t.tap ? +t.tap.x.toFixed(1) : null,
+      mainMugScale: +mainMugScale.toFixed(4),
+      mainTapScale: +mainTapScale.toFixed(4),
+      miniOk: !!(mini && Math.abs(mini.scaleX - mainMugScale) < 0.002 && Math.abs(mini.x - (-artW * 0.18)) < 0.6),
+      tapOk: !!(t.tap && Math.abs(t.tap.scaleX - mainTapScale) < 0.002 && Math.abs(t.tap.x - artW * 0.28) < 0.6),
     };
   });
 
-  // 截圖：中間大杯子液面停在綠帶（390×844）
-  await p.evaluate(() => {
-    const s = NMPlay.scene(), P = NM.DRAFT;
-    s.children.list.slice().forEach((o) => { if (o.depth === 220 && o.destroy) o.destroy(); });
-    if (!s.draft.mug) {
-      s.beerSlots.forEach((b) => { if (b.state) s.clearBeer(b); });
-      s.pourStart();
-    }
-    s.draft.f = (P.perfect[0] + P.perfect[1]) / 2;
-    s.drawDraft();
-  });
-  await p.waitForTimeout(80);
-  const fullPath = `${OUT}/draft_pour_band_390x844.png`;
-  await p.screenshot({ path: fullPath });
-
-  const clip = await p.evaluate(() => {
+  const mugClip = () => p.evaluate(() => {
     const s = NMPlay.scene();
     const c = document.querySelector('#stage canvas').getBoundingClientRect();
     const k = c.width / 720;
@@ -186,8 +184,71 @@ fs.mkdirSync(OUT, { recursive: true });
     height = Math.min(height, 844 - y);
     return { x, y, width, height };
   });
+  const tapClip = () => p.evaluate(() => {
+    const s = NMPlay.scene();
+    const c = document.querySelector('#stage canvas').getBoundingClientRect();
+    const k = c.width / 720;
+    const t = s.draft, pad = 8;
+    let x = Math.floor(c.left + (t.x - t.w / 2) * k - pad);
+    let y = Math.floor(c.top + (t.y - t.h / 2) * k - pad);
+    let width = Math.ceil(t.w * k + pad * 2);
+    let height = Math.ceil(t.h * k + pad * 2);
+    if (x < 0) { width += x; x = 0; }
+    if (y < 0) { height += y; y = 0; }
+    width = Math.min(width, 390 - x);
+    height = Math.min(height, 844 - y);
+    return { x, y, width, height };
+  });
+  const setFill = (f) => p.evaluate((f) => {
+    const s = NMPlay.scene();
+    s.children.list.slice().forEach((o) => { if (o.depth === 220 && o.destroy) o.destroy(); });
+    if (!s.draft.mug) {
+      s.beerSlots.forEach((b) => { if (b.state) s.clearBeer(b); });
+      s.pourStart();
+    }
+    s.draft.f = f;
+    s.drawDraft();
+  }, f);
+
+  await setFill(0.45);
+  await p.waitForTimeout(80);
+  const midFullPath = `${OUT}/draft_pour_mid_390x844.png`;
+  await p.screenshot({ path: midFullPath });
+  const midClosePath = `${OUT}/draft_pour_mid_closeup_390x844.png`;
+  await p.screenshot({ path: midClosePath, clip: await mugClip() });
+
+  const perfectF = await p.evaluate(() => (NM.DRAFT.perfect[0] + NM.DRAFT.perfect[1]) / 2);
+  await setFill(perfectF);
+  await p.waitForTimeout(80);
+  const fullPath = `${OUT}/draft_pour_band_390x844.png`;
+  await p.screenshot({ path: fullPath });
   const closePath = `${OUT}/draft_pour_band_closeup_390x844.png`;
-  await p.screenshot({ path: closePath, clip });
+  await p.screenshot({ path: closePath, clip: await mugClip() });
+  const tapCardPath = `${OUT}/draft_pour_tapcard_390x844.png`;
+  await p.screenshot({ path: tapCardPath, clip: await tapClip() });
+
+  const hintBox = await p.evaluate(() => {
+    const s = NMPlay.scene();
+    const texts = [];
+    const walk = (o) => {
+      if (!o) return;
+      if (o.type === 'Text' && o.text && /生啤|瓶裝|倒到綠線/.test(o.text)) texts.push(o);
+      if (o.list) o.list.forEach(walk);
+    };
+    walk({ list: s.children.list });
+    const tip = texts.sort((a, b) => a.y - b.y)[0];
+    const tap = s.draft;
+    if (!tip) return { ok: false, reason: 'no tip' };
+    const b = tip.getBounds();
+    const tapRight = tap.x + tap.w / 2 + 4;
+    const openLeft = (720 - 68) - tap.w / 2;
+    return {
+      text: tip.text,
+      x: +b.x.toFixed(1), w: +b.width.toFixed(1), y: +b.y.toFixed(1), h: +b.height.toFixed(1),
+      tapRight, openLeft,
+      ok: b.x >= tapRight - 8 && (b.x + b.width) <= openLeft + 8,
+    };
+  });
 
   const holds = [0.80, 1.20, 1.60, 2.40, 3.10, 3.70];
   const results = [];
@@ -349,8 +410,11 @@ fs.mkdirSync(OUT, { recursive: true });
   const lines = [];
   lines.push(`DRAFT ${JSON.stringify(meta.P)}`);
   lines.push(`perfect window seconds: before ${meta.linBefore.toFixed(3)}s  after linear ${meta.linAfter.toFixed(3)}s  after slow ${meta.slowAfter.toFixed(3)}s`);
-  lines.push(`align loOk=${align.loOk} hiOk=${align.hiOk} midIn=${align.midIn} centerMug=${align.centerMug} split=${align.split} mugH=${align.mugH} ${JSON.stringify({ lo: align.lo, hi: align.hi, mid: align.mid, mugX: align.mugX, tapX: align.tapX })}`);
-  if (!align.loOk || !align.hiOk || !align.midIn || !align.centerMug || !align.split || align.mugH < 140) fail++;
+  lines.push(`align loOk=${align.loOk} hiOk=${align.hiOk} midIn=${align.midIn} centerMug=${align.centerMug} painted=${align.painted} split=${align.split} mugH=${align.mugH} miniOk=${align.miniOk} tapOk=${align.tapOk} ${JSON.stringify({ lo: align.lo, hi: align.hi, mid: align.mid, mugX: align.mugX, tapX: align.tapX, miniScale: align.miniScale, mainMugScale: align.mainMugScale, tapScale: align.tapScale, mainTapScale: align.mainTapScale })}`);
+  if (!align.loOk || !align.hiOk || !align.midIn || !align.centerMug || !align.painted || !align.split || align.mugH < 140) fail++;
+  if (!align.miniOk || !align.tapOk) fail++;
+  lines.push(`${hintBox.ok ? 'OK' : 'FAIL'} hint in gap ${JSON.stringify(hintBox)}`);
+  if (!hintBox.ok) fail++;
   results.forEach((r, i) => {
     const exp = expectMap[i];
     const got = r.overflow ? 'overflow' : (r.slot || r.gradeFn);
@@ -385,9 +449,9 @@ fs.mkdirSync(OUT, { recursive: true });
   lines.push(`${fridgeWide ? 'OK' : 'FAIL'} fridge buttons ${JSON.stringify(fridgeBtns)} (before beer ${JSON.stringify(beforeBtns.fridge.beer)})`);
   if (errs.length) { fail++; lines.push('pageErrors ' + errs.join(' | ')); }
   else lines.push('pageErrors=0');
-  const shots = [fullPath, closePath, pouredPath, servedPath, coexistPath, cratePanelPath, crateClosePath, fridgePanelPath, fridgeClosePath, `${OUT}/draft_pour_after_hold_390x844.png`];
+  const shots = [fullPath, closePath, midFullPath, midClosePath, tapCardPath, pouredPath, servedPath, coexistPath, cratePanelPath, crateClosePath, fridgePanelPath, fridgeClosePath, `${OUT}/draft_pour_after_hold_390x844.png`];
   lines.push(`shots ${shots.join(' ')}`);
-  const summary = { fail, meta, results, align, poured, served, blocked, coexist, liveHold, crateBtns, fridgeBtns, beforeBtns, errs, shots };
+  const summary = { fail, meta, results, align, hintBox, poured, served, blocked, coexist, liveHold, crateBtns, fridgeBtns, beforeBtns, errs, shots };
   fs.writeFileSync(`${OUT}/draft_pour_log.json`, JSON.stringify(summary, null, 2));
   console.log(lines.join('\n'));
   console.log(JSON.stringify(summary));
