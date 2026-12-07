@@ -2606,9 +2606,61 @@
     }
     say(s, x, y) { this.floatTxt(s, x, y, '#fff7e0', 22); Sfx.bad(); }
     banner(s, color) {
-      const t = TB(this, W / 2, this.L.kTop - 170, s, 60, color || '#fff', { stroke: '#3a1606', strokeThickness: 10 }).setOrigin(0.5).setDepth(230).setScale(0.3);
-      this.tweens.add({ targets: t, scale: 1, duration: 300, ease: 'Back.out' });
-      this.tweens.add({ targets: t, alpha: 0, delay: 1300, duration: 400, onComplete: () => t.destroy() });
+      // 座位區橫幅：中文沒有空格，逐字換行並優先在標點處斷行；太高再縮小字級。
+      const padX = 28, pop = 1.08;
+      const maxW = Math.floor((W - padX * 2) / pop);
+      const topLimit = (this.L.hud || 76) + 8;
+      const botLimit = this.L.kTop - 8;
+      const maxH = Math.max(72, botLimit - topLimit);
+      const brk = /[：:，,、。；;！!？?\s]/;
+      const wrapCjk = (text, obj) => {
+        const ctx = obj.context;
+        const limit = Math.max(40, (obj.style && obj.style.wordWrapWidth) || maxW);
+        const lines = [];
+        String(text).split(/\n/).forEach((para) => {
+          let line = '';
+          for (let i = 0; i < para.length; i++) {
+            const ch = para[i];
+            const trial = line + ch;
+            if (line && ctx.measureText(trial).width > limit) {
+              let cut = -1;
+              for (let j = line.length - 1; j > Math.floor(line.length * 0.35); j--) {
+                if (brk.test(line[j])) { cut = j + 1; break; }
+              }
+              if (cut > 0) { lines.push(line.slice(0, cut).trimEnd()); line = line.slice(cut) + ch; }
+              else { lines.push(line); line = ch; }
+            } else line = trial;
+          }
+          if (line) lines.push(line);
+        });
+        return lines;
+      };
+      const mk = (sz) => {
+        const stroke = Math.max(6, Math.round(sz / 6));
+        return TB(this, W / 2, this.L.kTop - 170, s, sz, color || '#fff', {
+          stroke: '#3a1606', strokeThickness: stroke, align: 'center',
+          wordWrap: { width: Math.max(80, maxW - stroke), useAdvancedWrap: true, callback: wrapCjk },
+        }).setOrigin(0.5).setDepth(230);
+      };
+      let size = 60, t = mk(size);
+      t.setName('nmBanner');
+      const tooTall = () => t.height > maxH + 2 || t.height > size * 2.85;
+      while (size > 28 && (t.width > maxW + 2 || tooTall())) {
+        t.destroy();
+        size -= 2;
+        t = mk(size);
+        t.setName('nmBanner');
+      }
+      let y = this.L.kTop - 170;
+      const hh = t.height;
+      if (y - hh / 2 < topLimit) y = topLimit + hh / 2;
+      if (y + hh / 2 > botLimit) y = Math.max(topLimit + hh / 2, botLimit - hh / 2);
+      t.setPosition(W / 2, y);
+      this._banner = t;
+      t.setScale(0.3);
+      const backOut = (v) => { v = v - 1; const o = 0.7; return v * v * ((o + 1) * v + o) + 1; };
+      this.tweens.add({ targets: t, scale: 1, duration: 300, ease: backOut });
+      this.tweens.add({ targets: t, alpha: 0, delay: 1300, duration: 400, onComplete: () => { if (this._banner === t) this._banner = null; t.destroy(); } });
     }
 
     // ---------- 主迴圈 ----------
