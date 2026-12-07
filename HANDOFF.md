@@ -6,6 +6,14 @@
 
 ---
 
+## v6.0.3 裝盤拖放（尚未上線）
+
+- SW `nmchef-v6-0-3`、`?v=603`、`NM.ASSET_V='603'`；`/beta/` 沒動
+- 修正：熟菜拖到盤子「有時放不下去」（出菜檯熱區太窄、鍋具熱區吃掉對準盤子的放開、滿盤蓋住空盤、第二指誤觸取消拖曳、拒絕時沒提示／沒彈回）
+- 測試：`node tests/plate_drop.js` 13/13；`node tests/e2e_dishes.js` 51/51、pageErrors=0
+
+---
+
 ## ✅ v6.0.2 已上線（2026-12-06 凌晨 3:45 左右，台北時間）
 
 - SW `nmchef-v6-0-2`、`?v=602`、`NM.ASSET_V='602'`，commit `2172757`；線上 sw.js 與 meta/data/style/index/sw md5 已核對；`/beta/` 沒動
