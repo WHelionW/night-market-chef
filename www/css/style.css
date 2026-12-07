@@ -1,6 +1,6 @@
 /* 台式熱炒王 v3 — 木頭招牌 + 紅燈籠風格 + 書法標題 */
 /* 書法標題字（v5.3.4 起換回 v5.3 以前的原版）：Yuji Boku 子集（SIL OFL 1.1，見 assets/fonts/OFL.txt、README.txt）；子集沒有的字自動用系統字（PingFang TC／Noto Sans TC）。首頁招牌與「開店！」是十六島預先畫好的圖片 */
-@font-face { font-family: "NMBrush"; src: url(../assets/fonts/nmbrush.woff?v=609) format("woff"); font-display: swap; }
+@font-face { font-family: "NMBrush"; src: url(../assets/fonts/nmbrush.woff?v=612) format("woff"); font-display: swap; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #1a0d08; color: #fff3dc;
   font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif; user-select: none; -webkit-user-select: none; touch-action: none; }
@@ -455,3 +455,48 @@ body[data-theme="neon"] .screen:not(#scr-title), body[data-theme="retro"] .scree
 .item > .grow { flex: 1 1 0; min-width: 0; }
 .item:has(> .req) { flex-wrap: wrap; }
 .item > .req { flex: 1 0 100%; order: 3; margin: 2px 0 0; padding-left: 84px; white-space: normal; font-size: 12px; line-height: 1.35; }   /* 解鎖條件放到卡片下方一整行 */
+
+/* v6.0.8：捲動內容必須被圓角框裁切。
+ * iPhone Safari：子層設 -webkit-overflow-scrolling:touch 時，父層 overflow:hidden + border-radius 常常裁不到
+ * （結算面板捲到一半，金幣／金額會畫在白鋁框上面）。作法：框自己 overflow:hidden + mask 強制裁切，
+ * 內層再 overflow-y:auto；padding 對齊 inset 鋁框（約 6.5px），底部按鈕不要被內容蓋住。 */
+#scr-result, #scr-shop, #scr-loc, #scr-missions { overflow: hidden; min-height: 0; }
+.panel.result {
+  min-height: 0; max-height: 100%; padding: 7px; overflow: hidden;
+  isolation: isolate; transform: translateZ(0);
+}
+.result .rclip {
+  flex: 1 1 auto; min-height: 0; overflow: hidden; display: flex; flex-direction: column;
+  border-radius: 5px 5px 0 0; isolation: isolate; contain: paint; transform: translateZ(0);
+  -webkit-mask-image: linear-gradient(#fff 0 100%); mask-image: linear-gradient(#fff 0 100%);
+}
+.result .rbody {
+  flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto;
+  -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-y;
+}
+.result .rfoot {
+  flex: 0 0 auto; margin: 0; position: relative; z-index: 2;
+  border-radius: 0 0 5px 5px;
+}
+.modal-box, .mock-box {
+  overflow: hidden; min-height: 0; display: flex; flex-direction: column;
+  isolation: isolate; transform: translateZ(0);
+}
+.modal-box .mclip, .mock-box .mclip {
+  flex: 1 1 auto; min-height: 0; overflow: hidden; display: flex; flex-direction: column;
+  border-radius: 6px; isolation: isolate; contain: paint; transform: translateZ(0);
+  -webkit-mask-image: linear-gradient(#fff 0 100%); mask-image: linear-gradient(#fff 0 100%);
+}
+.modal-box .mbody, .mock-box .mbody {
+  flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto;
+  -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-y;
+}
+.modal-box .modal-btns, .mock-box .mock-btns { flex: 0 0 auto; position: relative; z-index: 2; margin-top: 10px; }
+.topbar, .tabs { position: relative; z-index: 2; }
+.tabs { background: linear-gradient(rgba(255,255,255,.35), rgba(255,255,255,.35)), var(--paper) repeat, #ece6da; }
+.sclip {
+  flex: 1 1 auto; min-height: 0; overflow: hidden; display: flex; flex-direction: column;
+  isolation: isolate; contain: paint; transform: translateZ(0);
+  -webkit-mask-image: -webkit-radial-gradient(circle, #fff, #fff); mask-image: radial-gradient(circle, #fff, #fff);
+}
+.scroll { flex: 1 1 auto; min-height: 0; overscroll-behavior: contain; -webkit-overflow-scrolling: auto; }

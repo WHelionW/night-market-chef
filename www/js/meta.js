@@ -155,7 +155,7 @@
   function toast(msg, ms = 1700) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms); }
   function modal(o) {
     const m = $('#modal'); m.classList.remove('hidden');
-    m.innerHTML = `<div class="modal-box"><h3>${o.title || ''}</h3><div class="mbody">${o.body || ''}</div><div class="modal-btns"></div></div>`;
+    m.innerHTML = `<div class="modal-box"><h3>${o.title || ''}</h3><div class="mclip"><div class="mbody">${o.body || ''}</div></div><div class="modal-btns"></div></div>`;
     const box = $('.modal-btns', m);
     (o.buttons || [{ text: '好' }]).forEach((b) => {
       const el = document.createElement('button'); el.className = 'btn ' + (b.cls || ''); el.innerHTML = b.text;
@@ -387,7 +387,7 @@
     lastRes = x;
     const r = x.r, rt = x.rt, G = rt.grade, P = rt.part;
     const bar = (name, v, note) => `<div class="rrow"><span>${name}</span><div class="bar"><i style="width:${Math.round(v * 100)}%"></i></div><small>${note}</small></div>`;
-    $('#scr-result').innerHTML = `<div class="panel result"><div class="rbody">
+    $('#scr-result').innerHTML = `<div class="panel result"><div class="rclip"><div class="rbody">
       <div class="sign brush">${x.cfg.day === 1 ? '開張大吉！' : '今天打烊囉'}</div>
       <div class="couplet">${x.cfg.day === 1 ? '歡迎光臨・生意興隆' : '銘謝惠顧・明天請早'}</div><div class="dim">第 ${x.cfg.day} 天 · ${x.cfg.loc.name}</div>
       ${x.cfg.event ? `<div class="evbox">${eventLine(x.cfg.event)}</div>` : ''}
@@ -415,7 +415,7 @@
       ${(x.newDishes || []).length && !x.rankUp ? `<div class="unlock">新食譜解鎖：${x.newDishes.join('、')}</div>` : ''}
       ${x.regLine || ''}
       ${x.rankUp ? `<div class="unlock">升級成「${x.rankUp.name}」！${x.newDishes.length ? `<br>新食譜解鎖：${x.newDishes.join('、')}` : ''}${x.newUps.length ? `<br>新升級：${x.newUps.join('、')}` : ''}${x.newLocs.length ? `<br>可以搬到：${x.newLocs.join('、')}` : ''}</div>` : ''}
-      </div><div class="rfoot rfoot2">
+      </div></div><div class="rfoot rfoot2">
         <button class="sbtn primary" data-act="next">${uico('wok')}開下一天</button>
         ${!x.doubled && x.envAmt ? `<button class="sbtn ad envelope" data-act="double">${uico('tv')}${premium() ? '尊榮紅包' : '看廣告拆紅包'} 營業額 +${Math.round(x.envPct * 100)}%<b>+$${fmt(x.envAmt)}</b></button>` : ''}
         ${!x.doubled && !x.envAmt && x.envReward ? `<button class="sbtn ad" data-act="double">${uico('tv')}${premium() ? '尊榮好禮' : '看廣告'}：${D.AD_REWARDS.find((q) => q.id === x.envReward).name}<b>${D.AD_REWARDS.find((q) => q.id === x.envReward).desc}</b></button>` : ''}
@@ -616,7 +616,7 @@
       body += `<div class="sec">店面主題</div><div class="card themes">${D.THEMES.map((t) => `<button class="btn small ${S.theme === t.id ? 'gold' : 'ghost'}" data-settheme="${t.id}" ${hasTheme(t.id) ? '' : 'disabled'}>${t.name}</button>`).join('')}</div>`;
       body += `<button class="btn ghost wide" data-act="restore">恢復購買</button><p class="dim center">所有內購都不影響公平：不買也能玩到全部內容，只是慢一點。</p>`;
     }
-    $('#scr-shop').innerHTML = header('升級商店') + `<div class="tabs">${TABS.map(([k, n]) => `<button data-tab="${k}" class="${shopTab === k ? 'on' : ''}">${n}${k === 'iap' && !checkinState().done ? '<span class="dot"></span>' : ''}</button>`).join('')}</div><div class="scroll">${body}</div>`;
+    $('#scr-shop').innerHTML = header('升級商店') + `<div class="tabs">${TABS.map(([k, n]) => `<button data-tab="${k}" class="${shopTab === k ? 'on' : ''}">${n}${k === 'iap' && !checkinState().done ? '<span class="dot"></span>' : ''}</button>`).join('')}</div><div class="sclip"><div class="scroll">${body}</div></div>`;
     show('shop');
   }
   function signatureDish() { let best = null, n = 4; Object.entries(S.dishStats || {}).forEach(([k, v]) => { const dd = D.DISH[k]; if (dd && !dd.drink && !dd.beer && v.n > n) { n = v.n; best = k; } }); return best; }
@@ -671,7 +671,7 @@
       return `<div class="card ${lockR && !own ? 'lock' : ''}"><div class="locpic" style="background-image:url(assets/${l.bg}.webp)${l.tint !== 0xffffff ? ';filter:sepia(.25) saturate(1.2)' : ''}"></div><div class="item"><div class="grow"><h4>${l.name}</h4><div class="dim">${l.desc}<br>售價 x${l.price} · 客人 x${l.rate} · 目標 x${l.tm}</div>${l.rank > rankIdx() && !own ? `<div class="req">需要階級「${D.RANKS[l.rank].name}」</div>` : ''}${!own && D.CRITIC_GATE[i] ? `<div class="req ${lockC ? '' : 'ok'}">美食評論家好評 ${Math.min(criticOk(), D.CRITIC_GATE[i])}/${D.CRITIC_GATE[i]} 次${lockC ? '（她會來店裡試吃：別送錯、火候抓完美）' : ' ✓'}</div>` : ''}</div>
         ${cur ? '<span class="done">營業中</span>' : own ? `<button class="btn small" data-locgo="${i}">搬過去</button>` : `<button class="btn gold small" data-locbuy="${i}" ${lockR || S.coins < l.cost ? 'disabled' : ''}>${coin}${fmt(l.cost)}</button>`}</div></div>`;
     }).join('');
-    $('#scr-loc').innerHTML = header('店面') + `<div class="scroll">${body}</div>`;
+    $('#scr-loc').innerHTML = header('店面') + `<div class="sclip"><div class="scroll">${body}</div></div>`;
     show('loc');
   }
   function renderMissions() {
@@ -682,7 +682,7 @@
         ${got ? '<span class="done">已領</span>' : `<button class="btn small ${done ? 'gold' : ''}" data-claim="${i}" ${done ? '' : 'disabled'}>領取</button>`}</div></div>`;
     }).join('');
     const ach = D.ACH.map((a) => `<div class="card ${S.ach[a.id] ? '' : 'lock'}"><div class="item"><div class="grow"><h4>${S.ach[a.id] ? '✓ ' : ''}${a.name}</h4><div class="dim">${a.desc} · $${fmt(a.coins)}</div></div></div></div>`).join('');
-    $('#scr-missions').innerHTML = header('任務') + `<div class="scroll"><div class="sec">今日任務</div>${ms}<div class="sec">成就（${Object.keys(S.ach).length}/${D.ACH.length}）· 總星數 ${totalStars()}</div>${ach}</div>`;
+    $('#scr-missions').innerHTML = header('任務') + `<div class="sclip"><div class="scroll"><div class="sec">今日任務</div>${ms}<div class="sec">成就（${Object.keys(S.ach).length}/${D.ACH.length}）· 總星數 ${totalStars()}</div>${ach}</div></div>`;
     show('missions');
   }
   function showHelp() {

@@ -32,6 +32,9 @@ ok(/`\$\{k\}_live`/.test(p2) && /'tank'/.test(p2), 'tank bins draw tank art + li
 ok(/D\.ING\[r\.item\] \? `\$\{r\.item\}_raw`/.test(p4), 'drag ghost uses prepared portion');
 ok(/basket\.add\(\[bImg, foodL\]\)/.test(p2), 'fryer food drawn in front of mesh');
 ok(/cancelDrag/.test(p4) && /pointerupoutside/.test(p4) && /sweepStuckDrag/.test(p4), 'drag has cancel, pointerupoutside and safety reset');
+ok(/plateAt/.test(p4) && /resolvePlate/.test(p4), 'plate drop uses plateAt + resolvePlate (empty-plate fallback)');
+ok(/第二指/.test(p4) && /q\.id === this\.drag\.id/.test(p4), 'extra finger during drag is ignored');
+ok(/inStation/.test(p4) && /workTop \+ 6/.test(p4), 'station drop zones clip at pass shelf');
 
 // 1b) v4b 升級、店面、飲料、菜色圖示
 const tabs = D.SHOP_TABS.map((t) => t[0]);

@@ -110,8 +110,11 @@
     havePlate(silent) {
       const d = this.dishes; if (!d) return true;
       if (d.clean > 0) { d.clean--; this.refreshSink(); return true; }
-      if (!silent) { this.say('沒有乾淨的盤子！點洗碗槽洗碗', this.sink.x - 60, this.sink.y - 70); this.tweens.add({ targets: this.sink.c, x: { from: this.sink.x - 6, to: this.sink.x }, duration: 60, repeat: 3 }); }
-      this.st.noPlate = (this.st.noPlate || 0) + 1;
+      if (!silent) {
+        this.say('沒有乾淨的盤子！點洗碗槽洗碗', this.sink.x - 60, this.sink.y - 70);
+        this.tweens.add({ targets: this.sink.c, x: { from: this.sink.x - 6, to: this.sink.x }, duration: 60, repeat: 3 });
+        this.st.noPlate = (this.st.noPlate || 0) + 1;
+      }
       return false;
     },
     plateOut(table) { if (this.dishes && table) table.plates = (table.plates || 0) + 1; },

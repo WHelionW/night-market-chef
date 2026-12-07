@@ -74,13 +74,14 @@
       if (!u.food) { this.say(`把食材拖進${u.sp.name}`, u.x, u.y - 120 * u.sz); return; }
       if (u.burnt) { this.say(`${u.sp.burnTxt}拖去垃圾桶`, u.x, u.y - 120 * u.sz); Sfx.bad(); return; }
       if (u.food.p < 0.8) { this.say('還沒好，再等一下', u.x, u.y - 120 * u.sz); return; }
-      const p = this.plates.find((q) => !q.dish);
-      if (!p) { this.say('出菜盤滿了', u.x, u.y - 120 * u.sz); return; }
+      const p = this.resolvePlate();
+      if (!p || p.dish) { this.say('出菜盤滿了', u.x, u.y - 120 * u.sz); return; }
       this.platePot(u, p);
     },
     platePot(u, p) {
       if (u.burnt) { this.say(`${u.sp.burnTxt}倒進垃圾桶`, u.x, u.y - 120 * u.sz); return false; }
-      if (p.dish) { this.say('這個盤子有菜了', p.x, p.y - 60); return false; }
+      p = this.resolvePlate(p);
+      if (!p || p.dish) { this.say(this.plates.every((q) => q.dish) ? '出菜盤滿了' : '這個盤子有菜了', (p || this.plates[0]).x, (p || this.plates[0]).y - 60); return false; }
       const f = u.food; if (!f) return false;
       if (f.p < 0.8) { this.say('還沒好！再等一下', u.x, u.y - 120 * u.sz); return false; }
       if (!this.havePlate()) return false;
@@ -96,6 +97,7 @@
       return true;
     },
     clearPot(u) {
+      this.tweens.killTweensOf(u.foodL);
       u.food = null; u.burnt = false; u.imgs = null; u.foodL.removeAll(true); u.foodL.setVisible(true);
       u.steam.stop(); u.bar.clear(); u.warn.setText(''); u.base.clearTint(); u._bt = 0;
       this.potLid(u, false);
