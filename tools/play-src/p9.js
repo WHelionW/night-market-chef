@@ -31,7 +31,7 @@
         plateY: landscape ? Math.round(artY + (0.82 - 0.5) * artH - 13) : 16,  // 乾淨盤銘牌在流理台前緣
         badgeX: Math.round(artW / 2) - 4,
         badgeY: landscape ? Math.round(artY - artH / 2 + 4) : -46,
-        zoneW: Math.max(88, artW + 12),
+        zoneW: Math.max(88, artW),          // 不要比圖更寬，否則會吃到最右出菜盤的點擊／拖放
         zoneH: Math.max(L.passH, artH),
       };
     },

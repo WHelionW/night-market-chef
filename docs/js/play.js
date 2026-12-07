@@ -461,7 +461,32 @@
       } else {
         // 一般食材：圖片跟拖曳時、下鍋時是同一張
         const tex = item.kind === 'ing' ? `${k}_raw` : k;
-        im = this.add.image(0, -7, tex); im.setScale(Math.min((w - 10) / im.width, (h - 26) / im.height)); c.add(im);
+        im = this.add.image(0, -7, tex);
+        if (view === 'drinks') {
+          // 卡片大小／位置不變：縮小格內左右留白。箱子＝放大到格寬並裁上下；
+          // 瓶子太瘦，單支拉滿寬會變成一條；排 3 支再裁成格比例，看起來像冰箱層。
+          const side = 10, top = 8, bot = 26;
+          const innerW = w - side * 2, innerH = h - top - bot;
+          const src = this.textures.get(tex).getSourceImage();
+          const crate = tex === 'crate' || tex === 'crate_soda';
+          const n = crate ? 1 : 3, gap = crate ? 0 : 4;
+          const rowW = src.width * n + gap * (n - 1);
+          const cropH = Math.max(1, Math.round(Math.min(src.height, innerH * rowW / innerW)));
+          const cropY = Math.round(Math.max(0, (src.height - cropH) * (crate ? 0.32 : 0.12)));
+          const key = tex + (crate ? '_wide' : '_row');
+          if (!this.textures.exists(key)) {
+            const cv = this.textures.createCanvas(key, rowW, cropH);
+            const ctx = cv.getContext();
+            for (let i = 0; i < n; i++) ctx.drawImage(src, i * (src.width + gap), -cropY);
+            cv.refresh();
+          }
+          im.setTexture(key);
+          im.setDisplaySize(innerW, innerH);
+          im.y = -h / 2 + top + innerH / 2;
+        } else {
+          im.setScale(Math.min((w - 10) / im.width, (h - 26) / im.height));
+        }
+        c.add(im);
       }
       const name = item.kind === 'ing' ? D.ING[k].name : item.kind === 'season' ? D.SEASON[k].name : '沙拉油';
       if (comp) { const pill = this.add.graphics(); pill.fillStyle(0x3a1606, 0.92); pill.fillRoundedRect(-w / 2 + 6, h / 2 - 32, w - 12, 28, 10); c.add(pill); }
@@ -3198,7 +3223,7 @@
         plateY: landscape ? Math.round(artY + (0.82 - 0.5) * artH - 13) : 16,  // 乾淨盤銘牌在流理台前緣
         badgeX: Math.round(artW / 2) - 4,
         badgeY: landscape ? Math.round(artY - artH / 2 + 4) : -46,
-        zoneW: Math.max(88, artW + 12),
+        zoneW: Math.max(88, artW),          // 不要比圖更寬，否則會吃到最右出菜盤的點擊／拖放
         zoneH: Math.max(L.passH, artH),
       };
     },
