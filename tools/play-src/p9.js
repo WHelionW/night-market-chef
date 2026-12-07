@@ -73,7 +73,7 @@
       if (this.outage > 0) {
         this.outage -= dt;
         if (this.darkOv) this.darkOv.setAlpha(0.42 + 0.08 * Math.sin(st.time * 9));
-        if (this.outage <= 0) { this.outage = 0; this.outageDone = true; if (this.darkOv) { this.darkOv.destroy(); this.darkOv = null; } this.banner('來電了！趕快開火', '#4ade80'); }
+        if (this.outage <= 0) { this.outage = 0; this.outageDone = true; if (this.darkOv) { this.darkOv.destroy(); this.darkOv = null; } this.banner('💡 來電了！趕快開火', '#4ade80'); }
       }
     },
 

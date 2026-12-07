@@ -2606,7 +2606,7 @@
     }
     say(s, x, y) { this.floatTxt(s, x, y, '#fff7e0', 22); Sfx.bad(); }
     banner(s, color) {
-      // 座位區橫幅：中文沒有空格，逐字換行並優先在標點處斷行；太高再縮小字級。
+      // 座位區橫幅：系統黑體（PingFang／T()），中文逐字換行、優先在標點處斷行；太高再縮小字級。
       const padX = 28, pop = 1.08;
       const maxW = Math.floor((W - padX * 2) / pop);
       const topLimit = (this.L.hud || 76) + 8;
@@ -2637,7 +2637,7 @@
       };
       const mk = (sz) => {
         const stroke = Math.max(6, Math.round(sz / 6));
-        return TB(this, W / 2, this.L.kTop - 170, s, sz, color || '#fff', {
+        return T(this, W / 2, this.L.kTop - 170, s, sz, color || '#fff', {
           stroke: '#3a1606', strokeThickness: stroke, align: 'center',
           wordWrap: { width: Math.max(80, maxW - stroke), useAdvancedWrap: true, callback: wrapCjk },
         }).setOrigin(0.5).setDepth(230);
@@ -2667,7 +2667,7 @@
     update(time, delta) {
       if (this.st.over && this.st.closed) return;
       const dt = Math.min(0.05, delta / 1000) * this.timeScale;
-      // v5 全域防護：單一幀出錯不會讓整個遊戲卡死（記錄下來、放掉拖曳、下一幀繼続）
+      // v5 全域防護：單一幀出錯不會讓整個遊戲卡死（記錄下來、放掉拖曳、下一幀繼續）
       try { this.step(dt); this.chalTick(); } catch (e) { NMPlay.logError(e, 'update'); try { this.cancelDrag && this.cancelDrag(true); } catch (e2) {} }
       if (NMPlay.debug) NMPlay.debugTick(this, delta);
     }
@@ -3195,7 +3195,7 @@
       if (this.outage > 0) {
         this.outage -= dt;
         if (this.darkOv) this.darkOv.setAlpha(0.42 + 0.08 * Math.sin(st.time * 9));
-        if (this.outage <= 0) { this.outage = 0; this.outageDone = true; if (this.darkOv) { this.darkOv.destroy(); this.darkOv = null; } this.banner('來電了！趕快開火', '#4ade80'); }
+        if (this.outage <= 0) { this.outage = 0; this.outageDone = true; if (this.darkOv) { this.darkOv.destroy(); this.darkOv = null; } this.banner('💡 來電了！趕快開火', '#4ade80'); }
       }
     },
 

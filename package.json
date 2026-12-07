@@ -1,6 +1,6 @@
 {
   "name": "night-market-chef",
-  "version": "1.0.0",
+  "version": "6.0.2",
   "description": "台式熱炒王 — 原創夜市熱炒時間管理遊戲（HTML5 + Capacitor）",
   "private": true,
   "scripts": {
