@@ -155,7 +155,208 @@
       }
     },
 
-    // ---------- 生啤拉霸：按住倒、在泡沫線放開 ----------
+    // ---------- 生啤拉霸：左上小卡按住；中間出餐位出現大杯子，手繪酒液由下往上揭開 ----------
+    // 杯內液面跟完美線同一套座標（brim+span），所以「泡沫頂碰到線」＝完美。
+    freeBeerSlot() { return (this.beerSlots || []).find((b) => !b.state); },
+    draftMugH() {
+      const L = this.L, n = (this.beerSlots || []).length || 1;
+      const trayTop = (this.drinkTray && this.drinkTray.fy) || (L.workBot - this.drinkPanelH());
+      const room = Math.max(160, trayTop - (L.workTop + 40));
+      return n <= 1 ? Math.min(260, room) : n === 2 ? Math.min(200, room) : Math.min(156, room);
+    },
+    slotShadowY(slot) { return slot.y + 60; },
+    slotShadowX(slot) { return slot.x; },
+    // 貼圖不透明 bbox（杯子含把手）。著地中心用底部那一截，生啤杯才能坐在影子正中。
+    texOpaqueBox(key) {
+      this._obox = this._obox || {};
+      if (this._obox[key]) return this._obox[key];
+      const fallback = {
+        draft_fill_0: { x0: 8, y0: 10, x1: 207, y1: 247, footX0: 8, footX1: 159 },
+        draft_fill_1: { x0: 8, y0: 8, x1: 207, y1: 247, footX0: 8, footX1: 159 },
+        draft_fill_2: { x0: 8, y0: 8, x1: 207, y1: 247, footX0: 8, footX1: 159 },
+        draft_fill_3: { x0: 8, y0: 8, x1: 207, y1: 247, footX0: 8, footX1: 159 },
+        draft_mug: { x0: 8, y0: 8, x1: 194, y1: 247, footX0: 8, footX1: 162 },
+        beer: { x0: 0, y0: 0, x1: 69, y1: 199, footX0: 0, footX1: 69 },
+        beer_open: { x0: 0, y0: 0, x1: 68, y1: 199, footX0: 0, footX1: 66 },
+        d_soda: { x0: 8, y0: 8, x1: 110, y1: 307, footX0: 8, footX1: 110 },
+      };
+      let box = fallback[key] ? { ...fallback[key] } : null;
+      try {
+        const src = this.textures.exists(key) && this.textures.get(key).getSourceImage();
+        if (src && src.width) {
+          const w = src.width, h = src.height;
+          const c = (this._padScan = this._padScan || document.createElement('canvas'));
+          c.width = w; c.height = h;
+          const ctx = c.getContext('2d', { willReadFrequently: true });
+          ctx.clearRect(0, 0, w, h); ctx.drawImage(src, 0, 0);
+          const data = ctx.getImageData(0, 0, w, h).data;
+          let x0 = w, y0 = h, x1 = -1, y1 = -1;
+          for (let y = 0; y < h; y++) {
+            for (let x = 0; x < w; x++) {
+              if (data[(y * w + x) * 4 + 3] < 24) continue;
+              if (x < x0) x0 = x; if (x > x1) x1 = x;
+              if (y < y0) y0 = y; if (y > y1) y1 = y;
+            }
+          }
+          if (x1 >= x0 && y1 >= y0) {
+            const footTop = y0 + Math.floor((y1 - y0 + 1) * 0.82);
+            let fx0 = w, fx1 = -1;
+            for (let y = footTop; y <= y1; y++) {
+              for (let x = 0; x < w; x++) {
+                if (data[(y * w + x) * 4 + 3] < 24) continue;
+                if (x < fx0) fx0 = x; if (x > fx1) fx1 = x;
+              }
+            }
+            if (fx1 < fx0) { fx0 = x0; fx1 = x1; }
+            box = { x0, y0, x1, y1, footX0: fx0, footX1: fx1, tw: w, th: h };
+          }
+        }
+      } catch (e) { /* keep fallback */ }
+      if (!box) box = { x0: 0, y0: 0, x1: 0, y1: 0, footX0: 0, footX1: 0, tw: 1, th: 1 };
+      if (box.tw == null && this.textures.exists(key)) {
+        const src = this.textures.get(key).getSourceImage();
+        if (src && src.width) { box.tw = src.width; box.th = src.height; }
+      }
+      if (box.tw == null) { box.tw = box.x1 + 1; box.th = box.y1 + 1; }
+      box.cx = (box.x0 + box.x1) / 2;
+      box.footCx = (box.footX0 + box.footX1) / 2;
+      box.padL = box.x0;
+      box.padR = box.tw - 1 - box.x1;
+      box.padT = box.y0;
+      box.padB = Math.max(0, box.th - 1 - box.y1);
+      this._obox[key] = box;
+      return box;
+    },
+    texPadBottom(key) { return this.texOpaqueBox(key).padB; },
+    slotImgWorld(img) {
+      if (!img) return { x: 0, y: 0 };
+      if (img.parentContainer) return { x: img.parentContainer.x + img.x, y: img.parentContainer.y + img.y };
+      return { x: img.x, y: img.y };
+    },
+    slotArtBottomY(img) {
+      if (!img) return 0;
+      const pad = this.texPadBottom(img.texture.key) * img.scaleY;
+      const wy = this.slotImgWorld(img).y;
+      return wy + img.displayHeight * (1 - img.originY) - pad;
+    },
+    // 著地那一截不透明 bbox 的中心（杯子含把手量整張，對影子用杯底／瓶底）
+    slotArtFootX(img) {
+      if (!img) return 0;
+      const box = this.texOpaqueBox(img.texture.key);
+      const wx = this.slotImgWorld(img).x;
+      const texCx = img.width * img.originX;
+      return wx + (box.footCx - texCx) * img.scaleX;
+    },
+    slotArtBoxCenterX(img) {
+      if (!img) return 0;
+      const box = this.texOpaqueBox(img.texture.key);
+      const wx = this.slotImgWorld(img).x;
+      const texCx = img.width * img.originX;
+      return wx + (box.cx - texCx) * img.scaleX;
+    },
+    slotArtAlignX(img) {
+      const box = this.texOpaqueBox(img.texture.key);
+      return (img.width * 0.5 - box.footCx) * img.scaleX;
+    },
+    slotMugStageY(slot, mug) {
+      const pad = this.texPadBottom(mug.texture.key) * mug.scaleY;
+      return this.slotShadowY(slot) - mug.displayHeight / 2 + pad;
+    },
+    // 中間瓶裝要比生啤杯高；等比縮放，兩格並排不重疊；可見瓶底對準影子，水平置中影子。
+    slotDrinkH() { return this.draftMugH() + 40; },
+    fitSlotDrink(img, slot) {
+      const n = (this.beerSlots || []).length || 1;
+      const mugH = this.draftMugH(), shadowY = this.slotShadowY(slot), L = this.L;
+      const maxH = Math.max(mugH + 28, shadowY - (L.workTop + 8));
+      const wantH = Math.min(this.slotDrinkH(), maxH);
+      const sp = n >= 2 ? Math.abs(this.beerSlots[1].x - this.beerSlots[0].x) : 240;
+      const maxW = Math.max(64, sp - 24);
+      img.setOrigin(0.5, 1);
+      img.setScale(Math.min(wantH / img.height, maxW / img.width));
+      const box = this.texOpaqueBox(img.texture.key);
+      const pad = box.padB * img.scaleY;
+      img.setPosition(this.slotShadowX(slot) + this.slotArtAlignX(img), shadowY + pad);
+      return img;
+    },
+    syncSlotZone(slot) {
+      if (!slot || !slot.zone) return;
+      if (slot.img && slot.img.displayHeight) {
+        const w = Math.max(slot.zoneW || 0, slot.img.displayWidth + 20);
+        const h = Math.max(slot.zoneH || 0, slot.img.displayHeight + 24);
+        const cy = slot.img.originY === 1 ? slot.img.y - slot.img.displayHeight / 2 : slot.img.y;
+        slot.zone.setSize(w, h);
+        slot.zone.setPosition(slot.x, cy);
+      } else {
+        slot.zone.setSize(slot.zoneW, slot.zoneH);
+        slot.zone.setPosition(slot.x, slot.y);
+      }
+    },
+    draftFillTex(f) {
+      if (f > 1 && this.textures.exists('draft_mug')) return 'draft_mug';
+      if (this.textures.exists('draft_fill_3')) return 'draft_fill_3';
+      return this.textures.exists('draft_mug') ? 'draft_mug' : 'draft_fill_0';
+    },
+    draftBody() {
+      const t = this.draft, mug = t && t.mug, P = D.DRAFT;
+      if (!mug) return null;
+      const mw = mug.displayWidth, mh = mug.displayHeight;
+      const brim = 0.12, span = 0.62;
+      const bodyW = mw * 0.62, bodyX = mug.x - mw / 2 + mw * 0.04;
+      const bodyH = mh * span, brimY = mug.y - mh / 2 + mh * brim, bottomY = brimY + bodyH;
+      const y0 = brimY + (1 - P.perfect[1]) * bodyH;
+      const bh = Math.max(7, (P.perfect[1] - P.perfect[0]) * bodyH);
+      return { mw, mh, bodyW, bodyX, bodyH, brimY, bottomY, y0, bh };
+    },
+    draftGrade(f) {
+      const P = D.DRAFT;
+      if (f < 0.35) return null;
+      if (f > P.ok[1]) return 'overflow';
+      if (f >= P.perfect[0] && f <= P.perfect[1]) return 'perfect';
+      if (f >= P.ok[0]) return 'ok';
+      return 'low';
+    },
+    draftClearRefs() {
+      const t = this.draft; if (!t) return;
+      t.stage = t.mug = t.filled = t.clip = t.marks = t.liq = t.band = t.slot = null;
+      t.mugTop = 0;
+    },
+    draftShowStage(slot) {
+      const t = this.draft; if (!t || !slot) return;
+      this.draftHideStage();
+      const mugH = this.draftMugH();
+      const emptyTex = this.textures.exists('draft_fill_0') ? 'draft_fill_0' : 'beer';
+      const mug = this.add.image(0, 0, emptyTex);
+      mug.setScale(mugH / mug.height);
+      const filled = this.add.image(0, 0, this.draftFillTex(0));
+      filled.setScale(mug.scaleX, mug.scaleY);
+      const ax = this.slotArtAlignX(mug);
+      mug.x = ax; filled.x = ax;
+      const marks = this.add.graphics();
+      const stage = this.add.container(this.slotShadowX(slot), this.slotMugStageY(slot, mug)).setDepth(50);
+      stage.add([mug, filled, marks]);
+      this.addToView('drinks', stage);
+      t.stage = stage; t.mug = mug; t.filled = filled; t.clip = null; t.marks = marks;
+      t.liq = null; t.band = marks;
+      t.mugTop = stage.y - mug.displayHeight / 2;
+      t.slot = slot;
+      slot.state = 'pouring';
+      slot.img = stage;
+      const box = this.texOpaqueBox(mug.texture.key);
+      const artW = (box.x1 - box.x0 + 1) * mug.scaleX;
+      slot.zone.setSize(Math.max(slot.zoneW || slot.zone.width, artW + 12), Math.max(slot.zoneH || slot.zone.height, mug.displayHeight + 16));
+      slot.zone.setPosition(this.slotShadowX(slot), stage.y);
+    },
+    draftHideStage() {
+      const t = this.draft; if (!t) return;
+      const slot = t.slot, stage = t.stage;
+      if (stage && stage.active) stage.destroy();
+      this.draftClearRefs();
+      if (slot && slot.state === 'pouring') {
+        slot.state = null;
+        if (slot.img === stage || (slot.img && !slot.img.active)) slot.img = null;
+        if (slot.zone && slot.zoneW) slot.zone.setSize(slot.zoneW, slot.zoneH);
+      }
+    },
     buildDraft(pos) {
       if (!pos || this.mode !== 'day' && !this.cfg.menu.includes('beer') && !this.cfg.menu.includes('d_draft')) return;
       const x = pos.x, y = pos.y, w = pos.w, h = pos.h;
@@ -166,7 +367,7 @@
       bg.lineStyle(3, 0x3a1606, 1); bg.strokeRoundedRect(-w / 2, -h / 2, w, h, 12);
       const pl = this.add.graphics();
       pl.fillStyle(0x3a1606, 0.88); pl.fillRoundedRect(-w / 2 + 4, h / 2 - 22, w - 8, 18, { tl: 6, tr: 6, bl: 9, br: 9 });
-      const name = '生啤 按住倒';
+      const name = '拉霸 按住倒';
       const lfs = Math.max(11, Math.min(14, Math.floor((w - 14) / Math.max(2, name.length))));
       const lbl = T(this, 0, h / 2 - 13, name, lfs, '#fff3d6', { strokeThickness: 0 }).setOrigin(0.5);
       const artW = w - 10, artH = h - 28;
@@ -174,44 +375,66 @@
       const tap = this.add.image(artW * 0.28, -6, tapTex);
       tap.setScale(Math.min((artW * 0.42) / tap.width, artH / tap.height));
       const mugTex = this.textures.exists('draft_fill_0') ? 'draft_fill_0' : 'beer';
-      const mug = this.add.image(-artW * 0.18, -4, mugTex);
-      mug.setScale(Math.min((artW * 0.58) / mug.width, (artH - 4) / mug.height));
-      const P = D.DRAFT, band = this.add.graphics();
-      const mw = mug.displayWidth, mh = mug.displayHeight;
-      const bodyW = mw * 0.62, bodyX = mug.x - mw / 2 + mw * 0.04;
-      const y0 = mug.y - mh / 2 + mh * (0.12 + (1 - P.perfect[1]) * 0.62);
-      const bh = Math.max(7, mh * (P.perfect[1] - P.perfect[0]) * 0.62);
-      band.fillStyle(0x4ade80, 0.38); band.fillRoundedRect(bodyX, y0, bodyW, bh, 3);
-      band.lineStyle(2, 0x22c55e, 0.95); band.strokeRoundedRect(bodyX, y0, bodyW, bh, 3);
-      c.add([bg, tap, mug, band, pl, lbl]);
+      const mini = this.add.image(-artW * 0.18, -4, mugTex);
+      mini.setScale(Math.min((artW * 0.58) / mini.width, (artH - 4) / mini.height));
+      c.add([bg, tap, mini, pl, lbl]);
       const zone = this.add.zone(x, y, w, h).setInteractive().setDepth(61);
       zone.role = { type: 'hold', down: () => this.pourStart(), up: () => this.pourEnd() };
-      this.draft = { x, y, w, h, c, mug, tap, band, lbl, f: 0, pouring: false, mugTop: y + mug.y - mug.displayHeight / 2 };
-      this.drawDraft();
-    },
-    draftFillKey(f) {
-      if (f > 1) return this.textures.exists('draft_mug') ? 'draft_mug' : 'draft_fill_3';
-      if (f < 0.18) return 'draft_fill_0';
-      if (f < 0.50) return 'draft_fill_1';
-      if (f < 0.80) return 'draft_fill_2';
-      return 'draft_fill_3';
+      this.draft = { x, y, w, h, c, tap, mini, lbl, f: 0, pouring: false, mug: null, filled: null, clip: null, marks: null, liq: null, band: null, stage: null, slot: null, mugTop: 0 };
     },
     drawDraft() {
-      const t = this.draft; if (!t || !t.mug) return;
-      const key = this.draftFillKey(t.f);
-      if (this.textures.exists(key) && t.mug.texture.key !== key) {
-        const mh = t.mug.displayHeight;
-        t.mug.setTexture(key);
-        t.mug.setScale(mh / t.mug.height);
+      const t = this.draft; if (!t) return;
+      if (t.tap) { if (t.pouring) t.tap.setTint(0xffe08a); else t.tap.clearTint(); }
+      if (!t.mug) return;
+      const P = D.DRAFT, B = this.draftBody(); if (!B) return;
+      const f = Math.max(0, t.f);
+      const inP = t.pouring && f >= P.perfect[0] && f <= P.perfect[1];
+      const ff = Math.min(1.16, f);
+      const fillTop = B.bottomY - ff * B.bodyH;
+      if (t.filled) {
+        const want = this.draftFillTex(ff);
+        if (t.filled.texture.key !== want) {
+          t.filled.setTexture(want);
+          t.filled.setScale(t.mug.scaleX, t.mug.scaleY);
+        }
+        const src = t.filled.texture.getSourceImage();
+        const texW = src.width, texH = src.height;
+        const mugTop = t.mug.y - B.mh / 2;
+        const frac = (fillTop - mugTop) / Math.max(1, B.mh);
+        const cropY = Math.max(0, Math.min(texH - 1, Math.round(frac * texH)));
+        if (ff > 0.012) t.filled.setCrop(0, cropY, texW, Math.max(1, texH - cropY));
+        else t.filled.setCrop();
       }
-      const P = D.DRAFT, inP = t.pouring && t.f >= P.perfect[0] && t.f <= P.perfect[1];
-      if (inP) t.mug.setTint(0xd4ffd4); else t.mug.clearTint();
+      if (t.marks) {
+        const m = t.marks; m.clear();
+        const lineY = B.y0 + B.bh * 0.5;
+        const left = B.bodyX, right = B.bodyX + B.bodyW, tick = 11;
+        const pulse = inP ? 0.55 + 0.35 * Math.sin((this.st.time || 0) * 12) : 0;
+        m.lineStyle(inP ? 2.4 : 1.6, inP ? 0x86efac : 0xb45309, inP ? 0.55 + pulse * 0.4 : 0.72);
+        m.lineBetween(left + 10, lineY, right - 10, lineY);
+        m.lineStyle(inP ? 3.2 : 2.4, inP ? 0x4ade80 : 0x92400e, inP ? 0.95 : 0.88);
+        m.lineBetween(left - 3, lineY - 7, left + tick, lineY);
+        m.lineBetween(left - 3, lineY + 7, left + tick, lineY);
+        m.lineBetween(right + 3, lineY - 7, right - tick, lineY);
+        m.lineBetween(right + 3, lineY + 7, right - tick, lineY);
+      }
+      if (inP) {
+        t.mug.setTint(0xd4ffd4);
+        if (t.filled) t.filled.setTint(0xb8ffb8);
+      } else {
+        t.mug.clearTint();
+        if (t.filled) t.filled.clearTint();
+      }
     },
     pourStart() {
-      const t = this.draft; if (!t || this.st.over) return;
-      if (!this.beerSlots.some((b) => !b.state)) { this.say('出餐位滿了，先端啤酒', W / 2, this.L.workTop + 80); return; }
-      t.pouring = true; t.f = 0; this.holdR = { up: () => this.pourEnd() };
+      const t = this.draft; if (!t || this.st.over || t.pouring) return;
+      const slot = this.freeBeerSlot();
+      if (!slot) { this.say('出餐位滿了，先端啤酒', W / 2, this.L.workTop + 80); return; }
+      t.pouring = true; t.f = 0;
+      this.draftShowStage(slot);
+      this.holdR = { up: () => this.pourEnd() };
       Sfx.pop && Sfx.pop();
+      this.drawDraft();
     },
     toastWork(s, x, y, color, size) {
       const t = T(this, clamp(x, 100, W - 100), y, s, size || 26, color || '#fff', { strokeThickness: 6 }).setOrigin(0.5).setDepth(220);
@@ -220,27 +443,34 @@
     pourEnd() {
       const t = this.draft; if (!t || !t.pouring) return;
       t.pouring = false;
-      const P = D.DRAFT, f = t.f; t.f = 0; this.drawDraft();
-      if (f < 0.35) return;
-      const b = this.beerSlots.find((s) => !s.state);
-      const mugY = b ? b.y + 12 : this.L.workTop + 220;
-      const fx = b ? b.x : W / 2, fy = Math.max(this.L.workTop + 56, mugY - 86);
-      if (f > P.ok[1]) { this.toastWork('滿出來了！', W / 2, fy, '#ffb3a8', 24); this.mistake && this.mistake('beer', 'waste'); return; }
-      const q = f >= P.perfect[0] && f <= P.perfect[1] ? 'perfect' : f >= P.ok[0] ? 'ok' : 'low';
-      if (!b) return;
-      b.state = 'open'; b.draft = q;
-      const mugH = 108;
-      b.img = this.add.image(b.x, mugY, 'draft_mug').setDepth(44); b.img.setScale(mugH / b.img.height); this.addToView('drinks', b.img);
-      this.tweens.add({ targets: b.img, y: { from: mugY - 28, to: mugY }, duration: 220, ease: 'Quad.out' });
-      this.foam.explode(q === 'perfect' ? 30 : 10, t.x, t.mugTop);
+      if (t.tap) t.tap.clearTint();
+      const f = t.f, slot = t.slot, q = this.draftGrade(f);
+      const fx = slot ? slot.x : W / 2, fy = slot ? Math.max(this.L.workTop + 56, slot.y - 120) : this.L.workTop + 80;
+      if (f < 0.35 || !q || q === 'overflow' || !slot) {
+        if (q === 'overflow') { this.toastWork('滿出來了！', fx, fy, '#ffb3a8', 24); this.mistake && this.mistake('beer', 'waste'); }
+        this.draftHideStage();
+        t.f = 0;
+        return;
+      }
+      slot.state = 'open'; slot.draft = q;
+      this.drawDraft();
+      if (t.mug) t.mug.clearTint();
+      if (t.filled) t.filled.clearTint();
+      // 大杯子留在出餐位當可拖的酒；切斷 draft 對它的引用，下一杯另外建
+      this.draftClearRefs();
+      t.f = 0;
+      this.foam.explode(q === 'perfect' ? 30 : 10, fx, fy + 40);
       this.toastWork(q === 'perfect' ? '完美泡沫線！' : q === 'ok' ? '還可以' : '泡沫太少…', fx, fy, q === 'perfect' ? '#4ade80' : '#fff7e0', 26);
       if (q === 'perfect') this.st.draftPerfect = (this.st.draftPerfect || 0) + 1;
       this.markHint('draft');
     },
     stepDraft(dt) {
       const t = this.draft; if (!t || !t.pouring) return;
-      t.f += dt / D.DRAFT.fillSec; this.drawDraft();
-      if (t.f > 1.12) this.pourEnd();
+      const P = D.DRAFT;
+      const mul = t.f >= P.perfect[0] ? (P.slowMul || 1) : 1;
+      t.f += dt / P.fillSec * mul;
+      this.drawDraft();
+      if (t.f > P.ok[1] + 0.08) this.pourEnd();
     },
 
     // ---------- 整桌乾杯：一桌的飲料在幾秒內送齊 ----------

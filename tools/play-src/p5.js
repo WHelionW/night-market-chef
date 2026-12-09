@@ -80,7 +80,7 @@
       if (st.combo >= 2) { this.comboTxt.setText(`連擊 x${st.combo}`).setAlpha(1).setScale(1.4); this.tweens.add({ targets: this.comboTxt, scale: 1, duration: 200, ease: 'Back.out' }); this.tweens.add({ targets: this.comboTxt, alpha: 0, delay: 1300, duration: 400 }); Sfx.combo(st.combo); }
       if (dish.beer) { Sfx.cheers(); this.floatTxt(dish.draft === 'perfect' ? '生啤讚！' : '乾杯！', table.x, this.L.tableY - 190, '#ffd166'); this.foam.explode(12, tx, ty - 20); this.drinkServed(party, table); }
       this.hearts.explode(12, table.x, this.L.seatY - 90);
-      this.markHint(dish.beer ? 'beerserve' : 'serve');
+      this.markHint(dish.beer ? (dish.draft ? 'draftserve' : 'beerserve') : 'serve');
       this.refreshTicket(party);
       if (party.got.every(Boolean)) this.startEating(party);
       this.refreshOrderMarks();
@@ -837,7 +837,11 @@
       } else {
         const s = this.curSel, vOf = d.beer ? 'drinks' : d.station || 'wok';
         title = `#${s.p.no || ''} ${d.beer ? D.drinkName(d.id, this.cfg.chilled) : d.name}`;
-        if (d.drink) chips.push({ tex: d.id, t: this.cfg.chilled ? '從冰箱拿' : '從箱子拿', ok: false }, { t: '拖到客人桌上', ok: false });
+        if (d.tap) {
+          const pouring = this.draft && this.draft.pouring;
+          const mug = this.beerSlots.some((b) => b.state === 'open' && b.draft);
+          chips.push({ tex: 'draft_tap', t: '按住拉霸', ok: pouring || mug }, { t: '倒到綠線', ok: mug }, { t: '上桌', ok: false });
+        } else if (d.drink) chips.push({ tex: d.id, t: this.cfg.chilled ? '從冰箱拿' : '從箱子拿', ok: false }, { t: '拖到客人桌上', ok: false });
         else if (d.beer) {
           const c = this.beerSlots.some((b) => b.state), o = this.beerSlots.some((b) => b.state === 'open');
           chips.push({ tex: 'beer', t: '放上檯', ok: c }, { tex: 'opener', t: '開瓶', ok: o }, { t: '上桌', ok: false });

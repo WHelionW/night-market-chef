@@ -472,35 +472,66 @@
         oz.role = { type: 'src', item: 'opener' };
       } else { this.opener = null; this.openerHome = { x: op.x, y: op.y - 10 }; }
       // 底部：沒買冰箱＝常溫箱子；買了冰箱＝冰鎮冰箱框。出餐位在上方。
-      const M = D.LAYOUT_MIN, th = M.tank + 6, ty = L.workBot - 6 - th / 2;
+      // 面板加高、啤酒／汽水按鈕加大，高度從中間空位拿；中間仍留給生啤大杯／開瓶。
+      const fh = this.drinkPanelH(), fy = L.workBot - fh;
       const nb = cfg.beerSlots || 1;
-      const cy = (L.workTop + (L.workBot - th - 16)) / 2 + 8;
-      const sp = Math.min(150, (W - 300) / Math.max(1, nb));
+      const cy = (L.workTop + fy) / 2 + 4;
+      const sp = Math.min(nb <= 2 ? 196 : 150, (W - 268) / Math.max(1, nb));
       this.beerSlots = Array.from({ length: nb }, (_, i) => {
         const x = W / 2 + (i - (nb - 1) / 2) * sp, y = cy;
         const ring = this.add.ellipse(x, y + 60, 110, 30, 0x000000, 0.25).setDepth(40);
-        const zone = this.add.zone(x, y, Math.min(140, sp), 220).setInteractive().setDepth(60);
+        const zoneW = Math.min(140, sp), zoneH = 220;
+        const zone = this.add.zone(x, y, zoneW, zoneH).setInteractive().setDepth(60);
         zone.role = { type: 'beerslot', i };
-        return { i, x, y, ring, zone, state: null, img: null };
+        return { i, x, y, ring, zone, zoneW, zoneH, state: null, img: null };
       });
       this.drinkStock = cfg.drinkStock || 8; this.restockT = 0;
       const lv = cfg.fridgeLv != null ? cfg.fridgeLv : Math.max(0, Math.min(4, (D.FRIDGE.findIndex((f) => f.name === cfg.fridgeName) >= 0 ? D.FRIDGE.findIndex((f) => f.name === cfg.fridgeName) : 0)));
       this.fridgeArt = { lv };
-      if (lv >= 1) this.buildDrinkFridge(ty, th, lv);
-      else this.buildDrinkCrates(ty, th);
-      const tip = (cfg.beertower ? '啤酒會自動開瓶。' : (lv >= 1 ? '啤酒：冰箱拿出 → 開瓶 → 端給客人。' : '啤酒：箱子拿出 → 開瓶 → 端給客人。')) + (cfg.draftTap ? '生啤酒請用拉霸倒。' : '') + (cfg.autoBeer ? '生啤機會自動把對應的酒端給客人。' : '');
-      T(this, W / 2, L.workTop + 26, tip, 16, '#3a1606', { stroke: '#e5e7eb', strokeThickness: 3 }).setOrigin(0.5).setDepth(41);
+      if (lv >= 1) this.buildDrinkFridge(fy, fh, lv);
+      else this.buildDrinkCrates(fy, fh);
+      const tip = (cfg.beertower ? '啤酒會自動開瓶。' : '瓶裝：拿出 → 開瓶 → 上桌。') + (cfg.draftTap ? '\n生啤：按住拉霸，看中間杯子倒到綠線。' : '') + (cfg.autoBeer ? '\n拉霸會自動端酒。' : '');
+      const gapW = W - 124 * 2 - 32;
+      T(this, W / 2, L.workTop + 26, tip, 15, '#3a1606', { stroke: '#e5e7eb', strokeThickness: 3, align: 'center', wordWrap: { width: gapW } }).setOrigin(0.5).setDepth(41);
       if (cfg.draftTap) this.buildDraft(G.pos[0]);
     }
-    // 按鈕框在銘牌條底與面板底邊之間垂直置中：咖啡色上方留白 = 下方留白。
+    // 390 寬螢幕上 64 CSS px ≈ 118 遊戲座標；啤酒／汽水按鈕至少這麼寬才好按。
+    drinkPanelH() {
+      const workH = this.L.workBot - this.L.workTop;
+      return Math.round(Math.min(236, Math.max(212, workH * 0.33)));
+    }
     drinkPanelCardY(fy, fh, cardH) {
       const headerBot = fy + 4 + 22, panelBot = fy + fh;
       const pad = ((panelBot - headerBot) - cardH) / 2;
       return headerBot + pad + cardH / 2;
     }
-    buildDrinkCrates(ty, th) {
+    drinkBtnLayout(entries, fx, fw, cardH) {
+      const minTouch = 118, gap = 10, side = 18;
+      const x0 = fx + 18, x1 = fx + fw - 18, n = Math.max(1, entries.length);
+      const avail = x1 - x0;
+      const maxEach = Math.max(72, Math.floor((avail - gap * Math.max(0, n - 1)) / n));
+      const prefer = n <= 2 ? 180 : n <= 3 ? 156 : n <= 4 ? 132 : minTouch;
+      const specs = entries.map((e) => {
+        const tex = e.tex || e.k;
+        let artW = 40;
+        if (this.textures.exists(tex)) {
+          const src = this.textures.get(tex).getSourceImage();
+          artW = src.width * Math.min(1, (cardH - 26) / Math.max(1, src.height));
+        }
+        const labelMin = 16 + Math.max(2, e.name.length) * 13;
+        const w = Math.round(Math.min(maxEach, Math.max(minTouch, prefer, artW + side * 2, labelMin)));
+        return { ...e, w };
+      });
+      if (n === 2 && specs[0].w !== specs[1].w) {
+        const even = Math.min(maxEach, Math.max(specs[0].w, specs[1].w));
+        specs[0].w = specs[1].w = even;
+      }
+      const used = specs.reduce((s, x) => s + x.w, 0) + gap * Math.max(0, n - 1);
+      return { specs, gap, startX: Math.max(x0, (x0 + x1) / 2 - used / 2) };
+    }
+    buildDrinkCrates(fy, fh) {
       ensureCrateSoda(this);
-      const fx = 8, fy = ty - th / 2 - 8, fw = W - 16, fh = th + 16;
+      const fx = 8, fw = W - 16;
       const g = this.add.graphics().setDepth(39);
       g.fillStyle(0x4a2a12, 1); g.fillRoundedRect(fx + 3, fy + 5, fw, fh, 14);
       g.fillStyle(0x6b3a17, 1); g.fillRoundedRect(fx, fy, fw, fh, 14);
@@ -511,69 +542,47 @@
       this.stockLbl = T(this, fx + fw - 18, fy + 13, `庫存 ${this.drinkStock}`, 14, '#ffd166', { strokeThickness: 0 }).setOrigin(1, 0.5).setDepth(41);
       const cardH = fh - 38, cardY = this.drinkPanelCardY(fy, fh, cardH);
       this.drinkTray = { fx, fy, fw, fh, headerBot: fy + 4 + 22, panelBot: fy + fh, cardH, cardY };
-      const crates = [{ k: 'crate', item: 'beer', name: '啤酒箱' }, { k: 'crate_soda', item: 'd_soda', name: '汽水箱' }];
-      // 箱子維持 v607 等比（不裁、不撐滿）；按鈕框縮到左右約 10px，再置中。高度與銘牌條不變。
-      const gap = 4, side = 10, x0 = fx + 16, x1 = fx + fw - 16;
-      const specs = crates.map((spec) => {
-        let artW = 90;
-        if (this.textures.exists(spec.k)) {
-          const src = this.textures.get(spec.k).getSourceImage();
-          artW = src.width * Math.min(1, (cardH - 26) / Math.max(1, src.height));
-        }
-        const labelMin = 16 + Math.max(2, spec.name.length) * 13;
-        return { ...spec, w: Math.round(Math.max(artW + side * 2, labelMin, 52)) };
-      });
-      const used = specs.reduce((s, x) => s + x.w, 0) + gap * Math.max(0, specs.length - 1);
-      let x = Math.max(x0, (x0 + x1) / 2 - used / 2);
-      specs.forEach((spec) => {
+      const crates = [{ k: 'crate', tex: 'crate', item: 'beer', name: '啤酒箱' }, { k: 'crate_soda', tex: 'crate_soda', item: 'd_soda', name: '汽水箱' }];
+      const lay = this.drinkBtnLayout(crates, fx, fw, cardH);
+      let x = lay.startX;
+      lay.specs.forEach((spec) => {
         const q = { x: x + spec.w / 2, y: cardY, w: spec.w, h: cardH };
         const sl = this.makeBin({ kind: 'tool', k: spec.k }, q, 'drinks');
         sl.lbl.setText(spec.name);
-        sl.lbl.setFontSize(Math.max(12, Math.min(15, Math.floor((spec.w - 12) / Math.max(2, spec.name.length)))));
+        sl.lbl.setFontSize(Math.max(13, Math.min(16, Math.floor((spec.w - 12) / Math.max(2, spec.name.length)))));
         sl.zone.role.item = spec.item;
         sl.k = spec.item;
         if (spec.item === 'beer') this.tools.beer = sl;
         else this.tools[spec.item] = sl;
-        x += spec.w + gap;
+        x += spec.w + lay.gap;
       });
     }
-    buildDrinkFridge(ty, th, lv) {
-      const fx = 8, fy = ty - th / 2 - 8, fw = W - 16, fh = th + 16;
+    buildDrinkFridge(fy, fh, lv) {
+      const fx = 8, fw = W - 16;
       const headerBot = fy + 4 + 22, panelBot = fy + fh;
-      // v619 瓶子框高度固定 116；藍色井放大包住框，上下各留 5px，井再置中於銘牌～面板底。
-      const cardH = 116, bluePad = 5, glassH = cardH + bluePad * 2;
+      const bluePad = 8;
+      const cardH = Math.max(148, panelBot - headerBot - bluePad * 2 - 8);
+      const glassH = cardH + bluePad * 2;
       const mid = (headerBot + panelBot) / 2;
       const glassY = mid - glassH / 2, glassX = fx + 12, glassW = fw - 24, cardY = mid;
       this.drawFridgeFrame(fx, fy, fw, fh, lv, { x: glassX, y: glassY, w: glassW, h: glassH });
       const headerY = fy + 13;
       T(this, fx + 18, headerY, this.cfg.fridgeName || '單門冰箱', 15, '#fff3d6', { strokeThickness: 0 }).setOrigin(0, 0.5).setDepth(41);
       this.stockLbl = T(this, fx + fw - 18, headerY, `庫存 ${this.drinkStock}`, 14, '#ffd166', { strokeThickness: 0 }).setOrigin(1, 0.5).setDepth(41);
-      const drinks = (this.cfg.drinks || []).map((k) => ({ kind: 'tool', k }));
-      const items = [{ kind: 'tool', k: 'beer' }].concat(drinks);
+      const drinks = (this.cfg.drinks || []).map((k) => ({ k, tex: k, name: (D.DISH[k] && D.DISH[k].name) || k }));
+      const items = [{ k: 'beer', tex: 'beer', name: '啤酒' }].concat(drinks);
       this.drinkTray = { fx, fy, fw, fh, headerBot, panelBot, cardH, cardY, glassY, glassH, glassX, glassW, bluePad };
-      // 瓶子維持 v607 單支大小；把按鈕框縮到貼近瓶身（左右約 10px），再置中。
-      const gap = 4, side = 10, x0 = fx + 16, x1 = fx + fw - 16;
-      const specs = items.map((it) => {
-        const name = it.k === 'beer' ? '啤酒' : ((D.DISH[it.k] && D.DISH[it.k].name) || it.k);
-        let artW = 36;
-        if (this.textures.exists(it.k)) {
-          const src = this.textures.get(it.k).getSourceImage();
-          artW = src.width * Math.min(1, (cardH - 26) / Math.max(1, src.height));
-        }
-        const labelMin = 16 + Math.max(2, name.length) * 13;
-        return { it, name, w: Math.round(Math.max(artW + side * 2, labelMin, 52)) };
-      });
-      const used = specs.reduce((s, x) => s + x.w, 0) + gap * Math.max(0, specs.length - 1);
-      let x = Math.max(x0, (x0 + x1) / 2 - used / 2);
-      specs.forEach((spec) => {
+      const lay = this.drinkBtnLayout(items, fx, fw, cardH);
+      let x = lay.startX;
+      lay.specs.forEach((spec) => {
         const q = { x: x + spec.w / 2, y: cardY, w: spec.w, h: cardH };
-        const sl = this.makeBin(spec.it, q, 'drinks');
+        const sl = this.makeBin({ kind: 'tool', k: spec.k }, q, 'drinks');
         sl.lbl.setText(spec.name);
-        sl.lbl.setFontSize(Math.max(12, Math.min(15, Math.floor((spec.w - 12) / Math.max(2, spec.name.length)))));
-        sl.zone.role.item = spec.it.k;
-        sl.k = spec.it.k;
-        if (spec.it.k === 'beer') this.tools.beer = sl;
-        x += spec.w + gap;
+        sl.lbl.setFontSize(Math.max(13, Math.min(16, Math.floor((spec.w - 12) / Math.max(2, spec.name.length)))));
+        sl.zone.role.item = spec.k;
+        sl.k = spec.k;
+        if (spec.k === 'beer') this.tools.beer = sl;
+        x += spec.w + lay.gap;
       });
     }
     drawFridgeFrame(x, y, w, h, lv, glass) {

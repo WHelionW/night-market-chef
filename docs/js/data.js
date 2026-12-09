@@ -398,7 +398,7 @@
   // 同一種設備最多幾口（炸鍋／蒸籠／燉鍋都是 2×2；炒鍋另外算）
   NM.POT_MAX = 4;
   // 炒鍋火力列：鍋子正下方獨立一條（h 高、gap 和翻鍋區的空隙、pad 觸控區多出的邊、每格寬 segMin～segMax）
-  NM.ASSET_V = '624'; // 素材快取版本：換圖時加一，iPhone Safari 才不會拿到舊圖
+  NM.ASSET_V = '628'; // 素材快取版本：換圖時加一，iPhone Safari 才不會拿到舊圖
   NM.HEAT_STRIP = { h: 60, gap: 10, pad: 14, segMin: 60, segMax: 104 };
   const uniq = (a) => [...new Set(a)];
   // 某分頁需要的食材格：[{ kind: 'oil'|'ing'|'season', k }]（每樣只出現一次）
@@ -699,8 +699,10 @@
     { min: 92, wait: 28, combo: 6 }, { min: 93, wait: 26, combo: 7 }, { min: 94, wait: 24, combo: 8 },
   ];
 
-  // ---- 生啤拉霸：按住倒酒、在泡沫線放開；整桌乾杯：一桌的飲料在幾秒內送齊 ----
-  NM.DRAFT = { fillSec: 2.4, perfect: [0.8, 0.92], ok: [0.62, 1.0], tip: 0.25, unlockDay: 4, priceMul: 1.3 };
+  // ---- 生啤拉霸：按住倒酒、液面碰到綠色泡沫線再放開；整桌乾杯：一桌的飲料在幾秒內送齊 ----
+  // fillSec＝倒到 f=1 的基準秒數；進完美區後再乘 slowMul，綠線比較好瞄、觸控放開晚一點也不會立刻滿出。
+  // perfect／ok 是杯內液面比例（跟綠帶同一套座標）；ok[1] 也是滿出閾值（要超過約 1.08 才算溢）。
+  NM.DRAFT = { fillSec: 2.8, perfect: [0.70, 0.92], ok: [0.50, 1.08], slowMul: 0.72, tip: 0.25, unlockDay: 4, priceMul: 1.3 };
   NM.TOAST = { window: 7, tip: 0.12, minDrinks: 2 };
 
   // ---- 廣告（v6）：營業中不再有救援廣告、沒有每日上限；獎勵多半不是錢 ----

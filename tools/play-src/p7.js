@@ -124,7 +124,7 @@
           this._autoBeerT = 1.2;
           const open = this.beerSlots.find((b) => b.state === 'open');
           if (open) {
-            const key = open.draft ? 'd_draft' : 'beer';
+            const key = open.draft ? 'd_draft' : (open.drink || 'beer');
             const party = this.parties.find((x) => x.state === 'wait' && x.order.some((o, i) => o === key && !x.got[i]));
             if (party) this.serve(this.tables[party.t], { key, beer: true, draft: open.draft }, () => this.clearBeer(open), open);
           }
