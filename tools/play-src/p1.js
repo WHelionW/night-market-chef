@@ -52,6 +52,7 @@
     const addDish = (id) => {
       const d = D.DISH[id]; if (!d) return;
       if (d.ing) ings.add(d.ing); if (d.add) ings.add(d.add);
+      (d.adds || []).forEach((k) => ings.add(k));
       const img = D.dishImg(d); if (img) set.add(img);
       if (d.drink && d.img) set.add(d.img);
     };
@@ -154,19 +155,31 @@
   function nameBar(sc, x, y, s, size, extra) {
     extra = extra || {};
     const h = extra.h || 22, padX = extra.padX != null ? extra.padX : 10;
-    const txt = T(sc, 0, 0, s, size || 14, extra.color || '#fff3d6', Object.assign({ strokeThickness: 0 }, extra.style || {}));
+    let fs = size || 14;
+    const txt = T(sc, 0, 0, s, fs, extra.color || '#fff3d6', Object.assign({ strokeThickness: 0 }, extra.style || {}));
     txt.setOrigin(0.5);
-    const w = Math.max(h, Math.ceil(txt.width) + padX * 2);
+    if (extra.maxW) {
+      const maxInner = Math.max(8, extra.maxW - padX * 2);
+      if (txt.width > maxInner) {
+        fs = Math.max(12, Math.floor(fs * maxInner / txt.width));
+        txt.setFontSize(fs + 'px');
+      }
+    }
+    const w = Math.max(h, Math.min(extra.maxW || 1e9, Math.ceil(txt.width) + padX * 2));
     const g = sc.add.graphics();
     pill(g, -w / 2, -h / 2, w, h);
+    // 圖形畫在 ±w/2，容器 x/y 就是膠囊中心（對齊盤子中心）
     const c = sc.add.container(x, y, [g, txt]);
     if (extra.depth != null) c.setDepth(extra.depth);
-    c.bar = g; c.txt = txt; c.barH = h; c.padX = padX;
+    c.bar = g; c.txt = txt; c.barH = h; c.padX = padX; c.barW = w;
     c.setCaption = (ns, col) => {
       if (col) txt.setColor(col);
       txt.setText(ns);
-      const nw = Math.max(h, Math.ceil(txt.width) + padX * 2);
+      let nw = Math.ceil(txt.width) + padX * 2;
+      if (extra.maxW) nw = Math.min(extra.maxW, nw);
+      nw = Math.max(h, nw);
       g.clear(); pill(g, -nw / 2, -h / 2, nw, h);
+      c.barW = nw;
     };
     return c;
   }
@@ -257,7 +270,7 @@
       L.floorY = L.stallBot - L.counterH - 12;                        // 客人腳底／椅腳
       L.seatH = Math.round(L.stallH * 0.64);             // 坐姿立繪高度
       L.tkTop = L.stallBot; L.tkH = 124;                 // 點單列
-      L.rcTop = L.tkTop + L.tkH; L.rcH = 58;             // 目前做法列（加高，避免步驟格被邊框壓到）
+      L.rcTop = L.tkTop + L.tkH; L.rcH = 72;             // 目前做法列（兩排步驟格：功夫菜蒜頭／辣椒才畫得下）
       L.passTop = L.rcTop + L.rcH; L.passH = (this.mode === 'day' && this.cfg.platesOn) ? 128 : 88;        // 出菜檯（盤子、垃圾桶；有洗碗槽時加高，橫式流理台才放得下）
       L.counterY = L.passTop + L.passH / 2;
       L.tabH = 86; L.tabTop = H - L.tabH;                // 分頁列

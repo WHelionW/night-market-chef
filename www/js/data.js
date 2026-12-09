@@ -200,7 +200,7 @@
     stability: { cat: 'kitchen', name: '穩定火候', max: 5, cost: L([800, 1600, 3200, 6000, 11000]), rank: L([0, 0, 1, 2, 3]), desc: () => '完美熟度區間 +15%（比較不容易焦）' },
     stove:     { cat: 'kitchen', name: '快速爐', max: 4, cost: L([1500, 4000, 9000, 18000]), rank: L([0, 1, 2, 3]), desc: () => '所有料理熟得更快 +8%' },
     fryTemp:   { cat: 'kitchen', name: '恆溫炸鍋', max: 2, cost: L([3000, 8000]), rank: L([1, 2]), desc: () => '油溫更穩、金黃區間 +20%', needs: 'fryer' },
-    plates:    { cat: 'kitchen', name: '多一個出菜盤', max: 2, cost: L([1200, 5000]), rank: L([0, 1]), desc: (lv) => `出菜盤 ${2 + lv} → ${3 + lv} 個` },
+    plates:    { cat: 'kitchen', name: '多一個出菜盤', max: 2, cost: L([1200, 5000]), rank: L([0, 1]), desc: (lv) => `出菜盤 ${2 + lv} → ${Math.min(4, 3 + lv)} 個（最多 4）` },
     fridge:    { cat: 'drinks', name: '飲料冰箱', max: 4, cost: L([2500, 8000, 18000, 40000]), rank: L([0, 1, 2, 3]), desc: (lv) => { const n = NM.FRIDGE[lv + 1]; return `升級成「${n.name}」：${n.blurb}`; } },
     // 外場
     tables:    { cat: 'dining', name: '桌子樣式', max: 3, cost: L([3000, 9000, 24000]), rank: L([0, 1, 3]), desc: (lv) => `${NM.TABLES[lv].name} → ${NM.TABLES[lv + 1].name}（一桌最多 ${NM.TABLES[lv + 1].cap} 人，可接團體客${NM.TABLES[lv + 1].booth ? '，加屏風包廂' : ''}）` },
@@ -214,7 +214,7 @@
     rag:       { cat: 'kitchen', name: '超細纖維抹布', max: 1, cost: L([800]), rank: L([0]), desc: () => '打翻的湯汁點 1 下就乾淨（原本要 2 下）' },
     helper:    { cat: 'helper', name: '清潔阿姨', max: 3, cost: L([15000, 30000, 60000]), rank: L([2, 3, 4]), desc: (lv) => ['1 級：只收碗盤、擦桌子、拖地，桌子空得更快（不收錢）', '2 級：收桌時也收錢，小費 +5%', '3 級：收錢更勤快，小費 +10%'][lv] + '（和外場的小費加成相加，最多 +25%）' },
     // v4b 新增（資料驅動；ECONOMY.md / economy_sim.py 用同一份數值）
-    porcelain: { cat: 'kitchen', name: '盤子升級', max: 2, cost: L([4000, 14000]), rank: L([1, 3]), desc: (lv) => (lv ? '高級瓷盤：出菜盤 +1、小費 +3%' : '美耐皿換瓷盤：出菜盤 +1、小費 +3%') },
+    porcelain: { cat: 'kitchen', name: '盤子升級', max: 2, cost: L([4000, 14000]), rank: L([1, 3]), desc: (lv) => (lv ? '高級瓷盤：出菜盤 +1（最多 4）、小費 +3%' : '美耐皿換瓷盤：出菜盤 +1（最多 4）、小費 +3%') },
     dishwasher:{ cat: 'kitchen', name: '洗碗機', max: 3, cost: L([6000, 16000, 34000]), rank: L([1, 2, 3]), desc: (lv) => `自動洗髒盤子（每 ${[3.2, 1.9, 1.1][lv]} 秒一個），乾淨盤子 +${4 * (lv + 1)} 個（收桌子交給清潔阿姨）` },
     rice:      { cat: 'dining', name: '自助白飯', max: 1, cost: L([5000]), rank: L([1]), desc: () => '電鍋白飯吃到飽：客人耐心下降 -10%' },
     menuboard: { cat: 'dining', name: '菜單看板', max: 1, cost: L([3500]), rank: L([1]), desc: () => '客人看板點菜，初始耐心 +8%' },
@@ -397,8 +397,10 @@
   NM.TRAY_CAP = { wok: 9, fryer: 6, steamer: 6, stew: 6, cold: 8 };
   // 同一種設備最多幾口（炸鍋／蒸籠／燉鍋都是 2×2；炒鍋另外算）
   NM.POT_MAX = 4;
+  // 出菜檯盤子：最多 4 個、永遠單排（升級加總超過 4 仍只顯示 4 格；瓷盤升級的小費加成照給）
+  NM.PLATE_SLOTS_MAX = 4;
   // 炒鍋火力列：鍋子正下方獨立一條（h 高、gap 和翻鍋區的空隙、pad 觸控區多出的邊、每格寬 segMin～segMax）
-  NM.ASSET_V = '627'; // 素材快取版本：換圖時加一，iPhone Safari 才不會拿到舊圖
+  NM.ASSET_V = '630'; // 素材快取版本：換圖時加一，iPhone Safari 才不會拿到舊圖
   NM.HEAT_STRIP = { h: 60, gap: 10, pad: 14, segMin: 60, segMax: 104 };
   const uniq = (a) => [...new Set(a)];
   // 某分頁需要的食材格：[{ kind: 'oil'|'ing'|'season', k }]（每樣只出現一次）
@@ -699,8 +701,10 @@
     { min: 92, wait: 28, combo: 6 }, { min: 93, wait: 26, combo: 7 }, { min: 94, wait: 24, combo: 8 },
   ];
 
-  // ---- 生啤拉霸：按住倒酒、在泡沫線放開；整桌乾杯：一桌的飲料在幾秒內送齊 ----
-  NM.DRAFT = { fillSec: 2.4, perfect: [0.8, 0.92], ok: [0.62, 1.0], tip: 0.25, unlockDay: 4, priceMul: 1.3 };
+  // ---- 生啤拉霸：按住倒酒、液面碰到綠色泡沫線再放開；整桌乾杯：一桌的飲料在幾秒內送齊 ----
+  // fillSec＝倒到 f=1 的基準秒數；進完美區後再乘 slowMul，綠線比較好瞄、觸控放開晚一點也不會立刻滿出。
+  // perfect／ok 是杯內液面比例（跟綠帶同一套座標）；ok[1] 也是滿出閾值（要超過約 1.08 才算溢）。
+  NM.DRAFT = { fillSec: 2.8, perfect: [0.70, 0.92], ok: [0.50, 1.08], slowMul: 0.72, tip: 0.25, unlockDay: 4, priceMul: 1.3 };
   NM.TOAST = { window: 7, tip: 0.12, minDrinks: 2 };
 
   // ---- 廣告（v6）：營業中不再有救援廣告、沒有每日上限；獎勵多半不是錢 ----

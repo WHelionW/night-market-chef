@@ -198,7 +198,7 @@
       fan: S.up.fan, tea: S.up.tea, tv: S.up.tv > 0,
       patMul: 1 + D.CHAIR_FX.pat * (S.up.chairs || 0) + 0.12 * S.up.tea + (S.up.menuboard ? 0.08 : 0), patDrain: (1 - 0.1 * S.up.fan - 0.06 * S.up.fan2) * (S.up.tv ? 0.85 : 1) * (S.up.rice ? 0.9 : 1),
       rag: S.up.rag > 0 || S.iap.starter, helper: S.up.helper > 0,
-      plates: 2 + S.up.plates + S.up.porcelain, porcelain: S.up.porcelain,
+      plates: Math.min(D.PLATE_SLOTS_MAX || 4, 2 + S.up.plates + S.up.porcelain), porcelain: S.up.porcelain,
       dishwasher: S.up.dishwasher, rice: S.up.rice > 0, menuboard: S.up.menuboard > 0, cardpay: S.up.cardpay, takeout: S.up.takeout > 0,
       ...((() => { const f = fridgeCfg(); return { beerSlots: f.beerSlots, beertower: f.beertower, drinks: f.drinks, cold: f.cold, autoBeer: f.autoBeer, drinkStock: f.drinkStock, restock: f.restock, fridgeName: f.fridgeName, fridgeLv: f.fridgeLv, chilled: f.chilled }; })()), luckycat: S.up.luckycat, lantern: S.up.lantern, cashier: S.up.cashier, waiter: S.up.waiter > 0,
       cook2: S.up.cook2, automachine: S.up.automachine, autoDishes: (S.autoDishes || []).slice(0, S.up.automachine),
@@ -630,7 +630,7 @@
     const ms = S.dishStats[d.id] || { n: 0, perfect: 0 }, lv = d.beer ? 0 : D.masteryLv(ms), nx = D.masteryNext(ms);
     const P = D.dishParts(d);
     const from = D.isChilled(S.up) ? '冰箱拿出' : '箱子拿出';
-    const steps = d.tap ? '拉霸按住倒到綠色泡沫線 → 放開 → 上桌' : d.drink && d.id !== 'beer' ? `${from} → 上桌` : d.beer ? `${from} → 開瓶 → 上桌` : d.station === 'cold' ? `冷藏櫃拿出${D.ING[d.ing].name}${P.seasons.map((x) => ' → 淋' + D.SEASON[x].name).join('')} → 裝盤` : d.station === 'steamer' || d.station === 'stew' ? `${D.ING[d.ing].name} → 放進${D.STATIONS[d.station].name}${P.seasons.map((x) => ' → ' + D.SEASON[x].name).join('')} → ${d.station === 'steamer' ? '蒸' : '燉'}到綠色 → 裝盤` : d.station === 'fryer' ? `${D.ING[d.ing].name} → 下鍋炸 → 甩油${P.seasons.map((x) => ' → ' + D.SEASON[x].name).join('')}` : `（+沙拉油）→ ${D.ING[d.ing].name}${P.adds.map((x) => ' → ' + D.ING[x].name).join('')}${P.seasons.map((x) => ' → ' + D.SEASON[x].name).join('')} → 翻炒`;
+    const steps = d.tap ? '按住拉霸 → 看中間杯子倒到綠線 → 放開 → 上桌' : d.drink && d.id !== 'beer' ? `${from} → 上桌` : d.beer ? `${from} → 開瓶 → 上桌` : d.station === 'cold' ? `冷藏櫃拿出${D.ING[d.ing].name}${P.seasons.map((x) => ' → 淋' + D.SEASON[x].name).join('')} → 裝盤` : d.station === 'steamer' || d.station === 'stew' ? `${D.ING[d.ing].name} → 放進${D.STATIONS[d.station].name}${P.seasons.map((x) => ' → ' + D.SEASON[x].name).join('')} → ${d.station === 'steamer' ? '蒸' : '燉'}到綠色 → 裝盤` : d.station === 'fryer' ? `${D.ING[d.ing].name} → 下鍋炸 → 甩油${P.seasons.map((x) => ' → ' + D.SEASON[x].name).join('')}` : `（+沙拉油）→ ${D.ING[d.ing].name}${P.adds.map((x) => ' → ' + D.ING[x].name).join('')}${P.seasons.map((x) => ' → ' + D.SEASON[x].name).join('')} → 翻炒`;
     // v5.3.1：最常做（至少 5 盤）的那道菜掛「本店招牌」
     const sig = signatureDish() === d.id ? ' <span class="tag sigtag">本店招牌</span>' : '';
     const kf = d.kungfu ? ' <span class="tag kftag">功夫菜</span>' : '';
@@ -694,7 +694,7 @@
       <li>把菜<b>拖到盤子</b>，再把盤子<b>拖到點菜那一桌</b>。一桌一張點菜單，點的菜都上齊客人才開吃。</li>
       <li>客人吃完會留下髒桌子：<b>點桌子</b>收乾淨才有下一組客人。地上打翻的湯汁也要點掉。</li>
       <li>瓶裝啤酒：從箱子或冰箱拖到出餐口 → 開瓶器拖到瓶蓋 → 拖給客人。沒買冰箱是常溫（比較便宜），有冰箱是冰鎮。瓶裝不能拿去充生啤酒訂單。</li>
-      <li>生啤酒（第 4 天起）：客人點「生啤酒」時，按住拉霸倒到綠色泡沫線再放開，把杯子拖給客人。完美泡沫有小費；倒太少會扣。瓶裝啤酒不能代替。</li>
+      <li>生啤酒（第 4 天起）：客人點「生啤酒」時，按住左上拉霸，看中間出餐位的杯子倒到綠色泡沫線再放開，把杯子拖給客人。完美泡沫有小費；倒太少會扣。瓶裝啤酒不能代替。出餐位跟開瓶共用，滿了要先端走。</li>
       <li>汽水：從汽水箱或冰箱直接拖到客人桌上。</li>
       <li>炸鍋：食材拖進炸籃 → 點炸鍋下鍋 → 金黃時再點起鍋 → 連點甩油 3 下 → 撒胡椒鹽 → 裝盤。</li>
       <li>新菜要先上教學；隨時可以到<b>練習廚房</b>慢慢練。</li></ol>

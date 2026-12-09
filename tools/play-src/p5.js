@@ -80,7 +80,7 @@
       if (st.combo >= 2) { this.comboTxt.setText(`連擊 x${st.combo}`).setAlpha(1).setScale(1.4); this.tweens.add({ targets: this.comboTxt, scale: 1, duration: 200, ease: 'Back.out' }); this.tweens.add({ targets: this.comboTxt, alpha: 0, delay: 1300, duration: 400 }); Sfx.combo(st.combo); }
       if (dish.beer) { Sfx.cheers(); this.floatTxt(dish.draft === 'perfect' ? '生啤讚！' : '乾杯！', table.x, this.L.tableY - 190, '#ffd166'); this.foam.explode(12, tx, ty - 20); this.drinkServed(party, table); }
       this.hearts.explode(12, table.x, this.L.seatY - 90);
-      this.markHint(dish.beer ? 'beerserve' : 'serve');
+      this.markHint(dish.beer ? (dish.draft ? 'draftserve' : 'beerserve') : 'serve');
       this.refreshTicket(party);
       if (party.got.every(Boolean)) this.startEating(party);
       this.refreshOrderMarks();
@@ -837,7 +837,11 @@
       } else {
         const s = this.curSel, vOf = d.beer ? 'drinks' : d.station || 'wok';
         title = `#${s.p.no || ''} ${d.beer ? D.drinkName(d.id, this.cfg.chilled) : d.name}`;
-        if (d.drink) chips.push({ tex: d.id, t: this.cfg.chilled ? '從冰箱拿' : '從箱子拿', ok: false }, { t: '拖到客人桌上', ok: false });
+        if (d.tap) {
+          const pouring = this.draft && this.draft.pouring;
+          const mug = this.beerSlots.some((b) => b.state === 'open' && b.draft);
+          chips.push({ tex: 'draft_tap', t: '按住拉霸', ok: pouring || mug }, { t: '倒到綠線', ok: mug }, { t: '上桌', ok: false });
+        } else if (d.drink) chips.push({ tex: d.id, t: this.cfg.chilled ? '從冰箱拿' : '從箱子拿', ok: false }, { t: '拖到客人桌上', ok: false });
         else if (d.beer) {
           const c = this.beerSlots.some((b) => b.state), o = this.beerSlots.some((b) => b.state === 'open');
           chips.push({ tex: 'beer', t: '放上檯', ok: c }, { tex: 'opener', t: '開瓶', ok: o }, { t: '上桌', ok: false });
@@ -856,11 +860,16 @@
           if (d.season) chips.push({ tex: d.season, t: '淋' + D.SEASON[d.season].name, ok: !!(f && f.season === d.season) });
           chips.push({ t: '點一下裝盤', ok: false });
         } else {
-          const w = this.woks.find((x) => x.food && !x.burnt && x.food.ing === d.ing && (!x.food.season || x.food.season === d.season)) || this.woks.find((x) => x.food && x.food.ing === d.ing);
+          const P = D.dishParts(d);
+          const w = this.woks.find((x) => {
+            if (!x.food || x.burnt || x.food.ing !== d.ing) return false;
+            const fs = [x.food.season, x.food.season2].filter(Boolean);
+            return fs.every((s) => P.seasons.includes(s));
+          }) || this.woks.find((x) => x.food && x.food.ing === d.ing);
           const f = w ? w.food : null, need = D.ING[d.ing].toss || 2;
           chips.push({ opt: true, tex: 'oil', t: '+沙拉油', ok: !!(f && f.oiled) });
           chips.push({ tex: `${d.ing}_raw`, t: D.ING[d.ing].name, ok: !!f });
-          const P = D.dishParts(d), fa = (f && f.adds) || [], fs = f ? [f.season, f.season2] : [];
+          const fa = (f && f.adds) || [], fs = f ? [f.season, f.season2] : [];
           P.adds.forEach((a) => chips.push({ tex: `${a}_raw`, t: '+' + D.ING[a].name, ok: fa.includes(a) }));
           P.seasons.forEach((s) => chips.push({ tex: s, t: D.SEASON[s].name, ok: fs.includes(s) }));
           chips.push({ t: `翻炒${f ? ' ' + Math.min(f.tosses, need) + '/' + need : need > 2 ? ' ' + need + '下' : ''}`, ok: !!(f && f.tosses >= need) }, { t: '熟了裝盤', ok: !!(f && f.p >= 1) });
@@ -871,30 +880,46 @@
       if (sig === this.rcSig) return;
       this.rcSig = sig;
       const rc = this.rc; rc.removeAll(true);
-      const chipH = Math.min(42, L.rcH - 16), half = chipH / 2;
-      const tt = T(this, 16, 0, title, title.length > 8 ? 18 : 21, '#c1121f', { stroke: '#fff3d6', strokeThickness: 2 }).setOrigin(0, 0.5);
+      const tt = T(this, 16, 0, title, title.length > 8 ? 17 : 20, '#c1121f', { stroke: '#fff3d6', strokeThickness: 2 }).setOrigin(0, 0.5);
       rc.add(tt);
-      let x = 16 + Math.max(150, tt.width + 12);
+      const left = 16 + Math.max(130, tt.width + 10);
       const maxX = W - 18;
-      chips.forEach((c, i) => {
-        if (i > 0 || c.opt) { /* 箭頭 */ }
-        const lbl = T(this, 0, 0, (c.ok ? '✓' : '') + c.t, 15, c.ok ? '#15803d' : c.opt ? '#8a6a3a' : '#3a1606', { strokeThickness: 0 }).setOrigin(0, 0.5);
-        const iw = c.tex ? 28 : 0, cw = iw + lbl.width + 14;
-        if (x + cw > maxX) { lbl.destroy(); return; }
-        const g = this.add.graphics();
-        g.fillStyle(c.ok ? 0xdcfce7 : c.opt ? 0xfff7e6 : 0xffffff, 1); g.fillRoundedRect(x, -half, cw, chipH, 11);
-        g.lineStyle(2, c.ok ? 0x16a34a : c.opt ? 0xc9a46a : 0x3a1606, 1);
-        if (c.opt) { for (let k = 0; k < cw; k += 10) g.lineBetween(x + k, -half, x + Math.min(cw, k + 5), -half); for (let k = 0; k < cw; k += 10) g.lineBetween(x + k, half, x + Math.min(cw, k + 5), half); }
-        else g.strokeRoundedRect(x, -half, cw, chipH, 11);
-        rc.add(g);
-        if (c.tex) {
-          const im = this.add.image(x + 6 + 11, 0, c.tex);
-          // 沙拉油等細長瓶不要超出步驟格（會看起來像下面壓了東西）
-          im.setScale(Math.min(24 / im.width, 24 / im.height, 0.38));
-          rc.add(im);
-        }
-        lbl.setX(x + 8 + iw); rc.add(lbl);
-        x += cw + 6;
+      const avail = Math.max(80, maxX - left);
+      const specs = chips.map((c) => {
+        const lbl = T(this, 0, 0, (c.ok ? '✓' : '') + c.t, 14, c.ok ? '#15803d' : c.opt ? '#8a6a3a' : '#3a1606', { strokeThickness: 0 }).setOrigin(0, 0.5);
+        const iw = c.tex ? 22 : 0;
+        return { c, lbl, iw, cw: Math.min(avail, iw + lbl.width + 12) };
+      });
+      const rows = [];
+      let row = [], rw = 0;
+      specs.forEach((s) => {
+        if (row.length && rw + s.cw > avail) { rows.push(row); row = []; rw = 0; }
+        row.push(s); rw += s.cw + 4;
+      });
+      if (row.length) rows.push(row);
+      const nR = Math.max(1, rows.length);
+      const chipH = Math.min(34, Math.max(22, (L.rcH - 8) / nR - 2));
+      const half = chipH / 2;
+      const totalH = nR * chipH + (nR - 1) * 3;
+      rows.forEach((items, ri) => {
+        let x = left;
+        const y = -totalH / 2 + ri * (chipH + 3) + chipH / 2;
+        items.forEach((s) => {
+          const { c, lbl, iw, cw } = s;
+          const g = this.add.graphics();
+          g.fillStyle(c.ok ? 0xdcfce7 : c.opt ? 0xfff7e6 : 0xffffff, 1); g.fillRoundedRect(x, y - half, cw, chipH, 9);
+          g.lineStyle(2, c.ok ? 0x16a34a : c.opt ? 0xc9a46a : 0x3a1606, 1);
+          if (c.opt) { for (let k = 0; k < cw; k += 10) { g.lineBetween(x + k, y - half, x + Math.min(cw, k + 5), y - half); g.lineBetween(x + k, y + half, x + Math.min(cw, k + 5), y + half); } }
+          else g.strokeRoundedRect(x, y - half, cw, chipH, 9);
+          rc.add(g);
+          if (c.tex) {
+            const im = this.add.image(x + 5 + 9, y, c.tex);
+            im.setScale(Math.min(20 / im.width, 20 / im.height, 0.36));
+            rc.add(im);
+          }
+          lbl.setPosition(x + 6 + iw, y); rc.add(lbl);
+          x += cw + 4;
+        });
       });
       if (sub) rc.add(T(this, W - 18, 0, sub, 16, '#ffffff', { backgroundColor: '#c1121f', padding: { x: 6, y: 4 }, strokeThickness: 0 }).setOrigin(1, 0.5));
     }
