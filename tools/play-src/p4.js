@@ -139,7 +139,7 @@
       const fr0 = r.type === 'fry' && (this.fryers && this.fryers[r.i || 0]); if (fr0 && fr0.food) fr0.foodL.setVisible(true);
       const pu0 = r.type === 'pot' && this.potUnit(r); if (pu0 && pu0.food) pu0.foodL.setVisible(true);
       if (r.type === 'board' && this.coldBoard && this.coldBoard.food) this.coldBoard.foodL.setVisible(true);
-      if (r.type === 'plate') { const p = this.plates[r.i]; if (p && p.dish) { p.img.setAlpha(1); if (p.food) p.food.setVisible(true); if (p.sIcon) p.sIcon.setVisible(true); } }
+      if (r.type === 'plate') { const p = this.plates[r.i]; if (p && p.dish) { p.img.setAlpha(1); if (p.food) p.food.setVisible(true); if (p.sIcon) p.sIcon.setVisible(true); if (p.lbl) p.lbl.setVisible(true); } }
       if (r.type === 'beerslot' && this.beerSlots[r.i] && this.beerSlots[r.i].img) this.beerSlots[r.i].img.setVisible(true);
       if (r.type === 'src' && r.item === 'opener' && this.opener) this.opener.setVisible(true);
     }
@@ -213,7 +213,7 @@
         g.add(this.add.image(0, 0, 'plate').setDisplaySize(p.pw || 130, p.ph || 82));
         const f = this.add.image(0, -8, p.food.texture.key); f.setScale(p.food.scaleX); g.add(f);
         if (p.dish.wokhei) f.setTint(0xffe9a8);
-        p.img.setAlpha(0.35); p.food.setVisible(false); if (p.sIcon) p.sIcon.setVisible(false);
+        p.img.setAlpha(0.35); p.food.setVisible(false); if (p.sIcon) p.sIcon.setVisible(false); if (p.lbl) p.lbl.setVisible(false);
       } else {
         const im = this.add.image(0, 0, this.ghostTex(d));
         const slot = r.type === 'beerslot' ? this.beerSlots[r.i] : null;
@@ -567,26 +567,26 @@
       return true;
     }
     putOnPlate(p, dish) {
+      // 舊銘牌／食物不先銷毀的話，再次裝盤會疊出第二塊菜名（T() 描邊在縮小後也會看起來像兩塊牌子）
+      if (p.food) p.food.destroy(); if (p.sIcon) p.sIcon.destroy(); if (p.lbl) p.lbl.destroy();
+      p.food = p.sIcon = p.lbl = null;
       p.dish = dish;
       const pw = p.pw || 100, ph = p.ph || 62, stacked = (this.plateRows || 1) > 1;
       const im = this.add.image(p.x, p.y - ph * 0.16, dish.img).setDepth(41);
       im.setScale((pw * 0.94) / im.width);
       if (dish.q === '半熟') im.setTint(0xd8e0d0); if (dish.q === '過熟') im.setTint(0xb07a55);
       p.food = im;
-      if (dish.season) {
-        p.sIcon = this.add.image(p.x + pw * 0.36, p.y - ph * 0.28, dish.season).setDepth(42);
-        p.sIcon.setScale((pw * 0.30) / p.sIcon.width);
-      }
+      // 出菜盤不疊醬料瓶：瓶高約 0.77×盤寬，會伸出盤緣、壓到隔壁盤。菜圖本身已是淋好醬的成品，菜名銘牌也寫了醬。
+      p.sIcon = null;
       const nm = D.DISH[dish.key] ? D.DISH[dish.key].name : '亂炒一通';
       // 兩排沒有上方空位寫菜名，疊字會蓋住菜；名稱改在拖曳／上菜時看
       if (!stacked) {
-        const ly = this.L.passTop + 12;
-        p.lbl = T(this, p.x, ly, nm, 16, dish.wokhei ? '#ffb02e' : dish.q === '完美' ? '#ffd166' : '#fff').setOrigin(0.5).setDepth(44);
+        const col = dish.wokhei ? '#ffb02e' : dish.q === '完美' ? '#ffd166' : '#fff3d6';
         const maxW = (p.sp || pw) - 6;
-        if (p.lbl.width > maxW) p.lbl.setFontSize(Math.max(12, Math.floor(16 * maxW / p.lbl.width)) + 'px');
+        p.lbl = nameBar(this, p.x, this.L.passTop + 12, nm, 16, { depth: 44, color: col, h: 22, padX: 10, maxW });
       }
       p.img.setAlpha(1);
-      this.tweens.add({ targets: im, scale: { from: im.scale * 1.3, to: im.scale }, duration: 200, ease: 'Back.out' });
+      this.tweens.add({ targets: im, scale: { from: im.scale * 0.85, to: im.scale }, duration: 200, ease: 'Back.out' });
       if (dish.q === '完美') { this.glitter.explode(16, p.x, p.y - 10); this.floatTxt('完美！', p.x, Math.min(p.y - 20, this.L.passTop + 18), '#4ade80'); }
       if (dish.wokhei) { this.goldDust.explode(18, p.x, p.y - 10); p.food.setTint(0xffe9a8); }
       Sfx.plate();

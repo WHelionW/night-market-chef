@@ -46,7 +46,9 @@
       for (let y = L.workTop + 6; y < L.workBot; y += 7) g.lineBetween(0, y, W, y);
       g.fillStyle(0xffffff, 0.18); g.fillRect(0, L.workTop, W, 4);
       // 出菜盤：永遠單排、最多 4 個。從左排到流理台前，縮小間隙、盤子+菜放大。
-      const np = Math.min(D.PLATE_SLOTS_MAX || 4, Math.max(1, cfg.plates || 2));
+      // 1～3 盤也用 4 格的寬高／間距，左邊留白跟 main 四盤列一樣，盤子不會撐滿切到螢幕。
+      const maxSlots = D.PLATE_SLOTS_MAX || 4;
+      const np = Math.min(maxSlots, Math.max(1, cfg.plates || 2));
       const platesOn = this.mode === 'day' && cfg.platesOn;
       const rightKeep = platesOn ? this.passRightKeep() : 150;   // 流理台左緣＋縫，盤子不要疊上去
       const cols = np, rows = 1;
@@ -54,7 +56,7 @@
       const avail = Math.max(90, W - rightKeep - (cfg.automachine ? 96 : 0) - leftPad);
       const labelBand = 24;                                 // 菜名列：不要壓到做法列／盤子
       const maxPh = Math.max(52, L.passH - labelBand - 6);
-      const pw = Math.min((avail - gap * (cols - 1)) / cols, maxPh / 0.72);
+      const pw = Math.min((avail - gap * (maxSlots - 1)) / maxSlots, maxPh / 0.72);
       const ph = Math.min(maxPh, pw * 0.72);
       const sp = pw + gap;
       const yTop = L.passTop + labelBand + (L.passH - labelBand - ph) / 2 + ph / 2;
