@@ -57,9 +57,8 @@
       const fly = this.add.container(src.x, src.y - 20).setDepth(23);
       if (dish.beer) { const tex = (d && d.tap) || dish.draft ? 'draft_mug' : (d && d.drink ? dish.key : 'beer_open'); const b = this.add.image(0, -14, tex); b.setScale(46 / b.height); fly.add(b); }
       else {
-        const pl = this.add.image(0, 0, 'plate'); pl.setScale(Math.min(64, tw / cols + 6) / pl.width);
-        const fd = this.add.image(0, -5, dish.img); fd.setScale((pl.displayWidth * 0.78) / fd.width);
-        fly.add([pl, fd]);
+        const plated = addPlated(this, 0, 0, d, { w: Math.min(64, tw / cols + 6), h: Math.min(46, (tw / cols + 6) * 0.72), img: dish.img });
+        fly.add(plated);
       }
       this.tweens.add({ targets: fly, x: tx, y: ty, duration: 260, ease: 'Quad.out' });
       table.food.push(fly);
@@ -436,9 +435,9 @@
       p.icons = p.order.map((o, k) => {
         const ix = -w / 2 + 5 + cellW * (k + 0.5), iy = -h / 2 + headerH + 2 + sz / 2;
         const d = D.DISH[o], parts = [];
-        const im = this.add.image(ix, iy, D.dishImg(d));
-        if (d.beer) im.setScale((sz * 0.95) / im.height); else im.setScale(Math.min(sz / im.width, sz / im.height));
-        parts.push(im);
+        const plated = addPlated(this, ix, iy, d, { w: sz, h: sz * 0.72, beerH: sz * 0.95 });
+        const im = plated.food;
+        parts.push(plated);
         const stB = { fryer: '炸', steamer: '蒸', stew: '燉', cold: '小' }[d.station]; if (stB) parts.push(T(this, ix - sz / 2 + 6, iy - sz / 2 + 7, stB, 14, '#fff', { backgroundColor: '#c1121f', padding: { x: 2, y: 0 }, strokeThickness: 0 }).setOrigin(0.5));
         const nm = d.beer ? D.drinkName(o, this.cfg.chilled) : d.name;
         parts.push(T(this, ix, iy + sz / 2 + 7, nm, nm.length > 4 ? 14 : 16, '#3a1606', { stroke: '#ffffff', strokeThickness: 3 }).setOrigin(0.5));
@@ -511,12 +510,12 @@
       card.add(timeTxt);
       p.order.forEach((o, i) => {
         const d = D.DISH[o], ix = (i - (n - 1) / 2) * cell, iy = 20, sz = 118;
-        const im = this.add.image(ix, iy - 10, D.dishImg(d));
-        if (d.beer) im.setScale((sz * 0.95) / im.height); else im.setScale(Math.min(sz / im.width, sz / im.height));
-        card.add(im);
+        const plated = addPlated(this, ix, iy - 10, d, { w: sz, h: sz * 0.72, beerH: sz * 0.95 });
+        const im = plated.food;
+        card.add(plated);
         card.add(T(this, ix, iy + sz / 2 + 8, d.beer ? D.drinkName(o, this.cfg.chilled) : d.name, 20, '#3a1606', { stroke: '#ffffff', strokeThickness: 3 }).setOrigin(0.5));
         if (p.got[i]) {
-          im.setAlpha(0.35);
+          plated.setAlpha(0.35);
           card.add(T(this, ix, iy - 10, '✓', 72, '#22c55e', { stroke: '#ffffff', strokeThickness: 6 }).setOrigin(0.5));
         }
         const z = this.add.zone(ix, iy, cell - 8, 180).setInteractive(); z.role = { type: 'tkitem', p, k: i }; card.add(z);

@@ -10,7 +10,7 @@
   const W = 720;
   let H = 1400;
   const FIRE = [{ n: '小火', m: 0.6, c: 0x3b82f6 }, { n: '中火', m: 1.0, c: 0xf59e0b }, { n: '大火', m: 1.5, c: 0xef4444 }];
-  const CORE_KIT = ['wok', 'stove', 'plate', 'bin', 'crate', 'crate_soda', 'beer', 'beer_open', 'opener', 'oil', 'coin', 'd_soda', 'tank', 'tank_water', 'tank_wave', 'tank_pump', 'tank_rocks', 'tank_frame', 'basket',
+  const CORE_KIT = ['wok', 'stove', 'plate', 'vessel_bowl', 'vessel_steamer', 'vessel_claypot', 'bin', 'crate', 'crate_soda', 'beer', 'beer_open', 'opener', 'oil', 'coin', 'd_soda', 'tank', 'tank_water', 'tank_wave', 'tank_pump', 'tank_rocks', 'tank_frame', 'basket',
     'table1', 'table2', 'mess', 'spill', 'rag', 'bg_stall', 'tbl1', 'tbl2'];
   const EXTRA_KIT = ['steamer', 'steamer_lid', 'stewpot', 'stewpot_lid', 'fr0_cooler', 'fr1_single', 'fr2_double', 'fr3_tower', 'fr4_craft',
     'table4', 'table6', 'fan', 'tea', 'tv', 'fryer', 'fbasket', 'helper', 'chef', 'cat_sit', 'cat_purr', 'tbl3', 'tbl4', 'claypot',
@@ -54,6 +54,7 @@
       if (d.ing) ings.add(d.ing); if (d.add) ings.add(d.add);
       (d.adds || []).forEach((k) => ings.add(k));
       const img = D.dishImg(d); if (img) set.add(img);
+      const vv = D.vesselOf(d); if (vv) set.add(D.vesselTex(vv, (cfg && cfg.porcelain) || 0));
       if (d.drink && d.img) set.add(d.img);
     };
     (cfg && cfg.menu || []).forEach(addDish);
@@ -182,6 +183,30 @@
       c.barW = nw;
     };
     return c;
+  }
+  function foodScale(im, w, h, inset) {
+    inset = inset != null ? inset : (D.FOOD_INSET || 0.7);
+    return Math.min((w * inset) / Math.max(1, im.width), (h * inset) / Math.max(1, im.height));
+  }
+  function addPlated(sc, x, y, d, opts) {
+    opts = opts || {};
+    const w = opts.w || 100, h = opts.h || 72;
+    const skin = opts.skin != null ? opts.skin : (sc.cfg && sc.cfg.porcelain) || 0;
+    const g = sc.add.container(x, y);
+    if (opts.depth != null) g.setDepth(opts.depth);
+    if (!d || d.beer || d.drink) {
+      const im = sc.add.image(0, 0, opts.img || D.dishImg(d));
+      im.setScale(d && d.beer ? ((opts.beerH || h) / im.height) : Math.min(w / im.width, h / im.height));
+      g.add(im); g.food = im; g.vessel = null;
+      return g;
+    }
+    const v = sc.add.image(0, 0, D.vesselTex(D.vesselOf(d) || 'plate', skin));
+    v.setDisplaySize(w, h);
+    g.add(v); g.vessel = v;
+    const f = sc.add.image(0, 0, opts.img || D.dishImg(d));
+    f.setScale(foodScale(f, w, h, opts.inset));
+    g.add(f); g.food = f;
+    return g;
   }
   const fmt = (n) => Math.round(n).toLocaleString('en-US');
   const fitTo = (img, w, h) => { img.setScale(Math.min(w / img.width, (h || 1e9) / img.height)); return img; };

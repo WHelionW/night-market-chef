@@ -81,7 +81,7 @@ const COLD = [
       putWok(s.plates[i], key);
     });
     try { s.tweens.killAll(); } catch (e) {}
-    s.plates.forEach((q) => { if (q.food) q.food.setScale((q.pw * 0.94) / q.food.width); });
+    s.plates.forEach((q) => { if (q.food) q.food.setScale(Math.min((q.pw * (NM.FOOD_INSET || 0.7)) / q.food.width, (q.ph * (NM.FOOD_INSET || 0.7)) / q.food.height)); });
     (s.children.list || []).slice().forEach((o) => { if (o && o.text && /開店|完美/.test(String(o.text))) o.destroy(); });
     if (s.dishes) { s.dishes.clean = Math.max(s.dishes.clean, 10); s.refreshSink(); }
 
@@ -222,7 +222,7 @@ const COLD = [
     if (ref4 && Math.abs(t.leftMargin - ref4.leftMargin) > 0.6) fail(`${t.case} leftMargin ${t.leftMargin} != 4-plate ${ref4.leftMargin}`);
     if (ref4 && Math.abs(t.pw - ref4.pw) > 0.6) fail(`${t.case} pw ${t.pw} != 4-plate ${ref4.pw}`);
   });
-  if (two && two.asset !== '630') fail('ASSET_V not 630');
+  if (two && two.asset !== '631') fail('ASSET_V not 631');
   if (two && two.draft && (two.draft.fillSec !== 2.8 || two.draft.slowMul !== 0.72)) fail('DRAFT timing drifted');
   if (errs.length) fail('pageErrors ' + errs.join(' | '));
 

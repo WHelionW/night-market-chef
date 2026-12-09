@@ -10,7 +10,7 @@
   const W = 720;
   let H = 1400;
   const FIRE = [{ n: '小火', m: 0.6, c: 0x3b82f6 }, { n: '中火', m: 1.0, c: 0xf59e0b }, { n: '大火', m: 1.5, c: 0xef4444 }];
-  const CORE_KIT = ['wok', 'stove', 'plate', 'bin', 'crate', 'crate_soda', 'beer', 'beer_open', 'opener', 'oil', 'coin', 'd_soda', 'tank', 'tank_water', 'tank_wave', 'tank_pump', 'tank_rocks', 'tank_frame', 'basket',
+  const CORE_KIT = ['wok', 'stove', 'plate', 'vessel_bowl', 'vessel_steamer', 'vessel_claypot', 'bin', 'crate', 'crate_soda', 'beer', 'beer_open', 'opener', 'oil', 'coin', 'd_soda', 'tank', 'tank_water', 'tank_wave', 'tank_pump', 'tank_rocks', 'tank_frame', 'basket',
     'table1', 'table2', 'mess', 'spill', 'rag', 'bg_stall', 'tbl1', 'tbl2'];
   const EXTRA_KIT = ['steamer', 'steamer_lid', 'stewpot', 'stewpot_lid', 'fr0_cooler', 'fr1_single', 'fr2_double', 'fr3_tower', 'fr4_craft',
     'table4', 'table6', 'fan', 'tea', 'tv', 'fryer', 'fbasket', 'helper', 'chef', 'cat_sit', 'cat_purr', 'tbl3', 'tbl4', 'claypot',
@@ -54,6 +54,7 @@
       if (d.ing) ings.add(d.ing); if (d.add) ings.add(d.add);
       (d.adds || []).forEach((k) => ings.add(k));
       const img = D.dishImg(d); if (img) set.add(img);
+      const vv = D.vesselOf(d); if (vv) set.add(D.vesselTex(vv, (cfg && cfg.porcelain) || 0));
       if (d.drink && d.img) set.add(d.img);
     };
     (cfg && cfg.menu || []).forEach(addDish);
@@ -182,6 +183,30 @@
       c.barW = nw;
     };
     return c;
+  }
+  function foodScale(im, w, h, inset) {
+    inset = inset != null ? inset : (D.FOOD_INSET || 0.7);
+    return Math.min((w * inset) / Math.max(1, im.width), (h * inset) / Math.max(1, im.height));
+  }
+  function addPlated(sc, x, y, d, opts) {
+    opts = opts || {};
+    const w = opts.w || 100, h = opts.h || 72;
+    const skin = opts.skin != null ? opts.skin : (sc.cfg && sc.cfg.porcelain) || 0;
+    const g = sc.add.container(x, y);
+    if (opts.depth != null) g.setDepth(opts.depth);
+    if (!d || d.beer || d.drink) {
+      const im = sc.add.image(0, 0, opts.img || D.dishImg(d));
+      im.setScale(d && d.beer ? ((opts.beerH || h) / im.height) : Math.min(w / im.width, h / im.height));
+      g.add(im); g.food = im; g.vessel = null;
+      return g;
+    }
+    const v = sc.add.image(0, 0, D.vesselTex(D.vesselOf(d) || 'plate', skin));
+    v.setDisplaySize(w, h);
+    g.add(v); g.vessel = v;
+    const f = sc.add.image(0, 0, opts.img || D.dishImg(d));
+    f.setScale(foodScale(f, w, h, opts.inset));
+    g.add(f); g.food = f;
+    return g;
   }
   const fmt = (n) => Math.round(n).toLocaleString('en-US');
   const fitTo = (img, w, h) => { img.setScale(Math.min(w / img.width, (h || 1e9) / img.height)); return img; };
@@ -1534,8 +1559,8 @@
       const g = this.add.container(d.x0, d.y0 - 50).setDepth(120);
       if (r.type === 'plate') {
         const p = this.plates[r.i];
-        g.add(this.add.image(0, 0, 'plate').setDisplaySize(p.pw || 130, p.ph || 82));
-        const f = this.add.image(0, -8, p.food.texture.key); f.setScale(p.food.scaleX); g.add(f);
+        g.add(this.add.image(0, 0, (p.vesselKey || (p.img && p.img.texture && p.img.texture.key) || 'plate')).setDisplaySize(p.pw || 130, p.ph || 82));
+        const f = this.add.image(0, 0, p.food.texture.key); f.setScale(p.food.scaleX); g.add(f);
         if (p.dish.wokhei) f.setTint(0xffe9a8);
         p.img.setAlpha(0.35); p.food.setVisible(false); if (p.sIcon) p.sIcon.setVisible(false); if (p.lbl) p.lbl.setVisible(false);
       } else {
@@ -1896,20 +1921,22 @@
       p.food = p.sIcon = p.lbl = null;
       p.dish = dish;
       const pw = p.pw || 100, ph = p.ph || 62, stacked = (this.plateRows || 1) > 1;
-      const im = this.add.image(p.x, p.y - ph * 0.16, dish.img).setDepth(41);
-      im.setScale((pw * 0.94) / im.width);
+      const rec = D.DISH[dish.key];
+      const tex = D.vesselTex(D.vesselOf(rec) || 'plate', this.cfg.porcelain);
+      if (p.img && p.img.scene && p.img.scene.sys) { p.img.setTexture(tex); p.img.setDisplaySize(pw, ph); p.img.setAlpha(1); }
+      p.vesselKey = tex;
+      // 食物置中疊在同一個器皿上，不再另外畫盤子
+      const im = this.add.image(p.x, p.y, dish.img).setDepth(41);
+      im.setScale(foodScale(im, pw, ph));
       if (dish.q === '半熟') im.setTint(0xd8e0d0); if (dish.q === '過熟') im.setTint(0xb07a55);
       p.food = im;
-      // 出菜盤不疊醬料瓶：瓶高約 0.77×盤寬，會伸出盤緣、壓到隔壁盤。菜圖本身已是淋好醬的成品，菜名銘牌也寫了醬。
       p.sIcon = null;
-      const nm = D.DISH[dish.key] ? D.DISH[dish.key].name : '亂炒一通';
-      // 兩排沒有上方空位寫菜名，疊字會蓋住菜；名稱改在拖曳／上菜時看
+      const nm = rec ? rec.name : '亂炒一通';
       if (!stacked) {
         const col = dish.wokhei ? '#ffb02e' : dish.q === '完美' ? '#ffd166' : '#fff3d6';
         const maxW = (p.sp || pw) - 6;
         p.lbl = nameBar(this, p.x, this.L.passTop + 12, nm, 16, { depth: 44, color: col, h: 22, padX: 10, maxW });
       }
-      p.img.setAlpha(1);
       this.tweens.add({ targets: im, scale: { from: im.scale * 0.85, to: im.scale }, duration: 200, ease: 'Back.out' });
       if (dish.q === '完美') { this.glitter.explode(16, p.x, p.y - 10); this.floatTxt('完美！', p.x, Math.min(p.y - 20, this.L.passTop + 18), '#4ade80'); }
       if (dish.wokhei) { this.goldDust.explode(18, p.x, p.y - 10); p.food.setTint(0xffe9a8); }
@@ -1919,7 +1946,9 @@
     }
     clearPlate(p) {
       p.dish = null; if (p.food) p.food.destroy(); if (p.sIcon) p.sIcon.destroy(); if (p.lbl) p.lbl.destroy();
-      p.food = p.sIcon = p.lbl = null; p.img.setAlpha(1);
+      p.food = p.sIcon = p.lbl = null;
+      if (p.img && p.img.scene && p.img.scene.sys) { p.img.setTexture('plate'); p.img.setDisplaySize(p.pw || 100, p.ph || 62); p.img.setAlpha(1); }
+      p.vesselKey = 'plate';
     }
     clearWok(w) {
       this.tweens.killTweensOf([w.cont, w.foodLayer]);
@@ -2193,9 +2222,8 @@
       const fly = this.add.container(src.x, src.y - 20).setDepth(23);
       if (dish.beer) { const tex = (d && d.tap) || dish.draft ? 'draft_mug' : (d && d.drink ? dish.key : 'beer_open'); const b = this.add.image(0, -14, tex); b.setScale(46 / b.height); fly.add(b); }
       else {
-        const pl = this.add.image(0, 0, 'plate'); pl.setScale(Math.min(64, tw / cols + 6) / pl.width);
-        const fd = this.add.image(0, -5, dish.img); fd.setScale((pl.displayWidth * 0.78) / fd.width);
-        fly.add([pl, fd]);
+        const plated = addPlated(this, 0, 0, d, { w: Math.min(64, tw / cols + 6), h: Math.min(46, (tw / cols + 6) * 0.72), img: dish.img });
+        fly.add(plated);
       }
       this.tweens.add({ targets: fly, x: tx, y: ty, duration: 260, ease: 'Quad.out' });
       table.food.push(fly);
@@ -2572,9 +2600,9 @@
       p.icons = p.order.map((o, k) => {
         const ix = -w / 2 + 5 + cellW * (k + 0.5), iy = -h / 2 + headerH + 2 + sz / 2;
         const d = D.DISH[o], parts = [];
-        const im = this.add.image(ix, iy, D.dishImg(d));
-        if (d.beer) im.setScale((sz * 0.95) / im.height); else im.setScale(Math.min(sz / im.width, sz / im.height));
-        parts.push(im);
+        const plated = addPlated(this, ix, iy, d, { w: sz, h: sz * 0.72, beerH: sz * 0.95 });
+        const im = plated.food;
+        parts.push(plated);
         const stB = { fryer: '炸', steamer: '蒸', stew: '燉', cold: '小' }[d.station]; if (stB) parts.push(T(this, ix - sz / 2 + 6, iy - sz / 2 + 7, stB, 14, '#fff', { backgroundColor: '#c1121f', padding: { x: 2, y: 0 }, strokeThickness: 0 }).setOrigin(0.5));
         const nm = d.beer ? D.drinkName(o, this.cfg.chilled) : d.name;
         parts.push(T(this, ix, iy + sz / 2 + 7, nm, nm.length > 4 ? 14 : 16, '#3a1606', { stroke: '#ffffff', strokeThickness: 3 }).setOrigin(0.5));
@@ -2647,12 +2675,12 @@
       card.add(timeTxt);
       p.order.forEach((o, i) => {
         const d = D.DISH[o], ix = (i - (n - 1) / 2) * cell, iy = 20, sz = 118;
-        const im = this.add.image(ix, iy - 10, D.dishImg(d));
-        if (d.beer) im.setScale((sz * 0.95) / im.height); else im.setScale(Math.min(sz / im.width, sz / im.height));
-        card.add(im);
+        const plated = addPlated(this, ix, iy - 10, d, { w: sz, h: sz * 0.72, beerH: sz * 0.95 });
+        const im = plated.food;
+        card.add(plated);
         card.add(T(this, ix, iy + sz / 2 + 8, d.beer ? D.drinkName(o, this.cfg.chilled) : d.name, 20, '#3a1606', { stroke: '#ffffff', strokeThickness: 3 }).setOrigin(0.5));
         if (p.got[i]) {
-          im.setAlpha(0.35);
+          plated.setAlpha(0.35);
           card.add(T(this, ix, iy - 10, '✓', 72, '#22c55e', { stroke: '#ffffff', strokeThickness: 6 }).setOrigin(0.5));
         }
         const z = this.add.zone(ix, iy, cell - 8, 180).setInteractive(); z.role = { type: 'tkitem', p, k: i }; card.add(z);

@@ -210,8 +210,8 @@
       const g = this.add.container(d.x0, d.y0 - 50).setDepth(120);
       if (r.type === 'plate') {
         const p = this.plates[r.i];
-        g.add(this.add.image(0, 0, 'plate').setDisplaySize(p.pw || 130, p.ph || 82));
-        const f = this.add.image(0, -8, p.food.texture.key); f.setScale(p.food.scaleX); g.add(f);
+        g.add(this.add.image(0, 0, (p.vesselKey || (p.img && p.img.texture && p.img.texture.key) || 'plate')).setDisplaySize(p.pw || 130, p.ph || 82));
+        const f = this.add.image(0, 0, p.food.texture.key); f.setScale(p.food.scaleX); g.add(f);
         if (p.dish.wokhei) f.setTint(0xffe9a8);
         p.img.setAlpha(0.35); p.food.setVisible(false); if (p.sIcon) p.sIcon.setVisible(false); if (p.lbl) p.lbl.setVisible(false);
       } else {
@@ -572,20 +572,22 @@
       p.food = p.sIcon = p.lbl = null;
       p.dish = dish;
       const pw = p.pw || 100, ph = p.ph || 62, stacked = (this.plateRows || 1) > 1;
-      const im = this.add.image(p.x, p.y - ph * 0.16, dish.img).setDepth(41);
-      im.setScale((pw * 0.94) / im.width);
+      const rec = D.DISH[dish.key];
+      const tex = D.vesselTex(D.vesselOf(rec) || 'plate', this.cfg.porcelain);
+      if (p.img && p.img.scene && p.img.scene.sys) { p.img.setTexture(tex); p.img.setDisplaySize(pw, ph); p.img.setAlpha(1); }
+      p.vesselKey = tex;
+      // 食物置中疊在同一個器皿上，不再另外畫盤子
+      const im = this.add.image(p.x, p.y, dish.img).setDepth(41);
+      im.setScale(foodScale(im, pw, ph));
       if (dish.q === '半熟') im.setTint(0xd8e0d0); if (dish.q === '過熟') im.setTint(0xb07a55);
       p.food = im;
-      // 出菜盤不疊醬料瓶：瓶高約 0.77×盤寬，會伸出盤緣、壓到隔壁盤。菜圖本身已是淋好醬的成品，菜名銘牌也寫了醬。
       p.sIcon = null;
-      const nm = D.DISH[dish.key] ? D.DISH[dish.key].name : '亂炒一通';
-      // 兩排沒有上方空位寫菜名，疊字會蓋住菜；名稱改在拖曳／上菜時看
+      const nm = rec ? rec.name : '亂炒一通';
       if (!stacked) {
         const col = dish.wokhei ? '#ffb02e' : dish.q === '完美' ? '#ffd166' : '#fff3d6';
         const maxW = (p.sp || pw) - 6;
         p.lbl = nameBar(this, p.x, this.L.passTop + 12, nm, 16, { depth: 44, color: col, h: 22, padX: 10, maxW });
       }
-      p.img.setAlpha(1);
       this.tweens.add({ targets: im, scale: { from: im.scale * 0.85, to: im.scale }, duration: 200, ease: 'Back.out' });
       if (dish.q === '完美') { this.glitter.explode(16, p.x, p.y - 10); this.floatTxt('完美！', p.x, Math.min(p.y - 20, this.L.passTop + 18), '#4ade80'); }
       if (dish.wokhei) { this.goldDust.explode(18, p.x, p.y - 10); p.food.setTint(0xffe9a8); }
@@ -595,7 +597,9 @@
     }
     clearPlate(p) {
       p.dish = null; if (p.food) p.food.destroy(); if (p.sIcon) p.sIcon.destroy(); if (p.lbl) p.lbl.destroy();
-      p.food = p.sIcon = p.lbl = null; p.img.setAlpha(1);
+      p.food = p.sIcon = p.lbl = null;
+      if (p.img && p.img.scene && p.img.scene.sys) { p.img.setTexture('plate'); p.img.setDisplaySize(p.pw || 100, p.ph || 62); p.img.setAlpha(1); }
+      p.vesselKey = 'plate';
     }
     clearWok(w) {
       this.tweens.killTweensOf([w.cont, w.foodLayer]);

@@ -61,8 +61,11 @@ h2, h3, h4 { margin: 0; }
 .dimg { position: relative; width: 72px; height: 64px; flex: none; display: flex; align-items: center; justify-content: center; }
 .dimg img { width: 72px; height: 64px; object-fit: contain; }
 .dimg img.s { position: absolute; right: -4px; top: -4px; width: 26px; height: 26px; }
-.dimg .fry { position: absolute; left: -2px; top: -2px; background: #c1121f; color: #fff; font-style: normal; font-size: 11px; border-radius: 5px; padding: 0 4px; }
+.dimg .fry { position: absolute; left: -2px; top: -2px; background: #c1121f; color: #fff; font-style: normal; font-size: 11px; border-radius: 5px; padding: 0 4px; z-index: 2; }
+.dimg.plated img.vsl { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.dimg.plated img.food { position: relative; width: 70%; height: 70%; object-fit: contain; z-index: 1; }
 .dimg.big { width: 120px; height: 100px; margin: 0 auto 6px; } .dimg.big img { max-width: 120px; max-height: 100px; } .dimg.big img.s { width: 40px; height: 40px; }
+.dimg.plated.big img.food { width: 70%; height: 70%; }
 .dish-grid button.d { font: inherit; color: #fff3dc; border: 2px solid #8a5427; cursor: pointer; }
 .logo { display: inline-flex; flex-direction: column; align-items: center; padding: 14px 30px 12px; border-radius: 18px;
   background: linear-gradient(#d92b2b, #a3141c); border: 5px solid #ffd166; box-shadow: 0 0 0 4px #5a1a0a, 0 10px 30px rgba(0,0,0,.6), 0 0 40px rgba(255,90,60,.5);

@@ -134,6 +134,31 @@
   // 同食材不同調味的菜，用專屬圖示（點菜單上一眼分得出來）
   NM.DISH_ART = ['rice_garlic', 'rice_cabbage', 'rice_shrimp', 'rice_squid_basil', 'rice_lamb_sacha', 'rice_crab', 'cabbage_garlic', 'veg_sacha', 'clam_basil', 'hardclam_chili', 'squid_sacha', 'f_squid_pepsalt', 'lamb_basil', 'cuttle_basil', 's_lobster_garlic', 'clam', 'hardclam_basil', 'veg_garlic', 'shrimp_garlic', 'squid', 'squid_basil', 'crab', 'crab_chili', 'lobster', 's_clam', 's_shrimp_garlic', 's_squid_wuwei', 's_crab', 'st_clam_garlic', 'st_oyster', 'st_lamb', 'st_lamb_sesame', 'c_cucumber_sesame', 'c_tofu_soy', 'c_kelp_chili', 'c_dougan', 'c_bamboo_garlic', 'c_kouji_chili'];
   NM.dishImg = (d) => { if (!d) return 'plate'; if (d.tap) return d.img || 'draft_mug'; if (d.drink) return d.img || d.id; if (NM.DISH_ART.includes(d.id)) return `dish_${d.id}`; if (d.beer) return 'beer_open'; if (d.station === 'fryer') return `${d.ing}_fried`; return d.ing ? `${d.ing}_ok` : 'plate'; };
+  // 菜圖只有食物；出菜時依類別在底下畫器皿。skin＝瓷盤升級（之後可換圖，這次外觀不變）
+  NM.FOOD_INSET = 0.70;
+  NM.VESSEL_SKIN = {
+    plate: ['plate', 'plate', 'plate'],
+    bowl: ['vessel_bowl', 'vessel_bowl', 'vessel_bowl'],
+    steamer: ['vessel_steamer', 'vessel_steamer', 'vessel_steamer'],
+    claypot: ['vessel_claypot', 'vessel_claypot', 'vessel_claypot'],
+  };
+  NM.inferVessel = (d) => {
+    if (!d || d.beer || d.drink) return null;
+    if (d.ing === 'rice') return 'bowl';
+    const st = d.station || 'wok';
+    if (st === 'steamer') return 'steamer';
+    if (st === 'stew') return d.ing === 'lamb' ? 'claypot' : 'bowl';
+    return 'plate';
+  };
+  NM.vesselOf = (d) => {
+    if (!d || d.beer || d.drink) return null;
+    return d.vessel || NM.inferVessel(d);
+  };
+  NM.vesselTex = (vessel, skin) => {
+    const row = NM.VESSEL_SKIN[vessel] || NM.VESSEL_SKIN.plate;
+    const i = Math.max(0, Math.min(row.length - 1, skin || 0));
+    return row[i] || 'plate';
+  };
 
   // 場地
   // 店面等級（資料驅動：要加新等級只要在這裡加一列＋一張沒有文字的背景圖）
@@ -400,7 +425,7 @@
   // 出菜檯盤子：最多 4 個、永遠單排（升級加總超過 4 仍只顯示 4 格；瓷盤升級的小費加成照給）
   NM.PLATE_SLOTS_MAX = 4;
   // 炒鍋火力列：鍋子正下方獨立一條（h 高、gap 和翻鍋區的空隙、pad 觸控區多出的邊、每格寬 segMin～segMax）
-  NM.ASSET_V = '630'; // 素材快取版本：換圖時加一，iPhone Safari 才不會拿到舊圖
+  NM.ASSET_V = '631'; // 素材快取版本：換圖時加一，iPhone Safari 才不會拿到舊圖
   NM.HEAT_STRIP = { h: 60, gap: 10, pad: 14, segMin: 60, segMax: 104 };
   const uniq = (a) => [...new Set(a)];
   // 某分頁需要的食材格：[{ kind: 'oil'|'ing'|'season', k }]（每樣只出現一次）
@@ -617,6 +642,7 @@
   );
   NM.DISH_LOC.kf_crab = 3;
   NM.DISHES.forEach((d) => (NM.DISH[d.id] = d));
+  NM.DISHES.forEach((d) => { d.vessel = NM.inferVessel(d); });
   NM.DISH_ART.push('kf_sanxian', 'kf_sanbei', 'kf_shacha', 'kf_hakka', 'kf_rice', 'kf_crab');
   NM.dishParts = (d) => ({ adds: (d && (d.adds || (d.add ? [d.add] : []))) || [], seasons: (d && (d.seasons || (d.season ? [d.season] : []))) || [] });
   // 某道菜要的「加料」：功夫菜可以在鍋裡加 1～3 樣已有的食材

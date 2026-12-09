@@ -168,7 +168,16 @@
   const header = (title) => `<div class="topbar"><button class="btn ghost small" data-act="home">返回</button><h2>${title}</h2><div class="coins">${coin}${fmt(S.coins)}</div></div>`;
   function applyTheme() { document.body.dataset.theme = S.theme; Sfx.setOn(S.sound); }
   const imgOnErr = 'this.onerror=null;this.src="assets/plate.webp"';
-    const dishIcon = (d, cls = '') => `<div class="dimg ${cls}"><img src="assets/${D.dishImg(d)}.webp" alt="${d.name || ''}" onerror="${imgOnErr}">${D.dishParts(d).seasons.slice(0, 2).map((x, i) => `<img class="s${i ? ' s2' : ''}" src="assets/${x}.webp" alt="" onerror="${imgOnErr}">`).join('')}${{ fryer: '炸', steamer: '蒸', stew: '燉', cold: '涼' }[d.station] ? `<i class="fry">${{ fryer: '炸', steamer: '蒸', stew: '燉', cold: '涼' }[d.station]}</i>` : ''}</div>`;
+    const dishIcon = (d, cls = '') => {
+      const fry = { fryer: '炸', steamer: '蒸', stew: '燉', cold: '涼' }[d.station];
+      const seasons = D.dishParts(d).seasons.slice(0, 2).map((x, i) => `<img class="s${i ? ' s2' : ''}" src="assets/${x}.webp" alt="" onerror="${imgOnErr}">`).join('');
+      const badge = fry ? `<i class="fry">${fry}</i>` : '';
+      if (d.beer || d.drink || !D.vesselOf(d)) {
+        return `<div class="dimg ${cls}"><img src="assets/${D.dishImg(d)}.webp" alt="${d.name || ''}" onerror="${imgOnErr}">${seasons}${badge}</div>`;
+      }
+      const v = D.vesselTex(D.vesselOf(d), (S && S.up && S.up.porcelain) || 0);
+      return `<div class="dimg plated ${cls}"><img class="vsl" src="assets/${v}.webp" alt=""><img class="food" src="assets/${D.dishImg(d)}.webp" alt="${d.name || ''}" onerror="${imgOnErr}">${seasons}${badge}</div>`;
+    };
 
   // ---------- 首頁 ----------
   function renderHome() {
@@ -381,7 +390,7 @@
     const rows = Object.keys(m || {}).filter((k) => D.DISH[k]).map((k) => ({ k, o: m[k], n: (m[k].burnt || 0) + (m[k].wrong || 0) + (m[k].meh || 0) + (m[k].waste || 0) })).filter((x) => x.n).sort((a, b) => b.n - a.n).slice(0, 8);
     if (!rows.length) return '<div class="rsec"><div class="rsec-h">失誤明細</div><div class="dim">今天零失誤，太強了！</div></div>';
     const cell = (v) => `<td class="${v ? 'bad' : ''}">${v || '–'}</td>`;
-    return `<div class="rsec"><div class="rsec-h">失誤明細</div><table class="mist"><tr><th>菜色</th><th>燒焦</th><th>不完美</th><th>送錯</th><th>倒掉</th></tr>${rows.map((x) => `<tr><td class="dn">${uico(D.dishImg(D.DISH[x.k]), 'dish')} ${D.DISH[x.k].name}</td>${cell(x.o.burnt)}${cell(x.o.meh)}${cell(x.o.wrong)}${cell(x.o.waste)}</tr>`).join('')}</table></div>`;
+    return `<div class="rsec"><div class="rsec-h">失誤明細</div><table class="mist"><tr><th>菜色</th><th>燒焦</th><th>不完美</th><th>送錯</th><th>倒掉</th></tr>${rows.map((x) => `<tr><td class="dn">${dishIcon(D.DISH[x.k], 'fav')} ${D.DISH[x.k].name}</td>${cell(x.o.burnt)}${cell(x.o.meh)}${cell(x.o.wrong)}${cell(x.o.waste)}</tr>`).join('')}</table></div>`;
   };
   function renderResult(x) {
     lastRes = x;
@@ -515,7 +524,18 @@
       const d = D.DISH[ds[0]], im = await loadImg(`assets/${D.dishImg(d)}.webp`);
       alu(bx, by, bw, bh, 10, 5); c.fillStyle = CREAM; rrect(bx, by, bw, bh, 10); c.fill();
       c.fillStyle = RED; c.fillRect(bx, by, 14, bh);
-      if (im) { const s = Math.min(230 / im.width, 150 / im.height); c.drawImage(im, bx + 34 + (230 - im.width * s) / 2, by + (bh - im.height * s) / 2, im.width * s, im.height * s); }
+      if (im) {
+        const box = 230, vtex = D.vesselOf(d) ? await loadImg(`assets/${D.vesselTex(D.vesselOf(d), (S.up && S.up.porcelain) || 0)}.webp`) : null;
+        if (vtex) {
+          const vs = Math.min(box / vtex.width, 150 / vtex.height);
+          c.drawImage(vtex, bx + 34 + (box - vtex.width * vs) / 2, by + (bh - vtex.height * vs) / 2, vtex.width * vs, vtex.height * vs);
+          const fs = Math.min(box / im.width, 150 / im.height) * (D.FOOD_INSET || 0.7);
+          c.drawImage(im, bx + 34 + (box - im.width * fs) / 2, by + (bh - im.height * fs) / 2, im.width * fs, im.height * fs);
+        } else {
+          const s = Math.min(box / im.width, 150 / im.height);
+          c.drawImage(im, bx + 34 + (box - im.width * s) / 2, by + (bh - im.height * s) / 2, im.width * s, im.height * s);
+        }
+      }
       c.fillStyle = RED; rrect(bx + 290, by + 18, 150, 44, 6); c.fill(); txt('今日招牌', bx + 365, by + 40, 28, YEL, SA);
       txt(d.name, bx + 290, by + 100, 58, RED, SE, { align: 'left', maxW: bw - 310 });
       txt(`賣出 ${ds[1].n} 道 · 完美 ${ds[1].perfect}`, bx + 290, by + 145, 28, '#5a3a24', SA, { align: 'left' });
