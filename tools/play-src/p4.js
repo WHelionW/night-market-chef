@@ -576,10 +576,8 @@
       im.setScale((pw * 0.94) / im.width);
       if (dish.q === '半熟') im.setTint(0xd8e0d0); if (dish.q === '過熟') im.setTint(0xb07a55);
       p.food = im;
-      if (dish.season) {
-        p.sIcon = this.add.image(p.x + pw * 0.36, p.y - ph * 0.28, dish.season).setDepth(42);
-        p.sIcon.setScale((pw * 0.30) / p.sIcon.width);
-      }
+      // 出菜盤不疊醬料瓶：瓶高約 0.77×盤寬，會伸出盤緣、壓到隔壁盤。菜圖本身已是淋好醬的成品，菜名銘牌也寫了醬。
+      p.sIcon = null;
       const nm = D.DISH[dish.key] ? D.DISH[dish.key].name : '亂炒一通';
       // 兩排沒有上方空位寫菜名，疊字會蓋住菜；名稱改在拖曳／上菜時看
       if (!stacked) {
@@ -588,7 +586,7 @@
         p.lbl = nameBar(this, p.x, this.L.passTop + 12, nm, 16, { depth: 44, color: col, h: 22, padX: 10, maxW });
       }
       p.img.setAlpha(1);
-      this.tweens.add({ targets: im, scale: { from: im.scale * 1.3, to: im.scale }, duration: 200, ease: 'Back.out' });
+      this.tweens.add({ targets: im, scale: { from: im.scale * 0.85, to: im.scale }, duration: 200, ease: 'Back.out' });
       if (dish.q === '完美') { this.glitter.explode(16, p.x, p.y - 10); this.floatTxt('完美！', p.x, Math.min(p.y - 20, this.L.passTop + 18), '#4ade80'); }
       if (dish.wokhei) { this.goldDust.explode(18, p.x, p.y - 10); p.food.setTint(0xffe9a8); }
       Sfx.plate();

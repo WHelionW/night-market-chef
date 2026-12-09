@@ -385,7 +385,9 @@
       for (let y = L.workTop + 6; y < L.workBot; y += 7) g.lineBetween(0, y, W, y);
       g.fillStyle(0xffffff, 0.18); g.fillRect(0, L.workTop, W, 4);
       // 出菜盤：永遠單排、最多 4 個。從左排到流理台前，縮小間隙、盤子+菜放大。
-      const np = Math.min(D.PLATE_SLOTS_MAX || 4, Math.max(1, cfg.plates || 2));
+      // 1～3 盤也用 4 格的寬高／間距，左邊留白跟 main 四盤列一樣，盤子不會撐滿切到螢幕。
+      const maxSlots = D.PLATE_SLOTS_MAX || 4;
+      const np = Math.min(maxSlots, Math.max(1, cfg.plates || 2));
       const platesOn = this.mode === 'day' && cfg.platesOn;
       const rightKeep = platesOn ? this.passRightKeep() : 150;   // 流理台左緣＋縫，盤子不要疊上去
       const cols = np, rows = 1;
@@ -393,7 +395,7 @@
       const avail = Math.max(90, W - rightKeep - (cfg.automachine ? 96 : 0) - leftPad);
       const labelBand = 24;                                 // 菜名列：不要壓到做法列／盤子
       const maxPh = Math.max(52, L.passH - labelBand - 6);
-      const pw = Math.min((avail - gap * (cols - 1)) / cols, maxPh / 0.72);
+      const pw = Math.min((avail - gap * (maxSlots - 1)) / maxSlots, maxPh / 0.72);
       const ph = Math.min(maxPh, pw * 0.72);
       const sp = pw + gap;
       const yTop = L.passTop + labelBand + (L.passH - labelBand - ph) / 2 + ph / 2;
@@ -1898,10 +1900,8 @@
       im.setScale((pw * 0.94) / im.width);
       if (dish.q === '半熟') im.setTint(0xd8e0d0); if (dish.q === '過熟') im.setTint(0xb07a55);
       p.food = im;
-      if (dish.season) {
-        p.sIcon = this.add.image(p.x + pw * 0.36, p.y - ph * 0.28, dish.season).setDepth(42);
-        p.sIcon.setScale((pw * 0.30) / p.sIcon.width);
-      }
+      // 出菜盤不疊醬料瓶：瓶高約 0.77×盤寬，會伸出盤緣、壓到隔壁盤。菜圖本身已是淋好醬的成品，菜名銘牌也寫了醬。
+      p.sIcon = null;
       const nm = D.DISH[dish.key] ? D.DISH[dish.key].name : '亂炒一通';
       // 兩排沒有上方空位寫菜名，疊字會蓋住菜；名稱改在拖曳／上菜時看
       if (!stacked) {
@@ -1910,7 +1910,7 @@
         p.lbl = nameBar(this, p.x, this.L.passTop + 12, nm, 16, { depth: 44, color: col, h: 22, padX: 10, maxW });
       }
       p.img.setAlpha(1);
-      this.tweens.add({ targets: im, scale: { from: im.scale * 1.3, to: im.scale }, duration: 200, ease: 'Back.out' });
+      this.tweens.add({ targets: im, scale: { from: im.scale * 0.85, to: im.scale }, duration: 200, ease: 'Back.out' });
       if (dish.q === '完美') { this.glitter.explode(16, p.x, p.y - 10); this.floatTxt('完美！', p.x, Math.min(p.y - 20, this.L.passTop + 18), '#4ade80'); }
       if (dish.wokhei) { this.goldDust.explode(18, p.x, p.y - 10); p.food.setTint(0xffe9a8); }
       Sfx.plate();
