@@ -198,7 +198,7 @@
       fan: S.up.fan, tea: S.up.tea, tv: S.up.tv > 0,
       patMul: 1 + D.CHAIR_FX.pat * (S.up.chairs || 0) + 0.12 * S.up.tea + (S.up.menuboard ? 0.08 : 0), patDrain: (1 - 0.1 * S.up.fan - 0.06 * S.up.fan2) * (S.up.tv ? 0.85 : 1) * (S.up.rice ? 0.9 : 1),
       rag: S.up.rag > 0 || S.iap.starter, helper: S.up.helper > 0,
-      plates: 2 + S.up.plates + S.up.porcelain, porcelain: S.up.porcelain,
+      plates: Math.min(D.PLATE_SLOTS_MAX || 4, 2 + S.up.plates + S.up.porcelain), porcelain: S.up.porcelain,
       dishwasher: S.up.dishwasher, rice: S.up.rice > 0, menuboard: S.up.menuboard > 0, cardpay: S.up.cardpay, takeout: S.up.takeout > 0,
       ...((() => { const f = fridgeCfg(); return { beerSlots: f.beerSlots, beertower: f.beertower, drinks: f.drinks, cold: f.cold, autoBeer: f.autoBeer, drinkStock: f.drinkStock, restock: f.restock, fridgeName: f.fridgeName, fridgeLv: f.fridgeLv, chilled: f.chilled }; })()), luckycat: S.up.luckycat, lantern: S.up.lantern, cashier: S.up.cashier, waiter: S.up.waiter > 0,
       cook2: S.up.cook2, automachine: S.up.automachine, autoDishes: (S.autoDishes || []).slice(0, S.up.automachine),

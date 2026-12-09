@@ -37,7 +37,9 @@ ok(/D\.ING\[r\.item\] \? `\$\{r\.item\}_raw`/.test(p4), 'drag ghost uses prepare
 ok(/basket\.add\(\[bImg, foodL\]\)/.test(p2), 'fryer food drawn in front of mesh');
 ok(/cancelDrag/.test(p4) && /pointerupoutside/.test(p4) && /sweepStuckDrag/.test(p4), 'drag has cancel, pointerupoutside and safety reset');
 ok(/plateAt/.test(p4) && /resolvePlate/.test(p4), 'plate drop uses plateAt + resolvePlate (empty-plate fallback)');
-ok(/np > 3 \? 3 : np/.test(p2) && /passRightKeep/.test(p9), '4–6 plates stack 2×3; sink left edge drives plate width');
+ok(/PLATE_SLOTS_MAX/.test(p2) && /永遠單排/.test(p2) && /passRightKeep/.test(p9), 'plates cap at 4 in one row; sink left edge drives plate width');
+ok(/labelBand/.test(p2) && /leftPad/.test(p2) && !/Math\.min\(122/.test(p2), 'plates pack to sink with no 122px cap');
+ok(D.PLATE_SLOTS_MAX === 4, 'PLATE_SLOTS_MAX is 4');
 ok(/sinkTrashGap/.test(p9) && /sinkRight \+ 2/.test(p9), 'sink sits close to trash with a 2px tap-zone gap');
 ok(/第二指/.test(p4) && /q\.id === this\.drag\.id/.test(p4), 'extra finger during drag is ignored');
 ok(/inStation/.test(p4) && /workTop \+ 6/.test(p4), 'station drop zones clip at pass shelf');
@@ -114,7 +116,8 @@ function auditMenu(menu, label, learned) {
     menu.forEach((k) => {
       const d = D.DISH[k]; if (d.beer || d.drink) return;
       const g = L[d.station]; ok(g, `${label} ${k}: station ${d.station} has a tray`); if (!g) return;
-      [d.ing, d.add, d.season].filter(Boolean).forEach((x) => ok(g.keys.filter((y) => y === x).length === 1, `${label} ${k}: ${x} must be reachable exactly once in ${d.station} (${g.keys.join(',')})`));
+      const P = D.dishParts(d);
+      [d.ing].concat(P.adds, P.seasons).filter(Boolean).forEach((x) => ok(g.keys.filter((y) => y === x).length === 1, `${label} ${k}: ${x} must be reachable exactly once in ${d.station} (${g.keys.join(',')})`));
     });
   }
 }

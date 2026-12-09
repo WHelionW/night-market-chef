@@ -52,6 +52,7 @@
     const addDish = (id) => {
       const d = D.DISH[id]; if (!d) return;
       if (d.ing) ings.add(d.ing); if (d.add) ings.add(d.add);
+      (d.adds || []).forEach((k) => ings.add(k));
       const img = D.dishImg(d); if (img) set.add(img);
       if (d.drink && d.img) set.add(d.img);
     };
@@ -233,7 +234,7 @@
       L.floorY = L.stallBot - L.counterH - 12;                        // 客人腳底／椅腳
       L.seatH = Math.round(L.stallH * 0.64);             // 坐姿立繪高度
       L.tkTop = L.stallBot; L.tkH = 124;                 // 點單列
-      L.rcTop = L.tkTop + L.tkH; L.rcH = 58;             // 目前做法列（加高，避免步驟格被邊框壓到）
+      L.rcTop = L.tkTop + L.tkH; L.rcH = 72;             // 目前做法列（兩排步驟格：功夫菜蒜頭／辣椒才畫得下）
       L.passTop = L.rcTop + L.rcH; L.passH = (this.mode === 'day' && this.cfg.platesOn) ? 128 : 88;        // 出菜檯（盤子、垃圾桶；有洗碗槽時加高，橫式流理台才放得下）
       L.counterY = L.passTop + L.passH / 2;
       L.tabH = 86; L.tabTop = H - L.tabH;                // 分頁列
