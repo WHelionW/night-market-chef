@@ -1,5 +1,5 @@
 // 涼拌／熱炒出菜盤：單一銘牌、置中 ≤1px；盤子／菜／醬瓶不得出螢幕、不得壓隔壁盤。
-// 1～4 盤涼拌、熱炒+涼拌混裝。流理台「乾淨盤」膠囊置中。390×844。
+// 1～4 盤涼拌、熱炒+涼拌混裝。流理台「乾淨餐具」膠囊置中。390×844。
 const { chromium } = require('playwright-core');
 const fs = require('fs');
 const URL = process.env.URL || 'http://localhost:8765/index.html';
@@ -81,7 +81,7 @@ const COLD = [
       putWok(s.plates[i], key);
     });
     try { s.tweens.killAll(); } catch (e) {}
-    s.plates.forEach((q) => { if (q.food) q.food.setScale((q.pw * 0.94) / q.food.width); });
+    s.plates.forEach((q) => { if (q.food) q.food.setScale(Math.min((q.pw * (NM.FOOD_INSET || 0.7)) / q.food.width, (q.ph * (NM.FOOD_INSET || 0.7)) / q.food.height)); });
     (s.children.list || []).slice().forEach((o) => { if (o && o.text && /開店|完美/.test(String(o.text))) o.destroy(); });
     if (s.dishes) { s.dishes.clean = Math.max(s.dishes.clean, 10); s.refreshSink(); }
 
@@ -174,7 +174,7 @@ const COLD = [
     if (info.leftMargin < 3.5) fail(`${name}: left margin ${info.leftMargin} (want ~4 like main 4-plate row)`);
     info.gaps.forEach((g) => { if (Math.abs(g - 2) > 0.6) fail(`${name}: plate gap ${g} (want 2)`); });
     if (info.plates.some((q) => q.bottle)) fail(`${name}: sauce bottle still on plated pass`);
-    if (info.sinkDx > 1 || info.sinkRowDx > 1) fail(`${name}: 乾淨盤 not centered`);
+    if (info.sinkDx > 1 || info.sinkRowDx > 1) fail(`${name}: 乾淨餐具 not centered`);
     table.push({ case: name, n: info.n, leftMargin: info.leftMargin, gaps: info.gaps, pw: info.pw, ph: info.ph, plates: info.plates.map((q) => ({ key: q.key, plateX: q.plateX, plateLeft: q.plateLeft, foodLeft: q.foodLeft, foodRight: q.foodRight, pillDx: q.pillDx, bottle: q.bottle })), fails: info.fails, asset: info.asset, draft: info.draft, plateMax: info.plateMax });
     return info;
   };
@@ -222,7 +222,7 @@ const COLD = [
     if (ref4 && Math.abs(t.leftMargin - ref4.leftMargin) > 0.6) fail(`${t.case} leftMargin ${t.leftMargin} != 4-plate ${ref4.leftMargin}`);
     if (ref4 && Math.abs(t.pw - ref4.pw) > 0.6) fail(`${t.case} pw ${t.pw} != 4-plate ${ref4.pw}`);
   });
-  if (two && two.asset !== '630') fail('ASSET_V not 630');
+  if (two && two.asset !== '631') fail('ASSET_V not 631');
   if (two && two.draft && (two.draft.fillSec !== 2.8 || two.draft.slowMul !== 0.72)) fail('DRAFT timing drifted');
   if (errs.length) fail('pageErrors ' + errs.join(' | '));
 

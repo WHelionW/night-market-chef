@@ -166,10 +166,11 @@ const assert = (c, m) => { if (!c) { console.error('FAIL', m); throw new Error(m
   assert(pl.rows === 1, 'single row, rows=' + pl.rows);
   assert(pl.ys.length === 1, 'all plates same y, ys=' + pl.ys.join(','));
   assert(pl.cols === 4, '4 columns');
-  // before this follow-up: pw≈106.5 ph≈66 foodW≈90.6
+  // 盤子仍是 112×80.6；食物改成 FOOD_INSET 疊在器皿裡，不再撐滿整盤
   assert(pl.pw >= 110, 'plates wider than old 106.5, pw=' + pl.pw);
   assert(pl.ph >= 76, 'plates taller than old 66, ph=' + pl.ph);
-  assert(pl.foodW >= 100, 'food larger than old ~90, foodW=' + pl.foodW);
+  const inset = 0.70;
+  assert(pl.foodW >= 60 && pl.foodW <= pl.pw * inset + 2, 'food inset in vessel, foodW=' + pl.foodW + ' pw=' + pl.pw);
   await p.waitForTimeout(1600);
   shots.push(await shot('plates_4_larger_wok'));
 

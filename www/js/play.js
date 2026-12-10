@@ -10,7 +10,7 @@
   const W = 720;
   let H = 1400;
   const FIRE = [{ n: '小火', m: 0.6, c: 0x3b82f6 }, { n: '中火', m: 1.0, c: 0xf59e0b }, { n: '大火', m: 1.5, c: 0xef4444 }];
-  const CORE_KIT = ['wok', 'stove', 'plate', 'bin', 'crate', 'crate_soda', 'beer', 'beer_open', 'opener', 'oil', 'coin', 'd_soda', 'tank', 'tank_water', 'tank_wave', 'tank_pump', 'tank_rocks', 'tank_frame', 'basket',
+  const CORE_KIT = ['wok', 'stove', 'plate', 'vessel_bowl', 'vessel_bowl_front', 'vessel_steamer', 'vessel_steamer_front', 'vessel_claypot', 'vessel_claypot_front', 'broth_clam', 'broth_oyster', 'broth_lamb', 'broth_lamb_sesame', 'bin', 'crate', 'crate_soda', 'beer', 'beer_open', 'opener', 'oil', 'coin', 'd_soda', 'tank', 'tank_water', 'tank_wave', 'tank_pump', 'tank_rocks', 'tank_frame', 'basket',
     'table1', 'table2', 'mess', 'spill', 'rag', 'bg_stall', 'tbl1', 'tbl2'];
   const EXTRA_KIT = ['steamer', 'steamer_lid', 'stewpot', 'stewpot_lid', 'fr0_cooler', 'fr1_single', 'fr2_double', 'fr3_tower', 'fr4_craft',
     'table4', 'table6', 'fan', 'tea', 'tv', 'fryer', 'fbasket', 'helper', 'chef', 'cat_sit', 'cat_purr', 'tbl3', 'tbl4', 'claypot',
@@ -54,6 +54,8 @@
       if (d.ing) ings.add(d.ing); if (d.add) ings.add(d.add);
       (d.adds || []).forEach((k) => ings.add(k));
       const img = D.dishImg(d); if (img) set.add(img);
+      const vv = D.vesselOf(d); if (vv) { set.add(D.vesselTex(vv, (cfg && cfg.porcelain) || 0)); const fr = D.vesselFront(vv); if (fr) set.add(fr); }
+      const br = D.brothTex(d); if (br) set.add(br);
       if (d.drink && d.img) set.add(d.img);
     };
     (cfg && cfg.menu || []).forEach(addDish);
@@ -147,7 +149,7 @@
     }, extra || {}));
   }
   const TB = (sc, x, y, s, size, color, extra) => T(sc, x, y, s, size, color, Object.assign({ fontFamily: BRUSH, fontStyle: 'normal' }, extra || {}));
-  // 名稱銘牌：全圓角膠囊（出菜盤菜名、流理台乾淨盤…）。T() 預設描邊在縮小後會疊出雙影，這裡不用描邊。
+    // 名稱銘牌：全圓角膠囊（出菜盤菜名、流理台乾淨餐具…）。T() 預設描邊在縮小後會疊出雙影，這裡不用描邊。
   function pill(g, x, y, w, h, fill, alpha) {
     g.fillStyle(fill == null ? 0x3a1606 : fill, alpha == null ? 0.88 : alpha);
     g.fillRoundedRect(x, y, w, h, h / 2);
@@ -182,6 +184,71 @@
       c.barW = nw;
     };
     return c;
+  }
+  function foodScale(im, w, h, inset) {
+    inset = inset != null ? inset : (D.FOOD_INSET || 0.7);
+    return Math.min((w * inset) / Math.max(1, im.width), (h * inset) / Math.max(1, im.height));
+  }
+  function wellFoodScale(im, lay) {
+    const fill = lay.foodFill || 1;
+    return Math.max(lay.foodW / Math.max(1, im.width), lay.foodH / Math.max(1, im.height)) * fill;
+  }
+  function wellClipGfx(sc, ox, oy, lay, scale) {
+    if (!lay || !lay.wellRx) return null;
+    const k = scale == null ? 1 : scale;
+    const g = sc.add.graphics();
+    g.fillStyle(0xffffff, 1);
+    g.fillEllipse(ox + (lay.wellCx || 0), oy + (lay.wellCy || 0), lay.wellRx * 2 * k, lay.wellRy * 2 * k);
+    g.setVisible(false);
+    return g;
+  }
+  function clipToWell(objs, gfx) {
+    if (!gfx) return null;
+    const mask = gfx.createGeometryMask();
+    (objs || []).forEach((o) => { if (o) o.setMask(mask); });
+    return gfx;
+  }
+  function clipWellLayers(sc, ox, oy, lay, broth, food) {
+    const wellGfx = clipToWell(broth ? [broth] : [], wellClipGfx(sc, ox, oy, lay, 1));
+    const foodGfx = clipToWell(food ? [food] : [], wellClipGfx(sc, ox, oy, lay, lay.foodClip || 1));
+    return { wellGfx, foodGfx };
+  }
+  function addPlated(sc, x, y, d, opts) {
+    opts = opts || {};
+    const w = opts.w || 100, h = opts.h || 72;
+    const skin = opts.skin != null ? opts.skin : (sc.cfg && sc.cfg.porcelain) || 0;
+    const g = sc.add.container(x, y);
+    if (opts.depth != null) g.setDepth(opts.depth);
+    if (!d || d.beer || d.drink) {
+      const im = sc.add.image(0, 0, opts.img || D.dishImg(d));
+      im.setScale(d && d.beer ? ((opts.beerH || h) / im.height) : Math.min(w / im.width, h / im.height));
+      g.add(im); g.food = im; g.vessel = null; g.front = null; g.broth = null;
+      return g;
+    }
+    const kind = D.vesselOf(d) || 'plate';
+    const lay = D.vesselLayout(w, h, kind);
+    const v = sc.add.image(0, 0, D.vesselTex(kind, skin));
+    v.setDisplaySize(w, h);
+    g.add(v); g.vessel = v;
+    const brTex = D.brothTex(d);
+    if (brTex) {
+      const br = sc.add.image(0, 0, brTex);
+      br.setDisplaySize(w, h);
+      g.add(br); g.broth = br;
+    } else g.broth = null;
+    const f = sc.add.image(lay.foodDx, lay.foodDy, opts.img || D.dishImg(d));
+    f.setScale(lay.wellRx ? wellFoodScale(f, lay) : foodScale(f, lay.foodW, lay.foodH, 1));
+    g.add(f); g.food = f;
+    if (lay.wellRx) {
+      const c = clipWellLayers(sc, x, y, lay, g.broth, f);
+      g.wellGfx = c.wellGfx; g.foodGfx = c.foodGfx;
+    } else { g.wellGfx = null; g.foodGfx = null; }
+    if (lay.front) {
+      const fr = sc.add.image(0, 0, lay.front);
+      fr.setDisplaySize(w, h);
+      g.add(fr); g.front = fr;
+    } else g.front = null;
+    return g;
   }
   const fmt = (n) => Math.round(n).toLocaleString('en-US');
   const fitTo = (img, w, h) => { img.setScale(Math.min(w / img.width, (h || 1e9) / img.height)); return img; };
@@ -1463,7 +1530,7 @@
       const fr0 = r.type === 'fry' && (this.fryers && this.fryers[r.i || 0]); if (fr0 && fr0.food) fr0.foodL.setVisible(true);
       const pu0 = r.type === 'pot' && this.potUnit(r); if (pu0 && pu0.food) pu0.foodL.setVisible(true);
       if (r.type === 'board' && this.coldBoard && this.coldBoard.food) this.coldBoard.foodL.setVisible(true);
-      if (r.type === 'plate') { const p = this.plates[r.i]; if (p && p.dish) { p.img.setAlpha(1); if (p.food) p.food.setVisible(true); if (p.sIcon) p.sIcon.setVisible(true); if (p.lbl) p.lbl.setVisible(true); } }
+      if (r.type === 'plate') { const p = this.plates[r.i]; if (p && p.dish) { p.img.setAlpha(1); if (p.food) p.food.setVisible(true); if (p.broth) p.broth.setVisible(true); if (p.front) p.front.setVisible(true); if (p.sIcon) p.sIcon.setVisible(true); if (p.lbl) p.lbl.setVisible(true); } }
       if (r.type === 'beerslot' && this.beerSlots[r.i] && this.beerSlots[r.i].img) this.beerSlots[r.i].img.setVisible(true);
       if (r.type === 'src' && r.item === 'opener' && this.opener) this.opener.setVisible(true);
     }
@@ -1534,10 +1601,16 @@
       const g = this.add.container(d.x0, d.y0 - 50).setDepth(120);
       if (r.type === 'plate') {
         const p = this.plates[r.i];
-        g.add(this.add.image(0, 0, 'plate').setDisplaySize(p.pw || 130, p.ph || 82));
-        const f = this.add.image(0, -8, p.food.texture.key); f.setScale(p.food.scaleX); g.add(f);
+        const rec = p.dish && D.DISH[p.dish.key];
+        const kind = p.vesselKind || D.vesselOf(rec) || 'plate';
+        const lay = D.vesselLayout(p.pw || 130, p.ph || 82, kind);
+        g.add(this.add.image(0, 0, (p.vesselKey || (p.img && p.img.texture && p.img.texture.key) || 'plate')).setDisplaySize(p.pw || 130, p.ph || 82));
+        let br = null;
+        if (p.broth) { br = this.add.image(0, 0, p.broth.texture.key); br.setDisplaySize(p.pw || 130, p.ph || 82); g.add(br); }
+        const f = this.add.image(lay.foodDx, lay.foodDy, p.food.texture.key); f.setScale(p.food.scaleX); g.add(f);
         if (p.dish.wokhei) f.setTint(0xffe9a8);
-        p.img.setAlpha(0.35); p.food.setVisible(false); if (p.sIcon) p.sIcon.setVisible(false); if (p.lbl) p.lbl.setVisible(false);
+        if (lay.front) { const fr = this.add.image(0, 0, lay.front); fr.setDisplaySize(p.pw || 130, p.ph || 82); g.add(fr); }
+        p.img.setAlpha(0.35); p.food.setVisible(false); if (p.broth) p.broth.setVisible(false); if (p.front) p.front.setVisible(false); if (p.sIcon) p.sIcon.setVisible(false); if (p.lbl) p.lbl.setVisible(false);
       } else {
         const im = this.add.image(0, 0, this.ghostTex(d));
         const slot = r.type === 'beerslot' ? this.beerSlots[r.i] : null;
@@ -1704,7 +1777,7 @@
         else this.say('拖到盤子上裝盤', u.x, u.y - 110 * u.sz);
       } else if (r.type === 'plate') {
         const p = this.plates[r.i];
-        if (t.kind === 'table') ok = this.serve(t.t, p.dish, () => { this.clearPlate(p); this.plateOut(t.t); }, p);
+        if (t.kind === 'table') ok = this.serve(t.t, p.dish, () => { const vk = p.vesselKind || 'plate'; this.clearPlate(p); this.plateOut(t.t, vk); }, p);
         else if (t.kind === 'bin') { this.trashPlate(p); ok = true; }
         else this.say('拖到客人桌上', p.x, p.y - 70);
       } else if (r.type === 'beerslot') {
@@ -1892,24 +1965,43 @@
     }
     putOnPlate(p, dish) {
       // 舊銘牌／食物不先銷毀的話，再次裝盤會疊出第二塊菜名（T() 描邊在縮小後也會看起來像兩塊牌子）
-      if (p.food) p.food.destroy(); if (p.sIcon) p.sIcon.destroy(); if (p.lbl) p.lbl.destroy();
-      p.food = p.sIcon = p.lbl = null;
+      if (p.food) p.food.destroy(); if (p.sIcon) p.sIcon.destroy(); if (p.lbl) p.lbl.destroy(); if (p.front) p.front.destroy(); if (p.broth) p.broth.destroy(); if (p.wellGfx) p.wellGfx.destroy(); if (p.foodGfx) p.foodGfx.destroy();
+      p.food = p.sIcon = p.lbl = p.front = p.broth = p.wellGfx = p.foodGfx = null;
       p.dish = dish;
       const pw = p.pw || 100, ph = p.ph || 62, stacked = (this.plateRows || 1) > 1;
-      const im = this.add.image(p.x, p.y - ph * 0.16, dish.img).setDepth(41);
-      im.setScale((pw * 0.94) / im.width);
+      const rec = D.DISH[dish.key];
+      const kind = D.vesselOf(rec) || 'plate';
+      const tex = D.vesselTex(kind, this.cfg.porcelain);
+      const lay = D.vesselLayout(pw, ph, kind);
+      if (p.img && p.img.scene && p.img.scene.sys) { p.img.setTexture(tex); p.img.setDisplaySize(pw, ph); p.img.setAlpha(1); }
+      p.vesselKey = tex; p.vesselKind = kind;
+      // 熱炒／炒飯／涼拌：食物置中佔 inset 0.70。蒸籠／湯／砂鍋：坐在內緣井，前緣 overlay 擋住食物下緣。
+      const brTex = D.brothTex(rec) || D.brothTex(dish);
+      if (brTex) {
+        const br = this.add.image(p.x, p.y, brTex).setDepth(40.5);
+        br.setDisplaySize(pw, ph);
+        p.broth = br;
+      }
+      const im = this.add.image(p.x + lay.foodDx, p.y + lay.foodDy, dish.img).setDepth(41);
+      im.setScale(lay.wellRx ? wellFoodScale(im, lay) : foodScale(im, lay.foodW, lay.foodH, 1));
       if (dish.q === '半熟') im.setTint(0xd8e0d0); if (dish.q === '過熟') im.setTint(0xb07a55);
       p.food = im;
-      // 出菜盤不疊醬料瓶：瓶高約 0.77×盤寬，會伸出盤緣、壓到隔壁盤。菜圖本身已是淋好醬的成品，菜名銘牌也寫了醬。
+      if (lay.wellRx) {
+        const c = clipWellLayers(this, p.x, p.y, lay, p.broth, im);
+        p.wellGfx = c.wellGfx; p.foodGfx = c.foodGfx;
+      }
+      if (lay.front) {
+        const fr = this.add.image(p.x, p.y, lay.front).setDepth(42);
+        fr.setDisplaySize(pw, ph);
+        p.front = fr;
+      }
       p.sIcon = null;
-      const nm = D.DISH[dish.key] ? D.DISH[dish.key].name : '亂炒一通';
-      // 兩排沒有上方空位寫菜名，疊字會蓋住菜；名稱改在拖曳／上菜時看
+      const nm = rec ? rec.name : '亂炒一通';
       if (!stacked) {
         const col = dish.wokhei ? '#ffb02e' : dish.q === '完美' ? '#ffd166' : '#fff3d6';
         const maxW = (p.sp || pw) - 6;
         p.lbl = nameBar(this, p.x, this.L.passTop + 12, nm, 16, { depth: 44, color: col, h: 22, padX: 10, maxW });
       }
-      p.img.setAlpha(1);
       this.tweens.add({ targets: im, scale: { from: im.scale * 0.85, to: im.scale }, duration: 200, ease: 'Back.out' });
       if (dish.q === '完美') { this.glitter.explode(16, p.x, p.y - 10); this.floatTxt('完美！', p.x, Math.min(p.y - 20, this.L.passTop + 18), '#4ade80'); }
       if (dish.wokhei) { this.goldDust.explode(18, p.x, p.y - 10); p.food.setTint(0xffe9a8); }
@@ -1918,8 +2010,10 @@
       this.lessonEvent('plate');
     }
     clearPlate(p) {
-      p.dish = null; if (p.food) p.food.destroy(); if (p.sIcon) p.sIcon.destroy(); if (p.lbl) p.lbl.destroy();
-      p.food = p.sIcon = p.lbl = null; p.img.setAlpha(1);
+      p.dish = null; if (p.food) p.food.destroy(); if (p.sIcon) p.sIcon.destroy(); if (p.lbl) p.lbl.destroy(); if (p.front) p.front.destroy(); if (p.broth) p.broth.destroy(); if (p.wellGfx) p.wellGfx.destroy(); if (p.foodGfx) p.foodGfx.destroy();
+      p.food = p.sIcon = p.lbl = p.front = p.broth = p.wellGfx = p.foodGfx = null; p.vesselKind = null;
+      if (p.img && p.img.scene && p.img.scene.sys) { p.img.setTexture('plate'); p.img.setDisplaySize(p.pw || 100, p.ph || 62); p.img.setAlpha(1); }
+      p.vesselKey = 'plate';
     }
     clearWok(w) {
       this.tweens.killTweensOf([w.cont, w.foodLayer]);
@@ -2041,7 +2135,7 @@
       this.lessonEvent('dump');
     }
     trashPlate(p) {
-      const dish = p.dish; this.clearPlate(p); Sfx.trash(); if (dish) this.plateDirty();
+      const dish = p.dish, vk = p.vesselKind || 'plate'; this.clearPlate(p); Sfx.trash(); if (dish) this.plateDirty(vk);
       this.tweens.add({ targets: this.tools.bin.img, angle: { from: -10, to: 0 }, duration: 300, ease: 'Elastic.out' });
       if (dish) this.mistake(dish.key, 'waste');
       if (dish) this.chargeWaste(D.WASTE.ofDish(dish.key, false, dish.unknown), dish.unknown ? D.WASTE.scoreDish : D.WASTE.scoreDish);
@@ -2193,9 +2287,8 @@
       const fly = this.add.container(src.x, src.y - 20).setDepth(23);
       if (dish.beer) { const tex = (d && d.tap) || dish.draft ? 'draft_mug' : (d && d.drink ? dish.key : 'beer_open'); const b = this.add.image(0, -14, tex); b.setScale(46 / b.height); fly.add(b); }
       else {
-        const pl = this.add.image(0, 0, 'plate'); pl.setScale(Math.min(64, tw / cols + 6) / pl.width);
-        const fd = this.add.image(0, -5, dish.img); fd.setScale((pl.displayWidth * 0.78) / fd.width);
-        fly.add([pl, fd]);
+        const plated = addPlated(this, 0, 0, d, { w: Math.min(64, tw / cols + 6), h: Math.min(46, (tw / cols + 6) * 0.72), img: dish.img });
+        fly.add(plated);
       }
       this.tweens.add({ targets: fly, x: tx, y: ty, duration: 260, ease: 'Quad.out' });
       table.food.push(fly);
@@ -2572,9 +2665,9 @@
       p.icons = p.order.map((o, k) => {
         const ix = -w / 2 + 5 + cellW * (k + 0.5), iy = -h / 2 + headerH + 2 + sz / 2;
         const d = D.DISH[o], parts = [];
-        const im = this.add.image(ix, iy, D.dishImg(d));
-        if (d.beer) im.setScale((sz * 0.95) / im.height); else im.setScale(Math.min(sz / im.width, sz / im.height));
-        parts.push(im);
+        const plated = addPlated(this, ix, iy, d, { w: sz, h: sz * 0.72, beerH: sz * 0.95 });
+        const im = plated.food;
+        parts.push(plated);
         const stB = { fryer: '炸', steamer: '蒸', stew: '燉', cold: '小' }[d.station]; if (stB) parts.push(T(this, ix - sz / 2 + 6, iy - sz / 2 + 7, stB, 14, '#fff', { backgroundColor: '#c1121f', padding: { x: 2, y: 0 }, strokeThickness: 0 }).setOrigin(0.5));
         const nm = d.beer ? D.drinkName(o, this.cfg.chilled) : d.name;
         parts.push(T(this, ix, iy + sz / 2 + 7, nm, nm.length > 4 ? 14 : 16, '#3a1606', { stroke: '#ffffff', strokeThickness: 3 }).setOrigin(0.5));
@@ -2647,12 +2740,12 @@
       card.add(timeTxt);
       p.order.forEach((o, i) => {
         const d = D.DISH[o], ix = (i - (n - 1) / 2) * cell, iy = 20, sz = 118;
-        const im = this.add.image(ix, iy - 10, D.dishImg(d));
-        if (d.beer) im.setScale((sz * 0.95) / im.height); else im.setScale(Math.min(sz / im.width, sz / im.height));
-        card.add(im);
+        const plated = addPlated(this, ix, iy - 10, d, { w: sz, h: sz * 0.72, beerH: sz * 0.95 });
+        const im = plated.food;
+        card.add(plated);
         card.add(T(this, ix, iy + sz / 2 + 8, d.beer ? D.drinkName(o, this.cfg.chilled) : d.name, 20, '#3a1606', { stroke: '#ffffff', strokeThickness: 3 }).setOrigin(0.5));
         if (p.got[i]) {
-          im.setAlpha(0.35);
+          plated.setAlpha(0.35);
           card.add(T(this, ix, iy - 10, '✓', 72, '#22c55e', { stroke: '#ffffff', strokeThickness: 6 }).setOrigin(0.5));
         }
         const z = this.add.zone(ix, iy, cell - 8, 180).setInteractive(); z.role = { type: 'tkitem', p, k: i }; card.add(z);
@@ -3387,7 +3480,7 @@
       if (c.kind === 'cook' && c.t > c.T * 0.5) c.food.setTexture(`${D.DISH[c.key].ing}_ok`);
       if (c.t < c.T) return;
       const p = this.resolvePlate(); if (!p || p.dish) return; // 等空盤
-      if (!this.havePlate(true)) return;   // v6：沒有乾淨盤子就等
+      if (!this.havePlate(true)) return;   // v6：沒有乾淨餐具就等
       const d = D.DISH[c.key], r = Math.random();
       // 二廚：偶爾失手；料理機：穩定但普通。都沒有鍋氣
       const q = c.kind === 'mach' ? '普通' : r < 0.5 ? '完美' : r < 0.8 ? '過熟' : '半熟';
@@ -3421,7 +3514,7 @@
             if (!party) continue;
             const t = this.tables[party.t]; U.waiterBusy = true; const wt = U.waiter;
             this.tweens.add({ targets: wt, x: t.x + 60, duration: 600, ease: 'Sine.inOut', onComplete: () => {
-              if (p.dish) this.serve(t, p.dish, () => { this.clearPlate(p); this.plateOut(t); }, p);
+              if (p.dish) this.serve(t, p.dish, () => { const vk = p.vesselKind || 'plate'; this.clearPlate(p); this.plateOut(t, vk); }, p);
               this.tweens.add({ targets: wt, x: -60, duration: 700, delay: 200, onComplete: () => (U.waiterBusy = false) });
             } });
             break;
@@ -3672,11 +3765,11 @@
     },
   });
 
-  // ===================== v6：洗碗（乾淨盤子有限）、特殊日事件（停電）、生啤拉霸、整桌乾杯 =====================
+  // ===================== v6：洗碗（乾淨餐具共用一池）、特殊日事件（停電）、生啤拉霸、整桌乾杯 =====================
   Object.assign(Play.prototype, {
     // ---------- 洗碗 ----------
     // 洗碗槽排版：換 sink.webp 後這裡依圖片長寬比自動走直式水桶／橫式流理台。
-    // 流理台 knobs：basinX/Y（髒盤進水槽）、plateW/Y（乾淨盤銘牌）、artW/H（貼圖大小）。
+    // 流理台 knobs：basinX/Y（髒餐具進水槽）、plateW/Y（乾淨餐具銘牌）、artW/H（貼圖大小）。
     sinkLayout(img) {
       const L = this.L;
       const tw = (img && img.width) || 84, th = (img && img.height) || 100;
@@ -3705,7 +3798,7 @@
         stackH: landscape ? 32 : 22,
         plateW: Math.round(landscape ? Math.max(118, artW * 0.72) : 120),
         plateH: 26,
-        plateY: landscape ? Math.round(artY + (0.82 - 0.5) * artH - 13) : 16,  // 乾淨盤銘牌在流理台前緣
+        plateY: landscape ? Math.round(artY + (0.82 - 0.5) * artH - 13) : 16,  // 乾淨餐具銘牌在流理台前緣
         badgeX: Math.round(artW / 2) - 4,
         // 橫式流理台：紅標貼在槽頂上方（約 20px 空隙），不要蓋住龍頭／盆
         badgeY: landscape ? Math.round(artY - artH / 2) - 36 : -46,
@@ -3738,7 +3831,7 @@
       this.dishes = null; this.outage = 0; this.outageDone = false;
       if (day && cfg.platesOn) {
         const P = D.PLATES, cap = P.base + this.tables.length + P.perDw * (cfg.dishwasher || 0);
-        this.dishes = { clean: cap, cap, dirty: 0, washT: 0 };
+        this.dishes = { clean: cap, cap, dirty: 0, washT: 0, dirtyKinds: [] };
         // 垃圾桶往右縮，空出位置放洗碗槽
         const b = this.tools.bin; b.x = W - 38; b.img.setPosition(b.x, L.counterY); fitTo(b.img, 62, 70);
         const c = this.add.container(0, 0).setDepth(41);
@@ -3746,7 +3839,7 @@
         const stack = this.add.container(0, 0);
         const sign = this.add.graphics();
         const labelRow = this.add.container(0, 0);
-        const cleanLbl = T(this, 0, 0, '乾淨盤', 14, '#fff3d6', { strokeThickness: 0 }).setOrigin(0, 0.5);
+        const cleanLbl = T(this, 0, 0, '乾淨餐具', 14, '#fff3d6', { strokeThickness: 0 }).setOrigin(0, 0.5);
         const cleanN = T(this, 0, 0, '', 16, '#ffd166', { strokeThickness: 0 }).setOrigin(0, 0.5);
         labelRow.add([cleanLbl, cleanN]);
         const dirtyBadge = T(this, 0, 0, '', 11, '#ffffff', { backgroundColor: '#c1121f', padding: { x: 4, y: 2 }, strokeThickness: 0 }).setOrigin(1, 0);
@@ -3781,34 +3874,56 @@
       } else s.dirtyBadge.setVisible(false);
       s.stack.removeAll(true);
       const n = Math.min(5, d.dirty);
+      const kinds = d.dirtyKinds || [];
       for (let i = 0; i < n; i++) {
-        const p = this.add.image((i % 2) * 6, 6 - i * 4, 'plate');
+        const kind = kinds[i] || 'plate';
+        const p = this.add.image((i % 2) * 6, 6 - i * 4, D.vesselTex(kind, 0));
         p.setDisplaySize(lay.stackW, lay.stackH);
         s.stack.add(p);
       }
     },
     washPlate(auto) {
       const d = this.dishes; if (!d) return;
-      if (d.dirty <= 0) { if (!auto) this.say('沒有髒盤子', this.sink.x, this.sink.y - 60); return; }
-      d.dirty--; d.clean++; this.st.washed = (this.st.washed || 0) + 1;
+      if (d.dirty <= 0) { if (!auto) this.say('沒有髒餐具', this.sink.x, this.sink.y - 60); return; }
+      d.dirty--; d.clean++; if (d.dirtyKinds && d.dirtyKinds.length) d.dirtyKinds.shift();
+      this.st.washed = (this.st.washed || 0) + 1;
       if (!auto) { Sfx.wipe && Sfx.wipe(); this.tweens.add({ targets: this.sink.c, scale: { from: 1.1, to: 1 }, duration: 140 }); }
       this.glitter.explode(auto ? 3 : 8, this.sink.x, this.sink.y - 4);
       this.markHint('wash'); this.refreshSink();
     },
-    // 裝盤前：要有乾淨的盤子（二廚／機器 silent）
+    // 裝盤前：要有乾淨餐具（盤／碗／蒸籠／砂鍋共用；二廚／機器 silent）
     havePlate(silent) {
       const d = this.dishes; if (!d) return true;
       if (d.clean > 0) { d.clean--; this.refreshSink(); return true; }
       if (!silent) {
-        this.say('沒有乾淨的盤子！點洗碗槽洗碗', this.sink.x - 60, this.sink.y - 70);
+        this.say('沒有乾淨的餐具！點洗碗槽洗碗', this.sink.x - 60, this.sink.y - 70);
         this.tweens.add({ targets: this.sink.c, x: { from: this.sink.x - 6, to: this.sink.x }, duration: 60, repeat: 3 });
         this.st.noPlate = (this.st.noPlate || 0) + 1;
       }
       return false;
     },
-    plateOut(table) { if (this.dishes && table) table.plates = (table.plates || 0) + 1; },
-    platesBack(table) { if (!this.dishes || !table || !table.plates) return; this.dishes.dirty += table.plates; table.plates = 0; this.refreshSink(); },
-    plateDirty() { if (!this.dishes) return; this.dishes.dirty++; this.refreshSink(); },
+    plateOut(table, vessel) {
+      if (!this.dishes || !table) return;
+      table.plates = (table.plates || 0) + 1;
+      table.dirtyKinds = table.dirtyKinds || [];
+      table.dirtyKinds.push(vessel || 'plate');
+    },
+    platesBack(table) {
+      if (!this.dishes || !table || !table.plates) return;
+      this.dishes.dirty += table.plates;
+      this.dishes.dirtyKinds = this.dishes.dirtyKinds || [];
+      const kinds = table.dirtyKinds || [];
+      for (let i = 0; i < table.plates; i++) this.dishes.dirtyKinds.push(kinds[i] || 'plate');
+      table.plates = 0; table.dirtyKinds = [];
+      this.refreshSink();
+    },
+    plateDirty(vessel) {
+      if (!this.dishes) return;
+      this.dishes.dirty++;
+      this.dishes.dirtyKinds = this.dishes.dirtyKinds || [];
+      this.dishes.dirtyKinds.push(vessel || 'plate');
+      this.refreshSink();
+    },
     stepV6(dt) {
       const cfg = this.cfg, st = this.st, d = this.dishes;
       if (d && cfg.dishwasher) {

@@ -134,6 +134,64 @@
   // 同食材不同調味的菜，用專屬圖示（點菜單上一眼分得出來）
   NM.DISH_ART = ['rice_garlic', 'rice_cabbage', 'rice_shrimp', 'rice_squid_basil', 'rice_lamb_sacha', 'rice_crab', 'cabbage_garlic', 'veg_sacha', 'clam_basil', 'hardclam_chili', 'squid_sacha', 'f_squid_pepsalt', 'lamb_basil', 'cuttle_basil', 's_lobster_garlic', 'clam', 'hardclam_basil', 'veg_garlic', 'shrimp_garlic', 'squid', 'squid_basil', 'crab', 'crab_chili', 'lobster', 's_clam', 's_shrimp_garlic', 's_squid_wuwei', 's_crab', 'st_clam_garlic', 'st_oyster', 'st_lamb', 'st_lamb_sesame', 'c_cucumber_sesame', 'c_tofu_soy', 'c_kelp_chili', 'c_dougan', 'c_bamboo_garlic', 'c_kouji_chili'];
   NM.dishImg = (d) => { if (!d) return 'plate'; if (d.tap) return d.img || 'draft_mug'; if (d.drink) return d.img || d.id; if (NM.DISH_ART.includes(d.id)) return `dish_${d.id}`; if (d.beer) return 'beer_open'; if (d.station === 'fryer') return `${d.ing}_fried`; return d.ing ? `${d.ing}_ok` : 'plate'; };
+  // 菜圖只有食物；出菜時依類別在底下畫器皿。skin＝瓷盤升級（之後可換圖，這次外觀不變）
+  // 熱炒裝盤：食物佔器皿 0.70、置中。炒飯／涼拌／炸物同一套。蒸籠／湯碗／砂鍋用內緣井＋前緣遮罩，讓食物坐在器皿裡。
+  NM.FOOD_INSET = 0.70;
+  NM.VESSEL_SKIN = {
+    plate: ['plate', 'plate', 'plate'],
+    bowl: ['vessel_bowl', 'vessel_bowl', 'vessel_bowl'],
+    steamer: ['vessel_steamer', 'vessel_steamer', 'vessel_steamer'],
+    claypot: ['vessel_claypot', 'vessel_claypot', 'vessel_claypot'],
+  };
+  // cx/cy/rx/ry＝內緣開口橢圓（佔顯示框 0–1）。食物 cover-scale 後裁進這顆橢圓，前緣 overlay 只畫外殼。
+  // foodW/foodH＝井的外接框（= 2rx / 2ry）。fill＝略放大讓食物鋪滿開口（再裁掉溢出）。
+  NM.VESSEL_WELL = {
+    plate:   { inset: 0.70, dy: 0, front: null },
+    bowl:    { cx: 0.50, cy: 0.445, rx: 0.390, ry: 0.275, foodW: 0.78, foodH: 0.55, fill: 1.02, foodClip: 0.96, front: 'vessel_bowl_front' },
+    steamer: { cx: 0.50, cy: 0.340, rx: 0.380, ry: 0.238, foodW: 0.76, foodH: 0.476, fill: 1.10, foodClip: 1, front: 'vessel_steamer_front' },
+    claypot: { cx: 0.50, cy: 0.318, rx: 0.342, ry: 0.190, foodW: 0.684, foodH: 0.38, fill: 1.12, foodClip: 1, front: 'vessel_claypot_front' },
+  };
+  NM.BROTH_TEX = { st_clam_garlic: 'broth_clam', st_oyster: 'broth_oyster', st_lamb: 'broth_lamb', st_lamb_sesame: 'broth_lamb_sesame' };
+  NM.inferVessel = (d) => {
+    if (!d || d.beer || d.drink) return null;
+    const st = d.station || 'wok';
+    if (st === 'steamer') return 'steamer';
+    if (st === 'stew') return d.ing === 'lamb' ? 'claypot' : 'bowl';
+    return 'plate';
+  };
+  NM.vesselOf = (d) => {
+    if (!d || d.beer || d.drink) return null;
+    return d.vessel || NM.inferVessel(d);
+  };
+  NM.vesselTex = (vessel, skin) => {
+    const row = NM.VESSEL_SKIN[vessel] || NM.VESSEL_SKIN.plate;
+    const i = Math.max(0, Math.min(row.length - 1, skin || 0));
+    return row[i] || 'plate';
+  };
+  NM.vesselFront = (vessel) => {
+    const w = NM.VESSEL_WELL[vessel];
+    return (w && w.front) || null;
+  };
+  NM.vesselLayout = (pw, ph, vessel) => {
+    const w = NM.VESSEL_WELL[vessel] || NM.VESSEL_WELL.plate;
+    if (w.front) {
+      return {
+        foodW: pw * (w.foodW || (2 * w.rx)), foodH: ph * (w.foodH || (2 * w.ry)),
+        foodDx: (w.cx - 0.5) * pw, foodDy: (w.cy - 0.5) * ph,
+        foodFill: w.fill || 1,
+        foodClip: w.foodClip || 1,
+        wellCx: (w.cx - 0.5) * pw, wellCy: (w.cy - 0.5) * ph,
+        wellRx: w.rx * pw, wellRy: w.ry * ph,
+        front: w.front,
+      };
+    }
+    const inset = w.inset != null ? w.inset : (NM.FOOD_INSET || 0.7);
+    return { foodW: pw * inset, foodH: ph * inset, foodDx: 0, foodDy: (w.dy || 0) * ph, wellRx: 0, wellRy: 0, front: null };
+  };
+  NM.brothTex = (d) => {
+    const id = d && (d.id || d.key);
+    return (id && NM.BROTH_TEX[id]) || null;
+  };
 
   // 場地
   // 店面等級（資料驅動：要加新等級只要在這裡加一列＋一張沒有文字的背景圖）
@@ -215,7 +273,7 @@
     helper:    { cat: 'helper', name: '清潔阿姨', max: 3, cost: L([15000, 30000, 60000]), rank: L([2, 3, 4]), desc: (lv) => ['1 級：只收碗盤、擦桌子、拖地，桌子空得更快（不收錢）', '2 級：收桌時也收錢，小費 +5%', '3 級：收錢更勤快，小費 +10%'][lv] + '（和外場的小費加成相加，最多 +25%）' },
     // v4b 新增（資料驅動；ECONOMY.md / economy_sim.py 用同一份數值）
     porcelain: { cat: 'kitchen', name: '盤子升級', max: 2, cost: L([4000, 14000]), rank: L([1, 3]), desc: (lv) => (lv ? '高級瓷盤：出菜盤 +1（最多 4）、小費 +3%' : '美耐皿換瓷盤：出菜盤 +1（最多 4）、小費 +3%') },
-    dishwasher:{ cat: 'kitchen', name: '洗碗機', max: 3, cost: L([6000, 16000, 34000]), rank: L([1, 2, 3]), desc: (lv) => `自動洗髒盤子（每 ${[3.2, 1.9, 1.1][lv]} 秒一個），乾淨盤子 +${4 * (lv + 1)} 個（收桌子交給清潔阿姨）` },
+    dishwasher:{ cat: 'kitchen', name: '洗碗機', max: 3, cost: L([6000, 16000, 34000]), rank: L([1, 2, 3]), desc: (lv) => `自動洗髒餐具（每 ${[3.2, 1.9, 1.1][lv]} 秒一個），乾淨餐具 +${4 * (lv + 1)} 個（收桌子交給清潔阿姨）` },
     rice:      { cat: 'dining', name: '自助白飯', max: 1, cost: L([5000]), rank: L([1]), desc: () => '電鍋白飯吃到飽：客人耐心下降 -10%' },
     menuboard: { cat: 'dining', name: '菜單看板', max: 1, cost: L([3500]), rank: L([1]), desc: () => '客人看板點菜，初始耐心 +8%' },
     cardpay:   { cat: 'dining', name: '刷卡機／行動支付', max: 2, cost: L([6000, 16000]), rank: L([1, 3]), desc: (lv) => (lv ? '行動支付：小費再 +3%' : '刷卡機（付款方式，不是幫手）：沒人收的錢 3 秒後自動刷卡入帳，小費 +3%') },
@@ -400,7 +458,7 @@
   // 出菜檯盤子：最多 4 個、永遠單排（升級加總超過 4 仍只顯示 4 格；瓷盤升級的小費加成照給）
   NM.PLATE_SLOTS_MAX = 4;
   // 炒鍋火力列：鍋子正下方獨立一條（h 高、gap 和翻鍋區的空隙、pad 觸控區多出的邊、每格寬 segMin～segMax）
-  NM.ASSET_V = '630'; // 素材快取版本：換圖時加一，iPhone Safari 才不會拿到舊圖
+  NM.ASSET_V = '631'; // 素材快取版本：換圖時加一，iPhone Safari 才不會拿到舊圖
   NM.HEAT_STRIP = { h: 60, gap: 10, pad: 14, segMin: 60, segMax: 104 };
   const uniq = (a) => [...new Set(a)];
   // 某分頁需要的食材格：[{ kind: 'oil'|'ing'|'season', k }]（每樣只出現一次）
@@ -617,6 +675,7 @@
   );
   NM.DISH_LOC.kf_crab = 3;
   NM.DISHES.forEach((d) => (NM.DISH[d.id] = d));
+  NM.DISHES.forEach((d) => { d.vessel = NM.inferVessel(d); });
   NM.DISH_ART.push('kf_sanxian', 'kf_sanbei', 'kf_shacha', 'kf_hakka', 'kf_rice', 'kf_crab');
   NM.dishParts = (d) => ({ adds: (d && (d.adds || (d.add ? [d.add] : []))) || [], seasons: (d && (d.seasons || (d.season ? [d.season] : []))) || [] });
   // 某道菜要的「加料」：功夫菜可以在鍋裡加 1～3 樣已有的食材
@@ -677,7 +736,7 @@
     return `階級「${NM.RANKS[u.rank || 0].name}」自動解鎖`;
   };
 
-  // ---- 洗碗：乾淨盤子有限；客人吃完收桌，髒盤子回到洗碗槽；點洗碗槽洗、洗碗機自動洗 ----
+  // ---- 洗碗：乾淨餐具共用一池（盤／碗／蒸籠／砂鍋都算 1）；客人吃完收桌，髒的回到洗碗槽 ----
   NM.PLATES = { base: 8, perDw: 4, tapWash: 1, autoSec: [0, 3.2, 1.9, 1.1], pile: 14 };
 
   // ---- 特殊日事件（第 6 天起，約每 4 天一次；可以看廣告預覽／重抽明天）----

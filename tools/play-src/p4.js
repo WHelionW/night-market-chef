@@ -139,7 +139,7 @@
       const fr0 = r.type === 'fry' && (this.fryers && this.fryers[r.i || 0]); if (fr0 && fr0.food) fr0.foodL.setVisible(true);
       const pu0 = r.type === 'pot' && this.potUnit(r); if (pu0 && pu0.food) pu0.foodL.setVisible(true);
       if (r.type === 'board' && this.coldBoard && this.coldBoard.food) this.coldBoard.foodL.setVisible(true);
-      if (r.type === 'plate') { const p = this.plates[r.i]; if (p && p.dish) { p.img.setAlpha(1); if (p.food) p.food.setVisible(true); if (p.sIcon) p.sIcon.setVisible(true); if (p.lbl) p.lbl.setVisible(true); } }
+      if (r.type === 'plate') { const p = this.plates[r.i]; if (p && p.dish) { p.img.setAlpha(1); if (p.food) p.food.setVisible(true); if (p.broth) p.broth.setVisible(true); if (p.front) p.front.setVisible(true); if (p.sIcon) p.sIcon.setVisible(true); if (p.lbl) p.lbl.setVisible(true); } }
       if (r.type === 'beerslot' && this.beerSlots[r.i] && this.beerSlots[r.i].img) this.beerSlots[r.i].img.setVisible(true);
       if (r.type === 'src' && r.item === 'opener' && this.opener) this.opener.setVisible(true);
     }
@@ -210,10 +210,16 @@
       const g = this.add.container(d.x0, d.y0 - 50).setDepth(120);
       if (r.type === 'plate') {
         const p = this.plates[r.i];
-        g.add(this.add.image(0, 0, 'plate').setDisplaySize(p.pw || 130, p.ph || 82));
-        const f = this.add.image(0, -8, p.food.texture.key); f.setScale(p.food.scaleX); g.add(f);
+        const rec = p.dish && D.DISH[p.dish.key];
+        const kind = p.vesselKind || D.vesselOf(rec) || 'plate';
+        const lay = D.vesselLayout(p.pw || 130, p.ph || 82, kind);
+        g.add(this.add.image(0, 0, (p.vesselKey || (p.img && p.img.texture && p.img.texture.key) || 'plate')).setDisplaySize(p.pw || 130, p.ph || 82));
+        let br = null;
+        if (p.broth) { br = this.add.image(0, 0, p.broth.texture.key); br.setDisplaySize(p.pw || 130, p.ph || 82); g.add(br); }
+        const f = this.add.image(lay.foodDx, lay.foodDy, p.food.texture.key); f.setScale(p.food.scaleX); g.add(f);
         if (p.dish.wokhei) f.setTint(0xffe9a8);
-        p.img.setAlpha(0.35); p.food.setVisible(false); if (p.sIcon) p.sIcon.setVisible(false); if (p.lbl) p.lbl.setVisible(false);
+        if (lay.front) { const fr = this.add.image(0, 0, lay.front); fr.setDisplaySize(p.pw || 130, p.ph || 82); g.add(fr); }
+        p.img.setAlpha(0.35); p.food.setVisible(false); if (p.broth) p.broth.setVisible(false); if (p.front) p.front.setVisible(false); if (p.sIcon) p.sIcon.setVisible(false); if (p.lbl) p.lbl.setVisible(false);
       } else {
         const im = this.add.image(0, 0, this.ghostTex(d));
         const slot = r.type === 'beerslot' ? this.beerSlots[r.i] : null;
@@ -380,7 +386,7 @@
         else this.say('拖到盤子上裝盤', u.x, u.y - 110 * u.sz);
       } else if (r.type === 'plate') {
         const p = this.plates[r.i];
-        if (t.kind === 'table') ok = this.serve(t.t, p.dish, () => { this.clearPlate(p); this.plateOut(t.t); }, p);
+        if (t.kind === 'table') ok = this.serve(t.t, p.dish, () => { const vk = p.vesselKind || 'plate'; this.clearPlate(p); this.plateOut(t.t, vk); }, p);
         else if (t.kind === 'bin') { this.trashPlate(p); ok = true; }
         else this.say('拖到客人桌上', p.x, p.y - 70);
       } else if (r.type === 'beerslot') {
@@ -568,24 +574,43 @@
     }
     putOnPlate(p, dish) {
       // 舊銘牌／食物不先銷毀的話，再次裝盤會疊出第二塊菜名（T() 描邊在縮小後也會看起來像兩塊牌子）
-      if (p.food) p.food.destroy(); if (p.sIcon) p.sIcon.destroy(); if (p.lbl) p.lbl.destroy();
-      p.food = p.sIcon = p.lbl = null;
+      if (p.food) p.food.destroy(); if (p.sIcon) p.sIcon.destroy(); if (p.lbl) p.lbl.destroy(); if (p.front) p.front.destroy(); if (p.broth) p.broth.destroy(); if (p.wellGfx) p.wellGfx.destroy(); if (p.foodGfx) p.foodGfx.destroy();
+      p.food = p.sIcon = p.lbl = p.front = p.broth = p.wellGfx = p.foodGfx = null;
       p.dish = dish;
       const pw = p.pw || 100, ph = p.ph || 62, stacked = (this.plateRows || 1) > 1;
-      const im = this.add.image(p.x, p.y - ph * 0.16, dish.img).setDepth(41);
-      im.setScale((pw * 0.94) / im.width);
+      const rec = D.DISH[dish.key];
+      const kind = D.vesselOf(rec) || 'plate';
+      const tex = D.vesselTex(kind, this.cfg.porcelain);
+      const lay = D.vesselLayout(pw, ph, kind);
+      if (p.img && p.img.scene && p.img.scene.sys) { p.img.setTexture(tex); p.img.setDisplaySize(pw, ph); p.img.setAlpha(1); }
+      p.vesselKey = tex; p.vesselKind = kind;
+      // 熱炒／炒飯／涼拌：食物置中佔 inset 0.70。蒸籠／湯／砂鍋：坐在內緣井，前緣 overlay 擋住食物下緣。
+      const brTex = D.brothTex(rec) || D.brothTex(dish);
+      if (brTex) {
+        const br = this.add.image(p.x, p.y, brTex).setDepth(40.5);
+        br.setDisplaySize(pw, ph);
+        p.broth = br;
+      }
+      const im = this.add.image(p.x + lay.foodDx, p.y + lay.foodDy, dish.img).setDepth(41);
+      im.setScale(lay.wellRx ? wellFoodScale(im, lay) : foodScale(im, lay.foodW, lay.foodH, 1));
       if (dish.q === '半熟') im.setTint(0xd8e0d0); if (dish.q === '過熟') im.setTint(0xb07a55);
       p.food = im;
-      // 出菜盤不疊醬料瓶：瓶高約 0.77×盤寬，會伸出盤緣、壓到隔壁盤。菜圖本身已是淋好醬的成品，菜名銘牌也寫了醬。
+      if (lay.wellRx) {
+        const c = clipWellLayers(this, p.x, p.y, lay, p.broth, im);
+        p.wellGfx = c.wellGfx; p.foodGfx = c.foodGfx;
+      }
+      if (lay.front) {
+        const fr = this.add.image(p.x, p.y, lay.front).setDepth(42);
+        fr.setDisplaySize(pw, ph);
+        p.front = fr;
+      }
       p.sIcon = null;
-      const nm = D.DISH[dish.key] ? D.DISH[dish.key].name : '亂炒一通';
-      // 兩排沒有上方空位寫菜名，疊字會蓋住菜；名稱改在拖曳／上菜時看
+      const nm = rec ? rec.name : '亂炒一通';
       if (!stacked) {
         const col = dish.wokhei ? '#ffb02e' : dish.q === '完美' ? '#ffd166' : '#fff3d6';
         const maxW = (p.sp || pw) - 6;
         p.lbl = nameBar(this, p.x, this.L.passTop + 12, nm, 16, { depth: 44, color: col, h: 22, padX: 10, maxW });
       }
-      p.img.setAlpha(1);
       this.tweens.add({ targets: im, scale: { from: im.scale * 0.85, to: im.scale }, duration: 200, ease: 'Back.out' });
       if (dish.q === '完美') { this.glitter.explode(16, p.x, p.y - 10); this.floatTxt('完美！', p.x, Math.min(p.y - 20, this.L.passTop + 18), '#4ade80'); }
       if (dish.wokhei) { this.goldDust.explode(18, p.x, p.y - 10); p.food.setTint(0xffe9a8); }
@@ -594,8 +619,10 @@
       this.lessonEvent('plate');
     }
     clearPlate(p) {
-      p.dish = null; if (p.food) p.food.destroy(); if (p.sIcon) p.sIcon.destroy(); if (p.lbl) p.lbl.destroy();
-      p.food = p.sIcon = p.lbl = null; p.img.setAlpha(1);
+      p.dish = null; if (p.food) p.food.destroy(); if (p.sIcon) p.sIcon.destroy(); if (p.lbl) p.lbl.destroy(); if (p.front) p.front.destroy(); if (p.broth) p.broth.destroy(); if (p.wellGfx) p.wellGfx.destroy(); if (p.foodGfx) p.foodGfx.destroy();
+      p.food = p.sIcon = p.lbl = p.front = p.broth = p.wellGfx = p.foodGfx = null; p.vesselKind = null;
+      if (p.img && p.img.scene && p.img.scene.sys) { p.img.setTexture('plate'); p.img.setDisplaySize(p.pw || 100, p.ph || 62); p.img.setAlpha(1); }
+      p.vesselKey = 'plate';
     }
     clearWok(w) {
       this.tweens.killTweensOf([w.cont, w.foodLayer]);
@@ -717,7 +744,7 @@
       this.lessonEvent('dump');
     }
     trashPlate(p) {
-      const dish = p.dish; this.clearPlate(p); Sfx.trash(); if (dish) this.plateDirty();
+      const dish = p.dish, vk = p.vesselKind || 'plate'; this.clearPlate(p); Sfx.trash(); if (dish) this.plateDirty(vk);
       this.tweens.add({ targets: this.tools.bin.img, angle: { from: -10, to: 0 }, duration: 300, ease: 'Elastic.out' });
       if (dish) this.mistake(dish.key, 'waste');
       if (dish) this.chargeWaste(D.WASTE.ofDish(dish.key, false, dish.unknown), dish.unknown ? D.WASTE.scoreDish : D.WASTE.scoreDish);

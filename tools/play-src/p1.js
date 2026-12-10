@@ -10,7 +10,7 @@
   const W = 720;
   let H = 1400;
   const FIRE = [{ n: '小火', m: 0.6, c: 0x3b82f6 }, { n: '中火', m: 1.0, c: 0xf59e0b }, { n: '大火', m: 1.5, c: 0xef4444 }];
-  const CORE_KIT = ['wok', 'stove', 'plate', 'bin', 'crate', 'crate_soda', 'beer', 'beer_open', 'opener', 'oil', 'coin', 'd_soda', 'tank', 'tank_water', 'tank_wave', 'tank_pump', 'tank_rocks', 'tank_frame', 'basket',
+  const CORE_KIT = ['wok', 'stove', 'plate', 'vessel_bowl', 'vessel_bowl_front', 'vessel_steamer', 'vessel_steamer_front', 'vessel_claypot', 'vessel_claypot_front', 'broth_clam', 'broth_oyster', 'broth_lamb', 'broth_lamb_sesame', 'bin', 'crate', 'crate_soda', 'beer', 'beer_open', 'opener', 'oil', 'coin', 'd_soda', 'tank', 'tank_water', 'tank_wave', 'tank_pump', 'tank_rocks', 'tank_frame', 'basket',
     'table1', 'table2', 'mess', 'spill', 'rag', 'bg_stall', 'tbl1', 'tbl2'];
   const EXTRA_KIT = ['steamer', 'steamer_lid', 'stewpot', 'stewpot_lid', 'fr0_cooler', 'fr1_single', 'fr2_double', 'fr3_tower', 'fr4_craft',
     'table4', 'table6', 'fan', 'tea', 'tv', 'fryer', 'fbasket', 'helper', 'chef', 'cat_sit', 'cat_purr', 'tbl3', 'tbl4', 'claypot',
@@ -54,6 +54,8 @@
       if (d.ing) ings.add(d.ing); if (d.add) ings.add(d.add);
       (d.adds || []).forEach((k) => ings.add(k));
       const img = D.dishImg(d); if (img) set.add(img);
+      const vv = D.vesselOf(d); if (vv) { set.add(D.vesselTex(vv, (cfg && cfg.porcelain) || 0)); const fr = D.vesselFront(vv); if (fr) set.add(fr); }
+      const br = D.brothTex(d); if (br) set.add(br);
       if (d.drink && d.img) set.add(d.img);
     };
     (cfg && cfg.menu || []).forEach(addDish);
@@ -147,7 +149,7 @@
     }, extra || {}));
   }
   const TB = (sc, x, y, s, size, color, extra) => T(sc, x, y, s, size, color, Object.assign({ fontFamily: BRUSH, fontStyle: 'normal' }, extra || {}));
-  // 名稱銘牌：全圓角膠囊（出菜盤菜名、流理台乾淨盤…）。T() 預設描邊在縮小後會疊出雙影，這裡不用描邊。
+    // 名稱銘牌：全圓角膠囊（出菜盤菜名、流理台乾淨餐具…）。T() 預設描邊在縮小後會疊出雙影，這裡不用描邊。
   function pill(g, x, y, w, h, fill, alpha) {
     g.fillStyle(fill == null ? 0x3a1606 : fill, alpha == null ? 0.88 : alpha);
     g.fillRoundedRect(x, y, w, h, h / 2);
@@ -182,6 +184,71 @@
       c.barW = nw;
     };
     return c;
+  }
+  function foodScale(im, w, h, inset) {
+    inset = inset != null ? inset : (D.FOOD_INSET || 0.7);
+    return Math.min((w * inset) / Math.max(1, im.width), (h * inset) / Math.max(1, im.height));
+  }
+  function wellFoodScale(im, lay) {
+    const fill = lay.foodFill || 1;
+    return Math.max(lay.foodW / Math.max(1, im.width), lay.foodH / Math.max(1, im.height)) * fill;
+  }
+  function wellClipGfx(sc, ox, oy, lay, scale) {
+    if (!lay || !lay.wellRx) return null;
+    const k = scale == null ? 1 : scale;
+    const g = sc.add.graphics();
+    g.fillStyle(0xffffff, 1);
+    g.fillEllipse(ox + (lay.wellCx || 0), oy + (lay.wellCy || 0), lay.wellRx * 2 * k, lay.wellRy * 2 * k);
+    g.setVisible(false);
+    return g;
+  }
+  function clipToWell(objs, gfx) {
+    if (!gfx) return null;
+    const mask = gfx.createGeometryMask();
+    (objs || []).forEach((o) => { if (o) o.setMask(mask); });
+    return gfx;
+  }
+  function clipWellLayers(sc, ox, oy, lay, broth, food) {
+    const wellGfx = clipToWell(broth ? [broth] : [], wellClipGfx(sc, ox, oy, lay, 1));
+    const foodGfx = clipToWell(food ? [food] : [], wellClipGfx(sc, ox, oy, lay, lay.foodClip || 1));
+    return { wellGfx, foodGfx };
+  }
+  function addPlated(sc, x, y, d, opts) {
+    opts = opts || {};
+    const w = opts.w || 100, h = opts.h || 72;
+    const skin = opts.skin != null ? opts.skin : (sc.cfg && sc.cfg.porcelain) || 0;
+    const g = sc.add.container(x, y);
+    if (opts.depth != null) g.setDepth(opts.depth);
+    if (!d || d.beer || d.drink) {
+      const im = sc.add.image(0, 0, opts.img || D.dishImg(d));
+      im.setScale(d && d.beer ? ((opts.beerH || h) / im.height) : Math.min(w / im.width, h / im.height));
+      g.add(im); g.food = im; g.vessel = null; g.front = null; g.broth = null;
+      return g;
+    }
+    const kind = D.vesselOf(d) || 'plate';
+    const lay = D.vesselLayout(w, h, kind);
+    const v = sc.add.image(0, 0, D.vesselTex(kind, skin));
+    v.setDisplaySize(w, h);
+    g.add(v); g.vessel = v;
+    const brTex = D.brothTex(d);
+    if (brTex) {
+      const br = sc.add.image(0, 0, brTex);
+      br.setDisplaySize(w, h);
+      g.add(br); g.broth = br;
+    } else g.broth = null;
+    const f = sc.add.image(lay.foodDx, lay.foodDy, opts.img || D.dishImg(d));
+    f.setScale(lay.wellRx ? wellFoodScale(f, lay) : foodScale(f, lay.foodW, lay.foodH, 1));
+    g.add(f); g.food = f;
+    if (lay.wellRx) {
+      const c = clipWellLayers(sc, x, y, lay, g.broth, f);
+      g.wellGfx = c.wellGfx; g.foodGfx = c.foodGfx;
+    } else { g.wellGfx = null; g.foodGfx = null; }
+    if (lay.front) {
+      const fr = sc.add.image(0, 0, lay.front);
+      fr.setDisplaySize(w, h);
+      g.add(fr); g.front = fr;
+    } else g.front = null;
+    return g;
   }
   const fmt = (n) => Math.round(n).toLocaleString('en-US');
   const fitTo = (img, w, h) => { img.setScale(Math.min(w / img.width, (h || 1e9) / img.height)); return img; };
