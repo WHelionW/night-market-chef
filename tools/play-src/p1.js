@@ -92,6 +92,8 @@
       if (nT >= 4 || lv >= 2) { set.add('table4'); set.add('tbl3'); }
       if (nT >= 6 || lv >= 3) { set.add('table6'); set.add('tbl4'); }
     }
+    // 底部分頁列：未解鎖的料理台也會顯示（變暗的）設備圖示，所以不管有沒有買都要先載入
+    (D.TABS || []).forEach((t) => { if (t.icon) set.add(t.icon); });
     const fridgeLv = S && S.up ? (S.up.fridge || 0) : 0;
     if (fridgeLv >= 1) set.add('fr1_single');
     if (fridgeLv >= 2) set.add('fr2_double');
