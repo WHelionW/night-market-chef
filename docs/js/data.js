@@ -143,13 +143,13 @@
     steamer: ['vessel_steamer', 'vessel_steamer', 'vessel_steamer'],
     claypot: ['vessel_claypot', 'vessel_claypot', 'vessel_claypot'],
   };
-  // cx/cy/rx/ry＝內緣井（佔顯示框 0–1）；食物裁進這顆橢圓，前緣 overlay 只畫外殼。plate 只用 inset。
-  // foodW/foodH＝井的外接框（= 2rx / 2ry），寬約開口 85–100%。
+  // cx/cy/rx/ry＝內緣開口橢圓（佔顯示框 0–1）。食物 cover-scale 後裁進這顆橢圓，前緣 overlay 只畫外殼。
+  // foodW/foodH＝井的外接框（= 2rx / 2ry）。fill＝略放大讓食物鋪滿開口（再裁掉溢出）。
   NM.VESSEL_WELL = {
     plate:   { inset: 0.70, dy: 0, front: null },
-    bowl:    { cx: 0.50, cy: 0.445, rx: 0.390, ry: 0.275, foodW: 0.78, foodH: 0.55, front: 'vessel_bowl_front' },
-    steamer: { cx: 0.50, cy: 0.395, rx: 0.335, ry: 0.190, foodW: 0.67, foodH: 0.38, front: 'vessel_steamer_front' },
-    claypot: { cx: 0.50, cy: 0.340, rx: 0.300, ry: 0.160, foodW: 0.60, foodH: 0.32, front: 'vessel_claypot_front' },
+    bowl:    { cx: 0.50, cy: 0.445, rx: 0.390, ry: 0.275, foodW: 0.78, foodH: 0.55, fill: 1.02, foodClip: 0.96, front: 'vessel_bowl_front' },
+    steamer: { cx: 0.50, cy: 0.340, rx: 0.380, ry: 0.238, foodW: 0.76, foodH: 0.476, fill: 1.10, foodClip: 1, front: 'vessel_steamer_front' },
+    claypot: { cx: 0.50, cy: 0.318, rx: 0.342, ry: 0.190, foodW: 0.684, foodH: 0.38, fill: 1.12, foodClip: 1, front: 'vessel_claypot_front' },
   };
   NM.BROTH_TEX = { st_clam_garlic: 'broth_clam', st_oyster: 'broth_oyster', st_lamb: 'broth_lamb', st_lamb_sesame: 'broth_lamb_sesame' };
   NM.inferVessel = (d) => {
@@ -178,6 +178,8 @@
       return {
         foodW: pw * (w.foodW || (2 * w.rx)), foodH: ph * (w.foodH || (2 * w.ry)),
         foodDx: (w.cx - 0.5) * pw, foodDy: (w.cy - 0.5) * ph,
+        foodFill: w.fill || 1,
+        foodClip: w.foodClip || 1,
         wellCx: (w.cx - 0.5) * pw, wellCy: (w.cy - 0.5) * ph,
         wellRx: w.rx * pw, wellRy: w.ry * ph,
         front: w.front,

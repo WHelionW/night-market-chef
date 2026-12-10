@@ -550,7 +550,7 @@
               if (br) c.drawImage(br, vx, vy, vw, vh);
             }
             const lay = D.vesselLayout(vw, vh, kind);
-            const fs = Math.max(lay.foodW / im.width, lay.foodH / im.height);
+            const fs = Math.max(lay.foodW / im.width, lay.foodH / im.height) * (lay.foodFill || 1);
             c.drawImage(im, vx + lay.foodDx + (vw - im.width * fs) / 2, vy + lay.foodDy + (vh - im.height * fs) / 2, im.width * fs, im.height * fs);
             c.restore();
             const fr = await loadImg(`assets/${D.vesselFront(kind)}.webp`);

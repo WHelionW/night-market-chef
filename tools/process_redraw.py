@@ -11,6 +11,9 @@ ART = Path('/opt/cursor/artifacts')
 
 # src filename in GEN, dest stem in www/assets, keep_liquid, punch_rim
 JOBS = [
+    ('dish_s_clam-pack.jpg', 'dish_s_clam', True, True),
+    ('dish_st_clam_garlic-soup.jpg', 'dish_st_clam_garlic', True, True),
+    ('dish_st_oyster-soup.jpg', 'dish_st_oyster', True, True),
     ('dish_s_clam-4.jpg', 'dish_s_clam', True, True),
     ('dish_clam_basil.jpg', 'dish_clam_basil', False, False),
     ('dish_clam-2.jpg', 'dish_clam', False, False),
@@ -21,6 +24,7 @@ JOBS = [
     ('dish_s_crab.jpg', 'dish_s_crab', False, False),
     ('dish_shrimp_garlic.jpg', 'dish_shrimp_garlic', False, False),
 ]
+ONLY = ('dish_s_clam', 'dish_st_clam_garlic', 'dish_st_oyster')
 
 
 def process(src, keep_liquid, punch_rim, steamer=False):
@@ -42,7 +46,12 @@ def process(src, keep_liquid, punch_rim, steamer=False):
         lum = 0.3 * r + 0.59 * g + 0.11 * b
         sat = rgb.max(2) - rgb.min(2)
         ceramic = ((lum > 160) & (sat < 55) & opaque) | ((r > 200) & (g > 180) & (b > 180) & (sat < 70) & opaque)
-        a[:, :, 3] = np.where(ceramic & (nr > (0.58 if keep_liquid else 0.48)), 0, a[:, :, 3])
+        cream = (r > 188) & (g > 170) & (b > 150) & (sat < 48) & opaque
+        a[:, :, 3] = np.where((ceramic | cream) & (nr > (0.72 if keep_liquid else 0.48)), 0, a[:, :, 3])
+        dist_in = ndimage.distance_transform_edt(a[:, :, 3] > 20)
+        maxd = float(dist_in.max()) or 1.0
+        outer = (a[:, :, 3] > 20) & (dist_in < maxd * 0.14)
+        a[:, :, 3] = np.where(outer & (ceramic | cream), 0, a[:, :, 3])
     dist = ndimage.distance_transform_edt(a[:, :, 3] > 12)
     a[:, :, 3] *= np.clip(dist / 4.0, 0, 1)
     if steamer:
@@ -66,15 +75,15 @@ def fit_steamer_well(a):
     if len(xs):
         pad = 4
         fim = fim.crop((max(0, xs.min() - pad), max(0, ys.min() - pad), min(a.shape[1], xs.max() + pad + 1), min(a.shape[0], ys.max() + pad + 1)))
-    sc = max((cw * 0.94) / max(1, fim.width), (ch * 0.90) / max(1, fim.height))
+    sc = max(cw / max(1, fim.width), ch / max(1, fim.height)) * 1.04
     nw, nh = max(1, int(fim.width * sc)), max(1, int(fim.height * sc))
     fim = fim.resize((nw, nh), Image.LANCZOS)
     canvas = Image.new('RGBA', (cw, ch), (0, 0, 0, 0))
-    canvas.paste(fim, ((cw - nw) // 2, (ch - nh) // 2 - 6), fim)
+    canvas.paste(fim, ((cw - nw) // 2, (ch - nh) // 2 - 2), fim)
     arr = np.array(canvas).astype(np.float32)
     yy, xx = np.ogrid[:ch, :cw]
-    nr = ((xx - cw / 2) / (cw * 0.47)) ** 2 + ((yy - ch / 2 + 4) / (ch * 0.44)) ** 2
-    gate = np.clip((1.05 - nr) / 0.16, 0, 1)
+    nr = ((xx - cw / 2) / (cw * 0.495)) ** 2 + ((yy - ch / 2) / (ch * 0.48)) ** 2
+    gate = np.clip((1.04 - nr) / 0.12, 0, 1)
     arr[:, :, 3] *= gate
     sm = np.array(Image.fromarray(np.clip(arr[:, :, 3], 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.4)), dtype=np.float32)
     arr[:, :, 3] = np.clip(sm, 0, 255)
@@ -85,13 +94,18 @@ def preview_on(vessel, food, well, tag):
     back = np.array(Image.open(ROOT / f'{vessel}.webp').convert('RGBA'))
     h, w = back.shape[:2]
     canvas = Image.fromarray(back, 'RGBA')
-    fw, fh = int(w * well[0]), int(h * well[1])
+    fw, fh = max(1, int(w * well[0])), max(1, int(h * well[1]))
     fim = Image.fromarray(np.clip(food, 0, 255).astype(np.uint8), 'RGBA')
-    fim.thumbnail((fw, fh), Image.LANCZOS)
+    sc = max(fw / max(1, fim.width), fh / max(1, fim.height)) * 1.06
+    fim = fim.resize((max(1, int(fim.width * sc)), max(1, int(fim.height * sc))), Image.LANCZOS)
     cx, cy = well[2] * w, well[3] * h
     layer = Image.new('RGBA', (w, h), (0, 0, 0, 0))
     layer.paste(fim, (int(cx - fim.width / 2), int(cy - fim.height / 2)), fim)
-    canvas = Image.alpha_composite(canvas, layer)
+    la = np.array(layer)
+    yy, xx = np.ogrid[:h, :w]
+    nr = ((xx - cx) / max(1, fw / 2)) ** 2 + ((yy - cy) / max(1, fh / 2)) ** 2
+    la[:, :, 3] = np.where(nr <= 1.0, la[:, :, 3], 0)
+    canvas = Image.alpha_composite(canvas, Image.fromarray(la, 'RGBA'))
     fr = ROOT / f'{vessel}_front.webp'
     if fr.exists():
         canvas = Image.alpha_composite(canvas, Image.open(fr).convert('RGBA'))
@@ -101,16 +115,22 @@ def preview_on(vessel, food, well, tag):
 
 
 def main():
+    seen = set()
     for src_name, dest, keep_liquid, punch in JOBS:
+        if dest in seen: continue
+        if ONLY and dest not in ONLY: continue
         src = GEN / src_name
+        if not src.exists():
+            print('skip missing', src); continue
+        seen.add(dest)
         food = process(src, keep_liquid, punch, steamer=dest.startswith('dish_s_'))
         out = ROOT / f'{dest}.webp'
         Image.fromarray(np.clip(food, 0, 255).astype(np.uint8), 'RGBA').save(out, 'WEBP', quality=90, method=6)
         print('wrote', out, food.shape)
         if dest.startswith('dish_s_'):
-            preview_on('vessel_steamer', food, (0.86, 0.70, 0.50, 0.42), dest)
-        elif dest == 'dish_st_clam_garlic':
-            preview_on('vessel_bowl', food, (0.90, 0.76, 0.503, 0.435), dest)
+            preview_on('vessel_steamer', food, (0.75, 0.456, 0.50, 0.350), dest)
+        elif dest in ('dish_st_clam_garlic', 'dish_st_oyster'):
+            preview_on('vessel_bowl', food, (0.78, 0.55, 0.50, 0.445), dest)
         elif dest in ('dish_clam', 'dish_clam_basil', 'dish_shrimp_garlic'):
             plate = np.array(Image.open(ROOT / 'plate.webp').convert('RGBA'))
             h, w = plate.shape[:2]

@@ -14,9 +14,9 @@ OUT.mkdir(parents=True, exist_ok=True)
 
 # Inner opening (fractions of image). Keep in sync with NM.VESSEL_WELL.
 WELLS = {
-    'vessel_steamer': {'cx': 0.50, 'cy': 0.395, 'rx': 0.335, 'ry': 0.190, 'food': 'dish_s_crab'},
+    'vessel_steamer': {'cx': 0.50, 'cy': 0.340, 'rx': 0.380, 'ry': 0.238, 'food': 'dish_s_crab'},
     'vessel_bowl':    {'cx': 0.50, 'cy': 0.445, 'rx': 0.390, 'ry': 0.275, 'food': 'dish_st_clam_garlic'},
-    'vessel_claypot': {'cx': 0.50, 'cy': 0.340, 'rx': 0.300, 'ry': 0.160, 'food': 'dish_st_lamb'},
+    'vessel_claypot': {'cx': 0.50, 'cy': 0.318, 'rx': 0.342, 'ry': 0.190, 'food': 'dish_st_lamb'},
 }
 
 

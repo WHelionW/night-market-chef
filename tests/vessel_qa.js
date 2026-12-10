@@ -72,7 +72,7 @@ const VESSEL_TEX = { plate: 'plate', bowl: 'vessel_bowl', steamer: 'vessel_steam
       const kind = q.vesselKind || NM.vesselOf(rec) || 'plate';
       const lay = NM.vesselLayout(q.pw, q.ph, kind);
       q.food.setScale(lay.wellRx
-        ? Math.max(lay.foodW / Math.max(1, q.food.width), lay.foodH / Math.max(1, q.food.height))
+        ? Math.max(lay.foodW / Math.max(1, q.food.width), lay.foodH / Math.max(1, q.food.height)) * (lay.foodFill || 1)
         : Math.min(lay.foodW / Math.max(1, q.food.width), lay.foodH / Math.max(1, q.food.height)));
       q.food.setPosition(q.x + lay.foodDx, q.y + lay.foodDy);
     });

@@ -11,12 +11,12 @@ ART = Path('/opt/cursor/artifacts')
 # Keep in sync with NM.VESSEL_WELL
 WELLS = {
     'vessel_bowl':    {'cx': 0.50, 'cy': 0.445, 'rx': 0.390, 'ry': 0.275},
-    'vessel_claypot': {'cx': 0.50, 'cy': 0.340, 'rx': 0.300, 'ry': 0.160},
+    'vessel_claypot': {'cx': 0.50, 'cy': 0.318, 'rx': 0.342, 'ry': 0.190},
 }
 
 BROTH = {
-    'broth_clam':         {'vessel': 'vessel_bowl',    'core': (210, 168, 98),  'mid': (186, 132, 62),  'edge': (142, 92, 42),  'hi': (255, 236, 190), 'depth': 0.10},
-    'broth_oyster':       {'vessel': 'vessel_bowl',    'core': (232, 214, 176), 'mid': (206, 186, 142), 'edge': (168, 148, 108), 'hi': (252, 244, 220), 'depth': 0.08},
+    'broth_clam':         {'vessel': 'vessel_bowl',    'core': (226, 188, 118), 'mid': (198, 150, 78),  'edge': (168, 118, 58),  'hi': (255, 240, 200), 'depth': 0.08},
+    'broth_oyster':       {'vessel': 'vessel_bowl',    'core': (236, 220, 186), 'mid': (214, 196, 154), 'edge': (180, 160, 118), 'hi': (252, 246, 224), 'depth': 0.07},
     'broth_lamb':         {'vessel': 'vessel_claypot', 'core': (92, 38, 16),    'mid': (62, 24, 10),    'edge': (32, 14, 8),    'hi': (168, 92, 40),  'depth': 0.18},
     'broth_lamb_sesame':  {'vessel': 'vessel_claypot', 'core': (196, 108, 32),  'mid': (150, 70, 18),   'edge': (92, 36, 10),   'hi': (232, 168, 72),  'depth': 0.16},
 }
@@ -83,7 +83,7 @@ def main():
         out = ROOT / f'{name}.webp'
         Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), 'RGBA').save(out, 'WEBP', quality=90, method=6)
         print('wrote', out, 'opaque%', float((arr[:, :, 3] > 12).mean()))
-    punch_oyster_disc()
+    # 鮮蚵湯改畫小牡蠣散在湯裡，不再打圓盤。
 
 
 if __name__ == '__main__':
