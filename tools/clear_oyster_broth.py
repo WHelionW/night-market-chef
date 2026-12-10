@@ -17,54 +17,146 @@ ART = Path('/opt/cursor/artifacts')
 ORIG = Path('/tmp/dish_st_oyster_orig.webp')
 
 
-def solids_from_orig():
+def greens_from_orig():
+    """Keep only scallion / basil from the original art."""
     src = ORIG if ORIG.exists() else ROOT / 'dish_st_oyster.webp'
     a = np.array(Image.open(src).convert('RGBA')).astype(np.float32)
     rgb, al = a[:, :, :3], a[:, :, 3]
     r, g, b = rgb[:, :, 0], rgb[:, :, 1], rgb[:, :, 2]
-    lum = 0.3 * r + 0.59 * g + 0.11 * b
-    sat = rgb.max(2) - rgb.min(2)
     opaque = al > 20
     green = (g > r + 6) & (g > b) & (g > 70) & opaque
-    oyster = opaque & (~green) & (lum < 186) & (sat < 110)
-    oyster = ndimage.binary_closing(oyster, iterations=2)
-    oyster = ndimage.binary_dilation(oyster, iterations=2)
-    cream = (lum > 198) & (sat < 52)
     dist_in = ndimage.distance_transform_edt(opaque)
     rim = opaque & (dist_in < 7)
-    keep = (green | (oyster & opaque & (~cream))) & (~rim)
-    labeled, n = ndimage.label(keep & (~green))
-    for i in range(1, n + 1):
-        m = labeled == i
-        if m.sum() < 28:
-            keep = keep & (~m)
+    keep = green & (~rim)
     out = a.copy()
     out[:, :, 3] = np.where(keep, al, 0)
-    # leftover pale oval/fill must go (reads as cream soup)
-    core = (out[:, :, 3] > 20) & (~green) & (lum < 168)
-    near = ndimage.binary_dilation(core, iterations=2)
-    pale = (lum > 190) & (sat < 65) & (~green)
-    out[:, :, 3] = np.where(pale & (~near), 0, out[:, :, 3])
-    gold = np.array([214, 178, 108], dtype=np.float32)
-    yy, xx = np.ogrid[:a.shape[0], :a.shape[1]]
-    labeled, n = ndimage.label((out[:, :, 3] > 20) & (~green))
-    for i in range(1, n + 1):
-        m = labeled == i
-        if m.sum() < 28:
-            out[:, :, 3] = np.where(m, 0, out[:, :, 3])
-            continue
-        ys, xs = np.where(m)
-        cy = ys.mean()
-        t = np.clip((yy - (cy - 4)) / 14.0, 0, 1)
-        wash = (0.22 * t) * (m & (yy > cy - 2))
-        out[:, :, :3] = out[:, :, :3] * (1 - wash[..., None]) + gold * wash[..., None]
-        hx = int(xs.min() + 0.35 * (xs.max() - xs.min()))
-        hy = int(ys.min() + 0.28 * (ys.max() - ys.min()))
-        gl = ((xx - hx) / 3.2) ** 2 + ((yy - hy) / 2.2) ** 2
-        spec = np.exp(-gl * 2.4) * m
-        out[:, :, :3] = out[:, :, :3] + (255 - out[:, :, :3]) * (0.55 * spec[..., None])
     dist = ndimage.distance_transform_edt(out[:, :, 3] > 12)
-    out[:, :, 3] *= np.clip(dist / 1.6, 0, 1)
+    out[:, :, 3] *= np.clip(dist / 1.4, 0, 1)
+    return out
+
+
+def _stamp_oyster(cx, cy, rx, ry, ang, seed):
+    """Plump ivory oyster with a thin grey-brown frilly mantle, sitting above the broth."""
+    pad = 12
+    w = int(math.ceil(rx * 2.6 + pad * 2))
+    h = int(math.ceil(ry * 2.8 + pad * 2))
+    yy, xx = np.ogrid[:h, :w]
+    ox, oy = (w - 1) / 2.0, (h - 1) / 2.0 - 1.4  # sit a little higher (more body above waterline)
+    ca, sa = math.cos(ang), math.sin(ang)
+    x = xx - ox
+    y = yy - oy
+    xr = ca * x + sa * y
+    yr = -sa * x + ca * y
+    theta = np.arctan2(yr, xr)
+    # irregular oval / slight kidney, ruffled — not a 7-petal flower
+    kidney = 1.0 + 0.14 * np.cos(theta + seed * 0.4)
+    frill = 1.0 + 0.05 * np.sin(theta * 8.0 + seed) + 0.03 * np.sin(theta * 5.0 + seed * 2.1)
+    nr = (xr / np.maximum(1.0, rx * kidney)) ** 2 + ((yr - 0.04 * ry) / max(1.0, ry)) ** 2
+    nr = nr / (frill ** 2)
+    rt = np.sqrt(np.clip(nr, 0, 1.4))
+
+    ivory = np.array([248, 234, 208], dtype=np.float32)
+    cream = np.array([228, 210, 178], dtype=np.float32)
+    warm = np.array([198, 176, 146], dtype=np.float32)
+    mantle = np.array([96, 78, 60], dtype=np.float32)
+    mantle_dk = np.array([58, 46, 36], dtype=np.float32)
+
+    hx, hy = ox - rx * 0.26, oy - ry * 0.32
+    hl = np.exp(-(((xx - hx) / max(1.0, rx * 0.58)) ** 2 + ((yy - hy) / max(1.0, ry * 0.48)) ** 2))
+    col = cream * (1.0 - hl[..., None]) + ivory * hl[..., None]
+    # plump volume: slightly darker toward the lower rim, still cream
+    vol = np.clip((yr + ry * 0.15) / max(1.0, ry * 1.2), 0, 1)
+    col = col * (1.0 - 0.18 * vol[..., None]) + warm * (0.18 * vol[..., None])
+    # faint inner fold so they don't read as garlic cloves
+    fold = np.exp(-(((xr - rx * 0.10) / max(1.0, rx * 0.55)) ** 2 + ((yr + ry * 0.08) / max(1.0, ry * 0.22)) ** 2))
+    col = col * (1.0 - 0.12 * fold[..., None]) + warm * (0.12 * fold[..., None])
+
+    # grey-brown frilly mantle + a crisp dark contour for 1x
+    ring_t = np.clip((rt - 0.70) / 0.30, 0, 1)
+    mcol = mantle * (1.0 - ring_t[..., None]) + mantle_dk * ring_t[..., None]
+    col = np.where((rt > 0.70)[..., None], col * (1.0 - ring_t[..., None]) + mcol * ring_t[..., None], col)
+    # hard-ish outer lip
+    lip = np.clip((rt - 0.90) / 0.12, 0, 1)
+    col = np.where((rt > 0.90)[..., None], col * (1.0 - lip[..., None]) + mantle_dk * lip[..., None], col)
+
+    # glossy specular on the raised ivory body
+    sx, sy = ox - rx * 0.28, oy - ry * 0.34
+    spec = np.exp(-(((xx - sx) / max(1.0, rx * 0.18)) ** 2 + ((yy - sy) / max(1.0, ry * 0.13)) ** 2))
+    spec = spec * (rt < 0.72)
+    col = col + (255.0 - col) * (0.88 * spec[..., None])
+    sx2, sy2 = ox - rx * 0.06, oy - ry * 0.16
+    spec2 = np.exp(-(((xx - sx2) / max(1.0, rx * 0.08)) ** 2 + ((yy - sy2) / max(1.0, ry * 0.06)) ** 2))
+    spec2 = spec2 * (rt < 0.62)
+    col = col + (255.0 - col) * (0.40 * spec2[..., None])
+
+    # thin wet gold only at the very bottom (waterline)
+    wet = np.clip((yr - ry * 0.42) / max(1.0, ry * 0.35), 0, 1) * (rt < 0.92)
+    gold = np.array([210, 172, 100], dtype=np.float32)
+    col = col * (1.0 - 0.14 * wet[..., None]) + gold * (0.14 * wet[..., None])
+
+    alpha = np.clip((1.05 - rt) / 0.08, 0, 1)
+    alpha = np.where(rt <= 1.03, alpha, 0.0)
+    oyster = np.zeros((h, w, 4), dtype=np.float32)
+    oyster[:, :, :3] = col
+    oyster[:, :, 3] = alpha * 255.0
+
+    # soft contact shadow, offset down so the oyster reads as sitting ON the broth
+    sh = np.zeros((h, w, 4), dtype=np.float32)
+    sh_nr = ((xr - 0.4) / max(1.0, rx * 1.06)) ** 2 + ((yr + 2.4) / max(1.0, ry * 0.92)) ** 2
+    sh_a = np.clip((1.12 - np.sqrt(np.clip(sh_nr, 0, 2))) / 0.32, 0, 1)
+    sh[:, :, :3] = (48, 32, 16)
+    sh[:, :, 3] = sh_a * 95.0
+    sh[:, :, 3] = ndimage.gaussian_filter(sh[:, :, 3], 1.15)
+    return sh, oyster, int(round(cx - ox)), int(round(cy - oy))
+
+
+def _paste(dst, src, x, y):
+    h, w = dst.shape[:2]
+    sh, sw = src.shape[:2]
+    x0, y0 = max(0, x), max(0, y)
+    x1, y1 = min(w, x + sw), min(h, y + sh)
+    if x1 <= x0 or y1 <= y0:
+        return
+    sx0, sy0 = x0 - x, y0 - y
+    overlay = np.zeros_like(dst)
+    overlay[y0:y1, x0:x1] = src[sy0:sy0 + (y1 - y0), sx0:sx0 + (x1 - x0)]
+    a = overlay[:, :, 3:4] / 255.0
+    dst[:, :, :3] = dst[:, :, :3] * (1.0 - a) + overlay[:, :, :3] * a
+    dst[:, :, 3] = np.clip(dst[:, :, 3] + overlay[:, :, 3] * (1.0 - dst[:, :, 3] / 255.0), 0, 255)
+
+
+def paint_oysters(food):
+    """Redraw small oysters: ivory body, dark mantle, highlight, raised above broth."""
+    h, w = food.shape[:2]
+    # (nx, ny, rx, ry, angle_deg, seed) — original layout + 2 extras in gaps
+    oysters = [
+        (0.18, 0.39, 18.0, 13.5, 18, 1),
+        (0.36, 0.22, 17.5, 13.0, -12, 2),
+        (0.60, 0.17, 16.5, 12.5, 22, 3),
+        (0.82, 0.28, 17.0, 13.0, -28, 4),
+        (0.18, 0.58, 18.5, 14.0, 8, 5),
+        (0.38, 0.48, 17.0, 13.0, -20, 6),
+        (0.78, 0.48, 16.5, 12.5, 30, 7),
+        (0.20, 0.74, 17.5, 13.5, -8, 8),
+        (0.38, 0.76, 18.0, 14.0, 16, 9),
+        (0.58, 0.78, 17.0, 13.0, -18, 10),
+        # extras, evenly spread, not crowded
+        (0.50, 0.40, 16.5, 12.5, 6, 11),
+        (0.66, 0.62, 16.0, 12.0, -24, 12),
+    ]
+    shadows = food * 0
+    bodies = food * 0
+    for nx, ny, rx, ry, ang, seed in oysters:
+        sh, body, x, y = _stamp_oyster(nx * w, ny * h, rx, ry, ang * math.pi / 180.0, seed)
+        _paste(shadows, sh, x, y)
+        _paste(bodies, body, x, y)
+    out = food.copy()
+    a = shadows[:, :, 3:4] / 255.0
+    out[:, :, :3] = out[:, :, :3] * (1.0 - a) + shadows[:, :, :3] * a
+    out[:, :, 3] = np.clip(out[:, :, 3] + shadows[:, :, 3] * (1.0 - out[:, :, 3] / 255.0), 0, 255)
+    a = bodies[:, :, 3:4] / 255.0
+    out[:, :, :3] = out[:, :, :3] * (1.0 - a) + bodies[:, :, :3] * a
+    out[:, :, 3] = np.clip(out[:, :, 3] + bodies[:, :, 3] * (1.0 - out[:, :, 3] / 255.0), 0, 255)
     return out
 
 
@@ -215,16 +307,15 @@ def preview(food, br):
 
 
 def main():
-    food = solids_from_orig()
+    food = greens_from_orig()
+    food = paint_oysters(food)
     food = draw_ginger_and_scallion(food)
     Image.fromarray(np.clip(food, 0, 255).astype(np.uint8), 'RGBA').save(
         ROOT / 'dish_st_oyster.webp', 'WEBP', quality=90, method=6)
     print('wrote food', ROOT / 'dish_st_oyster.webp', 'opaque%', float((food[:, :, 3] > 12).mean()))
-    br = make_clear_broth()
-    Image.fromarray(np.clip(br, 0, 255).astype(np.uint8), 'RGBA').save(
-        ROOT / 'broth_oyster.webp', 'WEBP', quality=90, method=6)
-    print('wrote broth', ROOT / 'broth_oyster.webp', 'maxA', float(br[:, :, 3].max()),
-          'meanA_inside', float(br[:, :, 3][br[:, :, 3] > 12].mean()) if (br[:, :, 3] > 12).any() else 0)
+    # v3 amber broth is locked — do not regenerate
+    br = np.array(Image.open(ROOT / 'broth_oyster.webp').convert('RGBA')).astype(np.float32)
+    print('kept broth', ROOT / 'broth_oyster.webp', 'maxA', float(br[:, :, 3].max()))
     preview(food, br)
 
 
