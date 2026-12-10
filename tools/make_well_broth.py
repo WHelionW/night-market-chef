@@ -16,7 +16,7 @@ WELLS = {
 
 BROTH = {
     'broth_clam':         {'vessel': 'vessel_bowl',    'core': (226, 188, 118), 'mid': (198, 150, 78),  'edge': (168, 118, 58),  'hi': (255, 240, 200), 'depth': 0.08},
-    'broth_oyster':       {'vessel': 'vessel_bowl',    'core': (236, 220, 186), 'mid': (214, 196, 154), 'edge': (180, 160, 118), 'hi': (252, 246, 224), 'depth': 0.07},
+    'broth_oyster':       {'vessel': 'vessel_bowl',    'core': (232, 196, 128), 'mid': (208, 168, 96),  'edge': (176, 136, 74),  'hi': (255, 240, 200), 'depth': 0.07, 'opacity': 220},
     'broth_lamb':         {'vessel': 'vessel_claypot', 'core': (92, 38, 16),    'mid': (62, 24, 10),    'edge': (32, 14, 8),    'hi': (168, 92, 40),  'depth': 0.18},
     'broth_lamb_sesame':  {'vessel': 'vessel_claypot', 'core': (196, 108, 32),  'mid': (150, 70, 18),   'edge': (92, 36, 10),   'hi': (232, 168, 72),  'depth': 0.16},
 }
@@ -50,7 +50,7 @@ def make_broth(cfg):
     alpha = ndimage.gaussian_filter(alpha, 0.8)
     out = np.zeros((h, w, 4), dtype=np.float32)
     out[:, :, :3] = col
-    out[:, :, 3] = np.clip(alpha * 245, 0, 245)
+    out[:, :, 3] = np.clip(alpha * cfg.get('opacity', 245), 0, 245)
     return out
 
 
