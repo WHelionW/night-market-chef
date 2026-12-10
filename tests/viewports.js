@@ -1,6 +1,6 @@
 const { chromium } = require('playwright-core');
 (async () => {
-  const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-gl=swiftshader','--enable-unsafe-swiftshader'] });
+  const b = await chromium.launch({ executablePath: require('./chrome_path'), args: ['--use-gl=swiftshader','--enable-unsafe-swiftshader'] });
   for (const [w,h,n] of [[375,667,'se'],[412,915,'android']]) {
     const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
     const p = await ctx.newPage(); const errs=[];

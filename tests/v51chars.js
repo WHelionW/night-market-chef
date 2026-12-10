@@ -7,7 +7,7 @@ const TAG = process.env.TAG || 'after';
 const OUT = process.env.OUT || '/workspace/night-market-chef-shots/v5_1/';
 const TOL = 0.03;
 (async () => {
-  const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+  const b = await chromium.launch({ executablePath: require('./chrome_path'), args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, serviceWorkers: 'block' })).newPage();
   const errs = [];
   p.on('pageerror', (e) => errs.push(String(e.message || e)));

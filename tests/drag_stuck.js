@@ -5,7 +5,7 @@ const OUT = process.env.OUT || '/workspace/night-market-chef-shots/v4c/';
 const assert = (c, m) => { if (!c) { console.error('FAIL', m); throw new Error(m); } };
 
 (async () => {
-  const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+  const b = await chromium.launch({ executablePath: require('./chrome_path'), args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const errs = [];
   const run = async (vw, vh, tag) => {
     const ctx = await b.newContext({ viewport: { width: vw, height: vh }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });

@@ -1,0 +1,35 @@
+# 這個檔案要放到 .github/workflows/test.yml 才會生效。放在這裡是因為推送用的 gh 權杖沒有 workflow 權限（要用 `gh auth refresh -s workflow` 授權後，執行：mkdir -p .github/workflows && git mv tools/ci/test.yml .github/workflows/test.yml）。
+name: test
+
+# 每次 PR／推到 main 都跑：
+#  - quick：語法、資料與素材完整性、play.js 與 tools/play-src 一致、www/ 與 docs/ 同步、版本號一致（純 Node，幾秒）
+#  - browser：存檔安全／購買發放／匯出匯入、Service Worker 離線開機（確定性的瀏覽器測試）
+# 不含既有的長時間畫面測試（e2e_dishes 的「客家大鍋炒」偶發失敗）；那些用 `npm test` 在本機跑。
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  quick:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm run test:quick
+
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: google-chrome --version
+      - run: npm run test:ci
+        env:
+          CHROME: /usr/bin/google-chrome

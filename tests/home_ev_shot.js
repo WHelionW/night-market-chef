@@ -2,7 +2,7 @@
 const { chromium } = require('playwright-core');
 (async () => {
   const VW = +(process.env.VW || 390), VH = +(process.env.VH || 664);
-  const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+  const b = await chromium.launch({ executablePath: require('./chrome_path'), args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const p = await (await b.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: 'block' })).newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   await p.addInitScript((d) => { window.__EVDAY = d; }, process.env.EVDAY || '10'); await p.goto(process.env.URL || 'http://localhost:8765/index.html'); await p.evaluate(() => localStorage.clear()); await p.reload();

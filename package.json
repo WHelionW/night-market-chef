@@ -7,12 +7,18 @@
     "serve": "python3 -m http.server 8080 --directory www",
     "sync": "npx cap sync",
     "android": "npx cap open android",
-    "ios": "npx cap open ios"
+    "ios": "npx cap open ios",
+    "test": "node tests/run_suite.js full",
+    "test:ci": "node tests/run_suite.js ci",
+    "test:quick": "node tests/run_suite.js quick"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.3",
     "@capacitor/cli": "^8.6.3",
     "@capacitor/core": "^8.6.3",
     "@capacitor/ios": "^8.6.3"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.59.1"
   }
 }

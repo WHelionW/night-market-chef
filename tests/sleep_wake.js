@@ -1,7 +1,7 @@
 // 回歸測試：結算／首頁時遊戲迴圈睡眠，下一天一定要醒來（v5 曾因 loop.sleeping 不存在而第 2 天凍結）
 const { chromium } = require('playwright-core');
 (async () => {
-  const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+  const b = await chromium.launch({ executablePath: require('./chrome_path'), args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const p = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();
   p.on('pageerror', (e) => console.log('PAGEERR', e.message));
   await p.goto('http://localhost:8765/index.html'); await p.waitForFunction(() => window.NMPlay && NMPlay.ready);

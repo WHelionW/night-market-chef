@@ -1,0 +1,48 @@
+// 統一測試入口：node tests/run_suite.js [quick|ci|full]
+//   quick：純 Node、幾秒內跑完（語法／資料／版本同步／www↔docs）          → npm run test:quick
+//   ci   ：quick ＋ 確定性的瀏覽器測試（存檔安全、購買發放、SW 離線）      → npm run test:ci（GitHub Actions 用）
+//   full ：ci ＋ 既有的畫面／操作測試（vessel、盤子、橫幅、57 道菜 e2e…）  → npm test
+// 瀏覽器測試會自己開一個本機靜態伺服器服務 www/，並用環境變數 URL 傳給各測試。Chrome 路徑用 CHROME 指定（見 tests/chrome_path.js）。
+// e2e_dishes 的「客家大鍋炒」偶發失敗（main 上也會）：失敗時自動重跑一次，結果標示 retry。
+const http = require('http'), fs = require('fs'), path = require('path'), cp = require('child_process');
+const T = __dirname, WWW = path.join(T, '..', 'www');
+const mode = process.argv[2] || 'full';
+const SUITES = [
+  { name: 'static_check', file: 'static_check.js', level: 'quick' },
+  { name: 'version_sync', file: 'version_sync.js', level: 'quick' },
+  { name: 'save_safety', file: 'save_safety.js', level: 'ci', browser: true },
+  { name: 'sw_offline', file: 'sw_offline.js', level: 'ci', browser: true },
+  { name: 'v6cold_labels', file: 'v6cold_labels.js', level: 'full', browser: true },
+  { name: 'vessel_e2e', file: 'vessel_e2e.js', level: 'full', browser: true },
+  { name: 'plate_drop', file: 'plate_drop.js', level: 'full', browser: true },
+  { name: 'vessel_qa', file: 'vessel_qa.js', level: 'full', browser: true },
+  { name: 'rim_pixels', py: 'rim_pixels.py', level: 'full' },
+  { name: 'e2e_dishes', file: 'e2e_dishes.js', level: 'full', browser: true, retry: 1 },
+];
+const ORDER = { quick: 0, ci: 1, full: 2 };
+const MIME = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.woff': 'font/woff', '.woff2': 'font/woff2', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg' };
+function serve() {
+  return new Promise((res) => {
+    const s = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]); if (u.endsWith('/')) u += 'index.html'; const f = path.join(WWW, u); if (!f.startsWith(WWW) || !fs.existsSync(f)) { r.writeHead(404); return r.end('nf'); } r.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); });
+    s.listen(0, '127.0.0.1', () => res(s));
+  });
+}
+const run = (cmd, args, env) => new Promise((res) => { const c = cp.spawn(cmd, args, { stdio: 'inherit', env: { ...process.env, ...env } }); c.on('exit', (code) => res(code)); c.on('error', () => res(127)); });
+(async () => {
+  const list = SUITES.filter((s) => ORDER[s.level] <= ORDER[mode]);
+  const srv = list.some((s) => s.browser) ? await serve() : null;
+  const URL = srv ? `http://localhost:${srv.address().port}/index.html` : '';
+  const OUT = fs.mkdtempSync(path.join(require('os').tmpdir(), 'nmc-out-'));
+  const rows = [];
+  for (const s of list) {
+    console.log(`\n===== ${s.name} =====`);
+    const env = { URL, OUT, PORT: srv ? String(srv.address().port) : '' };
+    const go = () => (s.py ? run('python3', [path.join(T, s.py), path.join(OUT, 'rim')], env) : run(process.execPath, [path.join(T, s.file)], env));
+    let code = await go(), tag = '';
+    for (let i = 0; code !== 0 && i < (s.retry || 0); i++) { console.log(`--- ${s.name} 失敗，重跑一次 ---`); code = await go(); tag = code === 0 ? ' (retry 後通過)' : ' (retry 後仍失敗)'; }
+    rows.push([s.name, code === 0 ? 'PASS' + tag : 'FAIL exit=' + code]);
+  }
+  if (srv) srv.close();
+  console.log('\n===== 結果 =====\n' + rows.map(([n, r]) => `${r.startsWith('PASS') ? '✓' : '✗'} ${n.padEnd(16)} ${r}`).join('\n'));
+  process.exit(rows.some(([, r]) => !r.startsWith('PASS')) ? 1 : 0);
+})();

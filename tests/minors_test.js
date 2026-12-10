@@ -1,7 +1,7 @@
 // 未成年不點酒：模擬 60 天 × 每天 400 組客人（瀏覽器內呼叫真正的 makeParty）
 const { chromium } = require('playwright-core');
 (async () => {
-  const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+  const b = await chromium.launch({ executablePath: require('./chrome_path'), args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const p = await (await b.newContext({ viewport: { width: 430, height: 740 } })).newPage();
   await p.goto(process.env.URL || 'http://localhost:8765/index.html');
   await p.waitForFunction(() => window.NMPlay && NMPlay.ready, null, { timeout: 30000 });
