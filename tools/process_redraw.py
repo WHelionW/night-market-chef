@@ -11,7 +11,7 @@ ART = Path('/opt/cursor/artifacts')
 
 # src filename in GEN, dest stem in www/assets, keep_liquid, punch_rim
 JOBS = [
-    ('dish_s_clam-3.jpg', 'dish_s_clam', True, True),
+    ('dish_s_clam-4.jpg', 'dish_s_clam', True, True),
     ('dish_clam_basil.jpg', 'dish_clam_basil', False, False),
     ('dish_clam-2.jpg', 'dish_clam', False, False),
     ('dish_st_clam_garlic.jpg', 'dish_st_clam_garlic', False, False),

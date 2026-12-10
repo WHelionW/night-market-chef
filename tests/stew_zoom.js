@@ -116,6 +116,19 @@ for i in imgs:
     sheet.paste(i,(x,0)); x+=i.width+gap
 sheet.save(os.path.join(OUT,'zoom3x_pass_clams4.png'))
 print('clams4 ok')
+# steamer 5-up pass
+names = ['steam_lobster','steam_shrimp','steam_squid','steam_crab','clam_steam']
+imgs = [Image.open(os.path.join(OUT, f'zoom3x_pass_{n}.png')).convert('RGBA') for n in names]
+h = max(i.height for i in imgs)
+imgs = [i.resize((int(i.width*h/i.height), h), Image.Resampling.LANCZOS) for i in imgs]
+gap=8
+w=sum(i.width for i in imgs)+gap*4
+sheet=Image.new('RGBA',(w,h),(26,13,8,255))
+x=0
+for i in imgs:
+    sheet.paste(i,(x,0)); x+=i.width+gap
+sheet.save(os.path.join(OUT,'zoom3x_pass_steamers5.png'))
+print('steamers5 ok')
 `;
   const r = spawnSync('python3', ['-c', py], { encoding: 'utf8' });
   process.stdout.write(r.stdout || '');
