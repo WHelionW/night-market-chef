@@ -537,14 +537,22 @@
           const vx = bx + 34 + (box - vw) / 2, vy = by + (bh - vh) / 2;
           c.drawImage(vtex, vx, vy, vw, vh);
           if (kind && D.vesselFront(kind)) {
+            const well = D.VESSEL_WELL[kind];
+            c.save();
+            if (well && well.rx) {
+              c.beginPath();
+              c.ellipse(vx + well.cx * vw, vy + well.cy * vh, well.rx * vw, well.ry * vh, 0, 0, Math.PI * 2);
+              c.clip();
+            }
             const brName = D.brothTex(d);
             if (brName) {
               const br = await loadImg(`assets/${brName}.webp`);
               if (br) c.drawImage(br, vx, vy, vw, vh);
             }
             const lay = D.vesselLayout(vw, vh, kind);
-            const fs = Math.min(lay.foodW / im.width, lay.foodH / im.height);
+            const fs = Math.max(lay.foodW / im.width, lay.foodH / im.height);
             c.drawImage(im, vx + lay.foodDx + (vw - im.width * fs) / 2, vy + lay.foodDy + (vh - im.height * fs) / 2, im.width * fs, im.height * fs);
+            c.restore();
             const fr = await loadImg(`assets/${D.vesselFront(kind)}.webp`);
             if (fr) c.drawImage(fr, vx, vy, vw, vh);
           } else {

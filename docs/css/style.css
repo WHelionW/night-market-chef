@@ -66,15 +66,18 @@ h2, h3, h4 { margin: 0; }
 .dimg.plated img.broth { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; z-index: 1; pointer-events: none; }
 .dimg.plated img.food { position: relative; width: 70%; height: 70%; object-fit: contain; z-index: 2; }
 .dimg.plated img.vsl-front { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; z-index: 3; pointer-events: none; }
-.dimg.plated.v-bowl img.food, .dimg.plated.v-steamer img.food, .dimg.plated.v-claypot img.food { position: absolute; left: 50%; transform: translate(-50%, -50%); }
-.dimg.plated.v-bowl img.food { width: 90%; height: 76%; top: 43.5%; }
-.dimg.plated.v-steamer img.food { width: 86%; height: 70%; top: 42%; }
-.dimg.plated.v-claypot img.food { width: 86%; height: 72%; top: 43%; }
+.dimg.plated.v-bowl img.food, .dimg.plated.v-steamer img.food, .dimg.plated.v-claypot img.food { position: absolute; left: 50%; transform: translate(-50%, -50%); object-fit: cover; clip-path: ellipse(50% 50% at 50% 50%); }
+.dimg.plated.v-bowl img.food { width: 78%; height: 55%; top: 44.5%; }
+.dimg.plated.v-steamer img.food { width: 67%; height: 38%; top: 39.5%; }
+.dimg.plated.v-claypot img.food { width: 60%; height: 32%; top: 34%; }
+.dimg.plated.v-bowl img.broth { clip-path: ellipse(39% 27.5% at 50% 44.5%); }
+.dimg.plated.v-steamer img.broth { clip-path: ellipse(33.5% 19% at 50% 39.5%); }
+.dimg.plated.v-claypot img.broth { clip-path: ellipse(30% 16% at 50% 34%); }
 .dimg.big { width: 120px; height: 100px; margin: 0 auto 6px; } .dimg.big img { max-width: 120px; max-height: 100px; } .dimg.big img.s { width: 40px; height: 40px; }
 .dimg.plated.big img.food { width: 70%; height: 70%; }
-.dimg.plated.big.v-bowl img.food { width: 90%; height: 76%; }
-.dimg.plated.big.v-steamer img.food { width: 86%; height: 70%; }
-.dimg.plated.big.v-claypot img.food { width: 86%; height: 72%; }
+.dimg.plated.big.v-bowl img.food { width: 78%; height: 55%; }
+.dimg.plated.big.v-steamer img.food { width: 67%; height: 38%; }
+.dimg.plated.big.v-claypot img.food { width: 60%; height: 32%; }
 .dish-grid button.d { font: inherit; color: #fff3dc; border: 2px solid #8a5427; cursor: pointer; }
 .logo { display: inline-flex; flex-direction: column; align-items: center; padding: 14px 30px 12px; border-radius: 18px;
   background: linear-gradient(#d92b2b, #a3141c); border: 5px solid #ffd166; box-shadow: 0 0 0 4px #5a1a0a, 0 10px 30px rgba(0,0,0,.6), 0 0 40px rgba(255,90,60,.5);

@@ -189,6 +189,20 @@
     inset = inset != null ? inset : (D.FOOD_INSET || 0.7);
     return Math.min((w * inset) / Math.max(1, im.width), (h * inset) / Math.max(1, im.height));
   }
+  function wellClipGfx(sc, ox, oy, lay) {
+    if (!lay || !lay.wellRx) return null;
+    const g = sc.add.graphics();
+    g.fillStyle(0xffffff, 1);
+    g.fillEllipse(ox + (lay.wellCx || 0), oy + (lay.wellCy || 0), lay.wellRx * 2 * 0.96, lay.wellRy * 2 * 0.96);
+    g.setVisible(false);
+    return g;
+  }
+  function clipToWell(objs, gfx) {
+    if (!gfx) return null;
+    const mask = gfx.createGeometryMask();
+    (objs || []).forEach((o) => { if (o) o.setMask(mask); });
+    return gfx;
+  }
   function addPlated(sc, x, y, d, opts) {
     opts = opts || {};
     const w = opts.w || 100, h = opts.h || 72;
@@ -213,8 +227,13 @@
       g.add(br); g.broth = br;
     } else g.broth = null;
     const f = sc.add.image(lay.foodDx, lay.foodDy, opts.img || D.dishImg(d));
-    f.setScale(foodScale(f, lay.foodW, lay.foodH, 1));
+    f.setScale(lay.wellRx
+      ? Math.max(lay.foodW / Math.max(1, f.width), lay.foodH / Math.max(1, f.height))
+      : foodScale(f, lay.foodW, lay.foodH, 1));
     g.add(f); g.food = f;
+    if (lay.wellRx) {
+      g.wellGfx = clipToWell([g.broth, f], wellClipGfx(sc, x, y, lay));
+    } else g.wellGfx = null;
     if (lay.front) {
       const fr = sc.add.image(0, 0, lay.front);
       fr.setDisplaySize(w, h);

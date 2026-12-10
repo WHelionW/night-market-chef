@@ -12,7 +12,13 @@ const DAY = process.env.DAY === '1'; // 1＝用正式營業的版面（多鍋、
   const p = await ctx.newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   await p.goto(URL); await p.waitForFunction(() => window.NMPlay && NMPlay.ready, null, { timeout: 90000 });
-  await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForFunction(() => window.NMPlay && NMPlay.ready, null, { timeout: 90000 });
+  await p.evaluate(async () => {
+    localStorage.clear();
+    const regs = await navigator.serviceWorker.getRegistrations();
+    await Promise.all(regs.map((r) => r.unregister()));
+    const keys = await caches.keys();
+    await Promise.all(keys.map((k) => caches.delete(k)));
+  }); await p.reload(); await p.waitForFunction(() => window.NMPlay && NMPlay.ready, null, { timeout: 90000 });
   await p.evaluate(() => { const S = NMGame.S; NM.DISHES.forEach((d) => { S.owned[d.id] = 1; S.learned[d.id] = 1; }); ['fryer', 'steamer', 'stew', 'cold'].forEach((k) => { if (k in S.up) S.up[k] = 1; }); S.xp = 30000; S.day = 12; S.menuAll = true; S.locs = NM.LOCS.map((_, i) => i); S.iap.pack_harbor = true; S.hints = Object.assign(S.hints || {}, {}); NMGame.save(); });
   const dishes = await p.evaluate(() => NM.DISHES.filter((d) => !d.beer && !d.drink && d.station).map((d) => { const P = NM.dishParts(d); return { id: d.id, st: d.station, ing: d.ing, adds: P.adds, seasons: P.seasons, season: P.seasons[0], name: d.name }; }));
   const sleep = (ms) => p.waitForTimeout(ms);

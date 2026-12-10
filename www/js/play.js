@@ -189,6 +189,20 @@
     inset = inset != null ? inset : (D.FOOD_INSET || 0.7);
     return Math.min((w * inset) / Math.max(1, im.width), (h * inset) / Math.max(1, im.height));
   }
+  function wellClipGfx(sc, ox, oy, lay) {
+    if (!lay || !lay.wellRx) return null;
+    const g = sc.add.graphics();
+    g.fillStyle(0xffffff, 1);
+    g.fillEllipse(ox + (lay.wellCx || 0), oy + (lay.wellCy || 0), lay.wellRx * 2 * 0.96, lay.wellRy * 2 * 0.96);
+    g.setVisible(false);
+    return g;
+  }
+  function clipToWell(objs, gfx) {
+    if (!gfx) return null;
+    const mask = gfx.createGeometryMask();
+    (objs || []).forEach((o) => { if (o) o.setMask(mask); });
+    return gfx;
+  }
   function addPlated(sc, x, y, d, opts) {
     opts = opts || {};
     const w = opts.w || 100, h = opts.h || 72;
@@ -213,8 +227,13 @@
       g.add(br); g.broth = br;
     } else g.broth = null;
     const f = sc.add.image(lay.foodDx, lay.foodDy, opts.img || D.dishImg(d));
-    f.setScale(foodScale(f, lay.foodW, lay.foodH, 1));
+    f.setScale(lay.wellRx
+      ? Math.max(lay.foodW / Math.max(1, f.width), lay.foodH / Math.max(1, f.height))
+      : foodScale(f, lay.foodW, lay.foodH, 1));
     g.add(f); g.food = f;
+    if (lay.wellRx) {
+      g.wellGfx = clipToWell([g.broth, f], wellClipGfx(sc, x, y, lay));
+    } else g.wellGfx = null;
     if (lay.front) {
       const fr = sc.add.image(0, 0, lay.front);
       fr.setDisplaySize(w, h);
@@ -1577,7 +1596,8 @@
         const kind = p.vesselKind || D.vesselOf(rec) || 'plate';
         const lay = D.vesselLayout(p.pw || 130, p.ph || 82, kind);
         g.add(this.add.image(0, 0, (p.vesselKey || (p.img && p.img.texture && p.img.texture.key) || 'plate')).setDisplaySize(p.pw || 130, p.ph || 82));
-        if (p.broth) { const br = this.add.image(0, 0, p.broth.texture.key); br.setDisplaySize(p.pw || 130, p.ph || 82); g.add(br); }
+        let br = null;
+        if (p.broth) { br = this.add.image(0, 0, p.broth.texture.key); br.setDisplaySize(p.pw || 130, p.ph || 82); g.add(br); }
         const f = this.add.image(lay.foodDx, lay.foodDy, p.food.texture.key); f.setScale(p.food.scaleX); g.add(f);
         if (p.dish.wokhei) f.setTint(0xffe9a8);
         if (lay.front) { const fr = this.add.image(0, 0, lay.front); fr.setDisplaySize(p.pw || 130, p.ph || 82); g.add(fr); }
@@ -1936,8 +1956,8 @@
     }
     putOnPlate(p, dish) {
       // 舊銘牌／食物不先銷毀的話，再次裝盤會疊出第二塊菜名（T() 描邊在縮小後也會看起來像兩塊牌子）
-      if (p.food) p.food.destroy(); if (p.sIcon) p.sIcon.destroy(); if (p.lbl) p.lbl.destroy(); if (p.front) p.front.destroy(); if (p.broth) p.broth.destroy();
-      p.food = p.sIcon = p.lbl = p.front = p.broth = null;
+      if (p.food) p.food.destroy(); if (p.sIcon) p.sIcon.destroy(); if (p.lbl) p.lbl.destroy(); if (p.front) p.front.destroy(); if (p.broth) p.broth.destroy(); if (p.wellGfx) p.wellGfx.destroy();
+      p.food = p.sIcon = p.lbl = p.front = p.broth = p.wellGfx = null;
       p.dish = dish;
       const pw = p.pw || 100, ph = p.ph || 62, stacked = (this.plateRows || 1) > 1;
       const rec = D.DISH[dish.key];
@@ -1954,9 +1974,15 @@
         p.broth = br;
       }
       const im = this.add.image(p.x + lay.foodDx, p.y + lay.foodDy, dish.img).setDepth(41);
-      im.setScale(foodScale(im, lay.foodW, lay.foodH, 1));
+      im.setScale(lay.wellRx
+        ? Math.max(lay.foodW / Math.max(1, im.width), lay.foodH / Math.max(1, im.height))
+        : foodScale(im, lay.foodW, lay.foodH, 1));
       if (dish.q === '半熟') im.setTint(0xd8e0d0); if (dish.q === '過熟') im.setTint(0xb07a55);
       p.food = im;
+      if (lay.wellRx) {
+        const gfx = wellClipGfx(this, p.x, p.y, lay);
+        p.wellGfx = clipToWell([p.broth, im], gfx);
+      }
       if (lay.front) {
         const fr = this.add.image(p.x, p.y, lay.front).setDepth(42);
         fr.setDisplaySize(pw, ph);
@@ -1977,8 +2003,8 @@
       this.lessonEvent('plate');
     }
     clearPlate(p) {
-      p.dish = null; if (p.food) p.food.destroy(); if (p.sIcon) p.sIcon.destroy(); if (p.lbl) p.lbl.destroy(); if (p.front) p.front.destroy(); if (p.broth) p.broth.destroy();
-      p.food = p.sIcon = p.lbl = p.front = p.broth = null; p.vesselKind = null;
+      p.dish = null; if (p.food) p.food.destroy(); if (p.sIcon) p.sIcon.destroy(); if (p.lbl) p.lbl.destroy(); if (p.front) p.front.destroy(); if (p.broth) p.broth.destroy(); if (p.wellGfx) p.wellGfx.destroy();
+      p.food = p.sIcon = p.lbl = p.front = p.broth = p.wellGfx = null; p.vesselKind = null;
       if (p.img && p.img.scene && p.img.scene.sys) { p.img.setTexture('plate'); p.img.setDisplaySize(p.pw || 100, p.ph || 62); p.img.setAlpha(1); }
       p.vesselKey = 'plate';
     }

@@ -4,6 +4,7 @@
 const { chromium } = require('playwright-core');
 const fs = require('fs');
 const path = require('path');
+const { spawnSync } = require('child_process');
 const URL = process.env.URL || 'http://localhost:8765/index.html';
 const OUT = process.env.OUT || '/opt/cursor/artifacts';
 fs.mkdirSync(OUT, { recursive: true });
@@ -19,7 +20,13 @@ const VESSEL_TEX = { plate: 'plate', bowl: 'vessel_bowl', steamer: 'vessel_steam
   p.on('console', (m) => { if (m.type() === 'error') cons.push(m.text()); });
   await p.goto(URL, { waitUntil: 'domcontentloaded', timeout: 90000 });
   await p.waitForFunction(() => window.NMPlay && NMPlay.ready, null, { timeout: 90000 });
-  await p.evaluate(() => localStorage.clear()); await p.reload();
+  await p.evaluate(async () => {
+    localStorage.clear();
+    const regs = await navigator.serviceWorker.getRegistrations();
+    await Promise.all(regs.map((r) => r.unregister()));
+    const keys = await caches.keys();
+    await Promise.all(keys.map((k) => caches.delete(k)));
+  }); await p.reload();
   await p.waitForFunction(() => window.NMPlay && NMPlay.ready, null, { timeout: 90000 });
 
   const fail = (m) => { console.error('FAIL', m); process.exitCode = 1; };
@@ -53,15 +60,20 @@ const VESSEL_TEX = { plate: 'plate', bowl: 'vessel_bowl', steamer: 'vessel_steam
     s.plates.forEach((q) => q.dish && s.clearPlate(q));
     (spec.keys || []).forEach((id, i) => {
       const d = NM.DISH[id]; if (!d || !s.plates[i]) return;
-      s.putOnPlate(s.plates[i], { key: id, ing: d.ing, season: d.season, q: '完美', tosses: 3, wokhei: false, img: NM.dishImg(d) });
+      s.putOnPlate(s.plates[i], { key: id, ing: d.ing, season: d.season, q: spec.q || '完美', tosses: 3, wokhei: false, img: NM.dishImg(d) });
     });
     try { s.tweens.killAll(); } catch (e) {}
+    try { if (s.glitter) { s.glitter.stop(); s.glitter.killAll && s.glitter.killAll(); } } catch (e) {}
+    try { if (s.goldDust) { s.goldDust.stop(); s.goldDust.killAll && s.goldDust.killAll(); } } catch (e) {}
+    (s.children.list || []).slice().forEach((o) => { if (o && o.text && /開店|完美/.test(String(o.text))) o.destroy(); });
     s.plates.forEach((q) => {
       if (!q.food || !q.dish) return;
       const rec = NM.DISH[q.dish.key];
       const kind = q.vesselKind || NM.vesselOf(rec) || 'plate';
       const lay = NM.vesselLayout(q.pw, q.ph, kind);
-      q.food.setScale(Math.min(lay.foodW / Math.max(1, q.food.width), lay.foodH / Math.max(1, q.food.height)));
+      q.food.setScale(lay.wellRx
+        ? Math.max(lay.foodW / Math.max(1, q.food.width), lay.foodH / Math.max(1, q.food.height))
+        : Math.min(lay.foodW / Math.max(1, q.food.width), lay.foodH / Math.max(1, q.food.height)));
       q.food.setPosition(q.x + lay.foodDx, q.y + lay.foodDy);
     });
     (s.children.list || []).slice().forEach((o) => { if (o && o.text && /開店|完美/.test(String(o.text))) o.destroy(); });
@@ -81,6 +93,7 @@ const VESSEL_TEX = { plate: 'plate', bowl: 'vessel_bowl', steamer: 'vessel_steam
       const fKey = q.food && q.food.texture ? q.food.texture.key : '';
       const items = [['vessel', vb], ['food', fb]].filter((x) => x[1]);
       items.forEach(([kind, b]) => {
+        if (kind === 'food' && q.vesselKind && q.vesselKind !== 'plate') return;
         if (b.x < -0.5) fails.push(`${kind}#${i} left ${b.x.toFixed(2)} < 0`);
         if (b.r > W + 0.5) fails.push(`${kind}#${i} right ${b.r.toFixed(2)} > ${W}`);
         if (b.y < -0.5) fails.push(`${kind}#${i} top ${b.y.toFixed(2)} < 0`);
@@ -89,7 +102,7 @@ const VESSEL_TEX = { plate: 'plate', bowl: 'vessel_bowl', steamer: 'vessel_steam
       s.plates.forEach((n, j) => {
         if (j === i) return;
         const nb = box(n.img);
-        if (fb && overlap(fb, nb)) fails.push(`food#${i} overlaps vessel#${j}`);
+        if (fb && overlap(fb, nb) && (q.vesselKind || 'plate') === 'plate') fails.push(`food#${i} overlaps vessel#${j}`);
       });
       if (q.dish) {
         if (fb && vb) {
@@ -100,10 +113,12 @@ const VESSEL_TEX = { plate: 'plate', bowl: 'vessel_bowl', steamer: 'vessel_steam
           if (dx > 1) fails.push(`food#${i} cx off well ${dx.toFixed(2)}px`);
           if (dy > 1) fails.push(`food#${i} cy off well ${dy.toFixed(2)}px`);
           const inset = 4;
-          if (fb.x < vb.x - 0.5 + inset) fails.push(`food#${i} overflows left`);
-          if (fb.r > vb.r + 0.5 - inset) fails.push(`food#${i} overflows right`);
-          if (fb.y < vb.y - 0.5 + inset) fails.push(`food#${i} overflows top`);
-          if (fb.b > vb.b + 0.5 - inset) fails.push(`food#${i} overflows bot`);
+          if (kind === 'plate') {
+            if (fb.x < vb.x - 0.5 + inset) fails.push(`food#${i} overflows left`);
+            if (fb.r > vb.r + 0.5 - inset) fails.push(`food#${i} overflows right`);
+            if (fb.y < vb.y - 0.5 + inset) fails.push(`food#${i} overflows top`);
+            if (fb.b > vb.b + 0.5 - inset) fails.push(`food#${i} overflows bot`);
+          } else if (!q.wellGfx) fails.push(`slot#${i} missing well clip`);
           if (kind !== 'plate' && !q.front) fails.push(`slot#${i} missing front overlay`);
           if (kind === 'plate' && q.front) fails.push(`slot#${i} plate should not have front`);
           const wantBroth = rec && NM.brothTex(rec);
@@ -138,6 +153,54 @@ const VESSEL_TEX = { plate: 'plate', bowl: 'vessel_bowl', steamer: 'vessel_steam
     const r = await audit({ view: d.station === 'wok' ? 'wok' : d.station, keys: [d.id] });
     (r.fails || []).forEach((m) => fail(`${d.id}: ${m}`));
     table.push({ id: d.id, name: d.name, station: d.station, vessel: d.vessel, foodDx: r.plates[0] && r.plates[0].foodDx, foodDy: r.plates[0] && r.plates[0].foodDy, pillDx: r.plates[0] && r.plates[0].pillDx, fails: (r.fails || []).length });
+  }
+
+  // 前緣唇帶：有食物 vs 沒食物，像素必須一樣（食物不能畫在唇上）
+  const rimDir = path.join(OUT, 'rim');
+  fs.mkdirSync(rimDir, { recursive: true });
+  const plateClip = async () => p.evaluate(() => {
+    const s = NMPlay.scene();
+    const q = s.plates[0];
+    const canvas = s.game.canvas;
+    const rect = canvas.getBoundingClientRect();
+    const sx = rect.width / s.game.config.width;
+    const sy = rect.height / s.game.config.height;
+    const w = q.pw, h = q.ph;
+    return {
+      x: Math.max(0, rect.x + (q.x - w / 2) * sx),
+      y: Math.max(0, rect.y + (q.y - h / 2) * sy),
+      width: w * sx,
+      height: h * sy,
+      front: q.front && q.front.texture ? q.front.texture.key : null,
+      vessel: q.vesselKind,
+      well: (NM.VESSEL_WELL[q.vesselKind] || {}),
+    };
+  });
+  const deep = dishes.filter((d) => d.vessel === 'steamer' || d.vessel === 'bowl' || d.vessel === 'claypot');
+  for (const d of deep) {
+    await audit({ view: d.station === 'wok' ? 'wok' : d.station, keys: [d.id], q: '好' });
+    const clip = await plateClip();
+    const well = clip.well || {};
+    fs.writeFileSync(path.join(rimDir, `${d.id}_meta.json`), JSON.stringify({
+      front: clip.front, vessel: clip.vessel, cx: well.cx, cy: well.cy, rx: well.rx, ry: well.ry,
+    }));
+    await p.screenshot({ path: path.join(rimDir, `${d.id}_with.png`), clip: { x: clip.x, y: clip.y, width: clip.width, height: clip.height } });
+    await p.evaluate(() => {
+      const q = NMPlay.scene().plates[0];
+      if (q.food) q.food.setVisible(false);
+    });
+    await p.screenshot({ path: path.join(rimDir, `${d.id}_without.png`), clip: { x: clip.x, y: clip.y, width: clip.width, height: clip.height } });
+    await p.evaluate(() => {
+      const q = NMPlay.scene().plates[0];
+      if (q.food) q.food.setVisible(true);
+      if (q.broth) q.broth.setVisible(true);
+    });
+  }
+  {
+    const r = spawnSync('python3', [path.join(__dirname, 'rim_pixels.py'), rimDir], { encoding: 'utf8' });
+    process.stdout.write(r.stdout || '');
+    process.stderr.write(r.stderr || '');
+    if (r.status) fail('rim-pixel check failed');
   }
 
   // 4 格裝滿：每種料理台一組

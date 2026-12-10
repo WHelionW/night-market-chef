@@ -27,7 +27,13 @@ const TARGETS = [
   const p = await ctx.newPage();
   await p.goto(URL, { waitUntil: 'domcontentloaded', timeout: 90000 });
   await p.waitForFunction(() => window.NMPlay && NMPlay.ready, null, { timeout: 90000 });
-  await p.evaluate(() => localStorage.clear()); await p.reload();
+  await p.evaluate(async () => {
+    localStorage.clear();
+    const regs = await navigator.serviceWorker.getRegistrations();
+    await Promise.all(regs.map((r) => r.unregister()));
+    const keys = await caches.keys();
+    await Promise.all(keys.map((k) => caches.delete(k)));
+  }); await p.reload();
   await p.waitForFunction(() => window.NMPlay && NMPlay.ready, null, { timeout: 90000 });
   await p.evaluate(() => {
     const S = NMGame.S;
@@ -129,6 +135,19 @@ for i in imgs:
     sheet.paste(i,(x,0)); x+=i.width+gap
 sheet.save(os.path.join(OUT,'zoom3x_pass_steamers5.png'))
 print('steamers5 ok')
+# stew 4-up pass
+names = ['clam_soup','oyster','lamb','lamb_sesame']
+imgs = [Image.open(os.path.join(OUT, f'zoom3x_pass_{n}.png')).convert('RGBA') for n in names]
+h = max(i.height for i in imgs)
+imgs = [i.resize((int(i.width*h/i.height), h), Image.Resampling.LANCZOS) for i in imgs]
+gap=8
+w=sum(i.width for i in imgs)+gap*3
+sheet=Image.new('RGBA',(w,h),(26,13,8,255))
+x=0
+for i in imgs:
+    sheet.paste(i,(x,0)); x+=i.width+gap
+sheet.save(os.path.join(OUT,'zoom3x_pass_stew_row.png'))
+print('stewrow ok')
 `;
   const r = spawnSync('python3', ['-c', py], { encoding: 'utf8' });
   process.stdout.write(r.stdout || '');
