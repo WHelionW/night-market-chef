@@ -92,6 +92,8 @@
       if (nT >= 4 || lv >= 2) { set.add('table4'); set.add('tbl3'); }
       if (nT >= 6 || lv >= 3) { set.add('table6'); set.add('tbl4'); }
     }
+    // 底部分頁列：未解鎖的料理台也會顯示（變暗的）設備圖示，所以不管有沒有買都要先載入
+    (D.TABS || []).forEach((t) => { if (t.icon) set.add(t.icon); });
     const fridgeLv = S && S.up ? (S.up.fridge || 0) : 0;
     if (fridgeLv >= 1) set.add('fr1_single');
     if (fridgeLv >= 2) set.add('fr2_double');
@@ -1042,7 +1044,14 @@
         const open = !!this.views[t.id];
         const c = this.add.container(x, y).setDepth(191);
         const bg = this.add.graphics();
-        const ic = this.add.image(0, -11, t.icon); ic.setScale(Math.min(72 / ic.width, 60 / ic.height));
+        const hasIc = !window.NMPlay || !NMPlay.hasTex || NMPlay.hasTex(t.icon);
+        const ic = this.add.image(0, -11, hasIc ? t.icon : 'soft'); ic.setScale(Math.min(72 / ic.width, 60 / ic.height));
+        if (!hasIc && window.NMPlay && NMPlay.ensure) {
+          NMPlay.ensure(t.icon).then(() => {
+            if (!ic.scene || !NMPlay.hasTex(t.icon)) return;
+            ic.setTexture(t.icon); ic.setScale(Math.min(72 / ic.width, 60 / ic.height));
+          });
+        }
         const lb = T(this, 0, 30, open ? t.name : t.roadmap ? '即將推出' : '未解鎖', open ? 19 : 15, '#fff3d6').setOrigin(0.5);
         if (i) { const dv = this.add.graphics().setDepth(190); dv.fillStyle(0xd6a648, 0.25); dv.fillRect(tw * i - 1, L.tabTop + 18, 2, L.tabH - 30); }
         const badge = this.add.container(tw / 2 - 26, -26);

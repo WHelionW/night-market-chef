@@ -636,7 +636,14 @@
         const open = !!this.views[t.id];
         const c = this.add.container(x, y).setDepth(191);
         const bg = this.add.graphics();
-        const ic = this.add.image(0, -11, t.icon); ic.setScale(Math.min(72 / ic.width, 60 / ic.height));
+        const hasIc = !window.NMPlay || !NMPlay.hasTex || NMPlay.hasTex(t.icon);
+        const ic = this.add.image(0, -11, hasIc ? t.icon : 'soft'); ic.setScale(Math.min(72 / ic.width, 60 / ic.height));
+        if (!hasIc && window.NMPlay && NMPlay.ensure) {
+          NMPlay.ensure(t.icon).then(() => {
+            if (!ic.scene || !NMPlay.hasTex(t.icon)) return;
+            ic.setTexture(t.icon); ic.setScale(Math.min(72 / ic.width, 60 / ic.height));
+          });
+        }
         const lb = T(this, 0, 30, open ? t.name : t.roadmap ? '即將推出' : '未解鎖', open ? 19 : 15, '#fff3d6').setOrigin(0.5);
         if (i) { const dv = this.add.graphics().setDepth(190); dv.fillStyle(0xd6a648, 0.25); dv.fillRect(tw * i - 1, L.tabTop + 18, 2, L.tabH - 30); }
         const badge = this.add.container(tw / 2 - 26, -26);

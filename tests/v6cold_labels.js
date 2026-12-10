@@ -222,7 +222,7 @@ const COLD = [
     if (ref4 && Math.abs(t.leftMargin - ref4.leftMargin) > 0.6) fail(`${t.case} leftMargin ${t.leftMargin} != 4-plate ${ref4.leftMargin}`);
     if (ref4 && Math.abs(t.pw - ref4.pw) > 0.6) fail(`${t.case} pw ${t.pw} != 4-plate ${ref4.pw}`);
   });
-  if (two && two.asset !== '631') fail('ASSET_V not 631');
+  if (two && two.asset !== '633') fail('ASSET_V not 633');
   if (two && two.draft && (two.draft.fillSec !== 2.8 || two.draft.slowMul !== 0.72)) fail('DRAFT timing drifted');
   if (errs.length) fail('pageErrors ' + errs.join(' | '));
 
