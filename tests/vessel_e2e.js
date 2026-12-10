@@ -350,7 +350,7 @@ const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null;
     return { coins: S.coins, day: S.day, vessel: NM.vesselOf(d), infer: NM.inferVessel({ station: 'wok', ing: 'veg' }), asset: NM.ASSET_V };
   });
   if (loaded.vessel !== 'plate' || loaded.infer !== 'plate') fail('old save vessel infer ' + JSON.stringify(loaded));
-  if (loaded.asset !== '633') fail('ASSET_V ' + loaded.asset);
+  if (loaded.asset !== '634') fail('ASSET_V ' + loaded.asset);
   console.log('reload ok', loaded.day, 'saveKeys', Object.keys(saveBlob).slice(0, 8).join(','));
 
   // ---- 食譜書／升級卡／練習菜單：器皿＋食物 ----
