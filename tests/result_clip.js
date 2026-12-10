@@ -12,9 +12,9 @@ const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/6
 fs.mkdirSync(OUT, { recursive: true });
 
 function engine() {
-  if (process.env.ENGINE === 'chromium') return { name: 'chromium', browserType: pw.chromium, executablePath: '/usr/bin/google-chrome' };
+  if (process.env.ENGINE === 'chromium') return { name: 'chromium', browserType: pw.chromium, executablePath: require('./chrome_path') };
   try { return { name: 'webkit', browserType: pw.webkit }; }
-  catch (e) { return { name: 'chromium', browserType: pw.chromium, executablePath: '/usr/bin/google-chrome' }; }
+  catch (e) { return { name: 'chromium', browserType: pw.chromium, executablePath: require('./chrome_path') }; }
 }
 
 async function openResult(p) {
@@ -133,7 +133,7 @@ async function pixelLeaks(p, m) {
   } catch (e) {
     if (eng.name !== 'chromium') {
       console.log('webkit launch failed, falling back to chromium:', e.message.split('\n')[0]);
-      b = await pw.chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+      b = await pw.chromium.launch({ executablePath: require('./chrome_path'), args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
       eng.name = 'chromium';
     } else throw e;
   }

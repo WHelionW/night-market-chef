@@ -85,7 +85,7 @@ async function zoomShots(p, kind, pref) {
   for (let i = 0; i < bx.length; i++) await p.screenshot({ path: `${pref}_${kind}${i}_handle.png`, clip: bx[i] });
 }
 (async () => {
-  const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+  const b = await chromium.launch({ executablePath: require('./chrome_path'), args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   for (const V of VIEWS) {
     const p = await boot(b, V, { woks: 1 });
     await seedTickets(p);

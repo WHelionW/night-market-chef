@@ -7,7 +7,7 @@ const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null;
 const SHOT = process.env.SHOT || '';
 const DAY = process.env.DAY === '1'; // 1＝用正式營業的版面（多鍋、全部食材、出菜檯）做，不用練習廚房
 (async () => {
-  const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+  const b = await chromium.launch({ executablePath: require('./chrome_path'), args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const ctx = await b.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: 1 });
   const p = await ctx.newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));

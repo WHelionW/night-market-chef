@@ -10,7 +10,7 @@ const VIEWS = [
   { w: 390, h: 844, name: '390x844' },
 ];
 (async () => {
-  const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+  const b = await chromium.launch({ executablePath: require('./chrome_path'), args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   for (const V of VIEWS) {
     const p = await (await b.newContext({ viewport: { width: V.w, height: V.h }, deviceScaleFactor: 3, serviceWorkers: 'block' })).newPage();
     p.on('pageerror', (e) => console.log('ERR', e.message));

@@ -4,7 +4,7 @@ const OUT = process.env.OUT || '/workspace/night-market-chef-shots/v4/view/';
 const URL = process.env.URL || 'http://localhost:8765/index.html';
 require('fs').mkdirSync(OUT, { recursive: true });
 (async () => {
-  const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+  const b = await chromium.launch({ executablePath: require('./chrome_path'), args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const out = [];
   const VPS = [[430, 740, 'iphone_safari'], [390, 664, 'iphone14_safari'], [375, 560, 'se_safari'], [375, 667, 'se'], [412, 915, 'android'], [430, 932, 'iphone15pm'], [768, 1024, 'ipad']];
   for (const [w, h, n] of VPS) {

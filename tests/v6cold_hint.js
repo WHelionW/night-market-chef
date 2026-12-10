@@ -59,7 +59,7 @@ async function runAt(browser, vw, vh) {
 }
 
 (async () => {
-  const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+  const b = await chromium.launch({ executablePath: require('./chrome_path'), args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const a = await runAt(b, 390, 664);
   const b2 = await runAt(b, 360, 640);
   console.log(JSON.stringify({ a, b: b2 }, null, 2));

@@ -2,7 +2,7 @@
 const { chromium } = require('playwright-core');
 const OUT = process.env.OUT || '/workspace/night-market-chef-shots/v5/';
 (async () => {
-  const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+  const b = await chromium.launch({ executablePath: require('./chrome_path'), args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const p = await (await b.newContext({ viewport: { width: 390, height: 664 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true })).newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(e.message + ' ' + (e.stack || '').split('\n').slice(1, 3).join('|')));
   await p.goto('http://localhost:8765/index.html'); await p.waitForFunction(() => window.NMPlay && NMPlay.ready);

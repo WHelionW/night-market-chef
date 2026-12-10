@@ -4,7 +4,7 @@ const OUT = process.env.OUT || '/workspace/night-market-chef-shots/v5_1/';
 const URL = process.env.URL || 'http://localhost:8765/index.html';
 const TAG = process.env.TAG || 'books';
 (async () => {
-  const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+  const b = await chromium.launch({ executablePath: require('./chrome_path'), args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const p = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
   const http404 = []; const pageErrs = [];
   p.on('pageerror', (e) => pageErrs.push(String(e)));
