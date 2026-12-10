@@ -146,10 +146,11 @@
   // cx/cy/rx/ry＝內緣井（佔顯示框 0–1）；front＝近側唇 overlay。plate 只用 inset，跟熱炒一樣。
   NM.VESSEL_WELL = {
     plate:   { inset: 0.70, dy: 0, front: null },
-    bowl:    { cx: 0.50, cy: 0.48, rx: 0.38, ry: 0.30, front: 'vessel_bowl_front' },
-    steamer: { cx: 0.50, cy: 0.40, rx: 0.36, ry: 0.26, front: 'vessel_steamer_front' },
-    claypot: { cx: 0.50, cy: 0.40, rx: 0.32, ry: 0.24, front: 'vessel_claypot_front' },
+    bowl:    { cx: 0.503, cy: 0.435, rx: 0.387, ry: 0.332, foodW: 0.90, foodH: 0.76, front: 'vessel_bowl_front' },
+    steamer: { cx: 0.50, cy: 0.42, rx: 0.36, ry: 0.26, foodW: 0.86, foodH: 0.70, front: 'vessel_steamer_front' },
+    claypot: { cx: 0.501, cy: 0.431, rx: 0.366, ry: 0.362, foodW: 0.86, foodH: 0.72, front: 'vessel_claypot_front' },
   };
+  NM.BROTH_TEX = { st_clam_garlic: 'broth_clam', st_oyster: 'broth_oyster', st_lamb: 'broth_lamb', st_lamb_sesame: 'broth_lamb_sesame' };
   NM.inferVessel = (d) => {
     if (!d || d.beer || d.drink) return null;
     const st = d.station || 'wok';
@@ -174,13 +175,17 @@
     const w = NM.VESSEL_WELL[vessel] || NM.VESSEL_WELL.plate;
     if (w.front) {
       return {
-        foodW: pw * 2 * w.rx, foodH: ph * 2 * w.ry,
+        foodW: pw * (w.foodW || (2 * w.rx)), foodH: ph * (w.foodH || (2 * w.ry)),
         foodDx: (w.cx - 0.5) * pw, foodDy: (w.cy - 0.5) * ph,
         front: w.front,
       };
     }
     const inset = w.inset != null ? w.inset : (NM.FOOD_INSET || 0.7);
     return { foodW: pw * inset, foodH: ph * inset, foodDx: 0, foodDy: (w.dy || 0) * ph, front: null };
+  };
+  NM.brothTex = (d) => {
+    const id = d && (d.id || d.key);
+    return (id && NM.BROTH_TEX[id]) || null;
   };
 
   // 場地

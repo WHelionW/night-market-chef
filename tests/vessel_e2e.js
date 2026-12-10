@@ -76,9 +76,12 @@ const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null;
         const kind = NM.vesselOf(d) || 'plate';
         if (kind !== 'plate' && !(q.front && q.front.active)) fails.push(`${id} missing front`);
         if (kind === 'plate' && q.front) fails.push(`${id} plate has front`);
+        const wantBroth = NM.brothTex(d);
+        if (wantBroth && !(q.broth && q.broth.active && q.broth.texture.key === wantBroth)) fails.push(`${id} missing broth`);
+        if (!wantBroth && q.broth) fails.push(`${id} unexpected broth`);
         if (q.lbl && Math.abs(q.lbl.x - q.x) > 1) fails.push(`${id} pill`);
         s.clearPlate(q);
-        if (q.dish || q.food || q.lbl || q.front) fails.push(`${id} leftover after clear`);
+        if (q.dish || q.food || q.lbl || q.front || q.broth) fails.push(`${id} leftover after clear`);
         if ((q.vesselKey || q.img.texture.key) !== 'plate') fails.push(`${id} empty slot not plate`);
       });
       return { n: ids.length, fails };
@@ -196,9 +199,9 @@ const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null;
     const s = NMPlay.scene(); s.paused = true; s.time.timeScale = 0;
     try { s.tweens.killAll(); } catch (e) {}
     const count = () => {
-      let food = 0, lbl = 0, front = 0;
-      s.plates.forEach((q) => { if (q.food && q.food.active) food++; if (q.lbl && q.lbl.active) lbl++; if (q.front && q.front.active) front++; });
-      return { food, lbl, front, dishes: s.plates.filter((q) => q.dish).length };
+      let food = 0, lbl = 0, front = 0, broth = 0;
+      s.plates.forEach((q) => { if (q.food && q.food.active) food++; if (q.lbl && q.lbl.active) lbl++; if (q.front && q.front.active) front++; if (q.broth && q.broth.active) broth++; });
+      return { food, lbl, front, broth, dishes: s.plates.filter((q) => q.dish).length };
     };
     const d = NM.DISH.c_cucumber_sesame;
     s.putOnPlate(s.plates[0], { key: d.id, ing: d.ing, season: d.season, q: '完美', tosses: 3, wokhei: false, img: NM.dishImg(d) });
@@ -212,7 +215,7 @@ const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null;
     return { afterFirst, afterClear, afterRe, vN, vessel: s.plates[0].vesselKey };
   });
   if (replate.afterFirst.food !== 1 || replate.afterFirst.dishes !== 1) fail('replate first ' + JSON.stringify(replate.afterFirst));
-  if (replate.afterClear.food !== 0 || replate.afterClear.lbl !== 0 || replate.afterClear.front !== 0 || replate.afterClear.dishes !== 0) fail('leftover after clear ' + JSON.stringify(replate.afterClear));
+  if (replate.afterClear.food !== 0 || replate.afterClear.lbl !== 0 || replate.afterClear.front !== 0 || replate.afterClear.broth !== 0 || replate.afterClear.dishes !== 0) fail('leftover after clear ' + JSON.stringify(replate.afterClear));
   if (replate.afterRe.food !== 1 || replate.afterRe.dishes !== 1) fail('replate second ' + JSON.stringify(replate.afterRe));
   if (replate.vN !== 4) fail('vessel sprites on pass ' + replate.vN + ' (want 4 empty+filled slots, one each)');
 

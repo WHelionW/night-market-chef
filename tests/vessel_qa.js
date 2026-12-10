@@ -106,6 +106,9 @@ const VESSEL_TEX = { plate: 'plate', bowl: 'vessel_bowl', steamer: 'vessel_steam
           if (fb.b > vb.b + 0.5 - inset) fails.push(`food#${i} overflows bot`);
           if (kind !== 'plate' && !q.front) fails.push(`slot#${i} missing front overlay`);
           if (kind === 'plate' && q.front) fails.push(`slot#${i} plate should not have front`);
+          const wantBroth = rec && NM.brothTex(rec);
+          if (wantBroth && !(q.broth && q.broth.active && q.broth.texture.key === wantBroth)) fails.push(`slot#${i} missing broth`);
+          if (!wantBroth && q.broth) fails.push(`slot#${i} unexpected broth`);
         }
         if (VESSEL[fKey]) fails.push(`food#${i} texture is a vessel (${fKey})`);
         if (!VESSEL[vKey]) fails.push(`slot#${i} vessel tex ${vKey}`);

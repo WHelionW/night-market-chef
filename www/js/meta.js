@@ -178,8 +178,10 @@
       const kind = D.vesselOf(d);
       const v = D.vesselTex(kind, (S && S.up && S.up.porcelain) || 0);
       const fr = D.vesselFront(kind);
+      const br = D.brothTex(d);
+      const broth = br ? `<img class="broth" src="assets/${br}.webp" alt="">` : '';
       const front = fr ? `<img class="vsl-front" src="assets/${fr}.webp" alt="">` : '';
-      return `<div class="dimg plated v-${kind} ${cls}"><img class="vsl" src="assets/${v}.webp" alt=""><img class="food" src="assets/${D.dishImg(d)}.webp" alt="${d.name || ''}" onerror="${imgOnErr}">${front}${seasons}${badge}</div>`;
+      return `<div class="dimg plated v-${kind} ${cls}"><img class="vsl" src="assets/${v}.webp" alt="">${broth}<img class="food" src="assets/${D.dishImg(d)}.webp" alt="${d.name || ''}" onerror="${imgOnErr}">${front}${seasons}${badge}</div>`;
     };
 
   // ---------- 首頁 ----------
@@ -535,6 +537,11 @@
           const vx = bx + 34 + (box - vw) / 2, vy = by + (bh - vh) / 2;
           c.drawImage(vtex, vx, vy, vw, vh);
           if (kind && D.vesselFront(kind)) {
+            const brName = D.brothTex(d);
+            if (brName) {
+              const br = await loadImg(`assets/${brName}.webp`);
+              if (br) c.drawImage(br, vx, vy, vw, vh);
+            }
             const lay = D.vesselLayout(vw, vh, kind);
             const fs = Math.min(lay.foodW / im.width, lay.foodH / im.height);
             c.drawImage(im, vx + lay.foodDx + (vw - im.width * fs) / 2, vy + lay.foodDy + (vh - im.height * fs) / 2, im.width * fs, im.height * fs);

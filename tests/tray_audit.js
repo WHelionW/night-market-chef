@@ -58,9 +58,9 @@ D.LOCS.forEach((l, i) => { ok(has(l.bg), `loc ${l.id} background ${l.bg}`); if (
 D.DRINKS.forEach((d) => { ok(has(d.id) && D.DISH[d.id] && D.DISH[d.id].drink, `drink ${d.id}`); });
 ok(D.DRINKS.some((d) => !d.alcohol), 'minors have a drink');
 D.DISHES.forEach((d) => ok(has(D.dishImg(d)), `dish icon ${d.id}`));
-['vessel_bowl', 'vessel_steamer', 'vessel_claypot', 'plate', 'vessel_bowl_front', 'vessel_steamer_front', 'vessel_claypot_front'].forEach((t) => ok(has(t), `vessel art ${t}`));
+['vessel_bowl', 'vessel_steamer', 'vessel_claypot', 'plate', 'vessel_bowl_front', 'vessel_steamer_front', 'vessel_claypot_front', 'broth_clam', 'broth_oyster', 'broth_lamb', 'broth_lamb_sesame'].forEach((t) => ok(has(t), `vessel art ${t}`));
 ok(D.FOOD_INSET && D.FOOD_INSET <= 0.8, 'FOOD_INSET leaves rim');
-ok(typeof D.vesselOf === 'function' && typeof D.vesselTex === 'function' && typeof D.inferVessel === 'function' && typeof D.vesselLayout === 'function' && typeof D.vesselFront === 'function', 'vessel helpers');
+ok(typeof D.vesselOf === 'function' && typeof D.vesselTex === 'function' && typeof D.inferVessel === 'function' && typeof D.vesselLayout === 'function' && typeof D.vesselFront === 'function' && typeof D.brothTex === 'function', 'vessel helpers');
 D.DISHES.filter((d) => !d.beer && !d.drink).forEach((d) => {
   ok(d.vessel, `vessel field ${d.id}`);
   ok(D.vesselOf(d) === d.vessel, `vesselOf matches field ${d.id}`);
@@ -74,6 +74,7 @@ ok(!D.vesselOf(D.DISH.beer) && !D.vesselOf(D.DISH.d_draft), 'drinks have no vess
 ok(D.vesselOf({ station: 'wok', ing: 'veg' }) === 'plate', 'old save without vessel field still infers plate');
 ok(D.inferVessel({ station: 'wok', ing: 'rice' }) === 'plate', 'old save fried rice infers plate');
 ok(D.vesselFront('steamer') === 'vessel_steamer_front' && !D.vesselFront('plate'), 'front overlay only on deep vessels');
+ok(D.brothTex(D.DISH.st_clam_garlic) === 'broth_clam' && D.brothTex(D.DISH.st_lamb_sesame) === 'broth_lamb_sesame' && !D.brothTex(D.DISH.veg), 'soup/claypot have broth fill, stir-fry does not');
 ok(/乾淨餐具/.test(p9) && /dirtyKinds/.test(p9) && /沒有乾淨的餐具/.test(p9), 'shared dishware pool + 乾淨餐具 label');
 // 同食材不同調味的菜，圖示一定不同
 D.DISHES.forEach((a) => D.DISHES.forEach((b) => { if (a.id < b.id && a.station === b.station && !a.beer && !b.beer) ok(D.dishImg(a) !== D.dishImg(b), `look-alike icons ${a.id} / ${b.id}`); }));

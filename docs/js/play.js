@@ -10,7 +10,7 @@
   const W = 720;
   let H = 1400;
   const FIRE = [{ n: '小火', m: 0.6, c: 0x3b82f6 }, { n: '中火', m: 1.0, c: 0xf59e0b }, { n: '大火', m: 1.5, c: 0xef4444 }];
-  const CORE_KIT = ['wok', 'stove', 'plate', 'vessel_bowl', 'vessel_bowl_front', 'vessel_steamer', 'vessel_steamer_front', 'vessel_claypot', 'vessel_claypot_front', 'bin', 'crate', 'crate_soda', 'beer', 'beer_open', 'opener', 'oil', 'coin', 'd_soda', 'tank', 'tank_water', 'tank_wave', 'tank_pump', 'tank_rocks', 'tank_frame', 'basket',
+  const CORE_KIT = ['wok', 'stove', 'plate', 'vessel_bowl', 'vessel_bowl_front', 'vessel_steamer', 'vessel_steamer_front', 'vessel_claypot', 'vessel_claypot_front', 'broth_clam', 'broth_oyster', 'broth_lamb', 'broth_lamb_sesame', 'bin', 'crate', 'crate_soda', 'beer', 'beer_open', 'opener', 'oil', 'coin', 'd_soda', 'tank', 'tank_water', 'tank_wave', 'tank_pump', 'tank_rocks', 'tank_frame', 'basket',
     'table1', 'table2', 'mess', 'spill', 'rag', 'bg_stall', 'tbl1', 'tbl2'];
   const EXTRA_KIT = ['steamer', 'steamer_lid', 'stewpot', 'stewpot_lid', 'fr0_cooler', 'fr1_single', 'fr2_double', 'fr3_tower', 'fr4_craft',
     'table4', 'table6', 'fan', 'tea', 'tv', 'fryer', 'fbasket', 'helper', 'chef', 'cat_sit', 'cat_purr', 'tbl3', 'tbl4', 'claypot',
@@ -55,6 +55,7 @@
       (d.adds || []).forEach((k) => ings.add(k));
       const img = D.dishImg(d); if (img) set.add(img);
       const vv = D.vesselOf(d); if (vv) { set.add(D.vesselTex(vv, (cfg && cfg.porcelain) || 0)); const fr = D.vesselFront(vv); if (fr) set.add(fr); }
+      const br = D.brothTex(d); if (br) set.add(br);
       if (d.drink && d.img) set.add(d.img);
     };
     (cfg && cfg.menu || []).forEach(addDish);
@@ -197,7 +198,7 @@
     if (!d || d.beer || d.drink) {
       const im = sc.add.image(0, 0, opts.img || D.dishImg(d));
       im.setScale(d && d.beer ? ((opts.beerH || h) / im.height) : Math.min(w / im.width, h / im.height));
-      g.add(im); g.food = im; g.vessel = null; g.front = null;
+      g.add(im); g.food = im; g.vessel = null; g.front = null; g.broth = null;
       return g;
     }
     const kind = D.vesselOf(d) || 'plate';
@@ -205,6 +206,12 @@
     const v = sc.add.image(0, 0, D.vesselTex(kind, skin));
     v.setDisplaySize(w, h);
     g.add(v); g.vessel = v;
+    const brTex = D.brothTex(d);
+    if (brTex) {
+      const br = sc.add.image(0, 0, brTex);
+      br.setDisplaySize(w, h);
+      g.add(br); g.broth = br;
+    } else g.broth = null;
     const f = sc.add.image(lay.foodDx, lay.foodDy, opts.img || D.dishImg(d));
     f.setScale(foodScale(f, lay.foodW, lay.foodH, 1));
     g.add(f); g.food = f;
@@ -1495,7 +1502,7 @@
       const fr0 = r.type === 'fry' && (this.fryers && this.fryers[r.i || 0]); if (fr0 && fr0.food) fr0.foodL.setVisible(true);
       const pu0 = r.type === 'pot' && this.potUnit(r); if (pu0 && pu0.food) pu0.foodL.setVisible(true);
       if (r.type === 'board' && this.coldBoard && this.coldBoard.food) this.coldBoard.foodL.setVisible(true);
-      if (r.type === 'plate') { const p = this.plates[r.i]; if (p && p.dish) { p.img.setAlpha(1); if (p.food) p.food.setVisible(true); if (p.front) p.front.setVisible(true); if (p.sIcon) p.sIcon.setVisible(true); if (p.lbl) p.lbl.setVisible(true); } }
+      if (r.type === 'plate') { const p = this.plates[r.i]; if (p && p.dish) { p.img.setAlpha(1); if (p.food) p.food.setVisible(true); if (p.broth) p.broth.setVisible(true); if (p.front) p.front.setVisible(true); if (p.sIcon) p.sIcon.setVisible(true); if (p.lbl) p.lbl.setVisible(true); } }
       if (r.type === 'beerslot' && this.beerSlots[r.i] && this.beerSlots[r.i].img) this.beerSlots[r.i].img.setVisible(true);
       if (r.type === 'src' && r.item === 'opener' && this.opener) this.opener.setVisible(true);
     }
@@ -1570,10 +1577,11 @@
         const kind = p.vesselKind || D.vesselOf(rec) || 'plate';
         const lay = D.vesselLayout(p.pw || 130, p.ph || 82, kind);
         g.add(this.add.image(0, 0, (p.vesselKey || (p.img && p.img.texture && p.img.texture.key) || 'plate')).setDisplaySize(p.pw || 130, p.ph || 82));
+        if (p.broth) { const br = this.add.image(0, 0, p.broth.texture.key); br.setDisplaySize(p.pw || 130, p.ph || 82); g.add(br); }
         const f = this.add.image(lay.foodDx, lay.foodDy, p.food.texture.key); f.setScale(p.food.scaleX); g.add(f);
         if (p.dish.wokhei) f.setTint(0xffe9a8);
         if (lay.front) { const fr = this.add.image(0, 0, lay.front); fr.setDisplaySize(p.pw || 130, p.ph || 82); g.add(fr); }
-        p.img.setAlpha(0.35); p.food.setVisible(false); if (p.front) p.front.setVisible(false); if (p.sIcon) p.sIcon.setVisible(false); if (p.lbl) p.lbl.setVisible(false);
+        p.img.setAlpha(0.35); p.food.setVisible(false); if (p.broth) p.broth.setVisible(false); if (p.front) p.front.setVisible(false); if (p.sIcon) p.sIcon.setVisible(false); if (p.lbl) p.lbl.setVisible(false);
       } else {
         const im = this.add.image(0, 0, this.ghostTex(d));
         const slot = r.type === 'beerslot' ? this.beerSlots[r.i] : null;
@@ -1928,8 +1936,8 @@
     }
     putOnPlate(p, dish) {
       // 舊銘牌／食物不先銷毀的話，再次裝盤會疊出第二塊菜名（T() 描邊在縮小後也會看起來像兩塊牌子）
-      if (p.food) p.food.destroy(); if (p.sIcon) p.sIcon.destroy(); if (p.lbl) p.lbl.destroy(); if (p.front) p.front.destroy();
-      p.food = p.sIcon = p.lbl = p.front = null;
+      if (p.food) p.food.destroy(); if (p.sIcon) p.sIcon.destroy(); if (p.lbl) p.lbl.destroy(); if (p.front) p.front.destroy(); if (p.broth) p.broth.destroy();
+      p.food = p.sIcon = p.lbl = p.front = p.broth = null;
       p.dish = dish;
       const pw = p.pw || 100, ph = p.ph || 62, stacked = (this.plateRows || 1) > 1;
       const rec = D.DISH[dish.key];
@@ -1939,6 +1947,12 @@
       if (p.img && p.img.scene && p.img.scene.sys) { p.img.setTexture(tex); p.img.setDisplaySize(pw, ph); p.img.setAlpha(1); }
       p.vesselKey = tex; p.vesselKind = kind;
       // 熱炒／炒飯／涼拌：食物置中佔 inset 0.70。蒸籠／湯／砂鍋：坐在內緣井，前緣 overlay 擋住食物下緣。
+      const brTex = D.brothTex(rec) || D.brothTex(dish);
+      if (brTex) {
+        const br = this.add.image(p.x, p.y, brTex).setDepth(40.5);
+        br.setDisplaySize(pw, ph);
+        p.broth = br;
+      }
       const im = this.add.image(p.x + lay.foodDx, p.y + lay.foodDy, dish.img).setDepth(41);
       im.setScale(foodScale(im, lay.foodW, lay.foodH, 1));
       if (dish.q === '半熟') im.setTint(0xd8e0d0); if (dish.q === '過熟') im.setTint(0xb07a55);
@@ -1963,8 +1977,8 @@
       this.lessonEvent('plate');
     }
     clearPlate(p) {
-      p.dish = null; if (p.food) p.food.destroy(); if (p.sIcon) p.sIcon.destroy(); if (p.lbl) p.lbl.destroy(); if (p.front) p.front.destroy();
-      p.food = p.sIcon = p.lbl = p.front = null; p.vesselKind = null;
+      p.dish = null; if (p.food) p.food.destroy(); if (p.sIcon) p.sIcon.destroy(); if (p.lbl) p.lbl.destroy(); if (p.front) p.front.destroy(); if (p.broth) p.broth.destroy();
+      p.food = p.sIcon = p.lbl = p.front = p.broth = null; p.vesselKind = null;
       if (p.img && p.img.scene && p.img.scene.sys) { p.img.setTexture('plate'); p.img.setDisplaySize(p.pw || 100, p.ph || 62); p.img.setAlpha(1); }
       p.vesselKey = 'plate';
     }
