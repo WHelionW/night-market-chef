@@ -9,9 +9,9 @@
 <link rel="icon" href="icon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="assets/bg_street.webp" as="image">
-<link rel="preload" href="assets/logo.webp?v=631" as="image">
-<link rel="preload" href="assets/fonts/nmbrush.woff?v=631" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=631">
+<link rel="preload" href="assets/logo.webp?v=632" as="image">
+<link rel="preload" href="assets/fonts/nmbrush.woff?v=632" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="css/style.css?v=632">
 </head>
 <body data-theme="lantern">
 <div id="app">
@@ -22,11 +22,11 @@
     <div class="title-bg"></div>
     <div class="title-top" id="home-info"></div>
     <div class="logo-wrap">
-      <img class="logo-img" src="assets/logo.webp?v=631" alt="台式熱炒王">
+      <img class="logo-img" src="assets/logo.webp?v=632" alt="台式熱炒王">
     </div>
     <img class="chef" src="assets/chef.webp" alt="">
     <div class="title-bottom">
-      <button id="btn-start" class="btn-open loading" data-act="play" disabled aria-label="開店"><img src="assets/btn_open.webp?v=631" alt="開店！"></button>
+      <button id="btn-start" class="btn-open loading" data-act="play" disabled aria-label="開店"><img src="assets/btn_open.webp?v=632" alt="開店！"></button>
       <div id="loadbar"><i></i></div>
       <div class="menu-row">
         <button class="btn small" data-act="shop">升級<span id="badge-s" class="badge dot hidden"></span></button>
@@ -49,10 +49,10 @@
   <div id="mock" class="hidden"></div>
   <div id="toast"></div>
 </div>
-<script src="js/data.js?v=631"></script>
-<script src="js/audio.js?v=631"></script>
-<script src="js/monetization.js?v=631"></script>
-<script src="js/meta.js?v=631"></script>
+<script src="js/data.js?v=632"></script>
+<script src="js/audio.js?v=632"></script>
+<script src="js/monetization.js?v=632"></script>
+<script src="js/meta.js?v=632"></script>
 <script>
 (function () {
   function isNativeCap() {
@@ -73,7 +73,7 @@
   }
   function boot() { if (window.NMGame && NMGame.bootPlay) NMGame.bootPlay(); }
   function startPlay() {
-    loadScript('js/phaser.min.js').then(function () { return loadScript('js/play.js?v=631'); }).then(boot).catch(function (e) { console.error(e); });
+    loadScript('js/phaser.min.js').then(function () { return loadScript('js/play.js?v=632'); }).then(boot).catch(function (e) { console.error(e); });
   }
   if (document.readyState === 'complete') startPlay();
   else window.addEventListener('load', startPlay);
