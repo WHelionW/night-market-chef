@@ -175,8 +175,11 @@
       if (d.beer || d.drink || !D.vesselOf(d)) {
         return `<div class="dimg ${cls}"><img src="assets/${D.dishImg(d)}.webp" alt="${d.name || ''}" onerror="${imgOnErr}">${seasons}${badge}</div>`;
       }
-      const v = D.vesselTex(D.vesselOf(d), (S && S.up && S.up.porcelain) || 0);
-      return `<div class="dimg plated ${cls}"><img class="vsl" src="assets/${v}.webp" alt=""><img class="food" src="assets/${D.dishImg(d)}.webp" alt="${d.name || ''}" onerror="${imgOnErr}">${seasons}${badge}</div>`;
+      const kind = D.vesselOf(d);
+      const v = D.vesselTex(kind, (S && S.up && S.up.porcelain) || 0);
+      const fr = D.vesselFront(kind);
+      const front = fr ? `<img class="vsl-front" src="assets/${fr}.webp" alt="">` : '';
+      return `<div class="dimg plated v-${kind} ${cls}"><img class="vsl" src="assets/${v}.webp" alt=""><img class="food" src="assets/${D.dishImg(d)}.webp" alt="${d.name || ''}" onerror="${imgOnErr}">${front}${seasons}${badge}</div>`;
     };
 
   // ---------- 首頁 ----------
@@ -525,12 +528,22 @@
       alu(bx, by, bw, bh, 10, 5); c.fillStyle = CREAM; rrect(bx, by, bw, bh, 10); c.fill();
       c.fillStyle = RED; c.fillRect(bx, by, 14, bh);
       if (im) {
-        const box = 230, vtex = D.vesselOf(d) ? await loadImg(`assets/${D.vesselTex(D.vesselOf(d), (S.up && S.up.porcelain) || 0)}.webp`) : null;
+        const box = 230, kind = D.vesselOf(d), vtex = kind ? await loadImg(`assets/${D.vesselTex(kind, (S.up && S.up.porcelain) || 0)}.webp`) : null;
         if (vtex) {
           const vs = Math.min(box / vtex.width, 150 / vtex.height);
-          c.drawImage(vtex, bx + 34 + (box - vtex.width * vs) / 2, by + (bh - vtex.height * vs) / 2, vtex.width * vs, vtex.height * vs);
-          const fs = Math.min(box / im.width, 150 / im.height) * (D.FOOD_INSET || 0.7);
-          c.drawImage(im, bx + 34 + (box - im.width * fs) / 2, by + (bh - im.height * fs) / 2, im.width * fs, im.height * fs);
+          const vw = vtex.width * vs, vh = vtex.height * vs;
+          const vx = bx + 34 + (box - vw) / 2, vy = by + (bh - vh) / 2;
+          c.drawImage(vtex, vx, vy, vw, vh);
+          if (kind && D.vesselFront(kind)) {
+            const lay = D.vesselLayout(vw, vh, kind);
+            const fs = Math.min(lay.foodW / im.width, lay.foodH / im.height);
+            c.drawImage(im, vx + lay.foodDx + (vw - im.width * fs) / 2, vy + lay.foodDy + (vh - im.height * fs) / 2, im.width * fs, im.height * fs);
+            const fr = await loadImg(`assets/${D.vesselFront(kind)}.webp`);
+            if (fr) c.drawImage(fr, vx, vy, vw, vh);
+          } else {
+            const fs = Math.min(box / im.width, 150 / im.height) * (D.FOOD_INSET || 0.7);
+            c.drawImage(im, bx + 34 + (box - im.width * fs) / 2, by + (bh - im.height * fs) / 2, im.width * fs, im.height * fs);
+          }
         } else {
           const s = Math.min(box / im.width, 150 / im.height);
           c.drawImage(im, bx + 34 + (box - im.width * s) / 2, by + (bh - im.height * s) / 2, im.width * s, im.height * s);

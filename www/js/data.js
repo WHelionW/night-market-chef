@@ -135,6 +135,7 @@
   NM.DISH_ART = ['rice_garlic', 'rice_cabbage', 'rice_shrimp', 'rice_squid_basil', 'rice_lamb_sacha', 'rice_crab', 'cabbage_garlic', 'veg_sacha', 'clam_basil', 'hardclam_chili', 'squid_sacha', 'f_squid_pepsalt', 'lamb_basil', 'cuttle_basil', 's_lobster_garlic', 'clam', 'hardclam_basil', 'veg_garlic', 'shrimp_garlic', 'squid', 'squid_basil', 'crab', 'crab_chili', 'lobster', 's_clam', 's_shrimp_garlic', 's_squid_wuwei', 's_crab', 'st_clam_garlic', 'st_oyster', 'st_lamb', 'st_lamb_sesame', 'c_cucumber_sesame', 'c_tofu_soy', 'c_kelp_chili', 'c_dougan', 'c_bamboo_garlic', 'c_kouji_chili'];
   NM.dishImg = (d) => { if (!d) return 'plate'; if (d.tap) return d.img || 'draft_mug'; if (d.drink) return d.img || d.id; if (NM.DISH_ART.includes(d.id)) return `dish_${d.id}`; if (d.beer) return 'beer_open'; if (d.station === 'fryer') return `${d.ing}_fried`; return d.ing ? `${d.ing}_ok` : 'plate'; };
   // 菜圖只有食物；出菜時依類別在底下畫器皿。skin＝瓷盤升級（之後可換圖，這次外觀不變）
+  // 熱炒裝盤：食物佔器皿 0.70、置中。炒飯／涼拌／炸物同一套。蒸籠／湯碗／砂鍋用內緣井＋前緣遮罩，讓食物坐在器皿裡。
   NM.FOOD_INSET = 0.70;
   NM.VESSEL_SKIN = {
     plate: ['plate', 'plate', 'plate'],
@@ -142,9 +143,15 @@
     steamer: ['vessel_steamer', 'vessel_steamer', 'vessel_steamer'],
     claypot: ['vessel_claypot', 'vessel_claypot', 'vessel_claypot'],
   };
+  // cx/cy/rx/ry＝內緣井（佔顯示框 0–1）；front＝近側唇 overlay。plate 只用 inset，跟熱炒一樣。
+  NM.VESSEL_WELL = {
+    plate:   { inset: 0.70, dy: 0, front: null },
+    bowl:    { cx: 0.50, cy: 0.48, rx: 0.38, ry: 0.30, front: 'vessel_bowl_front' },
+    steamer: { cx: 0.50, cy: 0.40, rx: 0.36, ry: 0.26, front: 'vessel_steamer_front' },
+    claypot: { cx: 0.50, cy: 0.40, rx: 0.32, ry: 0.24, front: 'vessel_claypot_front' },
+  };
   NM.inferVessel = (d) => {
     if (!d || d.beer || d.drink) return null;
-    if (d.ing === 'rice') return 'bowl';
     const st = d.station || 'wok';
     if (st === 'steamer') return 'steamer';
     if (st === 'stew') return d.ing === 'lamb' ? 'claypot' : 'bowl';
@@ -158,6 +165,22 @@
     const row = NM.VESSEL_SKIN[vessel] || NM.VESSEL_SKIN.plate;
     const i = Math.max(0, Math.min(row.length - 1, skin || 0));
     return row[i] || 'plate';
+  };
+  NM.vesselFront = (vessel) => {
+    const w = NM.VESSEL_WELL[vessel];
+    return (w && w.front) || null;
+  };
+  NM.vesselLayout = (pw, ph, vessel) => {
+    const w = NM.VESSEL_WELL[vessel] || NM.VESSEL_WELL.plate;
+    if (w.front) {
+      return {
+        foodW: pw * 2 * w.rx, foodH: ph * 2 * w.ry,
+        foodDx: (w.cx - 0.5) * pw, foodDy: (w.cy - 0.5) * ph,
+        front: w.front,
+      };
+    }
+    const inset = w.inset != null ? w.inset : (NM.FOOD_INSET || 0.7);
+    return { foodW: pw * inset, foodH: ph * inset, foodDx: 0, foodDy: (w.dy || 0) * ph, front: null };
   };
 
   // 場地
@@ -240,7 +263,7 @@
     helper:    { cat: 'helper', name: '清潔阿姨', max: 3, cost: L([15000, 30000, 60000]), rank: L([2, 3, 4]), desc: (lv) => ['1 級：只收碗盤、擦桌子、拖地，桌子空得更快（不收錢）', '2 級：收桌時也收錢，小費 +5%', '3 級：收錢更勤快，小費 +10%'][lv] + '（和外場的小費加成相加，最多 +25%）' },
     // v4b 新增（資料驅動；ECONOMY.md / economy_sim.py 用同一份數值）
     porcelain: { cat: 'kitchen', name: '盤子升級', max: 2, cost: L([4000, 14000]), rank: L([1, 3]), desc: (lv) => (lv ? '高級瓷盤：出菜盤 +1（最多 4）、小費 +3%' : '美耐皿換瓷盤：出菜盤 +1（最多 4）、小費 +3%') },
-    dishwasher:{ cat: 'kitchen', name: '洗碗機', max: 3, cost: L([6000, 16000, 34000]), rank: L([1, 2, 3]), desc: (lv) => `自動洗髒盤子（每 ${[3.2, 1.9, 1.1][lv]} 秒一個），乾淨盤子 +${4 * (lv + 1)} 個（收桌子交給清潔阿姨）` },
+    dishwasher:{ cat: 'kitchen', name: '洗碗機', max: 3, cost: L([6000, 16000, 34000]), rank: L([1, 2, 3]), desc: (lv) => `自動洗髒餐具（每 ${[3.2, 1.9, 1.1][lv]} 秒一個），乾淨餐具 +${4 * (lv + 1)} 個（收桌子交給清潔阿姨）` },
     rice:      { cat: 'dining', name: '自助白飯', max: 1, cost: L([5000]), rank: L([1]), desc: () => '電鍋白飯吃到飽：客人耐心下降 -10%' },
     menuboard: { cat: 'dining', name: '菜單看板', max: 1, cost: L([3500]), rank: L([1]), desc: () => '客人看板點菜，初始耐心 +8%' },
     cardpay:   { cat: 'dining', name: '刷卡機／行動支付', max: 2, cost: L([6000, 16000]), rank: L([1, 3]), desc: (lv) => (lv ? '行動支付：小費再 +3%' : '刷卡機（付款方式，不是幫手）：沒人收的錢 3 秒後自動刷卡入帳，小費 +3%') },
@@ -703,7 +726,7 @@
     return `階級「${NM.RANKS[u.rank || 0].name}」自動解鎖`;
   };
 
-  // ---- 洗碗：乾淨盤子有限；客人吃完收桌，髒盤子回到洗碗槽；點洗碗槽洗、洗碗機自動洗 ----
+  // ---- 洗碗：乾淨餐具共用一池（盤／碗／蒸籠／砂鍋都算 1）；客人吃完收桌，髒的回到洗碗槽 ----
   NM.PLATES = { base: 8, perDw: 4, tapWash: 1, autoSec: [0, 3.2, 1.9, 1.1], pile: 14 };
 
   // ---- 特殊日事件（第 6 天起，約每 4 天一次；可以看廣告預覽／重抽明天）----

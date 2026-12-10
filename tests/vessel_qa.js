@@ -57,7 +57,12 @@ const VESSEL_TEX = { plate: 'plate', bowl: 'vessel_bowl', steamer: 'vessel_steam
     });
     try { s.tweens.killAll(); } catch (e) {}
     s.plates.forEach((q) => {
-      if (q.food) q.food.setScale(Math.min((q.pw * (NM.FOOD_INSET || 0.7)) / q.food.width, (q.ph * (NM.FOOD_INSET || 0.7)) / q.food.height));
+      if (!q.food || !q.dish) return;
+      const rec = NM.DISH[q.dish.key];
+      const kind = q.vesselKind || NM.vesselOf(rec) || 'plate';
+      const lay = NM.vesselLayout(q.pw, q.ph, kind);
+      q.food.setScale(Math.min(lay.foodW / Math.max(1, q.food.width), lay.foodH / Math.max(1, q.food.height)));
+      q.food.setPosition(q.x + lay.foodDx, q.y + lay.foodDy);
     });
     (s.children.list || []).slice().forEach((o) => { if (o && o.text && /開店|完美/.test(String(o.text))) o.destroy(); });
 
@@ -88,14 +93,19 @@ const VESSEL_TEX = { plate: 'plate', bowl: 'vessel_bowl', steamer: 'vessel_steam
       });
       if (q.dish) {
         if (fb && vb) {
-          const dx = Math.abs(fb.cx - vb.cx), dy = Math.abs(fb.cy - vb.cy);
-          if (dx > 1) fails.push(`food#${i} cx off ${dx.toFixed(2)}px`);
-          if (dy > 1) fails.push(`food#${i} cy off ${dy.toFixed(2)}px`);
+          const rec = NM.DISH[q.dish.key];
+          const kind = q.vesselKind || NM.vesselOf(rec) || 'plate';
+          const lay = NM.vesselLayout(q.pw, q.ph, kind);
+          const dx = Math.abs(fb.cx - (vb.cx + lay.foodDx)), dy = Math.abs(fb.cy - (vb.cy + lay.foodDy));
+          if (dx > 1) fails.push(`food#${i} cx off well ${dx.toFixed(2)}px`);
+          if (dy > 1) fails.push(`food#${i} cy off well ${dy.toFixed(2)}px`);
           const inset = 4;
           if (fb.x < vb.x - 0.5 + inset) fails.push(`food#${i} overflows left`);
           if (fb.r > vb.r + 0.5 - inset) fails.push(`food#${i} overflows right`);
           if (fb.y < vb.y - 0.5 + inset) fails.push(`food#${i} overflows top`);
           if (fb.b > vb.b + 0.5 - inset) fails.push(`food#${i} overflows bot`);
+          if (kind !== 'plate' && !q.front) fails.push(`slot#${i} missing front overlay`);
+          if (kind === 'plate' && q.front) fails.push(`slot#${i} plate should not have front`);
         }
         if (VESSEL[fKey]) fails.push(`food#${i} texture is a vessel (${fKey})`);
         if (!VESSEL[vKey]) fails.push(`slot#${i} vessel tex ${vKey}`);
@@ -144,6 +154,23 @@ const VESSEL_TEX = { plate: 'plate', bowl: 'vessel_bowl', steamer: 'vessel_steam
   await p.screenshot({ path: `${OUT}/vessel_pass_closeup_3x.png`, clip: { x: 0, y: 270, width: 390, height: 180 } });
   shots.closeup = `${OUT}/vessel_pass_closeup_3x.png`;
 
+  const examples = [
+    { id: 'veg', name: 'stirfry' },
+    { id: 'rice_garlic', name: 'friedrice' },
+    { id: 'c_cucumber_sesame', name: 'cold' },
+    { id: 's_crab', name: 'steamer' },
+    { id: 'st_clam_garlic', name: 'bowl' },
+    { id: 'st_lamb', name: 'claypot' },
+  ];
+  for (const ex of examples) {
+    const d = dishes.find((x) => x.id === ex.id);
+    if (!d) continue;
+    await audit({ view: d.station === 'wok' ? 'wok' : d.station, keys: [ex.id] });
+    const fp = `${OUT}/vessel_pass_${ex.name}_390x844.png`;
+    await p.screenshot({ path: fp, clip: { x: 0, y: 268, width: 390, height: 200 } });
+    shots[ex.name] = fp;
+  }
+
   // 聯絡表：每 4 道一張出菜檯，拼成一張長圖在測試結束後用檔名列表
   const strips = [];
   for (let i = 0; i < dishes.length; i += 4) {
@@ -155,6 +182,12 @@ const VESSEL_TEX = { plate: 'plate', bowl: 'vessel_bowl', steamer: 'vessel_steam
     strips.push(fp);
   }
   shots.strips = strips;
+
+  await p.evaluate(() => { if (NMPlay.stop) NMPlay.stop(); const b = document.querySelector('[data-act="recipes"]'); if (b) b.click(); });
+  await p.waitForTimeout(500);
+  shots.recipe = `${OUT}/vessel_recipe_book_390x844.png`;
+  await p.screenshot({ path: shots.recipe });
+
   if (pageErrors.length) fail('pageErrors ' + pageErrors.join(' | '));
   if (cons.length) fail('console ' + cons.join(' | '));
 

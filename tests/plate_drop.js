@@ -179,8 +179,8 @@ const assert = (c, m) => { if (!c) { console.error('FAIL', m); throw new Error(m
       const s = NMPlay.scene();
       return { food: !!s.woks[0].food, plated: s.plates.some((q) => q.dish), say: s.lastSay, clean: s.dishes.clean, drag: !!s.drag };
     });
-    if (!after.food || after.plated || after.drag || !/乾淨的盤子/.test(after.say)) fail('no clean plate', JSON.stringify(after));
-    pass('no clean plates: message + snap back');
+    if (!after.food || after.plated || after.drag || !/乾淨的餐具/.test(after.say)) fail('no clean dishware', JSON.stringify(after));
+    pass('no clean dishware: message + snap back');
   }
 
   // --- 8) 出菜盤都滿了：提示、菜還在鍋裡 ---

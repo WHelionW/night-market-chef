@@ -8,17 +8,19 @@
 
 | 器皿 | 何時用 | 素材 |
 |---|---|---|
-| **plate 盤** | 炒鍋熱炒（不含炒飯）、涼拌、炸物 | 沿用 `plate.webp`（紅回紋瓷盤）。瓷盤升級之後可換 skin，這次不改外觀 |
-| **bowl 碗** | 炒飯（含功夫菜海鮮總匯炒飯）、湯（蒜頭蛤蜊湯、鮮蚵湯） | 新圖 `vessel_bowl.webp`（湯碗空碗，畫風對齊現有湯菜） |
-| **steamer 蒸籠** | 蒸籠台所有菜 | 沿用 `steamer.webp` 的竹蒸籠（複製為 `vessel_steamer.webp`，之後可獨立換 skin） |
-| **claypot 砂鍋** | 羊肉爐、麻油羊肉爐 | 沿用 `stewpot.webp` 開口砂鍋（複製為 `vessel_claypot.webp`） |
+| **plate 盤** | 炒鍋熱炒、炒飯、涼拌、炸物（跟熱炒同一套 inset 0.70 置中） | 沿用 `plate.webp`（紅回紋瓷盤）。瓷盤升級之後可換 skin，這次不改外觀 |
+| **bowl 碗** | 湯（蒜頭蛤蜊湯、鮮蚵湯） | 新圖 `vessel_bowl.webp`（湯碗空碗）＋ `vessel_bowl_front.webp` 近側唇 |
+| **steamer 蒸籠** | 蒸籠台所有菜 | 沿用 `steamer.webp` 的竹蒸籠（`vessel_steamer.webp`）＋ `vessel_steamer_front.webp` 近側唇 |
+| **claypot 砂鍋** | 羊肉爐、麻油羊肉爐 | 沿用 `stewpot.webp` 開口砂鍋（`vessel_claypot.webp`）＋ `vessel_claypot_front.webp` 近側唇 |
 
 不畫器皿：
 
 - 飲料（冰啤酒、生啤酒、汽水、青草茶、冬瓜茶、台啤金牌、快樂水）— 用瓶子／杯子本身
 - 「自助白飯」是外場電鍋升級（`ricecooker.webp`），不是出菜檯上的菜，不新增器皿
 
-出菜檯空格永遠畫空盤；菜放上去時，**同一個** sprite 換成該菜的器皿，食物疊在上面。絕不畫兩層器皿。
+出菜檯空格永遠畫空盤；菜放上去時，**同一個** sprite 換成該菜的器皿。盤類食物置中佔 0.70（熱炒現況，不要改）。蒸籠／湯碗／砂鍋食物坐在內緣井，再疊前緣唇，看起來在器皿裡而不是浮在上面。絕不畫兩層完整器皿。
+
+乾淨餐具共用一池：不論盤／碗／蒸籠／砂鍋，裝盤扣 1、洗碗加 1。髒的回收堆疊畫對應器皿。自助白飯仍是電鍋升級，不是出菜檯上的菜。
 
 `NM.vesselOf(dish)` 在菜沒寫 `vessel` 欄時仍依 station／炒飯／湯推導（舊存檔只有菜 id，沒有器皿欄，照樣能開）。
 
@@ -64,17 +66,17 @@
 | `dish_kf_hakka.webp` | 客家大鍋炒 | wok | 淺橢圓盤 | plate |
 | `dish_kf_crab.webp` | 避風塘炒蟹 | wok | 無 | plate |
 
-### 炒鍋 · 炒飯 → bowl
+### 炒鍋 · 炒飯 → plate（跟涼拌／熱炒同一套）
 
 | 檔名 | 菜名 | 台 | 圖裡的器皿 | 目標 |
 |---|---|---|---|---|
-| `dish_rice_garlic.webp` | 蒜香炒飯 | wok | 白橢圓盤 | bowl |
-| `dish_rice_cabbage.webp` | 高麗菜炒飯 | wok | 白橢圓盤 | bowl |
-| `dish_rice_shrimp.webp` | 蝦仁炒飯 | wok | 白橢圓盤 | bowl |
-| `dish_rice_squid_basil.webp` | 塔香中卷炒飯 | wok | 白橢圓盤 | bowl |
-| `dish_rice_lamb_sacha.webp` | 沙茶羊肉炒飯 | wok | 白橢圓盤 | bowl |
-| `dish_rice_crab.webp` | 蟹肉炒飯 | wok | 白橢圓盤 | bowl |
-| `dish_kf_rice.webp` | 海鮮總匯炒飯 | wok | 無（飯堆） | bowl |
+| `dish_rice_garlic.webp` | 蒜香炒飯 | wok | 白橢圓盤 | plate |
+| `dish_rice_cabbage.webp` | 高麗菜炒飯 | wok | 白橢圓盤 | plate |
+| `dish_rice_shrimp.webp` | 蝦仁炒飯 | wok | 白橢圓盤 | plate |
+| `dish_rice_squid_basil.webp` | 塔香中卷炒飯 | wok | 白橢圓盤 | plate |
+| `dish_rice_lamb_sacha.webp` | 沙茶羊肉炒飯 | wok | 白橢圓盤 | plate |
+| `dish_rice_crab.webp` | 蟹肉炒飯 | wok | 白橢圓盤 | plate |
+| `dish_kf_rice.webp` | 海鮮總匯炒飯 | wok | 無（飯堆） | plate |
 
 ### 炸鍋 → plate
 
@@ -144,8 +146,8 @@
 
 | 器皿 | 圖檔現在畫進去（改前） | 遊戲要畫（改後） |
 |---|---|---|
-| plate（白盤／紅回紋盤／淺橢圓盤） | 29 | 41（熱炒 31＋炸 4＋涼 6） |
-| bowl | 2（兩道湯） | 9（炒飯 7＋湯 2） |
+| plate（白盤／紅回紋盤／淺橢圓盤） | 29 | 48（熱炒 31＋炒飯 7＋炸 4＋涼 6） |
+| bowl | 2（兩道湯） | 2（蒜頭蛤蜊湯、鮮蚵湯） |
 | steamer | 0 | 5 |
 | claypot | 2 | 2 |
 | basket 竹籃 | 1（椒鹽中卷） | 0（改放盤） |

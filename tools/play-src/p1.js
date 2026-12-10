@@ -10,7 +10,7 @@
   const W = 720;
   let H = 1400;
   const FIRE = [{ n: '小火', m: 0.6, c: 0x3b82f6 }, { n: '中火', m: 1.0, c: 0xf59e0b }, { n: '大火', m: 1.5, c: 0xef4444 }];
-  const CORE_KIT = ['wok', 'stove', 'plate', 'vessel_bowl', 'vessel_steamer', 'vessel_claypot', 'bin', 'crate', 'crate_soda', 'beer', 'beer_open', 'opener', 'oil', 'coin', 'd_soda', 'tank', 'tank_water', 'tank_wave', 'tank_pump', 'tank_rocks', 'tank_frame', 'basket',
+  const CORE_KIT = ['wok', 'stove', 'plate', 'vessel_bowl', 'vessel_bowl_front', 'vessel_steamer', 'vessel_steamer_front', 'vessel_claypot', 'vessel_claypot_front', 'bin', 'crate', 'crate_soda', 'beer', 'beer_open', 'opener', 'oil', 'coin', 'd_soda', 'tank', 'tank_water', 'tank_wave', 'tank_pump', 'tank_rocks', 'tank_frame', 'basket',
     'table1', 'table2', 'mess', 'spill', 'rag', 'bg_stall', 'tbl1', 'tbl2'];
   const EXTRA_KIT = ['steamer', 'steamer_lid', 'stewpot', 'stewpot_lid', 'fr0_cooler', 'fr1_single', 'fr2_double', 'fr3_tower', 'fr4_craft',
     'table4', 'table6', 'fan', 'tea', 'tv', 'fryer', 'fbasket', 'helper', 'chef', 'cat_sit', 'cat_purr', 'tbl3', 'tbl4', 'claypot',
@@ -54,7 +54,7 @@
       if (d.ing) ings.add(d.ing); if (d.add) ings.add(d.add);
       (d.adds || []).forEach((k) => ings.add(k));
       const img = D.dishImg(d); if (img) set.add(img);
-      const vv = D.vesselOf(d); if (vv) set.add(D.vesselTex(vv, (cfg && cfg.porcelain) || 0));
+      const vv = D.vesselOf(d); if (vv) { set.add(D.vesselTex(vv, (cfg && cfg.porcelain) || 0)); const fr = D.vesselFront(vv); if (fr) set.add(fr); }
       if (d.drink && d.img) set.add(d.img);
     };
     (cfg && cfg.menu || []).forEach(addDish);
@@ -148,7 +148,7 @@
     }, extra || {}));
   }
   const TB = (sc, x, y, s, size, color, extra) => T(sc, x, y, s, size, color, Object.assign({ fontFamily: BRUSH, fontStyle: 'normal' }, extra || {}));
-  // 名稱銘牌：全圓角膠囊（出菜盤菜名、流理台乾淨盤…）。T() 預設描邊在縮小後會疊出雙影，這裡不用描邊。
+    // 名稱銘牌：全圓角膠囊（出菜盤菜名、流理台乾淨餐具…）。T() 預設描邊在縮小後會疊出雙影，這裡不用描邊。
   function pill(g, x, y, w, h, fill, alpha) {
     g.fillStyle(fill == null ? 0x3a1606 : fill, alpha == null ? 0.88 : alpha);
     g.fillRoundedRect(x, y, w, h, h / 2);
@@ -197,15 +197,22 @@
     if (!d || d.beer || d.drink) {
       const im = sc.add.image(0, 0, opts.img || D.dishImg(d));
       im.setScale(d && d.beer ? ((opts.beerH || h) / im.height) : Math.min(w / im.width, h / im.height));
-      g.add(im); g.food = im; g.vessel = null;
+      g.add(im); g.food = im; g.vessel = null; g.front = null;
       return g;
     }
-    const v = sc.add.image(0, 0, D.vesselTex(D.vesselOf(d) || 'plate', skin));
+    const kind = D.vesselOf(d) || 'plate';
+    const lay = D.vesselLayout(w, h, kind);
+    const v = sc.add.image(0, 0, D.vesselTex(kind, skin));
     v.setDisplaySize(w, h);
     g.add(v); g.vessel = v;
-    const f = sc.add.image(0, 0, opts.img || D.dishImg(d));
-    f.setScale(foodScale(f, w, h, opts.inset));
+    const f = sc.add.image(lay.foodDx, lay.foodDy, opts.img || D.dishImg(d));
+    f.setScale(foodScale(f, lay.foodW, lay.foodH, 1));
     g.add(f); g.food = f;
+    if (lay.front) {
+      const fr = sc.add.image(0, 0, lay.front);
+      fr.setDisplaySize(w, h);
+      g.add(fr); g.front = fr;
+    } else g.front = null;
     return g;
   }
   const fmt = (n) => Math.round(n).toLocaleString('en-US');

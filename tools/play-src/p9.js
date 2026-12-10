@@ -1,9 +1,9 @@
 
-  // ===================== v6：洗碗（乾淨盤子有限）、特殊日事件（停電）、生啤拉霸、整桌乾杯 =====================
+  // ===================== v6：洗碗（乾淨餐具共用一池）、特殊日事件（停電）、生啤拉霸、整桌乾杯 =====================
   Object.assign(Play.prototype, {
     // ---------- 洗碗 ----------
     // 洗碗槽排版：換 sink.webp 後這裡依圖片長寬比自動走直式水桶／橫式流理台。
-    // 流理台 knobs：basinX/Y（髒盤進水槽）、plateW/Y（乾淨盤銘牌）、artW/H（貼圖大小）。
+    // 流理台 knobs：basinX/Y（髒餐具進水槽）、plateW/Y（乾淨餐具銘牌）、artW/H（貼圖大小）。
     sinkLayout(img) {
       const L = this.L;
       const tw = (img && img.width) || 84, th = (img && img.height) || 100;
@@ -32,7 +32,7 @@
         stackH: landscape ? 32 : 22,
         plateW: Math.round(landscape ? Math.max(118, artW * 0.72) : 120),
         plateH: 26,
-        plateY: landscape ? Math.round(artY + (0.82 - 0.5) * artH - 13) : 16,  // 乾淨盤銘牌在流理台前緣
+        plateY: landscape ? Math.round(artY + (0.82 - 0.5) * artH - 13) : 16,  // 乾淨餐具銘牌在流理台前緣
         badgeX: Math.round(artW / 2) - 4,
         // 橫式流理台：紅標貼在槽頂上方（約 20px 空隙），不要蓋住龍頭／盆
         badgeY: landscape ? Math.round(artY - artH / 2) - 36 : -46,
@@ -65,7 +65,7 @@
       this.dishes = null; this.outage = 0; this.outageDone = false;
       if (day && cfg.platesOn) {
         const P = D.PLATES, cap = P.base + this.tables.length + P.perDw * (cfg.dishwasher || 0);
-        this.dishes = { clean: cap, cap, dirty: 0, washT: 0 };
+        this.dishes = { clean: cap, cap, dirty: 0, washT: 0, dirtyKinds: [] };
         // 垃圾桶往右縮，空出位置放洗碗槽
         const b = this.tools.bin; b.x = W - 38; b.img.setPosition(b.x, L.counterY); fitTo(b.img, 62, 70);
         const c = this.add.container(0, 0).setDepth(41);
@@ -73,7 +73,7 @@
         const stack = this.add.container(0, 0);
         const sign = this.add.graphics();
         const labelRow = this.add.container(0, 0);
-        const cleanLbl = T(this, 0, 0, '乾淨盤', 14, '#fff3d6', { strokeThickness: 0 }).setOrigin(0, 0.5);
+        const cleanLbl = T(this, 0, 0, '乾淨餐具', 14, '#fff3d6', { strokeThickness: 0 }).setOrigin(0, 0.5);
         const cleanN = T(this, 0, 0, '', 16, '#ffd166', { strokeThickness: 0 }).setOrigin(0, 0.5);
         labelRow.add([cleanLbl, cleanN]);
         const dirtyBadge = T(this, 0, 0, '', 11, '#ffffff', { backgroundColor: '#c1121f', padding: { x: 4, y: 2 }, strokeThickness: 0 }).setOrigin(1, 0);
@@ -108,34 +108,56 @@
       } else s.dirtyBadge.setVisible(false);
       s.stack.removeAll(true);
       const n = Math.min(5, d.dirty);
+      const kinds = d.dirtyKinds || [];
       for (let i = 0; i < n; i++) {
-        const p = this.add.image((i % 2) * 6, 6 - i * 4, 'plate');
+        const kind = kinds[i] || 'plate';
+        const p = this.add.image((i % 2) * 6, 6 - i * 4, D.vesselTex(kind, 0));
         p.setDisplaySize(lay.stackW, lay.stackH);
         s.stack.add(p);
       }
     },
     washPlate(auto) {
       const d = this.dishes; if (!d) return;
-      if (d.dirty <= 0) { if (!auto) this.say('沒有髒盤子', this.sink.x, this.sink.y - 60); return; }
-      d.dirty--; d.clean++; this.st.washed = (this.st.washed || 0) + 1;
+      if (d.dirty <= 0) { if (!auto) this.say('沒有髒餐具', this.sink.x, this.sink.y - 60); return; }
+      d.dirty--; d.clean++; if (d.dirtyKinds && d.dirtyKinds.length) d.dirtyKinds.shift();
+      this.st.washed = (this.st.washed || 0) + 1;
       if (!auto) { Sfx.wipe && Sfx.wipe(); this.tweens.add({ targets: this.sink.c, scale: { from: 1.1, to: 1 }, duration: 140 }); }
       this.glitter.explode(auto ? 3 : 8, this.sink.x, this.sink.y - 4);
       this.markHint('wash'); this.refreshSink();
     },
-    // 裝盤前：要有乾淨的盤子（二廚／機器 silent）
+    // 裝盤前：要有乾淨餐具（盤／碗／蒸籠／砂鍋共用；二廚／機器 silent）
     havePlate(silent) {
       const d = this.dishes; if (!d) return true;
       if (d.clean > 0) { d.clean--; this.refreshSink(); return true; }
       if (!silent) {
-        this.say('沒有乾淨的盤子！點洗碗槽洗碗', this.sink.x - 60, this.sink.y - 70);
+        this.say('沒有乾淨的餐具！點洗碗槽洗碗', this.sink.x - 60, this.sink.y - 70);
         this.tweens.add({ targets: this.sink.c, x: { from: this.sink.x - 6, to: this.sink.x }, duration: 60, repeat: 3 });
         this.st.noPlate = (this.st.noPlate || 0) + 1;
       }
       return false;
     },
-    plateOut(table) { if (this.dishes && table) table.plates = (table.plates || 0) + 1; },
-    platesBack(table) { if (!this.dishes || !table || !table.plates) return; this.dishes.dirty += table.plates; table.plates = 0; this.refreshSink(); },
-    plateDirty() { if (!this.dishes) return; this.dishes.dirty++; this.refreshSink(); },
+    plateOut(table, vessel) {
+      if (!this.dishes || !table) return;
+      table.plates = (table.plates || 0) + 1;
+      table.dirtyKinds = table.dirtyKinds || [];
+      table.dirtyKinds.push(vessel || 'plate');
+    },
+    platesBack(table) {
+      if (!this.dishes || !table || !table.plates) return;
+      this.dishes.dirty += table.plates;
+      this.dishes.dirtyKinds = this.dishes.dirtyKinds || [];
+      const kinds = table.dirtyKinds || [];
+      for (let i = 0; i < table.plates; i++) this.dishes.dirtyKinds.push(kinds[i] || 'plate');
+      table.plates = 0; table.dirtyKinds = [];
+      this.refreshSink();
+    },
+    plateDirty(vessel) {
+      if (!this.dishes) return;
+      this.dishes.dirty++;
+      this.dishes.dirtyKinds = this.dishes.dirtyKinds || [];
+      this.dishes.dirtyKinds.push(vessel || 'plate');
+      this.refreshSink();
+    },
     stepV6(dt) {
       const cfg = this.cfg, st = this.st, d = this.dishes;
       if (d && cfg.dishwasher) {

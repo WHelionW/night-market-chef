@@ -73,9 +73,12 @@ const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null;
         const got = q.vesselKey || (q.img && q.img.texture && q.img.texture.key);
         if (got !== want) fails.push(`${id} vessel ${got} != ${want}`);
         if (!q.food || !q.food.active) fails.push(`${id} missing food`);
+        const kind = NM.vesselOf(d) || 'plate';
+        if (kind !== 'plate' && !(q.front && q.front.active)) fails.push(`${id} missing front`);
+        if (kind === 'plate' && q.front) fails.push(`${id} plate has front`);
         if (q.lbl && Math.abs(q.lbl.x - q.x) > 1) fails.push(`${id} pill`);
         s.clearPlate(q);
-        if (q.dish || q.food || q.lbl) fails.push(`${id} leftover after clear`);
+        if (q.dish || q.food || q.lbl || q.front) fails.push(`${id} leftover after clear`);
         if ((q.vesselKey || q.img.texture.key) !== 'plate') fails.push(`${id} empty slot not plate`);
       });
       return { n: ids.length, fails };
@@ -193,9 +196,9 @@ const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null;
     const s = NMPlay.scene(); s.paused = true; s.time.timeScale = 0;
     try { s.tweens.killAll(); } catch (e) {}
     const count = () => {
-      let food = 0, lbl = 0;
-      s.plates.forEach((q) => { if (q.food && q.food.active) food++; if (q.lbl && q.lbl.active) lbl++; });
-      return { food, lbl, dishes: s.plates.filter((q) => q.dish).length };
+      let food = 0, lbl = 0, front = 0;
+      s.plates.forEach((q) => { if (q.food && q.food.active) food++; if (q.lbl && q.lbl.active) lbl++; if (q.front && q.front.active) front++; });
+      return { food, lbl, front, dishes: s.plates.filter((q) => q.dish).length };
     };
     const d = NM.DISH.c_cucumber_sesame;
     s.putOnPlate(s.plates[0], { key: d.id, ing: d.ing, season: d.season, q: '完美', tosses: 3, wokhei: false, img: NM.dishImg(d) });
@@ -209,7 +212,7 @@ const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null;
     return { afterFirst, afterClear, afterRe, vN, vessel: s.plates[0].vesselKey };
   });
   if (replate.afterFirst.food !== 1 || replate.afterFirst.dishes !== 1) fail('replate first ' + JSON.stringify(replate.afterFirst));
-  if (replate.afterClear.food !== 0 || replate.afterClear.lbl !== 0 || replate.afterClear.dishes !== 0) fail('leftover after clear ' + JSON.stringify(replate.afterClear));
+  if (replate.afterClear.food !== 0 || replate.afterClear.lbl !== 0 || replate.afterClear.front !== 0 || replate.afterClear.dishes !== 0) fail('leftover after clear ' + JSON.stringify(replate.afterClear));
   if (replate.afterRe.food !== 1 || replate.afterRe.dishes !== 1) fail('replate second ' + JSON.stringify(replate.afterRe));
   if (replate.vN !== 4) fail('vessel sprites on pass ' + replate.vN + ' (want 4 empty+filled slots, one each)');
 
@@ -264,6 +267,52 @@ const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null;
   });
   if (served4.served < 4 || served4.bill <= 0 || !served4.empty) fail('need 4 served+paid ' + JSON.stringify(served4));
   if (served4.vessels.some((v) => v !== 'plate')) fail('empty slots not plate after 4-serve ' + JSON.stringify(served4.vessels));
+
+  // ---- 共用餐具池：盤／碗／蒸籠／砂鍋／炒飯都扣 1、洗回 1；髒堆疊畫對應器皿 ----
+  await startDayLive();
+  const pool = await p.evaluate(() => {
+    const s = NMPlay.scene();
+    s.paused = true; s.time.timeScale = 0;
+    try { s.tweens.killAll(); } catch (e) {}
+    const d = s.dishes;
+    if (!d) return { err: 'no dishes pool' };
+    s.plates.forEach((q) => q.dish && s.clearPlate(q));
+    d.clean = 8; d.dirty = 0; d.dirtyKinds = [];
+    const keys = ['veg', 'st_clam_garlic', 's_crab', 'st_lamb'];
+    const wantKind = { veg: 'plate', st_clam_garlic: 'bowl', s_crab: 'steamer', st_lamb: 'claypot' };
+    const plated = keys.map((id, i) => {
+      const rec = NM.DISH[id];
+      const ok = s.havePlate(true);
+      s.putOnPlate(s.plates[i], { key: id, ing: rec.ing, season: rec.season, q: '完美', tosses: 3, wokhei: false, img: NM.dishImg(rec) });
+      return { id, ok, kind: s.plates[i].vesselKind, want: wantKind[id], clean: d.clean };
+    });
+    const afterPlate = { clean: d.clean, dirty: d.dirty, kinds: plated.map((x) => x.kind) };
+    keys.forEach((_, i) => {
+      const vk = s.plates[i].vesselKind;
+      s.clearPlate(s.plates[i]);
+      s.plateDirty(vk);
+    });
+    const afterDirty = { clean: d.clean, dirty: d.dirty, dirtyKinds: (d.dirtyKinds || []).slice() };
+    const stackTex = (s.sink && s.sink.stack && s.sink.stack.list || []).map((im) => im.texture && im.texture.key);
+    while (d.dirty > 0) s.washPlate(true);
+    const afterWash = { clean: d.clean, dirty: d.dirty, dirtyKinds: (d.dirtyKinds || []).slice() };
+    const rice = NM.DISH.rice_garlic;
+    const riceOk = s.havePlate(true);
+    s.putOnPlate(s.plates[0], { key: rice.id, ing: rice.ing, season: rice.season, q: '完美', tosses: 3, wokhei: false, img: NM.dishImg(rice) });
+    const riceKind = s.plates[0].vesselKind;
+    const afterRice = { clean: d.clean, kind: riceKind };
+    const lbl = s.sink && s.sink.cleanLbl && s.sink.cleanLbl.text;
+    return { plated, afterPlate, afterDirty, afterWash, afterRice, riceOk, stackTex, lbl };
+  });
+  if (pool.err) fail('pool ' + pool.err);
+  if (pool.afterPlate.clean !== 4) fail('mixed plate should consume 4 from 8 ' + JSON.stringify(pool.afterPlate));
+  if (pool.plated.some((x) => x.kind !== x.want || !x.ok)) fail('mixed vessels ' + JSON.stringify(pool.plated));
+  if (pool.afterDirty.dirty !== 4 || pool.afterDirty.clean !== 4) fail('dirty pool ' + JSON.stringify(pool.afterDirty));
+  if (pool.afterDirty.dirtyKinds.join() !== 'plate,bowl,steamer,claypot') fail('dirtyKinds ' + JSON.stringify(pool.afterDirty.dirtyKinds));
+  if ((pool.stackTex || []).slice(0, 4).join() !== 'plate,vessel_bowl,vessel_steamer,vessel_claypot') fail('dirty stack art ' + JSON.stringify(pool.stackTex));
+  if (pool.afterWash.clean !== 8 || pool.afterWash.dirty !== 0) fail('wash return ' + JSON.stringify(pool.afterWash));
+  if (!pool.riceOk || pool.afterRice.kind !== 'plate' || pool.afterRice.clean !== 7) fail('fried rice shares pool + plate ' + JSON.stringify(pool.afterRice));
+  if (pool.lbl !== '乾淨餐具') fail('sink label ' + pool.lbl);
 
   // ---- 打烊再開一天：出菜檯清空、器皿是空盤 ----
   await p.evaluate(() => { const s = NMPlay.scene(); s.closeDay('打烊測試'); });
@@ -340,7 +389,7 @@ const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null;
   const okCook = cookRes.filter((r) => r.ok).length;
   console.log(JSON.stringify({
     storesChecked: storeN, dishes: dishes.length, cooked: `${okCook}/${cookRes.length}`,
-    replate, fourSlots: served4, newDay, book, prac, kitchen,
+    replate, fourSlots: served4, pool, newDay, book, prac, kitchen,
     pageErrors: pageErrors.length, consoleErrors: consReal.length, consoleAll: cons.length,
   }, null, 2));
   await b.close();

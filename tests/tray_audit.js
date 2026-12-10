@@ -37,8 +37,8 @@ ok(/D\.ING\[r\.item\] \? `\$\{r\.item\}_raw`/.test(p4), 'drag ghost uses prepare
 ok(/basket\.add\(\[bImg, foodL\]\)/.test(p2), 'fryer food drawn in front of mesh');
 ok(/cancelDrag/.test(p4) && /pointerupoutside/.test(p4) && /sweepStuckDrag/.test(p4), 'drag has cancel, pointerupoutside and safety reset');
 ok(/plateAt/.test(p4) && /resolvePlate/.test(p4), 'plate drop uses plateAt + resolvePlate (empty-plate fallback)');
-ok(/addPlated/.test(p1) && /foodScale/.test(p1) && /vessel_bowl/.test(p1), 'one plated-dish helper; vessel art preloaded');
-ok(/vesselKey/.test(p4) && /setTexture\(tex\)/.test(p4) && /p\.x, p\.y, dish\.img/.test(p4), 'pass slot swaps the same vessel sprite; food centered on it');
+ok(/addPlated/.test(p1) && /foodScale/.test(p1) && /vessel_bowl/.test(p1) && /vessel_bowl_front/.test(p1), 'one plated-dish helper; vessel art + front overlays preloaded');
+ok(/vesselKey/.test(p4) && /setTexture\(tex\)/.test(p4) && /vesselLayout/.test(p4), 'pass slot swaps the same vessel sprite; food uses vesselLayout');
 ok(/PLATE_SLOTS_MAX/.test(p2) && /永遠單排/.test(p2) && /passRightKeep/.test(p9), 'plates cap at 4 in one row; sink left edge drives plate width');
 ok(/labelBand/.test(p2) && /leftPad/.test(p2) && !/Math\.min\(122/.test(p2), 'plates pack to sink with no 122px cap');
 ok(D.PLATE_SLOTS_MAX === 4, 'PLATE_SLOTS_MAX is 4');
@@ -58,20 +58,23 @@ D.LOCS.forEach((l, i) => { ok(has(l.bg), `loc ${l.id} background ${l.bg}`); if (
 D.DRINKS.forEach((d) => { ok(has(d.id) && D.DISH[d.id] && D.DISH[d.id].drink, `drink ${d.id}`); });
 ok(D.DRINKS.some((d) => !d.alcohol), 'minors have a drink');
 D.DISHES.forEach((d) => ok(has(D.dishImg(d)), `dish icon ${d.id}`));
-['vessel_bowl', 'vessel_steamer', 'vessel_claypot', 'plate'].forEach((t) => ok(has(t), `vessel art ${t}`));
+['vessel_bowl', 'vessel_steamer', 'vessel_claypot', 'plate', 'vessel_bowl_front', 'vessel_steamer_front', 'vessel_claypot_front'].forEach((t) => ok(has(t), `vessel art ${t}`));
 ok(D.FOOD_INSET && D.FOOD_INSET <= 0.8, 'FOOD_INSET leaves rim');
-ok(typeof D.vesselOf === 'function' && typeof D.vesselTex === 'function' && typeof D.inferVessel === 'function', 'vessel helpers');
+ok(typeof D.vesselOf === 'function' && typeof D.vesselTex === 'function' && typeof D.inferVessel === 'function' && typeof D.vesselLayout === 'function' && typeof D.vesselFront === 'function', 'vessel helpers');
 D.DISHES.filter((d) => !d.beer && !d.drink).forEach((d) => {
   ok(d.vessel, `vessel field ${d.id}`);
   ok(D.vesselOf(d) === d.vessel, `vesselOf matches field ${d.id}`);
   ok(has(D.vesselTex(d.vessel, 0)), `vessel tex ${d.id} ${d.vessel}`);
 });
-ok(D.DISHES.filter((d) => d.ing === 'rice').every((d) => D.vesselOf(d) === 'bowl'), '炒飯 in bowl');
+ok(D.DISHES.filter((d) => d.ing === 'rice').every((d) => D.vesselOf(d) === 'plate'), '炒飯 in plate');
 ok(D.vesselOf(D.DISH.st_clam_garlic) === 'bowl' && D.vesselOf(D.DISH.st_oyster) === 'bowl', '湯 in bowl');
 ok(D.vesselOf(D.DISH.st_lamb) === 'claypot' && D.vesselOf(D.DISH.st_lamb_sesame) === 'claypot', '羊肉爐 in claypot');
 ok(D.DISHES.filter((d) => d.station === 'steamer').every((d) => D.vesselOf(d) === 'steamer'), '蒸籠菜 in steamer');
 ok(!D.vesselOf(D.DISH.beer) && !D.vesselOf(D.DISH.d_draft), 'drinks have no vessel');
 ok(D.vesselOf({ station: 'wok', ing: 'veg' }) === 'plate', 'old save without vessel field still infers plate');
+ok(D.inferVessel({ station: 'wok', ing: 'rice' }) === 'plate', 'old save fried rice infers plate');
+ok(D.vesselFront('steamer') === 'vessel_steamer_front' && !D.vesselFront('plate'), 'front overlay only on deep vessels');
+ok(/乾淨餐具/.test(p9) && /dirtyKinds/.test(p9) && /沒有乾淨的餐具/.test(p9), 'shared dishware pool + 乾淨餐具 label');
 // 同食材不同調味的菜，圖示一定不同
 D.DISHES.forEach((a) => D.DISHES.forEach((b) => { if (a.id < b.id && a.station === b.station && !a.beer && !b.beer) ok(D.dishImg(a) !== D.dishImg(b), `look-alike icons ${a.id} / ${b.id}`); }));
 ok(D.dishImg(D.DISH.clam) !== D.dishImg(D.DISH.hardclam_basil), '炒蛤蜊 vs 塔香海瓜子 icons differ');
