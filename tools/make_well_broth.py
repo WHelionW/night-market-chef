@@ -79,6 +79,9 @@ def punch_oyster_disc():
 
 def main():
     for name, cfg in BROTH.items():
+        if name == 'broth_oyster':
+            print('skip broth_oyster — clear soup is tools/clear_oyster_broth.py')
+            continue
         arr = make_broth(cfg)
         out = ROOT / f'{name}.webp'
         Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), 'RGBA').save(out, 'WEBP', quality=90, method=6)
