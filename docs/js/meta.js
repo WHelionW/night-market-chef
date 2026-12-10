@@ -891,7 +891,7 @@
         const r = decodeSave($('#save-text').value);
         if (!r.ok) { $('#save-err').textContent = r.err; return; }
         const o = r.save, ri = (() => { let k = 0; D.RANKS.forEach((x, i) => { if ((o.xp || 0) >= x.xp) k = i; }); return k; })();
-        modal({ title: '確定匯入？', body: `<p>這份存檔：第 <b>${fmt(o.day)}</b> 天　階級「${D.RANKS[ri].name}」　金幣 <b>${fmt(o.coins)}</b></p><p>目前的進度會被取代。</p>`, buttons: [
+        modal({ title: '確定匯入？', body: `<p>這份存檔：第 <b>${fmt(o.day)}</b> 天，階級「${D.RANKS[ri].name}」<br>金幣 <b>${fmt(o.coins)}</b></p><p>目前的進度會被取代。</p>`, buttons: [
           { text: '取消', cls: 'ghost', fn: importDialog },
           { id: 'btn-confirm-import', text: '確定匯入', cls: 'gold', fn: () => { if (importSave(o)) { applyTheme(); renderHome(); toast('存檔已匯入'); } else toast('匯入失敗：無法寫入儲存空間', 3000); } },
         ] });
