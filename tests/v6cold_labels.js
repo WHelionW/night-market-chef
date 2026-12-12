@@ -14,7 +14,7 @@ const COLD = [
 ];
 
 (async () => {
-  const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+  const b = await chromium.launch({ executablePath: require('./chrome_path'), args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
   const p = await ctx.newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
@@ -222,7 +222,7 @@ const COLD = [
     if (ref4 && Math.abs(t.leftMargin - ref4.leftMargin) > 0.6) fail(`${t.case} leftMargin ${t.leftMargin} != 4-plate ${ref4.leftMargin}`);
     if (ref4 && Math.abs(t.pw - ref4.pw) > 0.6) fail(`${t.case} pw ${t.pw} != 4-plate ${ref4.pw}`);
   });
-  if (two && two.asset !== '634') fail('ASSET_V not 634');
+  if (two && two.asset !== '636') fail('ASSET_V not 636');
   if (two && two.draft && (two.draft.fillSec !== 2.8 || two.draft.slowMul !== 0.72)) fail('DRAFT timing drifted');
   if (errs.length) fail('pageErrors ' + errs.join(' | '));
 

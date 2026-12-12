@@ -7,7 +7,7 @@ const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null;
 const SHOT = process.env.SHOT || '';
 const DAY = process.env.DAY === '1'; // 1＝用正式營業的版面（多鍋、全部食材、出菜檯）做，不用練習廚房
 (async () => {
-  const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+  const b = await chromium.launch({ executablePath: require('./chrome_path'), args: [process.env.CANVAS ? '--disable-webgl' : '--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const ctx = await b.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: 1 });
   const p = await ctx.newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
@@ -39,11 +39,16 @@ const DAY = process.env.DAY === '1'; // 1＝用正式營業的版面（多鍋、
     try {
       if (DAY) {
         await p.evaluate((st) => { NMGame.S.up.woks = 2; NMGame.startDay(true); }, d.st);
-        await p.waitForFunction(() => { const s = NMPlay.scene(); return s && s.woks && s.st && s.st.time > 0.5; }, null, { timeout: 30000 });
-        await p.evaluate((v) => { const s = NMPlay.scene(); s.switchView(v, true); }, d.st);
+        await p.waitForFunction(() => { const s = NMPlay.scene(); return s?.sys.isActive() && s.mode === 'day' && s.parties.some(x => x.state === 'wait'); }, null, { timeout: 30000 });
+        await p.evaluate(({id, st}) => {
+          const s = NMPlay.scene(), customer = s.parties.find(x => x.state === 'wait');
+          customer.order[0] = id;
+          customer.pat = customer.patMax = 180;
+          s.switchView(st, true);
+        }, d);
       } else {
         await p.evaluate((id) => { NMGame.startPractice(id); }, d.id);
-        await p.waitForFunction(() => { const s = NMPlay.scene(); return s && s.parties && s.parties.some((x) => x.state === 'wait'); }, null, { timeout: 30000 });
+        await p.waitForFunction(id => { const s = NMPlay.scene(); return s?.sys.isActive() && s.cfg.dish === id && s.parties.some((x) => x.state === 'wait'); }, d.id, { timeout: 30000 });
       }
       await sleep(400);
       await p.evaluate(() => NMPlay.setSpeed(1));
@@ -80,9 +85,8 @@ const DAY = process.env.DAY === '1'; // 1＝用正式營業的版面（多鍋、
       const pl = await p.evaluate(() => { const s = NMPlay.scene(), q = s.plates.find((x) => x.dish); return q ? { key: q.dish.key, q: q.dish.q, x: q.x, y: q.y } : null; });
       r.plated = pl ? pl.key : null; r.q = pl && pl.q;
       if (SHOT && pl) await p.screenshot({ path: `${SHOT}e2e_${d.id}.png` });
-      if (pl && DAY) { r.served = 1; }
-      else if (pl) {
-        const t = await p.evaluate(() => { const s = NMPlay.scene(), party = s.parties.find((x) => x.state === 'wait'), t = s.tables[party.t]; return { x: t.x, y: s.L.tableY - 20 }; });
+      if (pl) {
+        const t = await p.evaluate(() => { const s = NMPlay.scene(), party = s.parties.find((x) => x.state === 'wait' && x.order.includes(s.plates.find(p => p.dish).dish.key)), t = s.tables[party.t]; return { x: t.x, y: s.L.tableY - 20 }; });
         await drag(pl, t);
         r.served = await p.evaluate(() => NMPlay.scene().st.served);
       }

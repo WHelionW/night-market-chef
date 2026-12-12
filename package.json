@@ -8,7 +8,10 @@
     "test:handoff2": "node tests/run_handoff2.js",
     "sync": "npx cap sync",
     "android": "npx cap open android",
-    "ios": "npx cap open ios"
+    "ios": "npx cap open ios",
+    "test": "node tests/run_suite.js full",
+    "test:quick": "node tests/run_suite.js quick",
+    "test:ci": "node tests/run_suite.js ci"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.3",

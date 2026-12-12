@@ -196,6 +196,11 @@
       const t = NMPlay.game && NMPlay.game.textures;
       return !!(k && t && t.exists(k) && t.get(k) && t.get(k).key !== '__MISSING');
     },
+    assetFailure(missing, retry) {
+      console.warn('[nm] 缺少必要貼圖', missing);
+      if (window.NMGame) NMGame.renderHome();
+      window.nmResourceError(retry);
+    },
     ensure(keys) {
       const list = [...new Set([].concat(keys || []).filter((k) => k && !NMPlay.hasTex(k)))];
       if (!list.length) return Promise.resolve();
@@ -246,7 +251,16 @@
       };
       const S = window.NMGame && NMGame.S;
       const need = keysForCfg(cfg, S, { lean: false });
-      NMPlay.ensure(need).then(go);
+      const attempt = () => {
+        NMPlay.wake();
+        NMPlay.ensure(need).then(() => {
+          const missing = need.filter(k => !NMPlay.hasTex(k));
+          if (missing.length) return NMPlay.assetFailure(missing, retry);
+          go();
+        }).catch(e => { console.warn(e); NMPlay.assetFailure(need, retry); });
+      };
+      const retry = () => { NMGame.showPlay(); attempt(); };
+      attempt();
     },
     pause() { const s = NMPlay.scene(); if (s && s.cancelDrag) s.cancelDrag(true); if (s && s.sys.isActive()) { s.paused = true; NMPlay.game.scene.pause('Play'); s.allUnits && s.allUnits().forEach((u) => u.snd.set(0)); } NMPlay.sleep(); },
     resume() { NMPlay.wake(); const s = NMPlay.scene(); if (s) { s.paused = false; NMPlay.game.scene.resume('Play'); } },

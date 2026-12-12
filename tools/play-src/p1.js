@@ -283,6 +283,11 @@
       gr.fillRoundedRect(22, 4, 18, 40, 9);
       gr.generateTexture('hand', 66, 86); gr.destroy();
       ensureCrateSoda(this);
+      const missing = this._first.filter(k => !NMPlay.hasTex(k));
+      if (missing.length) {
+        NMPlay.assetFailure(missing);
+        return;
+      }
       const done = () => { NMPlay.ready = true; NMPlay.onReady && NMPlay.onReady(); if (NMPlay.startBgLoad) NMPlay.startBgLoad(this._first || []); };
       if (document.fonts && document.fonts.load) Promise.race([document.fonts.load('40px NMBrush'), new Promise((r) => setTimeout(r, 1500))]).then(done, done);
       else done();

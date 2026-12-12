@@ -107,7 +107,7 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
     assert(afterReload.nWoks === owned.nWoks, 'wok count lost after reload');
 
     // wipe game save (keep receipts) → restore
-    await page.evaluate(([k]) => { localStorage.removeItem(k); }, [KEY]);
+    await page.evaluate(([k]) => { localStorage.removeItem(k); localStorage.removeItem(k + '_bak'); }, [KEY]);
     await page.reload({ waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => window.NMPlay && NMPlay.ready && NMPlay.bgLoaded, null, { timeout: 90000 });
     const wiped = await page.evaluate(() => ({ deluxe: !!NMGame.S.iap.deluxe, coins: NMGame.S.coins, receipts: JSON.parse(localStorage.getItem('nmchef_iap_receipts') || '[]') }));
@@ -148,7 +148,7 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
     report.starterRestore = { beforeStarter, afterStarter };
     assert(afterStarter.starter, 'restore did not grant starter');
     const gain = afterStarter.coins - beforeStarter.coins;
-    assert(gain === 3000 || beforeStarter.starter, 'starter restore coins ' + gain + ' (want 3000 once)');
+    assert(gain === 0, 'starter restore coins ' + gain + ' (want 0 on restore)');
     await page.click('[data-act="restore"]'); await page.waitForTimeout(300);
     const after2 = await page.evaluate(() => NMGame.S.coins);
     assert(after2 === afterStarter.coins, 'starter restore paid coins twice: ' + afterStarter.coins + ' -> ' + after2);
