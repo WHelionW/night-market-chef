@@ -71,8 +71,7 @@ function simulate(days, player, prices, seed, ads = true, auntie = true, buyMach
     const chef = up.cook2 ? D.COOK2_DISHES[up.cook2 - 1] : [];
     const machine = menu.filter(k => D.DISH[k].station === 'wok').sort((a,b) => D.DISH[a].price - D.DISH[b].price).slice(0, up.automachine);
     const fridge = D.fridgeOf(up), drinks = D.DRINKS.filter(d => d.lv <= fridge.drinks);
-    const scheduled = Math.round(c.parties(day) * loc.rate * (ev?.rateMul || 1));
-    const parties = Math.min(scheduled, Math.ceil((D.DAY_LEN - .4) / Math.max(6, 15 - day)));
+    const parties = D.arrivalPlan(day, loc.rate * (ev?.rateMul || 1), D.DAY_LEN, rng).times.length;
     const orders = [];
     for (let i = 0; i < parties; i++) {
       const size = 1 + Math.floor(rng() ** .8 * D.TABLES[up.tables].cap);
@@ -145,7 +144,7 @@ function simulate(days, player, prices, seed, ads = true, auntie = true, buyMach
       if (flame) earned += Math.round(price * pm * .25 / 5) * 5;
     }
     const loss = 1 - served / orders.length;
-    const { grade } = D.rate({ ordered: orders.length, served, food, wokhei, burnt: 0,
+    const { grade } = D.rate({ ordered: orders.length, served, food, wokhei, technique: perfect + Math.round((served - food) * player.perfect), burnt: 0,
       waitN: 1, waitSum: 22 + 40 * loss, lost: Math.round(parties * loss * .3),
       messes: 1, dirtySec: up.helper ? 6 : 12, maxCombo: Math.ceil(served / 5) }, s.loc);
     const tips = grade.tip + D.helperTip(up) + D.CHAIR_FX.tip * up.chairs
@@ -170,7 +169,7 @@ function simulate(days, player, prices, seed, ads = true, auntie = true, buyMach
 
 function report(days, compare) {
   const money = n => '$' + Math.round(n).toLocaleString('en-US');
-  console.log(`# v6.3.4 整合版經濟試算（${days} 個營業日）\n`);
+  console.log(`# v6.4經濟試算（${days} 個營業日）\n`);
   console.log('使用 50 組固定種子。收入為平均值，首次購買日為中位數，至少半數未取得時顯示 —。');
   console.log('營業額為出餐收入。總收入另含結算小費、外帶、簽到、任務及所選紅包。餘額已扣設備及店面支出。\n');
   console.log('現價依序為 ' + current.slice(1).map(money).join('、') + '。');

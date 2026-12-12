@@ -2293,6 +2293,8 @@
       if (this.mode === 'day' && this.cfg.event && this.cfg.event.tipAdd) mult *= 1 + this.cfg.event.tipAdd;
       // 照點單順序：最早入座、還沒上齊的那一桌是「下一桌」
       if (inOrder && this.mode === 'day') { mult *= 1.1; st.inOrder++; tags.push('照順序'); }
+      const wait = st.time - Math.max(party.seatT, party.lastServeT || 0);
+      if (D.technique(dish, wait)) st.technique = (st.technique || 0) + 1;
       st.waitSum += st.time - Math.max(party.seatT, party.lastServeT || 0); st.waitN++; party.lastServeT = st.time;
       if (!dish.beer) st.food++;
       // 每上一道菜，這桌耐心回補 35%
@@ -2381,19 +2383,15 @@
     setupSchedule() {
       this.schedule = [];
       if (this.mode !== 'day') return;
-      const cfg = this.cfg, C = D.curve;
-      const n = Math.max(3, Math.round(C.parties(cfg.day) * (cfg.rateMul || cfg.loc.rate || 1)));
-      const span = this.st.len - 45;
-      for (let i = 0; i < n; i++) this.schedule.push(i === 0 ? 0.4 : (i / n) * span * rnd(0.85, 1.12) + 2);
-      this.schedule.sort((a, b) => a - b);
-      // 前幾天客人間隔拉開，不要一次湧進來
-      const gap = Math.max(6, 15 - cfg.day);
-      for (let i = 1; i < this.schedule.length; i++) this.schedule[i] = Math.max(this.schedule[i], this.schedule[i - 1] + gap);
-      this.st.totalParties = n;
+      const cfg = this.cfg;
+      const plan = D.arrivalPlan(cfg.day, cfg.rateMul || cfg.loc.rate || 1, this.st.len);
+      this.schedule = plan.times;
+      this.arrivalGap = plan.gap;
+      this.st.totalParties = this.schedule.length;
     }
     // v6：客人比較常點你拿手的菜（熟練度星星越多越常點）；功夫菜少一點
     pickFood(foods) {
-      const M = this.cfg.mastery || {}, w = foods.map((k) => (1 + D.MASTERY.orderW * (M[k] || 0)) * (D.DISH[k].kungfu ? 0.7 : 1));
+      const M = this.cfg.mastery || {}, w = foods.map((k) => (1 + D.MASTERY.orderW * (M[k] || 0)) * (D.DISH[k].kungfu ? 0.7 : 1) * (this.cfg.featured?.includes(k) ? 2 : 1));
       let r = Math.random() * w.reduce((a, b) => a + b, 0);
       for (let i = 0; i < foods.length; i++) { r -= w[i]; if (r <= 0) return foods[i]; }
       return foods[foods.length - 1];
@@ -2854,6 +2852,7 @@
       this.time.delayedCall(210, () => this.layoutTickets());
     }
     startEating(p) {
+      this.st.completed = (this.st.completed || 0) + 1;
       p.state = 'eat'; this.setFace(p, 'h');
       this.dropTicket(p);
       const dur = this.mode === 'day' ? 2200 + 350 * p.order.length : 1300;
@@ -3255,7 +3254,11 @@
       if (!st.over) {
         st.time += dt;
         if (day) {
-          while (this.schedule.length && st.time >= this.schedule[0]) { this.schedule.shift(); if (this.queue.length < 4) this.spawnParty(); else this.schedule.push(st.time + 4); }
+          if (st.time < st.len && this.queue.length < 4 && st.time >= this.schedule[0] && st.time >= (st.nextArrival || 0)) {
+            this.schedule.shift();
+            this.spawnParty();
+            st.nextArrival = st.time + this.arrivalGap;
+          }
           if (cfg.day >= 2 && !st.catDone) { st.catT -= dt; if (st.catT <= 0) { st.catDone = true; this.spawnCat(); } }
           if (cfg.day >= 2) { st.spillT -= dt; if (st.spillT <= 0) { this.spawnSpill(); st.spillT = rnd(30, 50); } }
           // 排隊耐心
@@ -3426,7 +3429,7 @@
         this.allUnits().forEach((u) => u.snd.set(0));
         Sfx.ambience(false);
         const rating = D.rate(st, this.cfg.locIdx || 0);
-        this.cb.onEnd && this.cb.onEnd({ rating, ordered: st.ordered, food: st.food, inOrder: st.inOrder, pets: st.pets, avgWait: rating.avgWait, earned: st.earned, served: st.served, perfect: st.perfect, burnt: st.burnt, lost: st.lost, xp: st.xp, maxCombo: st.maxCombo, beer: st.beer, season: st.season, tosses: st.tosses, wokhei: st.wokhei, clean: st.clean, fried: st.fried, group6: st.group6, parties: st.totalParties, early: st.time < st.len, dishStats: st.dishStats || {}, mist: st.mist || {}, tipIn: st.tipIn || 0, wrongN: st.wrongN || 0, regVisits: st.regVisits || [], waste: st.waste || 0, wasteN: st.wasteN || 0, wasteScore: st.wasteScore || 0, toasts: st.toasts || 0, draftPerfect: st.draftPerfect || 0, washed: st.washed || 0, noPlate: st.noPlate || 0 });
+        this.cb.onEnd && this.cb.onEnd({ rating, flow: D.flow(st), technique: st.technique || 0, ordered: st.ordered, food: st.food, inOrder: st.inOrder, pets: st.pets, avgWait: rating.avgWait, earned: st.earned, served: st.served, perfect: st.perfect, burnt: st.burnt, lost: st.lost, xp: st.xp, maxCombo: st.maxCombo, beer: st.beer, season: st.season, tosses: st.tosses, wokhei: st.wokhei, clean: st.clean, fried: st.fried, group6: st.group6, parties: st.totalParties, early: st.time < st.len, dishStats: st.dishStats || {}, mist: st.mist || {}, tipIn: st.tipIn || 0, wrongN: st.wrongN || 0, regVisits: st.regVisits || [], waste: st.waste || 0, wasteN: st.wasteN || 0, wasteScore: st.wasteScore || 0, toasts: st.toasts || 0, draftPerfect: st.draftPerfect || 0, washed: st.washed || 0, noPlate: st.noPlate || 0 });
       });
     }
     refillPatience() { this.parties.forEach((p) => { if (p.state === 'wait') p.pat = p.patMax; }); this.queue.forEach((p) => (p.qPat = D.curve.queuePatience)); this.floatTxt('客人耐心回滿！', W / 2, this.L.stallBot - 120, '#4ade80', 32); Sfx.cheers(); }

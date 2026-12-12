@@ -70,6 +70,9 @@
     }
     for (const k of ['hints','evRoll','ach','regulars','dishStats','seenUnlock']) if (o[k] !== undefined && !isObj(o[k])) return false;
     for (const k of ['regulars','dishStats']) if (Object.values(o[k] || {}).some(x => !isObj(x))) return false;
+    if (o.difficulty !== undefined && !Object.hasOwn(D.MODES, o.difficulty)) return false;
+    if (o.plan != null && (!Array.isArray(o.plan.ids) || o.plan.ids.length > 3 ||
+        new Set(o.plan.ids).size !== o.plan.ids.length || !o.plan.ids.every(k => typeof k === 'string' && Object.hasOwn(D.DISH,k)))) return false;
     if (o.theme !== undefined && (typeof o.theme !== 'string' || !/^[a-z0-9_-]+$/i.test(o.theme))) return false;
     if (o.boost != null && (!isObj(o.boost) || !D.MARKETING.some(b => b.id === o.boost.id))) return false;
     for (const [key, fields] of [['dishStats',['n','perfect']],['regulars',['aff','visits']]]) {
@@ -264,7 +267,12 @@
     const t = todayKey();
     if (S.daily.date !== t) {
       const r = rng(parseInt(t.replace(/-/g, ''), 10));
-      const pool = D.MISSIONS.slice(), picks = [];
+      const pool = D.MISSIONS.filter(m => {
+        if (m.key === 'wokhei') return todayMenu(S.day).some(k => D.DISH[k].station === 'wok');
+        if (m.key === 'clean') return S.day >= 2 && !S.up.helper;
+        if (m.key === 'beer') return S.day >= 2;
+        return true;
+      }), picks = [];
       while (picks.length < 3 && pool.length) picks.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);
       const tier = Math.min(2, Math.floor(rankIdx() / 2));
       S.daily = { date: t, prog: {}, claimed: {}, ads: { env: 0, reward: 0 }, missions: picks.map((m) => ({ key: m.key, target: m.targets[tier], coins: m.coins[tier], xp: m.xp[tier] })) };
@@ -342,6 +350,7 @@
   // ---------- 首頁 ----------
   function renderHome() {
     ensureDaily(); applyTheme();
+    $('#plan-menu').textContent = D.MODES[S.difficulty || 'standard'].name + ' · ' + (featured().length ? '主打 ' + featured().length + ' 道' : '規劃菜單');
     const ri = rankIdx(), rk = D.RANKS[ri], nx = D.RANKS[ri + 1];
     const pct = nx ? ((S.xp - rk.xp) / (nx.xp - rk.xp)) * 100 : 100;
     const loc = D.LOCS[S.loc];
@@ -377,9 +386,42 @@
       decor: S.theme, decorTint: th && th.tint,
     };
   }
+  const featured = () => (S.plan?.day === S.day ? S.plan.ids : []).filter(k => menuDishes().includes(k) && !D.DISH[k].beer);
+  function planMenu() {
+    const selected = new Set(featured()), mastery = masteryMap();
+    const dishes = menuDishes().map(k => D.DISH[k]).filter(d => !d.beer);
+    const mode = S.difficulty || 'standard';
+    modal({ title: '開店準備', body: `
+      <label>營業模式 <select id="difficulty">${Object.entries(D.MODES).map(([id,m]) => `<option value="${id}" ${id === mode ? 'selected' : ''}>${m.name}</option>`).join('')}</select></label>
+      <p class="dim" id="mode-help"></p>
+      <b id="plan-total"></b><p class="dim">今日主打的點餐權重加倍，其餘自動搭配。留空就全自動。</p>
+      <div class="plan-list">${dishes.map(d => `<button type="button" data-feature="${d.id}">${dishIcon(d)}<span>${d.name}<small>$${D.priceOf(d.id, mastery)} · ${D.dishSteps(d)} 步</small></span></button>`).join('')}</div>`,
+      buttons: [{text:'取消',cls:'ghost'}, {text:'套用菜單',cls:'gold',id:'apply-plan',fn:() => {
+        S.plan = {day:S.day,ids:[...selected]}; S.difficulty = choice.value;
+        save(); renderHome();
+      }}] });
+    const choice = $('#difficulty');
+    const update = () => {
+      const avg = selected.size && Math.round([...selected].reduce((n,k) => n + D.priceOf(k, mastery),0) / selected.size);
+      $('#plan-total').textContent = `主打 ${selected.size}/3` + (avg ? ` · 平均菜價 $${avg}` : ' · 自動配菜');
+      $('#mode-help').textContent = {standard:'標準耐心與火候',relaxed:'耐心增加 35%，完美區間加寬 25%',pro:'耐心與完美區間減少 18%，獲得 A 以上可解鎖成就'}[choice.value];
+      $$('[data-feature]').forEach(b => {
+        const active = selected.has(b.dataset.feature);
+        b.setAttribute('aria-pressed', String(active));
+        b.disabled = !active && selected.size === 3;
+      });
+    };
+    choice.onchange = update;
+    $$('[data-feature]').forEach(b => b.onclick = () => {
+      const id = b.dataset.feature;
+      if (selected.has(id)) selected.delete(id); else if (selected.size < 3) selected.add(id);
+      update();
+    });
+    update();
+  }
   function todayMenu(day) {
     const st = ['fryer', 'steamer', 'stew', 'cold'].filter((k) => S.up[k] > 0).length;
-    return D.pickMenu(menuDishes(), day, S.menuAll ? null : { cap: D.menuCap({ woks: nWoks(), stations: st }), mastery: masteryMap(), newest: S.lastLearned });
+    return D.pickMenu(menuDishes(), day, S.menuAll ? null : { cap: D.menuCap({ woks: nWoks(), stations: st }), mastery: masteryMap(), newest: S.lastLearned, featured: featured() });
   }
   const eventOf = (day) => D.eventFor(day, (S.evRoll || {})[day] || 0);
   const masteryMap = () => Object.fromEntries(D.DISHES.map((d) => [d.id, mastLv(d.id)]));
@@ -395,6 +437,11 @@
       regulars: D.REGULARS.filter((g) => day >= g.from || (g.critic && criticNeed() > 0 && rankIdx() >= 2)).map((g) => Object.assign({}, g, { aff: (S.regulars[g.id] || {}).aff || 0, visits: (S.regulars[g.id] || {}).visits || 0, boost: !!(g.critic && criticNeed() > 0) })), locIdx: S.loc || 0,
       mastery: masteryMap(), event: ev, platesOn: day >= 3, draftTap: day >= (D.DRAFT.unlockDay || 4),
     });
+    c.featured = featured();
+    c.difficulty = S.difficulty || 'standard';
+    const mode = D.MODES[c.difficulty];
+    c.patMul *= mode.patience;
+    c.winMul *= mode.window;
     if (ev) { if (ev.rateMul) c.rateMul *= ev.rateMul; if (ev.patMul) c.patMul *= ev.patMul; if (ev.forceCritic) c.regulars = c.regulars.concat(D.REGULARS.filter((g) => g.critic && !c.regulars.some((x) => x.id === g.id)).map((g) => Object.assign({}, g, { aff: (S.regulars[g.id] || {}).aff || 0, visits: (S.regulars[g.id] || {}).visits || 0 }))); }
     return c;
   }
@@ -471,6 +518,7 @@
   let lastRes = null;
   function endDay(r) {
     // 沒有過關／失敗：每天一定結束、一定前進；評價決定小費與獎勵
+    ensureDaily();
     const cfg = curCfg, earned = Math.max(0, r.earned), rt = r.rating, G = rt.grade;
     const ri0 = rankIdx();
     const lock0 = new Set(D.DISHES.filter((d) => dishState(d) === 'locked' || dishState(d) === 'loc').map((d) => d.id));
@@ -485,6 +533,7 @@
     const st = S.stats;
     ['served', 'perfect', 'burnt', 'beer', 'wokhei', 'season', 'clean', 'fried', 'group6', 'inOrder', 'pets'].forEach((k) => (st[k] = (st[k] || 0) + (r[k] || 0)));
     st.earned += earned; st.maxCombo = Math.max(st.maxCombo, r.maxCombo); st.days++;
+    if (cfg.difficulty === 'pro' && ['S','A'].includes(G.g)) st.proDays = (st.proDays || 0) + 1;
     if (G.g === 'S') st.gradeS = (st.gradeS || 0) + 1;
     if (!r.lost) st.calmDays = (st.calmDays || 0) + 1;
     prog('serve', r.served); prog('perfect', r.perfect); progMax('earn', earned); prog('wokhei', r.wokhei); prog('beer', r.beer); prog('clean', r.clean); prog('order', r.inOrder || 0);
@@ -504,7 +553,7 @@
       D.REG_CHAPTER_AT.forEach((at, ci) => { if (g.story && a0 < at && o.aff >= at) regNews.push(`解鎖「${g.name}」故事第 ${ci + 1} 章`); });
       if (v.friends && o.friends === 3) { S.coins += 2000; regNews.push(`${g.name}已經帶朋友來 3 次了！獎勵 $2,000`); }
     });
-    if (cfg.day === S.day) S.day++;
+    if (cfg.day === S.day) { S.day++; S.plan = null; }
     if (S.themeTrial && S.themeTrial.day < S.day) { if (!hasTheme(S.theme)) S.theme = 'lantern'; S.themeTrial = null; applyTheme(); }
     const ri1 = rankIdx();
     // v6：今天解鎖的新食譜（升階級／常客傳授／功夫菜考驗／開店天數）
@@ -585,6 +634,7 @@
       ${x.cfg.event ? `<div class="evbox">${eventLine(x.cfg.event)}</div>` : ''}
       <div class="grade g${G.g}"><img src="assets/grade_${G.g}.webp?v=${D.ASSET_V}" alt="${G.g}"></div><div class="score-line">評分 ${rt.score}</div><div class="grade-txt">${G.text}</div>
       <div class="stars">${[0, 1, 2].map((i) => uico(i < G.stars ? 'ui_star' : 'ui_star_off', 'star')).join('')}</div>
+      ${r.flow ? `<div class="dim flow">預排 ${r.flow.planned} 組 · 到店 ${r.flow.arrived} · 未進場 ${r.flow.pending}<br>上齊 ${r.flow.served} · 流失 ${r.flow.lost} · 未上齊 ${r.flow.unfinished}</div>` : ''}
       <div class="big-money">${coin}$${fmt(x.earned)} <small>營業額</small></div>
       <div class="dim">評價＋加成小費：<b>+$${fmt(x.tip)}</b>${x.takeout ? ` · 外帶 +$${fmt(x.takeout)}` : ''} · XP +${x.xpGain}</div>
       ${(rt.wasteN || r.wasteN) ? `<div class="waste-line">食材損耗 ${rt.wasteN || r.wasteN} 次 −$${fmt(rt.waste || r.waste || 0)}（評分 −${rt.wasteScore || r.wasteScore || 0}）</div>` : ''}
@@ -598,7 +648,7 @@
         ${bar('等待', P.wait, `平均 ${rt.avgWait} 秒`)}
         ${bar('客人心情', P.calm, r.lost ? `氣走 ${r.lost} 組` : '沒人生氣')}
         ${bar('整潔', P.clean, rt.avgDirty ? `收桌平均 ${rt.avgDirty} 秒` : '很乾淨')}
-        ${bar('鑊氣', P.wokhei, `${r.wokhei} 次`)}
+        ${bar('料理技術', P.technique, `${r.technique || 0} 次 · 鑊氣 ${r.wokhei}`)}
         ${bar('火候', P.noburn, r.burnt ? `燒焦 ${r.burnt}` : '沒燒焦')}
       </div>
       <div class="dim">照順序出菜 ${r.inOrder || 0} 道 · 完美 ${r.perfect} · 最高連擊 x${r.maxCombo}${r.toasts ? ` · 整桌乾杯 ${r.toasts} 次` : ''}${r.draftPerfect ? ` · 完美生啤 ${r.draftPerfect} 杯` : ''}${r.washed ? ` · 洗碗 ${r.washed} 個` : ''}</div>
@@ -1042,11 +1092,13 @@
     if (ds.settheme && hasTheme(ds.settheme)) { S.theme = ds.settheme; save(); applyTheme(); return renderShop(); }
     if (ds.locgo !== undefined) { S.loc = +ds.locgo; save(); return renderLoc(); }
     if (ds.locbuy !== undefined) { const l = D.LOCS[+ds.locbuy]; if (criticOk() < (D.CRITIC_GATE[+ds.locbuy] || 0)) { toast(`需要美食評論家羅老師的好評 ${D.CRITIC_GATE[+ds.locbuy]} 次（目前 ${criticOk()} 次）`, 2400); return; } if (S.coins >= l.cost && l.rank <= rankIdx()) { S.coins -= l.cost; S.locs.push(+ds.locbuy); S.loc = +ds.locbuy; save(); checkAch(); Sfx.win(); toast(`開張：${l.name}`); renderLoc(); } return; }
-    if (ds.claim !== undefined) { const i = +ds.claim, m = S.daily.missions[i]; if ((S.daily.prog[m.key] || 0) >= m.target && !S.daily.claimed[i]) { S.daily.claimed[i] = true; S.coins += m.coins; S.xp += m.xp; save(); Sfx.coin(); toast(`+$${fmt(m.coins)} · +${m.xp} XP`); checkAch(); renderMissions(); } }
+    if (ds.claim !== undefined && S.daily.date !== todayKey()) return renderMissions();
+    if (ds.claim !== undefined) { const i = +ds.claim, m = S.daily.missions[i]; if (m && (S.daily.prog[m.key] || 0) >= m.target && !S.daily.claimed[i]) { S.daily.claimed[i] = true; S.coins += m.coins; S.xp += m.xp; save(); Sfx.coin(); toast(`+$${fmt(m.coins)} · +${m.xp} XP`); checkAch(); renderMissions(); } }
   });
   let iapBusy = false;
   async function act(a) {
     switch (a) {
+      case 'plan': return planMenu();
       case 'share': return shareCard();
       case 'play': case 'next': return startDay();
       case 'home': NMPlay.stop(); closeModal(); return renderHome();

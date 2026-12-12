@@ -8,10 +8,10 @@ const T = __dirname, WWW = path.join(T, '..', 'www');
 const mode = process.argv[2] || 'full';
 if (!['quick','ci','full'].includes(mode)) throw Error('Unknown suite ' + mode);
 const SUITES = [
-  ...['economy','tray_audit','sw_failure'].map(name => ({name, file: name + '.js', level: 'quick'})),
+  ...['balance','economy','tray_audit','sw_failure'].map(name => ({name, file: name + '.js', level: 'quick'})),
   { name: 'static_check', file: 'static_check.js', level: 'quick' },
   { name: 'version_sync', file: 'version_sync.js', level: 'quick' },
-  ...['guards','v534_migrate','premium_iap','v6auntie_wash','asset_retry','hakka_modes','kungfu_window'].map(name => ({name, file: name + '.js', level: 'ci', browser: true})),
+  ...['planner','guards','v534_migrate','premium_iap','v6auntie_wash','asset_retry','hakka_modes','kungfu_window'].map(name => ({name, file: name + '.js', level: 'ci', browser: true})),
   { name: 'save_safety', file: 'save_safety.js', level: 'ci', browser: true },
   { name: 'sw_offline', file: 'sw_offline.js', level: 'ci', browser: true },
   { name: 'v6cold_labels', file: 'v6cold_labels.js', level: 'full', browser: true },
