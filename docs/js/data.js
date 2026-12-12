@@ -270,10 +270,10 @@
     sign:      { cat: 'dining', name: '霓虹招牌', max: 4, cost: L([2500, 6000, 13000, 26000]), rank: L([0, 1, 2, 3]), desc: () => '每道菜售價 +5%' },
     // 清潔
     rag:       { cat: 'kitchen', name: '超細纖維抹布', max: 1, cost: L([800]), rank: L([0]), desc: () => '打翻的湯汁點 1 下就乾淨（原本要 2 下）' },
-    helper:    { cat: 'helper', name: '清潔阿姨', max: 3, cost: L([15000, 30000, 60000]), rank: L([2, 3, 4]), desc: (lv) => ['1 級：只收碗盤、擦桌子、拖地，桌子空得更快（不收錢）', '2 級：收桌時也收錢，小費 +5%', '3 級：收錢更勤快，小費 +10%'][lv] + '（和外場的小費加成相加，最多 +25%）' },
+    helper:    { cat: 'helper', name: '清潔阿姨', max: 3, cost: L([15000, 30000, 60000]), rank: L([2, 3, 4]), desc: (lv) => ['1 級：收碗盤、擦桌子、拖地，桌子空得更快（不收錢）', '2 級：收桌時也收錢，小費 +5%', '3 級：收錢更勤快，小費 +10%'][lv] + `，每 ${NM.PLATES.ladySec[lv + 1]} 秒洗碗一次` + '（和外場的小費加成相加，最多 +25%）' },
     // v4b 新增（資料驅動；ECONOMY.md / economy_sim.py 用同一份數值）
     porcelain: { cat: 'kitchen', name: '盤子升級', max: 2, cost: L([4000, 14000]), rank: L([1, 3]), desc: (lv) => (lv ? '高級瓷盤：出菜盤 +1（最多 4）、小費 +3%' : '美耐皿換瓷盤：出菜盤 +1（最多 4）、小費 +3%') },
-    dishwasher:{ cat: 'kitchen', name: '洗碗機', max: 3, cost: L([6000, 16000, 34000]), rank: L([1, 2, 3]), desc: (lv) => `自動洗髒餐具（每 ${[3.2, 1.9, 1.1][lv]} 秒一個），乾淨餐具 +${4 * (lv + 1)} 個（收桌子交給清潔阿姨）` },
+    dishwasher:{ cat: 'kitchen', name: '洗碗機', max: 3, cost: L([6000, 16000, 34000]), rank: L([1, 2, 3]), desc: (lv) => `自動洗髒餐具（每 ${NM.PLATES.autoSec[lv + 1]} 秒一個），乾淨餐具 +${4 * (lv + 1)} 個（可和清潔阿姨一起洗）` },
     rice:      { cat: 'dining', name: '自助白飯', max: 1, cost: L([5000]), rank: L([1]), desc: () => '電鍋白飯吃到飽：客人耐心下降 -10%' },
     menuboard: { cat: 'dining', name: '菜單看板', max: 1, cost: L([3500]), rank: L([1]), desc: () => '客人看板點菜，初始耐心 +8%' },
     cardpay:   { cat: 'dining', name: '刷卡機／行動支付', max: 2, cost: L([6000, 16000]), rank: L([1, 3]), desc: (lv) => (lv ? '行動支付：小費再 +3%' : '刷卡機（付款方式，不是幫手）：沒人收的錢 3 秒後自動刷卡入帳，小費 +3%') },
@@ -737,7 +737,7 @@
   };
 
   // ---- 洗碗：乾淨餐具共用一池（盤／碗／蒸籠／砂鍋都算 1）；客人吃完收桌，髒的回到洗碗槽 ----
-  NM.PLATES = { base: 8, perDw: 4, tapWash: 1, autoSec: [0, 3.2, 1.9, 1.1], pile: 14 };
+  NM.PLATES = { base: 8, perDw: 4, tapWash: 1, autoSec: [0, 3.2, 1.9, 1.1], ladySec: [0, 4.5, 3.5, 2.5], pile: 14 };
 
   // ---- 特殊日事件（第 6 天起，約每 4 天一次；可以看廣告預覽／重抽明天）----
   NM.EVENTS = [

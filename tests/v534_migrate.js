@@ -20,7 +20,7 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
     if (page.url() === "about:blank") await gotoReady(page, URL);
     await page.evaluate(([k, s]) => { localStorage.clear(); localStorage.setItem(k, s); }, [KEY, JSON.stringify(blob)]);
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.waitForFunction(() => window.NMPlay && NMPlay.ready && window.NMGame, null, { timeout: 90000 });
+    await page.waitForFunction(() => window.NMPlay && NMPlay.ready && NMPlay.bgLoaded && window.NMGame, null, { timeout: 90000 });
   };
 
   const snap = async () => page.evaluate(() => {

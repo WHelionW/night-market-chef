@@ -6,10 +6,11 @@ const { PROFILES } = require('./lib/pw');
 
 const URL = process.env.URL || 'http://localhost:8080/index.html';
 const DAYS = process.env.DAYS || '10';
-const TESTS = (process.env.TESTS || 'v534_migrate,premium_iap,full_soak').split(',');
+const TESTS = (process.env.TESTS || 'v534_migrate,premium_iap,v6auntie_wash,full_soak').split(',');
 const files = {
   v534_migrate: 'v534_migrate.js',
   premium_iap: 'premium_iap.js',
+  v6auntie_wash: 'v6auntie_wash.js',
   full_soak: 'full_soak.js',
 };
 

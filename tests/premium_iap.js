@@ -18,7 +18,7 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
     await gotoReady(page, URL);
     await page.evaluate(() => localStorage.clear());
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.waitForFunction(() => window.NMPlay && NMPlay.ready, null, { timeout: 90000 });
+    await page.waitForFunction(() => window.NMPlay && NMPlay.ready && NMPlay.bgLoaded, null, { timeout: 90000 });
 
     const baseline = await page.evaluate(() => {
       const S = NMGame.S;
@@ -98,7 +98,7 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
 
     // persist after reload
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.waitForFunction(() => window.NMPlay && NMPlay.ready, null, { timeout: 90000 });
+    await page.waitForFunction(() => window.NMPlay && NMPlay.ready && NMPlay.bgLoaded, null, { timeout: 90000 });
     const afterReload = await page.evaluate(() => ({
       deluxe: !!NMGame.S.iap.deluxe, nWoks: NMGame.dayConfig().nWoks, coins: NMGame.S.coins, mastX2: !!NMGame.S.mastX2,
     }));
@@ -109,7 +109,7 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
     // wipe game save (keep receipts) → restore
     await page.evaluate(([k]) => { localStorage.removeItem(k); }, [KEY]);
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.waitForFunction(() => window.NMPlay && NMPlay.ready, null, { timeout: 90000 });
+    await page.waitForFunction(() => window.NMPlay && NMPlay.ready && NMPlay.bgLoaded, null, { timeout: 90000 });
     const wiped = await page.evaluate(() => ({ deluxe: !!NMGame.S.iap.deluxe, coins: NMGame.S.coins, receipts: JSON.parse(localStorage.getItem('nmchef_iap_receipts') || '[]') }));
     report.wiped = wiped;
     assert(!wiped.deluxe, 'wipe did not clear deluxe');
@@ -141,20 +141,11 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
     await page.evaluate(() => {
       localStorage.setItem('nmchef_iap_receipts', JSON.stringify(['deluxe', 'starter']));
     });
-    // grant starter once
-    const st = await page.evaluate(async () => {
-      const c0 = NMGame.S.coins;
-      const ids = await Monet.restore();
-      ids.forEach((id) => {
-        // use click path: act restore already granted deluxe; simulate grant via buying starter if needed
-      });
-      return { ids, coins: NMGame.S.coins, c0, starter: !!NMGame.S.iap.starter };
-    });
-    // Click restore which grants starter if not owned
+    // 恢復新手禮包後再次恢復不可重發金幣。
     const beforeStarter = await page.evaluate(() => ({ coins: NMGame.S.coins, starter: !!NMGame.S.iap.starter }));
     await page.click('[data-act="restore"]'); await page.waitForTimeout(400);
     const afterStarter = await page.evaluate(() => ({ coins: NMGame.S.coins, starter: !!NMGame.S.iap.starter, nWoks: NMGame.dayConfig().nWoks }));
-    report.starterRestore = { beforeStarter, afterStarter, st };
+    report.starterRestore = { beforeStarter, afterStarter };
     assert(afterStarter.starter, 'restore did not grant starter');
     const gain = afterStarter.coins - beforeStarter.coins;
     assert(gain === 3000 || beforeStarter.starter, 'starter restore coins ' + gain + ' (want 3000 once)');

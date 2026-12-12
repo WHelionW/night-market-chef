@@ -72,7 +72,7 @@ async function launchProfile(prof) {
 
 async function gotoReady(page, url, timeout = 90000) {
   await page.goto(url, { waitUntil: 'domcontentloaded', timeout });
-  await page.waitForFunction(() => window.NMPlay && NMPlay.ready && window.NMGame, null, { timeout });
+  await page.waitForFunction(() => window.NMPlay && NMPlay.ready && NMPlay.bgLoaded && window.NMGame, null, { timeout });
 }
 
 function shotDir(tag) {

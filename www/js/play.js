@@ -3840,7 +3840,7 @@
       this.dishes = null; this.outage = 0; this.outageDone = false;
       if (day && cfg.platesOn) {
         const P = D.PLATES, cap = P.base + this.tables.length + P.perDw * (cfg.dishwasher || 0);
-        this.dishes = { clean: cap, cap, dirty: 0, washT: 0, dirtyKinds: [] };
+        this.dishes = { clean: cap, cap, dirty: 0, washT: 0, ladyWashT: 0, dirtyKinds: [] };
         // 垃圾桶往右縮，空出位置放洗碗槽
         const b = this.tools.bin; b.x = W - 38; b.img.setPosition(b.x, L.counterY); fitTo(b.img, 62, 70);
         const c = this.add.container(0, 0).setDepth(41);
@@ -3877,8 +3877,8 @@
       // +2：字視覺偏上，往下挪一點才像在銘牌正中
       s.labelRow.setPosition(-tw / 2, lay.plateY + h / 2 + 2);
       if (d.dirty > 0) {
-        // 洗碗機正在洗：紅標寫「清潔中」，並掛在槽頂上方以免蓋住龍頭
-        s.dirtyBadge.setText(this.cfg.dishwasher ? '清潔中' : `髒 ${d.dirty}`);
+        // 自動洗碗中：紅標寫「清潔中」，並掛在槽頂上方以免蓋住龍頭
+        s.dirtyBadge.setText(this.cfg.dishwasher ? '清潔中' : this.cfg.helper ? '阿姨洗碗' : `髒 ${d.dirty}`);
         s.dirtyBadge.setVisible(true);
       } else s.dirtyBadge.setVisible(false);
       s.stack.removeAll(true);
@@ -3895,6 +3895,7 @@
       const d = this.dishes; if (!d) return;
       if (d.dirty <= 0) { if (!auto) this.say('沒有髒餐具', this.sink.x, this.sink.y - 60); return; }
       d.dirty--; d.clean++; if (d.dirtyKinds && d.dirtyKinds.length) d.dirtyKinds.shift();
+      if (!d.dirty) d.washT = d.ladyWashT = 0;
       this.st.washed = (this.st.washed || 0) + 1;
       if (!auto) { Sfx.wipe && Sfx.wipe(); this.tweens.add({ targets: this.sink.c, scale: { from: 1.1, to: 1 }, duration: 140 }); }
       this.glitter.explode(auto ? 3 : 8, this.sink.x, this.sink.y - 4);
@@ -3935,9 +3936,16 @@
     },
     stepV6(dt) {
       const cfg = this.cfg, st = this.st, d = this.dishes;
-      if (d && cfg.dishwasher) {
-        d.washT += dt; const per = D.PLATES.autoSec[Math.min(3, cfg.dishwasher)];
-        if (d.dirty > 0 && d.washT >= per) { d.washT = 0; this.washPlate(true); } else if (!d.dirty) d.washT = 0;
+      // 阿姨和洗碗機各自計時，共用手洗的器皿佇列。最後一件洗完即清空兩個計時器。
+      if (d && d.dirty && cfg.dishwasher) {
+        const per = D.PLATES.autoSec[cfg.dishwasher];
+        d.washT += dt;
+        while (d.dirty && d.washT >= per) { d.washT -= per; this.washPlate(true); }
+      }
+      if (d && d.dirty && cfg.helper) {
+        const per = D.PLATES.ladySec[cfg.helper];
+        d.ladyWashT += dt;
+        while (d.dirty && d.ladyWashT >= per) { d.ladyWashT -= per; this.washPlate(true); }
       }
       // 停電：爐火、炸鍋、蒸籠、燉鍋全部停住；客人一樣會等
       const ev = cfg.event;

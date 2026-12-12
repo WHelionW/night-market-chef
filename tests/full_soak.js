@@ -56,7 +56,7 @@ const botSrc = fs.readFileSync(path.join(__dirname, 'soak_bot.js'), 'utf8');
     await gotoReady(page, URL);
     await page.evaluate(() => localStorage.clear());
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.waitForFunction(() => window.NMPlay && NMPlay.ready, null, { timeout: 90000 });
+    await page.waitForFunction(() => window.NMPlay && NMPlay.ready && NMPlay.bgLoaded, null, { timeout: 90000 });
     await page.evaluate(botSrc);
 
     // Capable kitchen so soak hits drinks / plates / sink / fryer, but still at 路邊攤 so we can 搬店面
@@ -167,7 +167,7 @@ const botSrc = fs.readFileSync(path.join(__dirname, 'soak_bot.js'), 'utf8');
 
       // Save/load round-trip
       await page.reload({ waitUntil: 'domcontentloaded' });
-      await page.waitForFunction(() => window.NMPlay && NMPlay.ready, null, { timeout: 90000 });
+      await page.waitForFunction(() => window.NMPlay && NMPlay.ready && NMPlay.bgLoaded, null, { timeout: 90000 });
       await page.evaluate(botSrc);
       const loaded = await page.evaluate((k) => {
         const S = NMGame.S;
