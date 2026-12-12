@@ -92,11 +92,25 @@ const botSrc = fs.readFileSync(path.join(__dirname, 'soak_bot.js'), 'utf8');
           time: s && s.st ? +s.st.time.toFixed(1) : 0,
         };
       });
-      const closed = await page.waitForFunction(() => {
-        const s = NMPlay.scene();
-        return !s || !s.st || s.st.closed || document.getElementById('scr-result').classList.contains('active');
-      }, null, { timeout: 180000 }).then(() => true).catch(() => false);
-
+      // 軟體 WebGL 在 CI 可能慢於實時。限制停滯時間，避免慢幀被誤報為卡死。
+      let closed = false;
+      let lastTime = -1;
+      while (!closed && Date.now() - dayT0 < 600000) {
+        const state = await page.evaluate(() => ({
+          time: NMPlay.scene()?.st?.time,
+          done: document.getElementById('scr-result').classList.contains('active'),
+        }));
+        closed = state.done;
+        if (closed) break;
+        if (state.time > lastTime) lastTime = state.time;
+        const advanced = await page.waitForFunction(t =>
+          document.getElementById('scr-result').classList.contains('active') || NMPlay.scene()?.st?.time >= t + 5,
+          lastTime, { timeout: 45000, polling: 500 }).then(() => true).catch(e => {
+            if (e.name !== 'TimeoutError') throw e;
+            return false;
+          });
+        if (!advanced) break;
+      }
       if (!closed) {
         fails.push(`day ${d}: did not reach result (stuck)`);
         await screenshotFail(page, out, `soak_stuck_day${d}_${prof.name}`);
@@ -204,6 +218,9 @@ const botSrc = fs.readFileSync(path.join(__dirname, 'soak_bot.js'), 'utf8');
     const didDrink = rows.some((r) => r.bot && r.bot.drinks > 0);
     const didWash = rows.some((r) => r.bot && r.bot.washed > 0);
 
+    if (!didLoc) fails.push('no location change');
+    if (!didWash) fails.push('sink never used across all days');
+    if (!didBuy) fails.push('no shop purchase');
     const summary = {
       profile: prof.name, days: DAYS, heapGrowthMB: +heapGrowth.toFixed(1),
       didLoc, didAd, didBuy, didDrink, didWash,
@@ -214,10 +231,9 @@ const botSrc = fs.readFileSync(path.join(__dirname, 'soak_bot.js'), 'utf8');
     };
     fs.writeFileSync(path.join(out, `soak_${prof.name}.json`), JSON.stringify({ summary, rows }, null, 1));
     console.log(JSON.stringify(summary, null, 2));
-    if (!didWash) fails.push('sink never used across all days');
-    if (!didBuy) fails.push('no shop purchase');
     if (!didAd) console.warn('note: result envelope button never appeared (ok if envAmt=0)');
   } catch (e) {
+    console.error(e);
     fails.push(String(e && e.message || e));
     await screenshotFail(page, out, `soak_fail_${prof.name}`);
   }

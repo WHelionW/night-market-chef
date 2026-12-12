@@ -35,7 +35,7 @@ function engineOf(name) {
     type: pw.chromium,
     launch: {
       executablePath: process.env.CHROME || (fs.existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : pw.chromium.executablePath()),
-      args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required', '--js-flags=--expose-gc'],
+      args: [...(process.env.CANVAS ? ['--disable-webgl'] : ['--use-gl=swiftshader', '--enable-unsafe-swiftshader']), '--autoplay-policy=no-user-gesture-required', '--js-flags=--expose-gc'],
     },
   };
 }

@@ -2,7 +2,7 @@
 // 用法：URL=http://localhost:8080/index.html DAYS=10 node tests/run_handoff2.js
 const { spawnSync } = require('child_process');
 const path = require('path');
-const { PROFILES } = require('./lib/pw');
+const { PROFILES, profileFromEnv } = require('./lib/pw');
 
 const URL = process.env.URL || 'http://localhost:8080/index.html';
 const DAYS = process.env.DAYS || '10';
@@ -16,7 +16,7 @@ const files = {
 
 const results = [];
 let failed = 0;
-for (const prof of PROFILES) {
+for (const prof of process.env.PROFILE ? [profileFromEnv()] : PROFILES) {
   for (const t of TESTS) {
     const file = files[t];
     if (!file) throw new Error('Unknown TESTS entry: ' + t);

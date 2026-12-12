@@ -34,12 +34,17 @@
     (s.fryers || []).forEach((fr) => fr.food && mark(d.dishKey('fryer', fr.food.ing, fr.food.season)));
     ['steamer', 'stew'].forEach((st) => ((s.pots && s.pots[st]) || []).forEach((u) => u.food && mark(d.dishKey(st, u.food.ing, u.food.season))));
     if (s.coldBoard && s.coldBoard.food) mark(d.dishKey('cold', s.coldBoard.food.ing, s.coldBoard.food.season));
-    s.beerSlots.forEach((b) => b.state === 'open' && mark('beer'));
+    if (s.draft && s.draft.pouring && s.draft.f >= d.DRAFT.ok[0]) s.pourEnd();
+    s.beerSlots.forEach((b) => b.state === 'open' && mark(b.draft ? 'd_draft' : 'beer'));
     const wants = [];
     s.parties.filter((x) => x.state === 'wait').forEach((x) => x.order.forEach((o, i) => { if (!x.got[i]) wants.push(o); }));
     for (const k of wants) {
       if (making[k] > 0) { making[k]--; continue; }
       const dd = d.DISH[k]; if (!dd) continue;
+      if (dd.tap) {
+        if (s.draft && !s.draft.pouring && s.beerSlots.some(b => !b.state)) s.pourStart();
+        continue;
+      }
       if (dd.beer && !dd.drink) {
         const b = s.beerSlots.find((q) => !q.state); if (b && s.placeBeer(b)) { if (!s.cfg.beertower) s.openBeer(b); }
         continue;
