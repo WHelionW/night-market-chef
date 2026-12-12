@@ -15,6 +15,13 @@
   window.addEventListener('error', (ev) => guard(ev.error || ev.message, 'window'));
   window.addEventListener('unhandledrejection', (ev) => guard(ev.reason, 'promise'));
   const KEY = 'nmchef_save_v3';
+  const pad = (n) => (n < 10 ? '0' + n : '' + n);
+  // v5.3.x 有些存檔的日期沒補零（2024-12-7）；v6 的 todayKey 有補零，不正規化會被當成「還沒簽」而重複發獎勵
+  const canonDate = (s) => {
+    if (!s || typeof s !== 'string') return s || '';
+    const m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s);
+    return m ? m[1] + '-' + pad(+m[2]) + '-' + pad(+m[3]) : s;
+  };
   const fmt = (n) => Math.round(n).toLocaleString('en-US');
   const coin = '<img class="ic" src="assets/coin.webp" alt="">';
   const uico = (n, cls) => `<img class="uico ${cls || ''}" src="assets/${n}.webp" alt="">`;
@@ -52,6 +59,14 @@
       if (S.up.cashier > 0 && !S._cashMig) { S._cashMig = 1; S.up.waiter = Math.max(S.up.waiter || 0, 1); }
       if (S.up.fridge === 1 && !S.up.beertower && !S._fridgeMigrated) { /* 舊冰箱只有 1 級＝現在的單門 */ S._fridgeMigrated = 1; }
     }
+    if (S.login) S.login.last = canonDate(S.login.last);
+    if (S.daily) {
+      S.daily.date = canonDate(S.daily.date);
+      // v5 ads：{ double, coins, discount, patience } → v6 要有 env／reward，不然紅包次數從 undefined 起跳
+      const ads = S.daily.ads || (S.daily.ads = {});
+      if (ads.env == null) ads.env = 0;
+      if (ads.reward == null) ads.reward = 0;
+    }
   }
   function fridgeCfg() {
     const F = D.fridgeOf(S.up);
@@ -63,7 +78,6 @@
   }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 
-  const pad = (n) => (n < 10 ? '0' + n : '' + n);
   const dkey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   const todayKey = () => dkey(new Date());
   const yesterdayKey = () => { const d = new Date(); d.setDate(d.getDate() - 1); return dkey(d); };
@@ -702,7 +716,10 @@
     return true;
   }
   function grant(id, silent) {
-    const p = D.PRODUCTS[id];
+    const p = D.PRODUCTS[id]; if (!p) return false;
+    // 恢復購買／重複 grant 不可再送金幣（新手禮包的 $3,000）
+    const already = p.once && ((id.startsWith('decor_') && S.iap.decor.includes(id.slice(6))) || (!id.startsWith('decor_') && S.iap[id]));
+    if (already) return false;
     if (p.coins) S.coins += p.coins;
     if (id.startsWith('decor_')) { const t = id.slice(6); if (!S.iap.decor.includes(t)) S.iap.decor.push(t); S.theme = t; applyTheme(); }
     else if (p.once) S.iap[id] = true;
@@ -711,6 +728,7 @@
     if (id === 'pack_harbor') D.DISHES.filter((d) => d.premium).forEach((d) => (S.owned[d.id] = 1));
     save();
     if (!silent && (id === 'pack_fry' || id === 'pack_harbor')) toast('新食譜已加入！開店前會先教你怎麼煮', 2400);
+    return true;
   }
 
   // ---------- 場地 / 任務 / 菜單 / 說明 ----------
