@@ -6,7 +6,7 @@ const VW = +(process.env.VW || 390), VH = +(process.env.VH || 664);
 const assert = (c, m) => { if (!c) { console.error('FAIL', m); throw new Error(m); } };
 
 (async () => {
-  const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+  const b = await chromium.launch({ executablePath: require('./chrome_path'), args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const ctx = await b.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
   const p = await ctx.newPage();
   const errs = [];

@@ -1,6 +1,6 @@
 /* 台式熱炒王 v3 — 木頭招牌 + 紅燈籠風格 + 書法標題 */
 /* 書法字：Yuji Boku 子集（SIL OFL 1.1，見 assets/fonts/OFL.txt、README.txt），現在只給鑊氣印章。首頁招牌、「開店！」、結算等級與結算招牌是十六島預先畫好的圖片 */
-@font-face { font-family: "NMBrush"; src: url(../assets/fonts/nmbrush.woff?v=635) format("woff"); font-display: swap; }
+@font-face { font-family: "NMBrush"; src: url(../assets/fonts/nmbrush.woff?v=636) format("woff"); font-display: swap; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #1a0d08; color: #fff3dc;
   font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif; user-select: none; -webkit-user-select: none; touch-action: none; }
@@ -520,3 +520,16 @@ body[data-theme="neon"] .screen:not(#scr-title), body[data-theme="retro"] .scree
   -webkit-mask-image: -webkit-radial-gradient(circle, #fff, #fff); mask-image: radial-gradient(circle, #fff, #fff);
 }
 .scroll { flex: 1 1 auto; min-height: 0; overscroll-behavior: contain; -webkit-overflow-scrolling: auto; }
+
+/* v6.4 存檔備份（匯出／匯入） */
+.save-text { display: block; width: 100%; box-sizing: border-box; margin: 8px 0 0; padding: 8px 10px; border: 2px solid var(--blue); border-radius: 8px; background: rgba(255,255,255,.85); color: var(--ink); font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace; word-break: break-all; resize: none; -webkit-user-select: text; user-select: text; touch-action: pan-y; }
+.save-text:focus { outline: 0; border-color: var(--red); }
+.save-err { min-height: 18px; margin-top: 6px; color: var(--red); font-size: 13px; text-align: center; }
+
+#resource-error { width: min(86vw, 370px); color: #fff3d6; background: #371e13; border: 2px solid #d99842; border-radius: 18px; padding: 22px; text-align: center; }
+#resource-error::backdrop { background: #100902bc; }
+#resource-error h3 { margin: 0; color: #ffd166; }
+#resource-error p { line-height: 1.6; }
+#resource-error button { margin-top: 8px; width: 100%; }
+#retry-game[hidden] { display: none; }
+#btn-start:has(+ #retry-game:not([hidden])) { display: none; }

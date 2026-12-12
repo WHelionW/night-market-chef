@@ -12,7 +12,7 @@ fs.mkdirSync(OUT, { recursive: true });
 const VESSEL_TEX = { plate: 'plate', bowl: 'vessel_bowl', steamer: 'vessel_steamer', claypot: 'vessel_claypot' };
 
 (async () => {
-  const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+  const b = await chromium.launch({ executablePath: require('./chrome_path'), args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
   const p = await ctx.newPage();
   const pageErrors = []; const cons = [];

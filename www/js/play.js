@@ -283,6 +283,11 @@
       gr.fillRoundedRect(22, 4, 18, 40, 9);
       gr.generateTexture('hand', 66, 86); gr.destroy();
       ensureCrateSoda(this);
+      const missing = this._first.filter(k => !NMPlay.hasTex(k));
+      if (missing.length) {
+        NMPlay.assetFailure(missing);
+        return;
+      }
       const done = () => { NMPlay.ready = true; NMPlay.onReady && NMPlay.onReady(); if (NMPlay.startBgLoad) NMPlay.startBgLoad(this._first || []); };
       if (document.fonts && document.fonts.load) Promise.race([document.fonts.load('40px NMBrush'), new Promise((r) => setTimeout(r, 1500))]).then(done, done);
       else done();
@@ -1834,7 +1839,7 @@
       // v5 炒飯：白飯在鍋裡 → 加料；v6 功夫菜：主料在鍋裡 → 再加 1～3 樣料
       if (w.food && ((w.food.ing === 'rice' && !have.length && D.RICE_ADD.includes(k)) || D.isAddFor(this.cfg.menu, w.food.ing, have, k))) {
         have.push(k); w.food.adds = have; w.food.add = have[0];
-        if (have.length > 1 || w.food.ing !== 'rice') { const k2 = w.food.ing === 'rice' && have.length === 2 ? 2 : 1; w.food.p = Math.max(0, w.food.p - 0.1); w.food.pEnd += 0.15 * k2; w.food.pBurn += 0.3 * k2; }   // 炒飯第一樣料當時不知道是功夫菜，第二樣料時補回   // v6 功夫菜：加料鍋溫降一點、完美區間拉長
+        if (have.length > 1 || w.food.ing !== 'rice') { const k2 = w.food.ing === 'rice' && have.length === 2 ? 2 : 1; w.food.p = Math.max(0, w.food.p - 0.14); w.food.pEnd += 0.32 * k2; w.food.pBurn += 0.5 * k2; }   // 炒飯第一樣料當時不知道是功夫菜，第二樣料時補回   // v6 功夫菜：加料鍋溫降一點、完美區間拉長
         const n = have.length - 1, ic = this.add.image((26 - 34 * n) * w.sz, (-18 + 10 * n) * w.sz, `${k}_ok`); ic.setScale((70 * w.sz) / ic.width); w.foodLayer.add(ic); w.food.addImg = ic;
         Sfx.drop(); this.oil.explode(8, w.x, w.y - 10); this.markHint('drag');
         this.dirtyRecipe = true;
@@ -1861,7 +1866,18 @@
       if (!w.food || w.burnt) { this.say(w.burnt ? '燒焦了，倒掉吧' : '先放食材再調味', w.x, w.y - 90); return false; }
       if (w.food.season && (w.food.season2 || w.food.season === s || !D.canSeason2(this.cfg.menu, w.food.ing, [w.food.season], s))) { this.say('已經調味過了', w.x, w.y - 90); return false; }
       const second = !!w.food.season;
-      if (second) { w.food.season2 = s; w.food.p = Math.max(0, w.food.p - 0.08); w.food.pEnd += 0.12; w.food.pBurn += 0.25; } else w.food.season = s;   // v6 第二樣調味：一樣降溫、拉長完美區間
+      if (second) {
+        w.food.season2 = s;
+        w.food.p = Math.max(0, w.food.p - 0.12);
+        w.food.pEnd += 0.28; w.food.pBurn += 0.45;
+      } else {
+        w.food.season = s;
+        // 已加配料的功夫菜另給調味時間，單一配料的普通炒飯維持原判定。
+        if ((w.food.adds || []).length > (w.food.ing === 'rice' ? 1 : 0)) {
+          w.food.p = Math.max(0, w.food.p - 0.08);
+          w.food.pEnd += 0.18; w.food.pBurn += 0.3;
+        }
+      }
       const ic = this.add.image((second ? -30 : 32) * w.sz, (second ? 16 : -10) * w.sz, s);
       ic.setScale((58 * w.sz) / ic.width); w.foodLayer.add(ic);
       w.sIcons = (w.sIcons || []).concat(ic); w.sIcon = ic;
@@ -4305,6 +4321,11 @@
       const t = NMPlay.game && NMPlay.game.textures;
       return !!(k && t && t.exists(k) && t.get(k) && t.get(k).key !== '__MISSING');
     },
+    assetFailure(missing, retry) {
+      console.warn('[nm] 缺少必要貼圖', missing);
+      if (window.NMGame) NMGame.renderHome();
+      window.nmResourceError(retry);
+    },
     ensure(keys) {
       const list = [...new Set([].concat(keys || []).filter((k) => k && !NMPlay.hasTex(k)))];
       if (!list.length) return Promise.resolve();
@@ -4355,7 +4376,16 @@
       };
       const S = window.NMGame && NMGame.S;
       const need = keysForCfg(cfg, S, { lean: false });
-      NMPlay.ensure(need).then(go);
+      const attempt = () => {
+        NMPlay.wake();
+        NMPlay.ensure(need).then(() => {
+          const missing = need.filter(k => !NMPlay.hasTex(k));
+          if (missing.length) return NMPlay.assetFailure(missing, retry);
+          go();
+        }).catch(e => { console.warn(e); NMPlay.assetFailure(need, retry); });
+      };
+      const retry = () => { NMGame.showPlay(); attempt(); };
+      attempt();
     },
     pause() { const s = NMPlay.scene(); if (s && s.cancelDrag) s.cancelDrag(true); if (s && s.sys.isActive()) { s.paused = true; NMPlay.game.scene.pause('Play'); s.allUnits && s.allUnits().forEach((u) => u.snd.set(0)); } NMPlay.sleep(); },
     resume() { NMPlay.wake(); const s = NMPlay.scene(); if (s) { s.paused = false; NMPlay.game.scene.resume('Play'); } },
