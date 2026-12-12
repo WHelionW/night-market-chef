@@ -1,8 +1,8 @@
 /* 台式熱炒王 service worker：靜態素材 cache-first；同一快取版本的程式與素材一起啟用。
  * 改 VER 讓新版本上線後舊快取被清掉。Capacitor 原生 App 不會註冊本檔。
  * 版本號（VER、AV、index.html 的 ?v=、NM.ASSET_V）每次改遊戲都要一起加一；tests/version_sync.js 會檢查。 */
-const VER = 'nmchef-v6-4-0';
-const AV = '640';   // 素材版本（＝index.html 的 ?v= ＝ NM.ASSET_V）
+const VER = 'nmchef-v6-5-0';
+const AV = '650';   // 素材版本（＝index.html 的 ?v= ＝ NM.ASSET_V）
 // 1) 開機到首頁一定要有的檔案（網址必須跟 index.html／css 實際請求的一模一樣，包含 ?v=，離線時才對得到快取）
 const SHELL = [
   './', './index.html', './css/style.css?v=' + AV,

@@ -465,7 +465,7 @@
   NM.plateSlots = up => Math.min(NM.PLATE_SLOTS_MAX, 2 + (up.plates || 0) + (up.porcelain || 0));
   NM.UPGRADES.plates.capReq = (lv, s) => NM.plateSlots(s.up) >= NM.PLATE_SLOTS_MAX ? '出菜盤已達上限' : '';
   // 炒鍋火力列：鍋子正下方獨立一條（h 高、gap 和翻鍋區的空隙、pad 觸控區多出的邊、每格寬 segMin～segMax）
-  NM.ASSET_V = '640'; // 素材快取版本：換圖時加一，iPhone Safari 才不會拿到舊圖
+  NM.ASSET_V = '650'; // 素材快取版本：換圖時加一，iPhone Safari 才不會拿到舊圖
   NM.HEAT_STRIP = { h: 60, gap: 10, pad: 14, segMin: 60, segMax: 104 };
   const uniq = (a) => [...new Set(a)];
   // 某分頁需要的食材格：[{ kind: 'oil'|'ing'|'season', k }]（每樣只出現一次）
@@ -629,6 +629,7 @@
     for (const k in NM.RATING.weights) score += part[k] * NM.RATING.weights[k];
     score = Math.max(0, Math.round(score) - (st.wasteScore || 0) - (st.wrongScore || 0));
     // 有損耗時當天最高 A（不在畫面上寫成禁止，而是用小提示鼓勵下次少丟一點）
+    if (!st.served) score = 0;
     let grade = NM.RATING.grades.find((g) => score >= g.min);
     // v6：S 要「零損耗＋平均上菜時間＋最高連擊」都達標，店面越高級越嚴（NM.S_RULE）
     const SR = NM.S_RULE ? NM.S_RULE[Math.max(0, Math.min(NM.S_RULE.length - 1, loc || 0))] : null;

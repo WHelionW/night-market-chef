@@ -11,7 +11,7 @@ const SUITES = [
   ...['balance','economy','tray_audit','sw_failure'].map(name => ({name, file: name + '.js', level: 'quick'})),
   { name: 'static_check', file: 'static_check.js', level: 'quick' },
   { name: 'version_sync', file: 'version_sync.js', level: 'quick' },
-  ...['planner','guards','v534_migrate','premium_iap','v6auntie_wash','asset_retry','hakka_modes','kungfu_window'].map(name => ({name, file: name + '.js', level: 'ci', browser: true})),
+  ...['ui650','harbor_layout','planner','guards','v534_migrate','premium_iap','v6auntie_wash','asset_retry','hakka_modes','kungfu_window'].map(name => ({name, file: name + '.js', level: 'ci', browser: true})),
   { name: 'save_safety', file: 'save_safety.js', level: 'ci', browser: true },
   { name: 'sw_offline', file: 'sw_offline.js', level: 'ci', browser: true },
   { name: 'v6cold_labels', file: 'v6cold_labels.js', level: 'full', browser: true },

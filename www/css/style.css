@@ -1,6 +1,6 @@
 /* 台式熱炒王 v3 — 木頭招牌 + 紅燈籠風格 + 書法標題 */
 /* 書法字：Yuji Boku 子集（SIL OFL 1.1，見 assets/fonts/OFL.txt、README.txt），現在只給鑊氣印章。首頁招牌、「開店！」、結算等級與結算招牌是十六島預先畫好的圖片 */
-@font-face { font-family: "NMBrush"; src: url(../assets/fonts/nmbrush.woff?v=640) format("woff"); font-display: swap; }
+@font-face { font-family: "NMBrush"; src: url(../assets/fonts/nmbrush.woff?v=650) format("woff"); font-display: swap; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #1a0d08; color: #fff3dc;
   font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif; user-select: none; -webkit-user-select: none; touch-action: none; }
@@ -542,3 +542,40 @@ body[data-theme="neon"] .screen:not(#scr-title), body[data-theme="retro"] .scree
 .plan-list button[aria-pressed=true]::after { content:'主打'; margin-left:auto; color:var(--red); font-weight:bold; }
 .plan-list button:disabled { opacity:0.55; }
 .plan-list small { display:block; }
+
+/* 熱炒店招牌、點菜單和營業帳單共用字級、框線及觸控尺寸 */
+:root { --seal:#a5261d; --tea:#235b49; --paper-warm:#fff6dc; --rule:#c9a26e; --unit:8px; --touch:44px; }
+#scr-title { overflow-y:auto; touch-action:pan-y; }
+#scr-title > :not(.title-bg) { flex-shrink:0; }
+.shop-sign,.find-row,.bill-grid { display:flex; gap:var(--unit); }
+.shop-sign button,.find-row > *, .bill-details summary { font:inherit; font-size:14px; font-weight:700; min-height:var(--touch); border:1px solid var(--rule); border-radius:8px; background:var(--paper-warm); color:var(--ink); padding:6px; }
+.shop-sign button { box-shadow:0 3px 0 #5c2418; }
+.shop-sign button:first-child { flex:1; color:var(--seal); }
+.shop-sign button:last-child { background:var(--tea); color:white; }
+#scr-title .title-bottom { gap:6px; padding-bottom:12px; }
+#scr-title .chef { height:min(18vh,190px); }
+@media (max-height:720px) {
+  #scr-title .logo-img {width:min(50vw,196px)}
+  #scr-title .chef { height:11vh; }
+  #scr-title .btn-open img { width:min(38vw,152px); }
+}
+.find-row { position:sticky; top:0; z-index:4; padding:8px 0; background:var(--cream,#f7efdc); }
+.find-row > * { min-width:0; max-width:32%; }
+.find-row input { flex:1; max-width:none; font-size:16px; background:white; }
+.empty-find { padding:18px; text-align:center; }
+#scr-shop [hidden] { display:none!important; }
+.bill-grid { padding:10px 0; margin:8px 0; border-block:1px dashed var(--rule); }
+.bill-grid div { flex:1; font-size:13px; }
+.bill-grid b { display:block; color:var(--seal); font-size:20px; }
+.bill-details summary { margin:10px 0; color:var(--tea); cursor:pointer; }
+.result:has(.bill-grid) .sign img { max-height:56px; width:auto; }
+.result:has(.bill-grid) .grade img { height:44px; }
+.suggestion { min-height:var(--touch); }
+#scr-shop .tabs { flex:none; overflow-x:auto; overflow-y:hidden; touch-action:pan-x; }
+#scr-shop .tabs button { white-space:nowrap; flex:0 0 auto; padding:0 14px; min-height:var(--touch); }
+@media(max-height:720px){
+  #scr-title .chef {height:15vh;}
+  .result:has(.bill-grid) .sign, .result:has(.bill-grid) .grade-txt {display:none}
+  .result:has(.bill-grid) .stars {margin:2px auto;}
+}
+@media(prefers-reduced-motion:reduce){ .chef, .btn-open {animation:none;} }
