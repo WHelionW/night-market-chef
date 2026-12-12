@@ -17,7 +17,7 @@ const section = (s) => console.log('▶ ' + s);
   p.on('pageerror', (e) => errs.push(e.message));
   const boot = async () => { await p.goto(URL); await p.waitForFunction(() => window.NMGame && NMGame.S && document.querySelector('#scr-title.active')); };
   const reloadWith = async (store) => {   // store: { key: value|null }
-    await p.goto(URL); await p.evaluate((st) => { localStorage.clear(); for (const k in st) if (st[k] !== null) localStorage.setItem(k, st[k]); }, store);
+    await boot(); await p.evaluate((st) => { localStorage.clear(); for (const k in st) if (st[k] !== null) localStorage.setItem(k, st[k]); }, store);
     await p.reload(); await p.waitForFunction(() => window.NMGame && NMGame.S && document.querySelector('#scr-title.active'));
   };
   const toastText = () => p.evaluate(() => { const t = document.getElementById('toast'); return { show: t.classList.contains('show'), text: t.textContent }; });

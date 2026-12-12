@@ -1,6 +1,6 @@
 {
   "name": "night-market-chef",
-  "version": "6.5.0",
+  "version": "6.6.0",
   "description": "台式熱炒王 — 原創夜市熱炒時間管理遊戲（HTML5 + Capacitor）",
   "private": true,
   "scripts": {
@@ -14,10 +14,13 @@
     "test:ci": "node tests/run_suite.js ci"
   },
   "dependencies": {
+    "@capacitor-community/admob": "^8.5.1",
     "@capacitor/android": "^8.6.3",
     "@capacitor/cli": "^8.6.3",
     "@capacitor/core": "^8.6.3",
-    "@capacitor/ios": "^8.6.3"
+    "@capacitor/ios": "^8.6.3",
+    "@capacitor/preferences": "^8.0.1",
+    "@revenuecat/purchases-capacitor": "^15.2.0"
   },
   "devDependencies": {
     "playwright-core": "^1.62.1"
