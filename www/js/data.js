@@ -236,7 +236,7 @@
   NM.CHAIRS = ['塑膠凳', '木椅', '靠背椅', '沙發座'];
   NM.CHAIR_FX = { pat: 0.06, tip: 0.02 };                 // 每級：耐心 +6%、小費 +2%
   NM.TABLE_N_CAP = [4, 4, 5, 5, 5, 5];                    // 各店面最多幾張桌（路邊攤／夜市 4、熱炒店以上 5）
-  // v5 幫手：清潔阿姨（1 級只收桌；2 級起也收錢、小費 +5%→+10%）、外場幫手（1 級起收錢＋送菜、小費 +10%→+20%）
+  // v5 幫手：清潔阿姨（1 級收桌、洗碗；2 級起也收錢、小費 +5%→+10%）、外場幫手（1 級起收錢＋送菜、小費 +10%→+20%）
   NM.HELPER_TIP = { helper: [0, 0, 0.05, 0.10], waiter: [0, 0.10, 0.15, 0.20], cap: 0.25 };
   NM.helperTip = (up) => Math.min(NM.HELPER_TIP.cap, NM.HELPER_TIP.helper[up.helper || 0] + NM.HELPER_TIP.waiter[up.waiter || 0]);
 
@@ -458,7 +458,7 @@
   // 出菜檯盤子：最多 4 個、永遠單排（升級加總超過 4 仍只顯示 4 格；瓷盤升級的小費加成照給）
   NM.PLATE_SLOTS_MAX = 4;
   // 炒鍋火力列：鍋子正下方獨立一條（h 高、gap 和翻鍋區的空隙、pad 觸控區多出的邊、每格寬 segMin～segMax）
-  NM.ASSET_V = '634'; // 素材快取版本：換圖時加一，iPhone Safari 才不會拿到舊圖
+  NM.ASSET_V = '635'; // 素材快取版本：換圖時加一，iPhone Safari 才不會拿到舊圖
   NM.HEAT_STRIP = { h: 60, gap: 10, pad: 14, segMin: 60, segMax: 104 };
   const uniq = (a) => [...new Set(a)];
   // 某分頁需要的食材格：[{ kind: 'oil'|'ing'|'season', k }]（每樣只出現一次）
