@@ -38,6 +38,8 @@
       if (this.mode === 'day' && this.cfg.event && this.cfg.event.tipAdd) mult *= 1 + this.cfg.event.tipAdd;
       // 照點單順序：最早入座、還沒上齊的那一桌是「下一桌」
       if (inOrder && this.mode === 'day') { mult *= 1.1; st.inOrder++; tags.push('照順序'); }
+      const wait = st.time - Math.max(party.seatT, party.lastServeT || 0);
+      if (D.technique(dish, wait)) st.technique = (st.technique || 0) + 1;
       st.waitSum += st.time - Math.max(party.seatT, party.lastServeT || 0); st.waitN++; party.lastServeT = st.time;
       if (!dish.beer) st.food++;
       // 每上一道菜，這桌耐心回補 35%
@@ -126,19 +128,15 @@
     setupSchedule() {
       this.schedule = [];
       if (this.mode !== 'day') return;
-      const cfg = this.cfg, C = D.curve;
-      const n = Math.max(3, Math.round(C.parties(cfg.day) * (cfg.rateMul || cfg.loc.rate || 1)));
-      const span = this.st.len - 45;
-      for (let i = 0; i < n; i++) this.schedule.push(i === 0 ? 0.4 : (i / n) * span * rnd(0.85, 1.12) + 2);
-      this.schedule.sort((a, b) => a - b);
-      // 前幾天客人間隔拉開，不要一次湧進來
-      const gap = Math.max(6, 15 - cfg.day);
-      for (let i = 1; i < this.schedule.length; i++) this.schedule[i] = Math.max(this.schedule[i], this.schedule[i - 1] + gap);
-      this.st.totalParties = n;
+      const cfg = this.cfg;
+      const plan = D.arrivalPlan(cfg.day, cfg.rateMul || cfg.loc.rate || 1, this.st.len);
+      this.schedule = plan.times;
+      this.arrivalGap = plan.gap;
+      this.st.totalParties = this.schedule.length;
     }
     // v6：客人比較常點你拿手的菜（熟練度星星越多越常點）；功夫菜少一點
     pickFood(foods) {
-      const M = this.cfg.mastery || {}, w = foods.map((k) => (1 + D.MASTERY.orderW * (M[k] || 0)) * (D.DISH[k].kungfu ? 0.7 : 1));
+      const M = this.cfg.mastery || {}, w = foods.map((k) => (1 + D.MASTERY.orderW * (M[k] || 0)) * (D.DISH[k].kungfu ? 0.7 : 1) * (this.cfg.featured?.includes(k) ? 2 : 1));
       let r = Math.random() * w.reduce((a, b) => a + b, 0);
       for (let i = 0; i < foods.length; i++) { r -= w[i]; if (r <= 0) return foods[i]; }
       return foods[foods.length - 1];
@@ -599,6 +597,7 @@
       this.time.delayedCall(210, () => this.layoutTickets());
     }
     startEating(p) {
+      this.st.completed = (this.st.completed || 0) + 1;
       p.state = 'eat'; this.setFace(p, 'h');
       this.dropTicket(p);
       const dur = this.mode === 'day' ? 2200 + 350 * p.order.length : 1300;

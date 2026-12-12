@@ -198,11 +198,11 @@
   // bg 背景圖、rate 客人量倍率、price 售價倍率、dishLoc＝需要這一級以上才能學的菜
   NM.LOCS = [
     { id: 'street', name: '路邊攤',       cost: 0,       rank: 0, price: 1.0,  rate: 1.0,  tm: 1.0,  bg: 'bg_stall',  tint: 0xffffff, desc: '三張破桌子，夢想從這裡開始。' },
-    { id: 'market', name: '夜市攤位',     cost: 15000,   rank: 1, price: 1.2,  rate: 1.12, tm: 1.2,  bg: 'bg_market', tint: 0xffffff, desc: '人潮洶湧的夜市黃金攤位，客人更多。' },
-    { id: 'rechao', name: '熱炒店',       cost: 45000,   rank: 3, price: 1.45, rate: 1.25, tm: 1.45, bg: 'bg_rechao', tint: 0xffffff, desc: '啤酒配熱炒，下班人潮擠滿整間店。' },
-    { id: 'harbor', name: '海產餐廳',     cost: 100000,  rank: 4, price: 1.8,  rate: 1.38, tm: 1.8,  bg: 'bg_harbor', tint: 0xffffff, desc: '面海的海產餐廳，可以賣螃蟹、龍蝦！' },
-    { id: 'chain',  name: '連鎖分店',     cost: 220000,  rank: 5, price: 2.1,  rate: 1.5,  tm: 2.1,  bg: 'bg_chain',  tint: 0xffffff, desc: '開分店了！明亮的品牌門市、開放式廚房，整天客滿。' },
-    { id: 'hotel',  name: '飯店中餐廳',   cost: 450000,  rank: 5, price: 2.6,  rate: 1.6,  tm: 2.6,  bg: 'bg_hotel',  tint: 0xffffff, desc: '五星飯店的中餐廳：水晶燈、圓桌白桌巾，大客戶出手最闊綽。' },
+    { id: 'market', name: '夜市攤位',     cost: 9500,   rank: 1, price: 1.2,  rate: 1.12, tm: 1.2,  bg: 'bg_market', tint: 0xffffff, desc: '人潮洶湧的夜市黃金攤位，客人更多。' },
+    { id: 'rechao', name: '熱炒店',       cost: 38000,   rank: 3, price: 1.45, rate: 1.25, tm: 1.45, bg: 'bg_rechao', tint: 0xffffff, desc: '啤酒配熱炒，下班人潮擠滿整間店。' },
+    { id: 'harbor', name: '海產餐廳',     cost: 98000,  rank: 4, price: 1.8,  rate: 1.38, tm: 1.8,  bg: 'bg_harbor', tint: 0xffffff, desc: '面海的海產餐廳，可以賣螃蟹、龍蝦！' },
+    { id: 'chain',  name: '連鎖分店',     cost: 255000,  rank: 5, price: 2.1,  rate: 1.5,  tm: 2.1,  bg: 'bg_chain',  tint: 0xffffff, desc: '開分店了！明亮的品牌門市、開放式廚房，整天客滿。' },
+    { id: 'hotel',  name: '飯店中餐廳',   cost: 750000,  rank: 5, price: 2.6,  rate: 1.6,  tm: 2.6,  bg: 'bg_hotel',  tint: 0xffffff, desc: '五星飯店的中餐廳：水晶燈、圓桌白桌巾，大客戶出手最闊綽。' },
   ];
   // 高級菜要有對應的店面才賣得出去
   NM.DISH_LOC = { crab: 3, crab_chili: 3, lobster: 3, lobster_garlic: 3, s_crab: 3 };
@@ -296,7 +296,11 @@
   // v4 經濟：升級要存好幾天的錢（原價 ×1.6，四捨五入到 100）
   NM.UP_COST_MUL = 1.6;
   Object.values(NM.UPGRADES).forEach((u) => { const c = u.cost; u.cost = (lv) => Math.round((c(lv) * NM.UP_COST_MUL) / 100) * 100; });
-  NM.LOCS.forEach((l) => (l.cost = Math.round((l.cost * 1.4) / 1000) * 1000));
+  // 入門設備與第一級助手先降低門檻，進階設備維持原倍率。
+  for (const [id, first] of Object.entries({woks: 2800, fryer: 6000, helper: 13500, dishwasher: 6800})) {
+    const cost = NM.UPGRADES[id].cost;
+    NM.UPGRADES[id].cost = lv => lv === 0 ? first : cost(lv);
+  }
   NM.MARKETING.forEach((m) => (m.cost = Math.round(m.cost / 100) * 100));
 
   // 付費內購（價格由商店後台決定，這裡只是顯示文字）
@@ -325,6 +329,7 @@
   NM.LOGIN_REWARDS = [80, 100, 140, 180, 220, 280, 420];
 
   NM.ACH = [
+    { id: 'professional', name: '職人當家', desc: '職人挑戰中獲得 A 以上評價', coins: 1500, test: s => s.stats.proDays > 0 },
     { id: 'first',    name: '開張大吉', desc: '送出第一道菜',            coins: 100,  test: (s) => s.stats.served >= 1 },
     { id: 'serve100', name: '百道料理', desc: '累計出 100 道菜',         coins: 800,  test: (s) => s.stats.served >= 100 },
     { id: 'serve500', name: '五百道傳說', desc: '累計出 500 道菜',       coins: 3000, test: (s) => s.stats.served >= 500 },
@@ -460,7 +465,7 @@
   NM.plateSlots = up => Math.min(NM.PLATE_SLOTS_MAX, 2 + (up.plates || 0) + (up.porcelain || 0));
   NM.UPGRADES.plates.capReq = (lv, s) => NM.plateSlots(s.up) >= NM.PLATE_SLOTS_MAX ? '出菜盤已達上限' : '';
   // 炒鍋火力列：鍋子正下方獨立一條（h 高、gap 和翻鍋區的空隙、pad 觸控區多出的邊、每格寬 segMin～segMax）
-  NM.ASSET_V = '636'; // 素材快取版本：換圖時加一，iPhone Safari 才不會拿到舊圖
+  NM.ASSET_V = '640'; // 素材快取版本：換圖時加一，iPhone Safari 才不會拿到舊圖
   NM.HEAT_STRIP = { h: 60, gap: 10, pad: 14, segMin: 60, segMax: 104 };
   const uniq = (a) => [...new Set(a)];
   // 某分頁需要的食材格：[{ kind: 'oil'|'ing'|'season', k }]（每樣只出現一次）
@@ -494,7 +499,8 @@
       const M = (o && o.mastery) || {}, newest = o.newest && menu.includes(o.newest) ? o.newest : null;
       const sc = (k) => (NM.priceOf ? NM.priceOf(k, M) : NM.DISH[k].price) * (1 + 0.1 * (M[k] || 0)) / (NM.dishSteps(NM.DISH[k]) + 3);
       const rest = menu.filter((k) => k !== newest).sort((a, b) => sc(b) - sc(a));
-      const keep = new Set((newest ? [newest] : []).concat(rest).slice(0, cap));
+      const featured = (o.featured || []).filter(k => menu.includes(k)).slice(0,3);
+      const keep = new Set([...new Set([...featured, ...(newest ? [newest] : []), ...rest])].slice(0, cap));
       menu = menu.filter((k) => keep.has(k));
     }
     if (learned.includes('beer')) menu.push('beer');
@@ -515,8 +521,38 @@
 
   // ---------- 每日評價（沒有過關門檻：每天一定結束、一定前進；表現越好小費／獎勵越多） ----------
   // 各項 0～1 分 × 權重 = 0～100 分
+  NM.MODES = {
+    relaxed: {name:'輕鬆營業', patience:1.35, window:1.25},
+    standard: {name:'標準營業', patience:1, window:1},
+    pro: {name:'職人挑戰', patience:0.82, window:0.82}
+  };
+  // 預留末桌 24 秒，排隊塞車只順延到店，不將遲到的組別重新插隊。
+  NM.arrivalPlan = (day, rate, length = NM.DAY_LEN, rng = Math.random) => {
+    const first = 0.4, gap = Math.max(6, 15 - day), last = length - 24;
+    const capacity = Math.max(0, 1 + Math.floor((last - first) / gap));
+    const count = Math.min(capacity, Math.max(3, Math.round(NM.curve.parties(day) * rate)));
+    const times = [];
+    for (let i = 0; i < count; i++) {
+      const target = i / count * (length - 45) * (0.85 + 0.27 * rng()) + 2;
+      times.push(i ? Math.min(last - (count - i - 1) * gap, Math.max(times[i-1] + gap, target)) : first);
+    }
+    return {times, gap, capacity};
+  };
+  NM.flow = st => ({
+    planned: st.totalParties, arrived: st.parties, served: st.completed || 0,
+    lost: st.lost, pending: st.totalParties - st.parties,
+    unfinished: st.parties - (st.completed || 0) - st.lost
+  });
+  NM.technique = (dish, wait) => {
+    const d = NM.DISH[dish.key];
+    if (d.beer) return d.tap ? dish.draft === 'perfect' : wait <= 12;
+    if (d.station === 'wok') return !!dish.wokhei || (dish.q === '完美' && dish.tosses >= (NM.ING[d.ing].toss || 2));
+    if (d.station === 'fryer') return dish.q === '完美' && !dish.greasy;
+    if (d.station === 'cold') return dish.q === '完美' && wait <= 20;
+    return dish.q === '完美';
+  };
   NM.RATING = {
-    weights: { service: 30, wait: 20, calm: 15, clean: 15, wokhei: 10, noburn: 10 },
+    weights: { service: 30, wait: 20, calm: 15, clean: 15, technique: 10, noburn: 10 },
     grades: [
       { g: 'S', min: 90, stars: 3, tip: 0.12, xp: 30, text: '完美服務！' },
       { g: 'A', min: 75, stars: 3, tip: 0.09, xp: 22, text: '客人讚不絕口' },
@@ -586,7 +622,7 @@
       wait: c01(1 - (avgWait - 20) / 50),          // 平均每道 20 秒內上桌＝滿分，70 秒＝0
       calm: c01(1 - 0.25 * st.lost),               // 氣走 1 組扣 25%
       clean: c01(1 - (avgDirty - 6) / 24),         // 髒桌平均 6 秒內收好＝滿分
-      wokhei: st.food ? c01(st.wokhei / Math.max(1, st.food * 0.3)) : 0,
+      technique: st.served ? c01((st.technique ?? st.wokhei ?? 0) / Math.max(1, st.served * 0.6)) : 0,
       noburn: c01(1 - 0.2 * st.burnt),
     };
     let score = 0;
@@ -646,7 +682,7 @@
     if (part.wait < 0.75) add(1 - part.wait, `有客人等太久（平均 ${x.avgWait} 秒），可以先出快的菜`);
     if (part.clean < 0.75) add(0.9 - part.clean, '桌子髒比較久，客人走了記得點一下收桌');
     if (part.service < 0.85 && st.ordered > 2) add(1 - part.service, '還有菜沒送到，從最左邊那張點單開始做');
-    if (part.wokhei < 0.5 && st.food > 4) add(0.35, '大火多翻幾下，有機會拿到鑊氣小費');
+    if (part.technique < 0.5 && st.food > 4) add(0.35, '注意各料理台的火候、調味與出餐速度');
     // 依「每道菜的失誤」給具體建議：哪一道最常燒焦／火候不完美／送錯
     const mist = st.mist || {}, nm = (k) => (NM.DISH[k] ? NM.DISH[k].name : '');
     const worst = (kind) => Object.keys(mist).filter((k) => nm(k) && mist[k][kind]).sort((a, b) => mist[b][kind] - mist[a][kind])[0];

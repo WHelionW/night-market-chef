@@ -1,6 +1,6 @@
 /* 台式熱炒王 v3 — 木頭招牌 + 紅燈籠風格 + 書法標題 */
 /* 書法字：Yuji Boku 子集（SIL OFL 1.1，見 assets/fonts/OFL.txt、README.txt），現在只給鑊氣印章。首頁招牌、「開店！」、結算等級與結算招牌是十六島預先畫好的圖片 */
-@font-face { font-family: "NMBrush"; src: url(../assets/fonts/nmbrush.woff?v=636) format("woff"); font-display: swap; }
+@font-face { font-family: "NMBrush"; src: url(../assets/fonts/nmbrush.woff?v=640) format("woff"); font-display: swap; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #1a0d08; color: #fff3dc;
   font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif; user-select: none; -webkit-user-select: none; touch-action: none; }
@@ -533,3 +533,12 @@ body[data-theme="neon"] .screen:not(#scr-title), body[data-theme="retro"] .scree
 #resource-error button { margin-top: 8px; width: 100%; }
 #retry-game[hidden] { display: none; }
 #btn-start:has(+ #retry-game:not([hidden])) { display: none; }
+
+#plan-menu { min-height: 38px; margin-bottom: 6px; }
+#difficulty { font: inherit; color: var(--ink); padding: 8px; background: #fff6dc; border: 1px solid #935125; border-radius: 8px; }
+.plan-list { display:grid; gap:6px; margin:10px 0; }
+.plan-list button { display:flex; align-items:center; gap:12px; border:2px solid #e7c491; background:#fff6dc; color:var(--ink); padding:6px; font:inherit; text-align:left; border-radius:12px; }
+.plan-list button[aria-pressed=true] { border-color:var(--red); background:#ffe1a4; }
+.plan-list button[aria-pressed=true]::after { content:'主打'; margin-left:auto; color:var(--red); font-weight:bold; }
+.plan-list button:disabled { opacity:0.55; }
+.plan-list small { display:block; }
