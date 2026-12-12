@@ -42,6 +42,12 @@ const ver = (sw.match(/const VER\s*=\s*'([^']+)'/) || [])[1];
 if (!/^nmchef-v\d+(-\d+)+$/.test(ver || '')) fail('sw.js VER 格式不對：' + ver);
 else { const parts = ver.replace('nmchef-v', '').split('-'); if (parts.every((x) => x.length === 1) && parts.join('') !== swAv) fail(`sw.js VER ${ver} 與 AV ${swAv} 對不上`); }
 
+const appVersion = require('../package.json').version;
+if (appVersion.replaceAll('.', '') !== av) fail('package.json 版號與素材不一致');
+if (!read(path.join(ROOT,'android/app/build.gradle')).includes('versionName "'+appVersion+'"')) fail('Android 版號不同');
+const ios = read(path.join(ROOT,'ios/App/App.xcodeproj/project.pbxproj')).match(/MARKETING_VERSION = [\d.]+;/g);
+if (!ios || ios.some(s=>s!=='MARKETING_VERSION = '+appVersion+';')) fail('iOS 版號不同');
+
 // 3) 預先快取清單
 let cfg = null;
 try {

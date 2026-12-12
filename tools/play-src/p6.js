@@ -57,7 +57,11 @@
           }
           if (p.state !== 'wait' || !day) return;
           const t = this.tables[p.t];
-          p.pat -= dt * (cfg.patDrain || 1) * (t.spill ? 1.5 : 1);
+          p.pat -= cfg.banquet ? dt : dt * (cfg.patDrain || 1) * (t.spill ? 1.5 : 1);
+          if (p.courseTag) {
+            const label = '第' + (p.got.indexOf(false) + 1) + '道 · ' + Math.max(0, Math.ceil(p.pat)) + '秒';
+            if (p.courseTag.text !== label) p.courseTag.setText(label);
+          }
           const r = p.pat / p.patMax;
           p.bar.width = Math.max(0, p.barW * r);
           p.bar.fillColor = r > 0.5 ? 0x4ade80 : r > 0.25 ? 0xfacc15 : 0xef4444;
@@ -179,7 +183,10 @@
     closeDay(msg) {
       const st = this.st; if (st.over) return; st.over = true; this.clearHint();
       Sfx.bell(); this.banner(msg, '#ffd166');
-      [...this.parties].forEach((p) => { if (p.state === 'wait' || p.state === 'browse') this.partyLeave(p, false); });
+      // 打烊後不再倒數用餐時間，先把已上齊但未離席的帳單移到桌上。
+      [...this.parties].forEach(p => {
+        if (['wait','browse','eat'].includes(p.state)) this.partyLeave(p, false);
+      });
       [...this.queue].forEach((p) => this.partyLeave(p, false)); this.queue = [];
       this.time.delayedCall(900, () => this.collectAll());
       this.time.delayedCall(1700, () => {
@@ -187,10 +194,10 @@
         this.allUnits().forEach((u) => u.snd.set(0));
         Sfx.ambience(false);
         const rating = D.rate(st, this.cfg.locIdx || 0);
-        this.cb.onEnd && this.cb.onEnd({ rating, seconds: Math.min(st.time, st.len), flow: D.flow(st), technique: st.technique || 0, ordered: st.ordered, food: st.food, inOrder: st.inOrder, pets: st.pets, avgWait: rating.avgWait, earned: st.earned, served: st.served, perfect: st.perfect, burnt: st.burnt, lost: st.lost, xp: st.xp, maxCombo: st.maxCombo, beer: st.beer, season: st.season, tosses: st.tosses, wokhei: st.wokhei, clean: st.clean, fried: st.fried, group6: st.group6, parties: st.totalParties, early: st.time < st.len, dishStats: st.dishStats || {}, mist: st.mist || {}, tipIn: st.tipIn || 0, wrongN: st.wrongN || 0, regVisits: st.regVisits || [], waste: st.waste || 0, wasteN: st.wasteN || 0, wasteScore: st.wasteScore || 0, toasts: st.toasts || 0, draftPerfect: st.draftPerfect || 0, washed: st.washed || 0, noPlate: st.noPlate || 0 });
+        this.cb.onEnd && this.cb.onEnd({ rating, storyDone: !!st.storyDone, seconds: Math.min(st.time, st.len), flow: D.flow(st), technique: st.technique || 0, ordered: st.ordered, food: st.food, inOrder: st.inOrder, pets: st.pets, avgWait: rating.avgWait, earned: st.earned, served: st.served, perfect: st.perfect, burnt: st.burnt, lost: st.lost, xp: st.xp, maxCombo: st.maxCombo, beer: st.beer, season: st.season, tosses: st.tosses, wokhei: st.wokhei, clean: st.clean, fried: st.fried, group6: st.group6, parties: st.totalParties, early: st.time < st.len, dishStats: st.dishStats || {}, mist: st.mist || {}, tipIn: st.tipIn || 0, wrongN: st.wrongN || 0, regVisits: st.regVisits || [], waste: st.waste || 0, wasteN: st.wasteN || 0, wasteScore: st.wasteScore || 0, toasts: st.toasts || 0, draftPerfect: st.draftPerfect || 0, washed: st.washed || 0, noPlate: st.noPlate || 0 });
       });
     }
-    refillPatience() { this.parties.forEach((p) => { if (p.state === 'wait') p.pat = p.patMax; }); this.queue.forEach((p) => (p.qPat = D.curve.queuePatience)); this.floatTxt('客人耐心回滿！', W / 2, this.L.stallBot - 120, '#4ade80', 32); Sfx.cheers(); }
+    refillPatience() { if (this.cfg.banquet) return; this.parties.forEach((p) => { if (p.state === 'wait') p.pat = p.patMax; }); this.queue.forEach((p) => (p.qPat = D.curve.queuePatience)); this.floatTxt('客人耐心回滿！', W / 2, this.L.stallBot - 120, '#4ade80', 32); Sfx.cheers(); }
   }
 
   // ===================== 對外介面 =====================

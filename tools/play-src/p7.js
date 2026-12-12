@@ -51,7 +51,14 @@
     // 還沒上、也還沒人在做的菜
     pendingDish(allow) {
       const want = {};
-      this.parties.forEach((p) => { if (p.state !== 'wait') return; p.order.forEach((o, i) => { if (!p.got[i] && allow.includes(o)) want[o] = (want[o] || 0) + 1; }); });
+      this.parties.forEach(p => {
+        if (p.state !== 'wait') return;
+        // 辦桌只做每桌下一道，避免後續菜色先占滿盤位。
+        const next = p.got.indexOf(false);
+        p.order.forEach((o,i) => {
+          if ((!this.cfg.banquet || i === next) && !p.got[i] && allow.includes(o)) want[o] = (want[o] || 0) + 1;
+        });
+      });
       this.plates.forEach((q) => { if (q.dish && want[q.dish.key]) want[q.dish.key]--; });
       [this.U.cook, this.U.mach].forEach((c) => { if (c && c.key && want[c.key]) want[c.key]--; });
       this.woks.forEach((w) => { if (!w.npc && w.food) { const k = D.dishKey('wok', w.food.ing, w.food.season); if (want[k]) want[k]--; } });
@@ -67,14 +74,14 @@
         else this.tweens.add({ targets: c.im, scaleX: c.im.scaleX * 1.03, duration: 300, yoyo: true, repeat: -1 });
         return;
       }
-      c.t += dt; c.bar.width = 100 * Math.min(1, c.t / c.T) * (c.kind === 'mach' ? 0.72 : 1);
+      c.t += dt * (c.kind === 'cook' && this.cfg.specialties?.cook2 === 1 ? 1.2 : 1); c.bar.width = 100 * Math.min(1, c.t / c.T) * (c.kind === 'mach' ? 0.72 : 1);
       if (c.kind === 'cook' && c.t > c.T * 0.5) c.food.setTexture(`${D.DISH[c.key].ing}_ok`);
       if (c.t < c.T) return;
       const p = this.resolvePlate(); if (!p || p.dish) return; // 等空盤
       if (!this.havePlate(true)) return;   // v6：沒有乾淨餐具就等
       const d = D.DISH[c.key], r = Math.random();
       // 二廚：偶爾失手；料理機：穩定但普通。都沒有鍋氣
-      const q = c.kind === 'mach' ? '普通' : r < 0.5 ? '完美' : r < 0.8 ? '過熟' : '半熟';
+      const q = c.kind === 'mach' ? '普通' : r < (this.cfg.specialties?.cook2 === 2 ? .7 : .5) ? '完美' : r < 0.8 ? '過熟' : '半熟';
       this.putOnPlate(p, { key: c.key, ing: d.ing, season: d.season, q, tosses: 2, wokhei: false, img: D.dishImg(d), by: c.kind });
       this.floatTxt(c.kind === 'mach' ? '機器出菜' : q === '完美' ? '二廚出菜' : '二廚手滑…', p.x, p.y - 70, c.kind === 'mach' ? '#93c5fd' : '#fde68a', 22);
       c.key = null; this.tweens.killTweensOf(c.im); c.im.setAngle(0); if (c.food) c.food.setVisible(false); c.bar.width = 0;
@@ -98,14 +105,18 @@
       if (U.waiter && !U.waiterBusy) {
         U.waiterT -= dt;
         if (U.waiterT <= 0) {
-          U.waiterT = [4, 3.6, 3, 2.4][Math.min(3, cfg.waiter || 1)];
+          U.waiterT = [4, 3.6, 3, 2.4][Math.min(3, cfg.waiter || 1)] / (cfg.specialties?.waiter === 1 ? 1.25 : 1);
           for (const p of this.plates) {
             if (!p.dish || p.dish.unknown) continue;
-            const party = this.parties.find((x) => x.state === 'wait' && x.order.some((o, i) => o === p.dish.key && !x.got[i]));
+            const candidates = this.parties.filter(x => x.state === 'wait' && (cfg.banquet
+              ? x.order[x.got.indexOf(false)] === p.dish.key
+              : x.order.some((o,i) => o === p.dish.key && !x.got[i])));
+            if (cfg.specialties?.waiter === 2) candidates.sort((a,b) => a.pat-b.pat);
+            const party = candidates[0];
             if (!party) continue;
             const t = this.tables[party.t]; U.waiterBusy = true; const wt = U.waiter;
             this.tweens.add({ targets: wt, x: t.x + 60, duration: 600, ease: 'Sine.inOut', onComplete: () => {
-              if (p.dish) this.serve(t, p.dish, () => { const vk = p.vesselKind || 'plate'; this.clearPlate(p); this.plateOut(t, vk); }, p);
+              if (p.dish && t.party === party && party.state === 'wait') this.serve(t, p.dish, () => { const vk = p.vesselKind || 'plate'; this.clearPlate(p); this.plateOut(t, vk); }, p);
               this.tweens.add({ targets: wt, x: -60, duration: 700, delay: 200, onComplete: () => (U.waiterBusy = false) });
             } });
             break;

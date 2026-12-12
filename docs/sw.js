@@ -1,12 +1,12 @@
 /* 台式熱炒王 service worker：靜態素材 cache-first；同一快取版本的程式與素材一起啟用。
  * 改 VER 讓新版本上線後舊快取被清掉。Capacitor 原生 App 不會註冊本檔。
  * 版本號（VER、AV、index.html 的 ?v=、NM.ASSET_V）每次改遊戲都要一起加一；tests/version_sync.js 會檢查。 */
-const VER = 'nmchef-v6-6-0';
-const AV = '660';   // 素材版本（＝index.html 的 ?v= ＝ NM.ASSET_V）
+const VER = 'nmchef-v7-0-0';
+const AV = '700';   // 素材版本（＝index.html 的 ?v= ＝ NM.ASSET_V）
 // 1) 開機到首頁一定要有的檔案（網址必須跟 index.html／css 實際請求的一模一樣，包含 ?v=，離線時才對得到快取）
 const SHELL = [
   './', './index.html', './css/style.css?v=' + AV,
-  './js/data.js?v=' + AV, './js/audio.js?v=' + AV, './js/store-config.js?v=' + AV, './js/monetization.js?v=' + AV, './js/meta.js?v=' + AV,
+  './js/data.js?v=' + AV, './js/operations.js?v=' + AV, './js/audio.js?v=' + AV, './js/store-config.js?v=' + AV, './js/monetization.js?v=' + AV, './js/meta.js?v=' + AV,
   './js/phaser.min.js', './js/play.js?v=' + AV,
   './icon.png', './apple-touch-icon.png',
   './assets/logo.webp?v=' + AV, './assets/btn_open.webp?v=' + AV, './assets/fonts/nmbrush.woff?v=' + AV,

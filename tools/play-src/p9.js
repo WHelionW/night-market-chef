@@ -168,7 +168,7 @@
         while (d.dirty && d.washT >= per) { d.washT -= per; this.washPlate(true); }
       }
       if (d && d.dirty && cfg.helper) {
-        const per = D.PLATES.ladySec[cfg.helper];
+        const per = D.PLATES.ladySec[cfg.helper] / (cfg.specialties?.helper === 1 ? 1.25 : 1);
         d.ladyWashT += dt;
         while (d.dirty && d.ladyWashT >= per) { d.ladyWashT -= per; this.washPlate(true); }
       }

@@ -1,5 +1,6 @@
 // Shared Playwright launch: WebKit iPhone UA / Chromium Android UA
 const pw = require('playwright-core');
+const chromePath = require('../chrome_path');
 const path = require('path');
 const fs = require('fs');
 
@@ -34,7 +35,7 @@ function engineOf(name) {
     name: 'chromium',
     type: pw.chromium,
     launch: {
-      executablePath: process.env.CHROME || (fs.existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : pw.chromium.executablePath()),
+      executablePath: process.env.CHROME || (fs.existsSync(chromePath) ? chromePath : pw.chromium.executablePath()),
       args: [...(process.env.CANVAS ? ['--disable-webgl'] : ['--use-gl=swiftshader', '--enable-unsafe-swiftshader']), '--autoplay-policy=no-user-gesture-required', '--js-flags=--expose-gc'],
     },
   };
