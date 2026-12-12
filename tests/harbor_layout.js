@@ -19,6 +19,7 @@ const { profileFromEnv, launchProfile, gotoReady, shotDir } = require('./lib/pw'
     await page.waitForFunction(() => NMPlay.scene()?.st?.time > 0);
     await page.evaluate(() => NMPlay.setSpeed(4));
     await page.waitForFunction(() => NMPlay.scene().parties.some(p => p.state === 'wait'));
+    await page.waitForTimeout(750);
     const info = await page.evaluate(() => {
       NMPlay.setSpeed(1);
       const s = NMPlay.scene();

@@ -354,10 +354,14 @@
     const ri = rankIdx(), rk = D.RANKS[ri], nx = D.RANKS[ri + 1];
     const pct = nx ? ((S.xp - rk.xp) / (nx.xp - rk.xp)) * 100 : 100;
     const loc = D.LOCS[S.loc];
+    const next = D.LOCS.find((_, i) => !S.locs.includes(i));
+    const tasks = S.daily.missions.filter((m,i) => !S.daily.claimed[i]).length;
+    const nextText = next ? `${next.name} · ${Math.min(100, Math.floor(S.coins * 100 / next.cost))}% 店款` : '全店面達成';
     // v6.0.1：天數＋店面做成撕頁日曆、金錢放旁邊，都收在階級那一格的右側（不再多一行）
     $('#home-info').innerHTML = `<div class="rank hm"><div class="rk-l"><div class="rk-t"><b>${rk.name}</b><small>${nx ? `再 ${fmt(nx.xp - S.xp)} XP 升「${nx.name}」` : '最高階級！'}</small></div><div class="bar"><i style="width:${pct}%"></i></div>
       <div class="rk-money">${coin}<span>${fmt(S.coins)}</span></div></div>
       <div class="cal" aria-label="第 ${S.day} 天，${loc.name}"><div class="cal-h">${loc.name}</div><div class="cal-d"><b>${S.day}</b><small>天</small></div></div></div>
+      <div class="shop-sign"><button data-act="loc">${nextText}</button><button data-act="missions">${claimable() ? '任務可領獎' : tasks ? '任務剩 ' + tasks + ' 項' : '任務完成'}</button></div>
       ${eventOf(S.day) ? `<div class="evchip"><b class="ev1">今天是特殊日：${eventOf(S.day).name}</b><div class="ev2">${eventOf(S.day).fx}</div></div>` : ''}
 `;
     { const bs = $('#badge-s'); if (bs) bs.classList.toggle('hidden', checkinState().done); }   // 升級鈕紅點＝今天還沒簽到
@@ -569,7 +573,7 @@
     const envV = S.daily.ads.env || 0, envMoney = envV < D.ADS.envelope.moneyViews && earned > 0;
     const envPct = envMoney ? D.envelopePct(envV, Math.random()) : 0;
     const envAmt = envMoney ? Math.max(10, Math.min(D.ADS.envelope.cap, Math.round((earned * envPct) / 10) * 10)) : 0;   // 先算好：顯示多少就給多少
-    renderResult({ cfg, earned, tip, takeout, r, rt, xpGain, rankUp: ri1 > ri0 ? D.RANKS[ri1] : null, newDishes, newUps, newLocs, mastUps, doubled: false, regLine, envAmt, envPct, envReward: envMoney ? null : pickAdReward() });
+    renderResult({ cfg, earned, tip, takeout, r, rt, xpGain, rankUp: ri1 > ri0 ? D.RANKS[ri1] : null, newDishes, newUps, newLocs, mastUps, doubled: false, regLine, envAmt, envPct, envReward: envMoney || !r.served ? null : pickAdReward() });
   }
   // v6 廣告獎勵（非金錢）：隨機挑一個這時候有用的
   const rewardRegulars = () => D.REGULARS.filter(g => S.regulars[g.id]?.visits && (S.regulars[g.id].aff || 0) < 10);
@@ -628,6 +632,10 @@
     lastRes = x;
     const r = x.r, rt = x.rt, G = rt.grade, P = rt.part;
     const bar = (name, v, note) => `<div class="rrow"><span>${name}</span><div class="bar"><i style="width:${Math.round(v * 100)}%"></i></div><small>${note}</small></div>`;
+    const priorities = [r.burnt && 'stability', r.noPlate && 'dishwasher', r.lost && 'fan', 'woks','plates','stove','helper'];
+    const pick = priorities.find(id => id && upgradeInfo(id)?.canBuy);
+    const total = x.earned + x.tip + (x.takeout || 0) + (x.doubled ? x.envAmt || 0 : 0);
+    const completion = r.ordered ? Math.round(r.served * 100 / r.ordered) : 0;
     $('#scr-result').innerHTML = `<div class="panel result"><div class="rclip"><div class="rbody">
       <div class="sign"><img src="assets/${x.cfg.day === 1 ? 'sign_open' : 'sign_close'}.webp?v=${D.ASSET_V}" alt="${x.cfg.day === 1 ? '開張大吉！' : '今日收工'}"></div>
       <div class="couplet">${x.cfg.day === 1 ? '歡迎光臨・生意興隆' : '銘謝惠顧・明天請早'}</div><div class="dim">第 ${x.cfg.day} 天 · ${x.cfg.loc.name}</div>
@@ -635,7 +643,11 @@
       <div class="grade g${G.g}"><img src="assets/grade_${G.g}.webp?v=${D.ASSET_V}" alt="${G.g}"></div><div class="score-line">評分 ${rt.score}</div><div class="grade-txt">${G.text}</div>
       <div class="stars">${[0, 1, 2].map((i) => uico(i < G.stars ? 'ui_star' : 'ui_star_off', 'star')).join('')}</div>
       ${r.flow ? `<div class="dim flow">預排 ${r.flow.planned} 組 · 到店 ${r.flow.arrived} · 未進場 ${r.flow.pending}<br>上齊 ${r.flow.served} · 流失 ${r.flow.lost} · 未上齊 ${r.flow.unfinished}</div>` : ''}
-      <div class="big-money">${coin}$${fmt(x.earned)} <small>營業額</small></div>
+      <div class="big-money">${coin}$${fmt(total)} <small>本日收入</small></div>
+      <div class="bill-grid">${[['上菜率',completion+'%'],['完美',r.perfect],['連擊','×'+r.maxCombo],['損耗',r.wasteN || 0]].map(([k,v]) => `<div>${k}<b>${v}</b></div>`).join('')}</div>
+      ${pick ? `<button class="btn small suggestion" data-tab="${D.UPGRADES[pick].cat}">明日建議 · ${D.UPGRADES[pick].name} $${fmt(upgradeInfo(pick).c)}</button>` : '<div class="dim">明日建議 · 挑選拿手菜當主打</div>'}
+      <details class="bill-details"><summary>完整營業紀錄 · 熟練升級 ${x.mastUps.length} 道</summary>
+      <div class="dim">營業額 $${fmt(x.earned)}${x.doubled && x.envAmt ? ' · 紅包 +$'+fmt(x.envAmt) : ''}</div>
       <div class="dim">評價＋加成小費：<b>+$${fmt(x.tip)}</b>${x.takeout ? ` · 外帶 +$${fmt(x.takeout)}` : ''} · XP +${x.xpGain}</div>
       ${(rt.wasteN || r.wasteN) ? `<div class="waste-line">食材損耗 ${rt.wasteN || r.wasteN} 次 −$${fmt(rt.waste || r.waste || 0)}（評分 −${rt.wasteScore || r.wasteScore || 0}）</div>` : ''}
       ${rt.wrongN ? `<div class="waste-line">送錯菜 ${rt.wrongN} 次（評分 −${rt.wrongScore}）</div>` : ''}
@@ -657,7 +669,7 @@
       ${(x.newDishes || []).length && !x.rankUp ? `<div class="unlock">新食譜解鎖：${x.newDishes.join('、')}</div>` : ''}
       ${x.regLine || ''}
       ${x.rankUp ? `<div class="unlock">升級成「${x.rankUp.name}」！${x.newDishes.length ? `<br>新食譜解鎖：${x.newDishes.join('、')}` : ''}${x.newUps.length ? `<br>新升級：${x.newUps.join('、')}` : ''}${x.newLocs.length ? `<br>可以搬到：${x.newLocs.join('、')}` : ''}</div>` : ''}
-      </div></div><div class="rfoot rfoot2">
+      </details></div></div><div class="rfoot rfoot2">
         <button class="sbtn primary" data-act="next">${uico('wok')}開下一天</button>
         ${!x.doubled && x.envAmt ? `<button class="sbtn ad envelope" data-act="double">${uico('tv')}${premium() ? '尊榮紅包' : '看廣告拆紅包'} 營業額 +${Math.round(x.envPct * 100)}%<b>+$${fmt(x.envAmt)}</b></button>` : ''}
         ${!x.doubled && !x.envAmt && x.envReward ? `<button class="sbtn ad" data-act="double">${uico('tv')}${premium() ? '尊榮好禮' : '看廣告'}：${D.AD_REWARDS.find((q) => q.id === x.envReward).name}<b>${D.AD_REWARDS.find((q) => q.id === x.envReward).desc}</b></button>` : ''}
@@ -856,12 +868,44 @@
     const { u, lv, maxed, c, rk, lockR, capMsg, lockN, disc, adOk, desc, canBuy, canDiscount } = upgradeInfo(id);
     const pips = '●'.repeat(lv) + '○'.repeat(Math.max(0, u.max - lv));
     const th = upThumb(id, lv, maxed);
-    if (maxed) return `<div class="card"><div class="item">${th}<div class="grow"><h4>${u.name} <span class="lv">${pips}</span></h4><div class="dim">已滿級</div></div><span class="done">✓</span></div></div>`;
-    return `<div class="card ${lockR || lockN ? 'lock' : ''}" data-up="${id}"><div class="item">${th}<div class="grow">
+    if (maxed) return `<div data-status="max" class="card"><div class="item">${th}<div class="grow"><h4>${u.name} <span class="lv">${pips}</span></h4><div class="dim">已滿級</div></div><span class="done">✓</span></div></div>`;
+    return `<div class="card ${lockR || lockN ? 'lock' : ''}" data-up="${id}" data-status="${lockR || lockN ? 'locked' : canBuy ? 'ready' : 'save'}"><div class="item">${th}<div class="grow">
       <h4>${u.name} <span class="lv">${pips}</span></h4><div class="dim">${desc}</div>
       ${lockR ? `<div class="req">需要階級「${D.RANKS[rk].name}」</div>` : lockN ? `<div class="req">${capMsg || `需要先買「${D.UPGRADES[u.needs].name}」`}</div>` : ''}</div>
       <div class="buy-col"><button class="btn gold small" data-buy="${id}" ${!canBuy ? 'disabled' : ''}>${coin}${fmt(c)}</button>
       ${adOk ? `<button class="btn green small" data-buyad="${id}" ${!canDiscount ? 'disabled' : ''}>${premium() ? '尊榮價' : '看廣告'} ${coin}${fmt(disc)}</button>` : ''}</div></div></div>`;
+  }
+  function shopFilters(recipes) {
+    return `<div class="find-row">
+      <input type="search" aria-label="搜尋名稱" placeholder="${recipes ? '搜尋菜名' : '搜尋升級'}" id="find-name">
+      ${recipes ? '<select aria-label="料理台" id="find-station"><option value="">所有分類</option><option value="wok">熱炒</option><option value="fryer">炸物</option><option value="steamer">清蒸</option><option value="stew">燉湯</option><option value="cold">小菜</option><option value="drinks">飲料</option><option value="kungfu">功夫菜</option></select>' : ''}
+      <select aria-label="篩選狀態" id="find-state"><option value="">全部</option>${recipes ?
+        '<option value="lesson">待學習</option><option value="locked">未解鎖</option><option value="menu">已學會</option><option value="mastered">熟練三星以上</option>' :
+        '<option value="ready">買得起</option><option value="locked">未解鎖</option><option value="save">存錢中</option><option value="max">滿級</option>'}</select>
+    </div><div class="empty-find" hidden>沒有符合的項目，請試試其他條件。</div>`;
+  }
+  function bindFilters() {
+    const row = $('#scr-shop .find-row');
+    if (!row) return;
+    const list = row.parentElement;
+    const update = () => {
+      const term = $('#find-name').value.trim(), state = $('#find-state').value, station = $('#find-station')?.value;
+      let count = 0;
+      for (const item of $$('.card[data-status]',list)) {
+        const d = D.DISH[item.dataset.dish];
+        const fits = !station || (station === 'kungfu' ? d.kungfu : (d.beer ? 'drinks' : d.station) === station);
+        const match = !state || (state === 'mastered' ? mastLv(d.id) >= 3 : state === item.dataset.status);
+        item.hidden = !fits || !match || !item.querySelector('h4').textContent.includes(term);
+        if (!item.hidden) count++;
+      }
+      for (const title of $$('.sec',list)) {
+        let next = title.nextElementSibling;
+        while (next && next.hidden && !next.classList.contains('sec')) next = next.nextElementSibling;
+        title.hidden = !next || !next.matches('.card[data-status]');
+      }
+      $('.empty-find',list).hidden = count > 0;
+    };
+    row.oninput = update; row.onchange = update;
   }
   function renderShop(tab) {
     if (tab) shopTab = tab;
@@ -872,10 +916,12 @@
         return `<div class="card ${lockR ? 'lock' : ''}"><div class="item"><div class="grow"><h4>${m.name}</h4><div class="dim">${m.desc}</div>${lockR ? `<div class="req">需要階級「${D.RANKS[m.rank].name}」</div>` : ''}</div>
         <div class="buy-col">${on ? '<span class="done">明天生效</span>' : `<button class="btn gold small" data-mkt="${m.id}" ${lockR || S.boost || S.coins < m.cost ? 'disabled' : ''}>${coin}${fmt(m.cost)}</button>`}</div></div></div>`; }).join('');
     } else if (UP_CATS.includes(shopTab)) {
+      body += shopFilters(false);
       body += Object.keys(D.UPGRADES).filter((k) => D.UPGRADES[k].cat === shopTab && !D.UPGRADES[k].hidden).map(upgradeCard).join('');
       if (shopTab === 'helper') body += `<div class="dim" style="margin:4px 2px 10px">幫手很強但很貴；手炒的菜永遠拿最高分和鍋氣小費。</div>`;
       if (shopTab === 'dining') body += `<div class="dim" style="margin:4px 2px 10px">桌椅越大，一桌坐越多人、點越多菜（一桌一張點菜單）。</div>`;
     } else if (shopTab === 'recipes') {
+      body += shopFilters(true);
       const groups = [['wok', '炒鍋料理'], ['fryer', '炸鍋料理'], ['steamer', '蒸籠料理'], ['stew', '燉鍋料理'], ['cold', '涼拌小菜']];
       body += `<div class="dim" style="margin:4px 2px 10px">食譜不用買：升階級、常客傳授、把基本菜練熟就會解鎖。每天最多上 ${D.menuCap({ woks: nWoks(), stations: ['fryer', 'steamer', 'stew', 'cold'].filter((k) => S.up[k] > 0).length })} 道（最划算的優先，最新學的一定上）。同一道菜做越多、越完美，熟練度星星越多 → 售價越高、客人越常點。</div>`;
       body += groups.map(([st, title]) => `<div class="sec">${title}${st !== 'wok' && !S.up[st] ? `（需要${D.STATIONS[st].name}）` : ''}</div>` + D.DISHES.filter((d) => (d.station || 'wok') === st && !d.beer && !d.drink && !d.kungfu).map(recipeCard).join('')).join('');
@@ -905,7 +951,9 @@
       body += `<button class="btn ghost wide" data-act="restore">恢復購買</button><p class="dim center">所有內購都不影響公平：不買也能玩到全部內容，只是慢一點。</p>`;
     }
     $('#scr-shop').innerHTML = header('升級商店') + `<div class="tabs">${TABS.map(([k, n]) => `<button data-tab="${k}" class="${shopTab === k ? 'on' : ''}">${n}${k === 'iap' && !checkinState().done ? '<span class="dot"></span>' : ''}</button>`).join('')}</div><div class="sclip"><div class="scroll">${body}</div></div>`;
+    bindFilters();
     show('shop');
+    $('#scr-shop .tabs .on')?.scrollIntoView({block:'nearest', inline:'nearest'});
   }
   function signatureDish() { let best = null, n = 4; Object.entries(S.dishStats || {}).forEach(([k, v]) => { const dd = D.DISH[k]; if (dd && !dd.drink && !dd.beer && v.n > n) { n = v.n; best = k; } }); return best; }
   function recipeCard(d) {
@@ -925,7 +973,7 @@
     const price = d.beer ? D.drinkPrice(d.id, D.isChilled(S.up), { [d.id]: lv }) : D.priceOf(d.id, { [d.id]: lv });
     const mline = d.beer ? '' : `<div class="dim">熟練度「${D.MASTERY.names[lv]}」· 做過 ${ms.n} 道 · 完美 ${ms.perfect}${nx ? ` · 再 ${nx} 點升星` : ' · 滿星！'}</div>`;
     const shown = d.beer ? D.drinkName(d.id, D.isChilled(S.up)) : d.name;
-    return `<div class="card ${s === 'locked' || s === 'station' || s === 'loc' ? 'lock' : ''}${sig ? ' hot' : ''}"><div class="item">${dishIcon(d)}<div class="grow"><h4>${shown}${sig}${kf}${d.beer ? '' : ` <span class="mstar">${'★'.repeat(lv)}${'☆'.repeat(5 - lv)}</span>`}</h4><div class="dim">售價 $${price}${lv ? `（基本 $${d.price}，熟練 +${Math.round(lv * D.MASTERY.priceStep * 100)}%）` : ''} · ${D.dishSteps(d)} 步${s === 'menu' ? (todayMenu(S.day).includes(d.id) ? ' · 今日供應' : ' · 今天休息') : s === 'lesson' ? ' · 待教學' : ''}</div><div class="steps">${steps}</div>${mline}</div>${right}</div></div>`;
+    return `<div data-dish="${d.id}" data-status="${['station','loc'].includes(s) ? 'locked' : s}" class="card ${s === 'locked' || s === 'station' || s === 'loc' ? 'lock' : ''}${sig ? ' hot' : ''}"><div class="item">${dishIcon(d)}<div class="grow"><h4>${shown}${sig}${kf}${d.beer ? '' : ` <span class="mstar">${'★'.repeat(lv)}${'☆'.repeat(5 - lv)}</span>`}</h4><div class="dim">售價 $${price}${lv ? `（基本 $${d.price}，熟練 +${Math.round(lv * D.MASTERY.priceStep * 100)}%）` : ''} · ${D.dishSteps(d)} 步${s === 'menu' ? (todayMenu(S.day).includes(d.id) ? ' · 今日供應' : ' · 今天休息') : s === 'lesson' ? ' · 待教學' : ''}</div><div class="steps">${steps}</div>${mline}</div>${right}</div></div>`;
   }
   function buyUpgrade(id, discounted) {
     const info = upgradeInfo(id);
