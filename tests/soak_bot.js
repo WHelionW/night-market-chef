@@ -2,7 +2,7 @@
 // 目的：讓整天都有客人、有火、有油煙、有粒子，才量得到真實的效能；不是測遊戲平衡
 (function () {
   if (window.__bot) return;
-  const B = (window.__bot = { on: false, t: 0, served: 0, errors: [], ticks: 0 });
+  const B = (window.__bot = { on: false, t: 0, served: 0, washed: 0, drinks: 0, errors: [], ticks: 0 });
   const D = () => window.NM;
   function tick() {
     const s = window.NMPlay && NMPlay.scene();
@@ -12,6 +12,11 @@
   }
   function act(s) {
     const d = D();
+    // 0) 洗碗：第 3 天起乾淨盤子有限，不洗會卡住裝盤
+    if (s.dishes && s.dishes.dirty > 0) {
+      const need = (s.dishes.clean || 0) < 2 || s.dishes.dirty >= 3;
+      if (need || Math.random() < 0.45) { s.washPlate(); B.washed++; }
+    }
     // 1) 收桌／收錢
     s.tables.forEach((t) => { if (t.dirty > 0 && Math.random() < 0.7) s.cleanTable(t); });
     // 2) 上菜
@@ -39,7 +44,7 @@
         const b = s.beerSlots.find((q) => !q.state); if (b && s.placeBeer(b)) { if (!s.cfg.beertower) s.openBeer(b); }
         continue;
       }
-      if (dd.drink) { const x = s.parties.find((q) => q.state === 'wait' && q.order.some((o, i) => o === k && !q.got[i])); if (x && s.serve(s.tables[x.t], { key: k, beer: true }, () => {}, { x: 360, y: 700 })) B.served++; continue; }
+      if (dd.drink) { const x = s.parties.find((q) => q.state === 'wait' && q.order.some((o, i) => o === k && !q.got[i])); if (x && s.serve(s.tables[x.t], { key: k, beer: true }, () => {}, { x: 360, y: 700 })) { B.served++; B.drinks++; } continue; }
       if (dd.station === 'fryer') { const fr = (s.fryers || []).find((q) => !q.food); if (fr) s.fryLoad(dd.ing, fr); continue; }
       if (dd.station === 'steamer' || dd.station === 'stew') { const u = ((s.pots && s.pots[dd.station]) || []).find((q) => !q.food); if (u) s.potLoad(u, dd.ing); continue; }
       if (dd.station === 'cold') { if (s.coldBoard && !s.coldBoard.food) s.coldLoad(dd.ing); continue; }
@@ -49,7 +54,7 @@
     // 開好的啤酒送去
     s.beerSlots.forEach((b) => {
       if (b.state === 'closed') s.openBeer(b);
-      if (b.state === 'open') { const key = b.draft ? 'd_draft' : 'beer'; const x = s.parties.find((q) => q.state === 'wait' && q.order.some((o, i) => o === key && !q.got[i])); if (x && s.serve(s.tables[x.t], { key, beer: true, draft: b.draft }, () => s.clearBeer(b), b)) B.served++; else if (Math.random() < 0.01) s.trashBeer(b); }
+      if (b.state === 'open') { const key = b.draft ? 'd_draft' : 'beer'; const x = s.parties.find((q) => q.state === 'wait' && q.order.some((o, i) => o === key && !q.got[i])); if (x && s.serve(s.tables[x.t], { key, beer: true, draft: b.draft }, () => s.clearBeer(b), b)) { B.served++; B.drinks++; } else if (Math.random() < 0.01) s.trashBeer(b); }
     });
     // 4) 推進炒鍋
     s.woks.forEach((w) => {
@@ -92,6 +97,7 @@
       else { const p = s.plates.find((q) => !q.dish); if (p) s.plateCold(s.coldBoard, p); }
     }
   }
+  B.resetDay = () => { B.served = 0; B.washed = 0; B.drinks = 0; };
   B.start = () => { if (B.on) return; B.on = true; B.iv = setInterval(tick, 150); };
   B.stop = () => { B.on = false; clearInterval(B.iv); };
 })();

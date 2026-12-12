@@ -56,6 +56,17 @@
   };
 
   const mock = () => document.getElementById('mock');
+  // 模擬 IAP 收據：跟遊戲存檔分開，清檔後仍可「恢復購買」（原生接上商店後會改讀雲端）
+  const RECEIPT_KEY = 'nmchef_iap_receipts';
+  function loadReceipts() {
+    try { const ids = JSON.parse(localStorage.getItem(RECEIPT_KEY)); return Array.isArray(ids) ? ids : []; } catch (e) { return []; }
+  }
+  function addReceipt(id) {
+    const p = NM.PRODUCTS && NM.PRODUCTS[id];
+    if (!p || !p.once) return;
+    const r = loadReceipts();
+    if (!r.includes(id)) { r.push(id); try { localStorage.setItem(RECEIPT_KEY, JSON.stringify(r)); } catch (e) {} }
+  }
   function mockDialog(html, ms, okText) {
     return new Promise((resolve) => {
       if (window.__NM_AUTOAPPROVE) return resolve(true);
@@ -119,18 +130,21 @@
         console.warn('[Monet] 原生環境尚未接上 IAP，暫以模擬方式處理：', PRODUCT_IDS[id]);
       }
       const p = NM.PRODUCTS[id];
-      return mockDialog(
+      const ok = await mockDialog(
         `<h3>（測試模式）購買</h3><p><b>${p.name}</b></p><p>${p.price}</p><p class="dim">這是模擬畫面，不會真的扣款。</p>`,
         0, '確認購買'
       );
+      if (ok) addReceipt(id);
+      return ok;
     },
 
     /** 恢復購買（蘋果規定必備）。回傳已擁有的「非消耗型」商品 key 陣列。 */
     async restore() {
       if (isNative) {
         // 【接這裡】RevenueCat：const { customerInfo } = await Purchases.restorePurchases(); → 對照 entitlement 回傳 key
+        console.warn('[Monet] 原生環境尚未接上 IAP restore，暫以本機模擬收據還原');
       }
-      return []; // 測試模式沒有雲端紀錄
+      return loadReceipts().filter((id) => typeof id === 'string' && NM.PRODUCTS[id] && NM.PRODUCTS[id].once);
     },
   });
 })();
