@@ -99,6 +99,7 @@
   }
   // 字串 → 有效存檔物件（壞掉回傳 null）
   function parseSave(str) { try { const o = JSON.parse(str); return saveValid(o) ? o : null; } catch (e) { return null; } }
+  const fromFuture = str => { try { return JSON.parse(str)?.sv > SAVE_SV; } catch { return false; } };
   function migrate(o) {
     let sv = numOk(o.sv, 0) ? Math.floor(o.sv) : 0;
     while (sv < SAVE_SV) { const f = MIGRATIONS[sv]; if (f) f(o); sv++; }
@@ -130,7 +131,6 @@
       bak = localStorage.getItem(KEY_BAK);
     } catch (e) { readBlocked = true; note = '無法讀取存檔，請檢查儲存空間後重新載入。'; }
     let obj = parseSave(raw);
-    const fromFuture = str => { try { return JSON.parse(str)?.sv > SAVE_SV; } catch { return false; } };
     if (fromFuture(raw) || (!obj && fromFuture(bak))) {
       readBlocked = true;
       note = '存檔版本較新，請先更新遊戲。目前暫停寫入。';
@@ -1346,7 +1346,7 @@
     NMPlay.boot('stage');
   }
   window.addEventListener('nm-storage-error',saveFailed);
-  NMStorage.restore(parseSave);
+  NMStorage.restore(parseSave, fromFuture, stash);
   load(); applyTheme();
   Monet.init();
   NMMetrics.count('launch');
