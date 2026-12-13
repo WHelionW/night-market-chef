@@ -78,16 +78,31 @@
         snapshot = bundle;
       } catch { storage.blocked = true; }
     },
-    restore(valid) {
+    restore(valid, fromFuture, stash) {
       if (!snapshot) return;
       const bundle = snapshot;
       snapshot = null;
       try {
-        if (!localStorage.getItem(key) || bundle.rev > Number(localStorage.getItem(stamp))) {
-          if (!valid(bundle.data[0]) && !valid(bundle.data[1])) throw Error('Invalid native save');
-          snapshotKeys.forEach((k,i) => bundle.data[i] == null ? localStorage.removeItem(k) : localStorage.setItem(k,bundle.data[i]));
-          localStorage.setItem(stamp, String(bundle.rev));
+        const primary = localStorage.getItem(key);
+        const backup = localStorage.getItem(key+'_bak');
+        const primaryOK = !!valid(primary);
+        // 交由 load() 處理版本保護。舊程式不可用快照覆蓋未來版本。
+        if (fromFuture(primary) || (!primaryOK && fromFuture(backup))) return;
+        const localOK = primaryOK || !!valid(backup);
+        if (localOK && !(bundle.rev > Number(localStorage.getItem(stamp)))) return;
+        const [saved, previous] = bundle.data;
+        if (fromFuture(saved) || (!valid(saved) && (fromFuture(previous) || !valid(previous)))) {
+          throw Error('Invalid native save');
         }
+        // 先保留損毀原文。救援失敗時停止寫入，避免覆蓋唯一有效的原生進度。
+        if (!primaryOK && !stash(key+'_corrupt',primary)) throw Error('Cannot preserve local save');
+        if (!localOK && !stash(key+'_corrupt_bak',backup)) throw Error('Cannot preserve local backup');
+        snapshotKeys.forEach((k,i) => {
+          if (i >= 2 && localStorage.getItem(k) !== null) return;
+          if (bundle.data[i] == null) localStorage.removeItem(k);
+          else localStorage.setItem(k,bundle.data[i]);
+        });
+        localStorage.setItem(stamp, String(bundle.rev));
       } catch { storage.blocked = true; }
     },
     sync() {
@@ -113,9 +128,13 @@
     await purchasesReady;
     return plugins.Purchases;
   }
+  function trusted(info) {
+    const status = info?.entitlements?.verification;
+    return status === 'VERIFIED' || status === 'VERIFIED_ON_DEVICE';
+  }
   function verified(info, id) {
     const ent = info?.entitlements;
-    return ent?.verification === 'VERIFIED' && ent.active?.[id]?.isActive === true &&
+    return trusted(info) && ent.active?.[id]?.isActive === true &&
       ent.active[id].productIdentifier === PRODUCT_IDS[id];
   }
   async function nativePurchase(id) {
@@ -218,7 +237,7 @@
     async restore() {
       if (isNative) {
         const {customerInfo} = await (await purchases()).restorePurchases();
-        if (customerInfo?.entitlements?.verification !== 'VERIFIED') throw Error('恢復權益未驗證');
+        if (!trusted(customerInfo)) throw Error('恢復權益未驗證');
         return Object.keys(PRODUCT_IDS).filter(id => NM.PRODUCTS[id]?.once && verified(customerInfo,id));
       }
       return loadReceipts().filter((id) => typeof id === 'string' && NM.PRODUCTS[id] && NM.PRODUCTS[id].once);
