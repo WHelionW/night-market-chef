@@ -20,6 +20,8 @@ const assert = require('node:assert/strict');
       let views = 0;
       Monet.showRewarded = async () => { views++; return true; };
       s.coins = 1000000;
+      click('locgo','1'); click('locbuy','99'); click('locbuy','0'); click('mkt','unknown');
+      check(s.loc===0 && s.locs.length===1 && !s.boost, 'invalid store or duplicate location');
       buy('autoPlate'); buy('helper'); buy('unknown'); buy('cashier');
       s.xp = 40000; s.up.tableN = 1;
       buy('autoPlate'); buy('tableN');

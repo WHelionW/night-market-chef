@@ -73,6 +73,7 @@
       if (cfg.nSteam) { set.add('steamer'); set.add('steamer_lid'); }
       if (cfg.nStew) { set.add('stewpot'); set.add('stewpot_lid'); set.add('claypot'); }
       if (cfg.nCold) set.add('coldcase');
+      if (cfg.room?.ornament === 1) set.add('luckycat');
       if (cfg.helper) set.add('helper');
       if (cfg.waiter) set.add('h_waiter');
       if (cfg.cook2) set.add('h_cook2');
@@ -326,7 +327,7 @@
       this.buildUpgrades(); this.buildV6();
       Sfx.ambience(this.mode === 'day');
       this.events.once('shutdown', () => this.cleanup());
-      if (this.mode === 'day') this.banner(`第 ${cfg.day} 天　開店囉！`, '#ffd166');
+      if (this.mode === 'day') this.banner(cfg.banquet ? cfg.banquet.name+' · 請照順序上菜' : `第 ${cfg.day} 天　開店囉！`, '#ffd166');
       if (this.mode !== 'day') this.startPracticeOrder();
       this.dirtyHud = true;
     }
@@ -373,6 +374,24 @@
       const g = this.add.graphics().setDepth(1);
       g.fillStyle(0x000000, 0.22); g.fillRect(0, L.hud, W, L.stallH);
       g.fillStyle(0x000000, 0.25); g.fillRect(0, L.floorY - 30, W, L.stallBot - L.floorY + 30);
+      const room = cfg.room || {};
+      if (room.wall) bg.setTint(room.wall === 1 ? 0xb0f4e6 : 0xffb7ae);
+      if (room.lamp) {
+        const lights = this.add.graphics().setDepth(3);
+        for (let i=0; i<8; i++) {
+          const x=45+i*90;
+          lights.fillStyle(0xffc548,.15).fillCircle(x,L.hud+22,29);
+          lights.fillStyle(room.lamp === 1 ? 0xffdf88 : 0xd83222,1).fillEllipse(x,L.hud+22,26,31);
+          lights.lineStyle(2,0xffde89).lineBetween(x,L.hud,x,L.hud+8);
+          lights.lineBetween(x,L.hud+37,x,L.hud+44);
+        }
+      }
+      if (room.sign || cfg.banquet) {
+        const name = cfg.banquet ? cfg.banquet.name : D.ops.decor.sign[room.sign+1];
+        T(this,W/2,L.hud+22,name,21,'#ffedaf',{backgroundColor:'#8a1b10',padding:{x:12,y:4},strokeThickness:0}).setOrigin(.5).setDepth(4);
+      }
+      if (room.ornament === 1) fitTo(this.add.image(W-52,L.hud+70,'luckycat'),62,64).setDepth(4);
+      if (room.ornament === 2) T(this,W-52,L.hud+70,'囍',44,'#ffe098',{backgroundColor:'#bb2217'}).setOrigin(.5).setDepth(4);
       // 設備：電風扇 / 電視 / 奉茶桶
       // 櫃檯木條（客人、桌子都在它上面，櫃檯上的小設備不會擋到人）
       const cg = this.add.graphics().setDepth(23), cy0 = L.stallBot - L.counterH;
@@ -392,6 +411,7 @@
       this.tables = L.tableXs.map((x, i) => {
         const img = this.add.image(x, L.floorY + 8, tl.tex).setOrigin(0.5, 1).setDepth(22);
         img.setDisplaySize(L.tableW, L.tableH);
+        if (room.table) img.setTint(room.table === 1 ? 0x97ffce : 0xffc275);
         const zone = this.add.zone(x, (L.hud + L.floorY) / 2 + 20, Math.min(196, L.tableSp - 4), L.floorY - L.hud).setInteractive().setDepth(25);
         if (tl.booth && this.mode === 'day') { // 包廂：桌子後面一片紅漆屏風（在客人後面，不擋人）
           const bw = Math.min(L.tableSp - 10, 190), g = this.add.graphics().setDepth(19).setAlpha(0.92), top = Math.max(L.hud + 70, L.floorY - L.seatH * 0.92);

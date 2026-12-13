@@ -325,8 +325,9 @@
       clip.fillStyle(0xffffff, 1); clip.fillRect(gx, gy, gw, gh);
       const mask = clip.createGeometryMask(); clip.setVisible(false);
       const body = this.add.graphics().setDepth(38);
-      body.fillStyle(0x2a86cf, 1); body.fillRect(gx, gy, gw, gh);
-      body.fillStyle(0x56aee6, 1); body.fillRect(gx, gy, gw, gh * 0.3);
+      const water = this.cfg.room?.tank || 0;
+      body.fillStyle([0x2a86cf,0x137e6d,0xbc5b50][water], 1); body.fillRect(gx, gy, gw, gh);
+      body.fillStyle([0x56aee6,0x57bca1,0xfa9583][water], 1); body.fillRect(gx, gy, gw, gh * 0.3);
       objs.push(clip, body);
       if (this.textures.exists('tank_water')) { const ts = this.add.tileSprite(gx + gw / 2, gy + gh * 0.62, gw, gh * 0.76, 'tank_water').setDepth(38).setAlpha(0.85); ts.setMask(mask); objs.push(ts); }
       if (this.textures.exists('tank_wave')) {

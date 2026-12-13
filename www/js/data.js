@@ -124,6 +124,17 @@
     { id: 'c_bamboo_garlic',   station: 'cold', ing: 'bamboo',   season: 'garlic', name: '涼拌竹筍',   price: 65, rank: 2, cost: 0, needs: 'cold' },
     { id: 'c_kouji_chili',     station: 'cold', ing: 'kouji',    season: 'chili',  name: '口水雞',     price: 80, rank: 2, cost: 0, needs: 'cold' },
   ];
+  // 每七個遊戲日換季，營業限當季，學過的食譜可全年練習。
+  NM.seasonAt = day => Math.floor((day - 1) / 7) % 4;
+  NM.SEASONS = ['春・迎新','夏・海風','秋・賞月','冬・進補'];
+  [
+    ['hardclam','garlic','蒜香海瓜子'],
+    ['clam','chili','辣炒蛤蜊'],
+    ['squid','garlic','蒜香中卷'],
+    ['rice','sesame','麻油炒飯']
+  ].forEach(([ing,season,name],quarter) => NM.DISHES.push({
+    id:ing+'_'+season, station:'wok', ing, season, name, quarter, rank:0, cost:0
+  }));
   NM.DISH = {};
   NM.DISHES.forEach((d) => (NM.DISH[d.id] = d));
   NM.KEY_PREFIX = { fryer: 'f_', steamer: 's_', stew: 'st_', cold: 'c_' };
@@ -465,7 +476,7 @@
   NM.plateSlots = up => Math.min(NM.PLATE_SLOTS_MAX, 2 + (up.plates || 0) + (up.porcelain || 0));
   NM.UPGRADES.plates.capReq = (lv, s) => NM.plateSlots(s.up) >= NM.PLATE_SLOTS_MAX ? '出菜盤已達上限' : '';
   // 炒鍋火力列：鍋子正下方獨立一條（h 高、gap 和翻鍋區的空隙、pad 觸控區多出的邊、每格寬 segMin～segMax）
-  NM.ASSET_V = '660'; // 素材快取版本：換圖時加一，iPhone Safari 才不會拿到舊圖
+  NM.ASSET_V = '700'; // 素材快取版本：換圖時加一，iPhone Safari 才不會拿到舊圖
   NM.HEAT_STRIP = { h: 60, gap: 10, pad: 14, segMin: 60, segMax: 104 };
   const uniq = (a) => [...new Set(a)];
   // 某分頁需要的食材格：[{ kind: 'oil'|'ing'|'season', k }]（每樣只出現一次）

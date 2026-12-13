@@ -11,6 +11,8 @@ for (const f of ['www/index.html','www/css/style.css']) update(f, s => s.replace
 for (const f of ['tests/v6cold_labels.js','tests/vessel_e2e.js']) update(f, s => s.replace(/(asset !== '|ASSET_V not )\d+/g, '$1' + av));
 update('www/js/data.js', s => s.replace(/ASSET_V = '\d+'/, "ASSET_V = '" + av + "'"));
 update('www/sw.js', s => s.replace(/nmchef-v[\d-]+/, 'nmchef-v' + v.replaceAll('.', '-')).replace(/const AV = '\d+'/, "const AV = '" + av + "'"));
+update('android/app/build.gradle', s => s.replace(/versionName "[\d.]+"/, 'versionName "' + v + '"'));
+update('ios/App/App.xcodeproj/project.pbxproj', s => s.replace(/MARKETING_VERSION = [\d.]+;/g, 'MARKETING_VERSION = ' + v + ';'));
 for (const f of ['package.json','package-lock.json']) update(f, s => {
   const json = JSON.parse(s);
   json.version = v;

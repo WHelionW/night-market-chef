@@ -1,17 +1,17 @@
 // 統一測試入口：node tests/run_suite.js [quick|ci|full]
 //   quick：純 Node、幾秒內跑完（語法／資料／版本同步／www↔docs）          → npm run test:quick
 //   ci   ：quick ＋ 確定性的瀏覽器測試（存檔安全、購買發放、SW 離線）      → npm run test:ci（GitHub Actions 用）
-//   full ：ci ＋ 既有的畫面／操作測試（vessel、盤子、橫幅、57 道菜 e2e…）  → npm test
+//   full ：ci ＋ 既有的畫面／操作測試（vessel、盤子、橫幅、全菜單 e2e…）  → npm test
 // 瀏覽器測試會自己開一個本機靜態伺服器服務 www/，並用環境變數 URL 傳給各測試。Chrome 路徑用 CHROME 指定（見 tests/chrome_path.js）。
 const http = require('http'), fs = require('fs'), path = require('path'), cp = require('child_process');
 const T = __dirname, WWW = path.join(T, '..', 'www');
 const mode = process.argv[2] || 'full';
 if (!['quick','ci','full'].includes(mode)) throw Error('Unknown suite ' + mode);
 const SUITES = [
-  ...['balance','economy','tray_audit','sw_failure'].map(name => ({name, file: name + '.js', level: 'quick'})),
+  ...['operations','balance','economy','tray_audit','sw_failure'].map(name => ({name, file: name + '.js', level: 'quick'})),
   { name: 'static_check', file: 'static_check.js', level: 'quick' },
   { name: 'version_sync', file: 'version_sync.js', level: 'quick' },
-  ...['native660','ui650','harbor_layout','planner','guards','v534_migrate','premium_iap','v6auntie_wash','asset_retry','hakka_modes','kungfu_window'].map(name => ({name, file: name + '.js', level: 'ci', browser: true})),
+  ...['expansion','native660','ui650','harbor_layout','planner','guards','v534_migrate','premium_iap','v6auntie_wash','asset_retry','hakka_modes','kungfu_window'].map(name => ({name, file: name + '.js', level: 'ci', browser: true})),
   { name: 'save_safety', file: 'save_safety.js', level: 'ci', browser: true },
   { name: 'sw_offline', file: 'sw_offline.js', level: 'ci', browser: true },
   { name: 'v6cold_labels', file: 'v6cold_labels.js', level: 'full', browser: true },
