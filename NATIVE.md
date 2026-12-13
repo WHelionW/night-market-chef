@@ -28,3 +28,30 @@
 |帳務|Apple、Google、RevenueCat、AdMob 後台設定，金幣包核銷、退款與撤銷測試|未提供正式帳號、憑證及後端|
 |隱私|依實際服務修訂隱私政策、公開聯絡資料、保存期間、兒少設定、App Privacy、Data Safety、追蹤與 SDK 宣告|已有範本與 Preferences 的 CA92.1 聲明，尚待審查|
 |商標及素材|核對遊戲名稱、招牌、商店圖、人物、字型、聲音與第三方授權，保留來源、權利人及可商用證明|尚未收到權利證明，未做法律認定|
+
+## 原生建置回歸
+
+`.github/workflows/native.yml` 在 PR 修改原生專案、依賴、網頁內容或建置流程時，分別由 Linux 產生 Android Debug APK、macOS 產生未簽章的 iOS 模擬器 App。兩者皆不需要商店帳號，不上傳套件、不部署。工作流程只要求讀取儲存庫。
+
+建置後，`tests/native_bundle.py` 逐檔比對封裝中的網頁與 `www`。只略過 GitHub Pages 專用的 `.nojekyll`，容許 Capacitor 另外產生橋接檔。iOS 再檢查版本號及隱私聲明中的 UserDefaults 用途。可在專案根目錄重跑以下指令。
+
+```sh
+npm ci --ignore-scripts
+npx --no-install cap sync android
+(cd android && ./gradlew --no-daemon :app:assembleDebug)
+python3 tests/native_bundle.py android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+iOS 需在有 Xcode 26 的 macOS 環境執行。以下指令只編譯模擬器目標。
+
+```sh
+npm ci --ignore-scripts
+npx --no-install cap sync ios
+build_dir=$(mktemp -d)
+xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
+  -destination 'generic/platform=iOS Simulator' -derivedDataPath "$build_dir" \
+  CODE_SIGNING_ALLOWED=NO build
+python3 tests/native_bundle.py "$build_dir/Build/Products/Debug-iphonesimulator/App.app"
+```
+
+這些檢查尚未在實機上啟動 App。簽章建置、商店沙盒付款、廣告及權利驗收仍依上表逐項執行。

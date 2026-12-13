@@ -1,0 +1,66 @@
+name: Native build checks
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/native.yml'
+      - 'android/**'
+      - 'ios/**'
+      - 'capacitor.config.*'
+      - 'package*.json'
+      - 'www/**'
+      - 'tests/native_bundle.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm ci --ignore-scripts
+      - run: npx --no-install cap sync android
+      - name: Build debug APK
+        working-directory: android
+        run: ./gradlew --no-daemon :app:assembleDebug
+      - name: Check packaged game
+        run: python3 tests/native_bundle.py android/app/build/outputs/apk/debug/app-debug.apk
+
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Select Xcode 26
+        run: |
+          xcode=$(find /Applications -maxdepth 1 -name 'Xcode_26*.app' ! -iname '*beta*' | sort -V | tail -1)
+          test -n "$xcode"
+          echo "DEVELOPER_DIR=$xcode/Contents/Developer" >> "$GITHUB_ENV"
+      - run: npm ci --ignore-scripts
+      - run: npx --no-install cap sync ios
+      - name: Build unsigned simulator app
+        run: |
+          xcodebuild -version
+          xcodebuild -quiet -project ios/App/App.xcodeproj -scheme App -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/nmc" \
+            CODE_SIGNING_ALLOWED=NO build
+      - name: Check packaged game and privacy manifest
+        run: python3 tests/native_bundle.py "$RUNNER_TEMP/nmc/Build/Products/Debug-iphonesimulator/App.app"
