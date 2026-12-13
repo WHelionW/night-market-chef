@@ -47,6 +47,9 @@ function serve() {
   p.setDefaultTimeout(20000);
   for (const u of ['/index.html', '/']) {
     try { await p.goto(base + u); await p.waitForFunction(() => window.NMGame && document.querySelector('#scr-title.active'), null, { timeout: 15000 }); } catch (e) { ok(false, `離線 ${u}：首頁沒有開起來（${String(e.message).split('\n')[0]}）`); continue; }
+    // 首頁啟用後才插入部分圖片。等候載入或失敗，再檢查實際尺寸，避免把解碼中的圖片當成缺檔。
+    await p.waitForFunction(() => Array.from(document.images).every(i => i.complete), null, { timeout: 10000 })
+      .catch(() => ok(false, `離線 ${u}：首頁圖片載入逾時`));
     const st = await p.evaluate(() => ({ imgs: Array.from(document.images).filter((i) => !i.complete || i.naturalWidth === 0).map((i) => i.src), title: !!document.querySelector('#scr-title.active'), start: !!document.getElementById('btn-start') }));
     ok(st.title && st.start, `離線 ${u}：首頁顯示`);
     ok(st.imgs.length === 0, `離線 ${u}：首頁圖片都載入，缺：${st.imgs.join(', ')}`);
@@ -58,7 +61,11 @@ function serve() {
   // 離線也能開一天
   await p.evaluate(() => NMGame.startDay()).catch(() => {});
   await p.waitForFunction(() => document.body.classList.contains('playing'), null, { timeout: 15000 }).then(() => ok(true), () => ok(false, '離線無法開始營業'));
-  await p.waitForTimeout(1500);
+  await p.waitForFunction(() => {
+    const s = window.NMPlay?.scene();
+    return s?.sys.isActive() && s.mode === 'day' && s.st?.time > 0;
+  }, null, { timeout: 20000 }).then(() => ok(true), () => ok(false, '離線營業場景沒有啟動'));
+  ok(failed.length === 0, '離線開店沒有失敗的請求：' + failed.slice(0, 5).join(', '));
   ok(pageErrs.length === 0, '離線營業沒有 JS 錯誤：' + pageErrs.join(' | '));
   await b.close(); if (srv) srv.close();
   console.log(`\nsw_offline：${pass} 通過、${failN} 失敗`);

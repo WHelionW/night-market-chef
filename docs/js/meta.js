@@ -29,7 +29,7 @@
   // ---------- 存檔 ----------
   let S;
   const defSave = () => ({
-    v: 3, coins: 0, xp: 0, day: 1, stars: {},
+    v: 3, transactions: [], coins: 0, xp: 0, day: 1, stars: {},
     up: Object.fromEntries(Object.keys(D.UPGRADES).map((k) => [k, 0])),
     owned: { veg: 1, clam: 1, beer: 1 },     // 已買的食譜
     learned: { veg: 1, clam: 1, beer: 1 },   // 已上過教學
@@ -70,6 +70,7 @@
     }
     for (const k of ['hints','evRoll','ach','regulars','dishStats','seenUnlock']) if (o[k] !== undefined && !isObj(o[k])) return false;
     for (const k of ['regulars','dishStats']) if (Object.values(o[k] || {}).some(x => !isObj(x))) return false;
+    if (o.transactions !== undefined && (!Array.isArray(o.transactions) || !o.transactions.every(v => typeof v === 'string'))) return false;
     if (o.difficulty !== undefined && !Object.hasOwn(D.MODES, o.difficulty)) return false;
     if (o.plan != null && (!Array.isArray(o.plan.ids) || o.plan.ids.length > 3 ||
         new Set(o.plan.ids).size !== o.plan.ids.length || !o.plan.ids.every(k => typeof k === 'string' && Object.hasOwn(D.DISH,k)))) return false;
@@ -97,6 +98,7 @@
   }
   // 字串 → 有效存檔物件（壞掉回傳 null）
   function parseSave(str) { try { const o = JSON.parse(str); return saveValid(o) ? o : null; } catch (e) { return null; } }
+  const fromFuture = str => { try { return JSON.parse(str)?.sv > SAVE_SV; } catch { return false; } };
   function migrate(o) {
     let sv = numOk(o.sv, 0) ? Math.floor(o.sv) : 0;
     while (sv < SAVE_SV) { const f = MIGRATIONS[sv]; if (f) f(o); sv++; }
@@ -128,7 +130,6 @@
       bak = localStorage.getItem(KEY_BAK);
     } catch (e) { readBlocked = true; note = '無法讀取存檔，請檢查儲存空間後重新載入。'; }
     let obj = parseSave(raw);
-    const fromFuture = str => { try { return JSON.parse(str)?.sv > SAVE_SV; } catch { return false; } };
     if (fromFuture(raw) || (!obj && fromFuture(bak))) {
       readBlocked = true;
       note = '存檔版本較新，請先更新遊戲。目前暫停寫入。';
@@ -179,7 +180,7 @@
     try { toast('⚠ 存檔失敗！進度可能不會保留。請到「設定→存檔備份」匯出存檔。', 5200); } catch (x) {}
   }
   function save() {
-    if (readBlocked || !saveValid(S)) return saveFailed();
+    if (NMStorage.blocked || readBlocked || !saveValid(S)) return saveFailed();
     let json;
     try { json = JSON.stringify(S); } catch (e) { return saveFailed(e); }
     if (holdFresh) { if (freshFp() === holdFp) return; holdFresh = false; }   // 還是剛開的空白存檔：先不寫，免得蓋掉損毀的原檔
@@ -188,12 +189,13 @@
     if (prev != null && !parseSave(prev) && !stash(KEY_BAD, prev)) return saveFailed();
     try { localStorage.setItem(KEY, json); } catch (e) { return saveFailed(e); }
     if (prev !== json && parseSave(prev) && !lsSet(KEY_BAK, prev)) toast('已儲存進度，但無法更新備份，請檢查儲存空間。');
+    if (prev !== json) NMStorage.sync();
     return true;
   }
   // 匯出／匯入：'NMSAVE1.' + base64(UTF-8 JSON) + '.' + 檢查碼
   const hash32 = (str) => { let h = 5381; for (let i = 0; i < str.length; i++) h = (Math.imul(h, 33) ^ str.charCodeAt(i)) >>> 0; return h.toString(36); };
   function exportSave() {
-    const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(S))));
+    const b64 = btoa(unescape(encodeURIComponent(JSON.stringify({...S, transactions:[]}))));
     return 'NMSAVE1.' + b64 + '.' + hash32(b64);
   }
   // 回傳 { ok, save } 或 { ok:false, err }
@@ -213,12 +215,13 @@
   }
   function importSave(o) {   // 匯入前先把目前進度另存一份（KEY_PRE，不會被之後的自動備份蓋掉），萬一匯錯還救得回來
     const cur = (() => { try { return JSON.stringify(S); } catch (e) { return null; } })();
-    if (!saveValid(o) || readBlocked || !cur || !lsSet(KEY_PRE, cur)) { saveFailed(); return false; }
+    if (!saveValid(o) || NMStorage.blocked || readBlocked || !cur || !lsSet(KEY_PRE, cur)) { saveFailed(); return false; }
     // 匯入只更新遊戲進度，付費權益依本機紀錄與恢復購買處理。
-    const decor = Array.from(new Set([...S.iap.decor, ...(o.iap?.decor || [])])).filter(id => D.THEMES.some(t => t.id === id));
-    o = { ...o, iap: { ...S.iap, decor } };
+    const decor = Array.from(new Set([...S.iap.decor, ...(Monet.isNative ? [] : o.iap?.decor || [])])).filter(id => D.THEMES.some(t => t.id === id));
+    if (Monet.isNative) o = {...o, theme:decor.includes(o.theme) ? o.theme : 'lantern', themeTrial:null};
+    o = { ...o, transactions:S.transactions || [], iap: { ...S.iap, decor } };
     if (!lsSet(KEY, JSON.stringify(migrate(merge(defSave(), o))))) { saveFailed(); return false; }
-    load();
+    load(); NMStorage.sync();
     return true;
   }
 
@@ -473,6 +476,8 @@
       ] });
     }
     curCfg = dayConfig();
+    S.inProgress = S.day; save();
+    NMMetrics.count('startDay.'+S.day);
     show('play');
     NMPlay.start(curCfg, {
       onEnd: endDay, onPause: pauseMenu,
@@ -515,7 +520,7 @@
     modal({ title: '暫停', body: '<p>休息一下～</p>', buttons: [
       { text: '繼續營業', cls: 'gold', fn: () => NMPlay.resume() },
       { text: S.sound ? '關閉音效' : '開啟音效', cls: 'ghost', fn: () => { S.sound = !S.sound; Sfx.setOn(S.sound); save(); NMPlay.resume(); } },
-      { text: '放棄今天（收入不計）', cls: 'ghost', fn: () => { NMPlay.stop(); renderHome(); } },
+      { text: '放棄今天（收入不計）', cls: 'ghost', fn: () => { S.inProgress = null; save(); NMPlay.stop(); renderHome(); } },
     ] });
   }
   // ---------- 結算 ----------
@@ -524,6 +529,14 @@
     // 沒有過關／失敗：每天一定結束、一定前進；評價決定小費與獎勵
     ensureDaily();
     const cfg = curCfg, earned = Math.max(0, r.earned), rt = r.rating, G = rt.grade;
+    S.inProgress = null;
+    NMMetrics.count('days');
+    NMMetrics.count('seconds', Math.round(r.seconds || 0));
+    NMMetrics.count('store.' + cfg.loc.id);
+    NMMetrics.count('completeDay.' + cfg.day);
+    for (const [key,errors] of Object.entries(r.mist || {})) {
+      for (const [kind,n] of Object.entries(errors)) if (n) NMMetrics.count(kind+'.'+key,n);
+    }
     const ri0 = rankIdx();
     const lock0 = new Set(D.DISHES.filter((d) => dishState(d) === 'locked' || dishState(d) === 'loc').map((d) => d.id));
     const mast0 = masteryMap();
@@ -597,11 +610,16 @@
     const saveAtStart = S;
     rewardBusy = true;
     try {
-      if (!premium() && !await Monet.showRewarded(slot)) return;
+      if (!premium()) {
+        NMMetrics.count('adStart');
+        if (!await Monet.showRewarded(slot)) return;
+        NMMetrics.count('adDone');
+      }
       if (S !== saveAtStart || !eligible()) return toast('目前無法領取，請確認進度');
       ensureDaily();
       apply();
-    } finally { rewardBusy = false; }
+    } catch { toast('獎勵廣告未開放或載入失敗，請稍後再試'); }
+    finally { rewardBusy = false; }
   }
   function giveAdReward(id) {
     if (!rewardAvailable(id)) return false;
@@ -675,6 +693,7 @@
         ${!x.doubled && !x.envAmt && x.envReward ? `<button class="sbtn ad" data-act="double">${uico('tv')}${premium() ? '尊榮好禮' : '看廣告'}：${D.AD_REWARDS.find((q) => q.id === x.envReward).name}<b>${D.AD_REWARDS.find((q) => q.id === x.envReward).desc}</b></button>` : ''}
         <div class="srow"><button class="sbtn" data-act="share">${uico('ui_share')}分享成就卡</button><button class="sbtn" data-act="shop">${uico('stove')}升級</button><button class="sbtn" data-act="home">${uico('chef')}回首頁</button></div>
       </div></div>`;
+    if (!premium() && !Monet.adsEnabled) $$('#scr-result [data-act=double]').forEach(b => b.remove());
     show('result');
   }
 
@@ -945,13 +964,18 @@
       body += `<div class="sec">看廣告領好禮</div>` + D.AD_REWARDS.map((R) => `<div class="card"><div class="item"><div class="grow"><h4>${R.name}</h4><div class="dim">${R.desc}${R.id === 'shards' ? `（目前 ${S.shards || 0}/${D.SHARDS_PER_THEME}）` : R.id === 'mastx2' && S.mastX2 ? '（已生效：下一天）' : ''}</div></div><button class="btn green small" data-adr="${R.id}" ${!rewardAvailable(R.id) ? 'disabled' : ''}>${premium() ? '領取' : '看廣告'}</button></div></div>`).join('');
       body += Object.entries(D.PRODUCTS).map(([id, p]) => {
         const own = p.once && ((id.startsWith('decor_') && S.iap.decor.includes(id.slice(6))) || S.iap[id]);
-        return `<div class="card ${id === 'deluxe' ? 'hot' : ''}"><div class="item"><div class="grow"><h4>${p.name}</h4><div class="dim">${p.desc}</div></div>${own ? '<span class="done">已擁有</span>' : `<button class="btn gold small" data-iap="${id}">${p.price}</button>`}</div></div>`;
+        return `<div class="card ${id === 'deluxe' ? 'hot' : ''}"><div class="item"><div class="grow"><h4>${p.name}</h4><div class="dim">${p.desc}</div></div>${own ? '<span class="done">已擁有</span>' : `<button class="btn gold small" data-iap="${id}" ${!Monet.enabled(id) ? 'disabled' : ''}>${!Monet.enabled(id) ? '未開放' : Monet.isNative ? '查看商店價格' : p.price}</button>`}</div></div>`;
       }).join('');
       body += `<div class="sec">店面主題</div><div class="card themes">${D.THEMES.map((t) => `<button class="btn small ${S.theme === t.id ? 'gold' : 'ghost'}" data-settheme="${t.id}" ${hasTheme(t.id) ? '' : 'disabled'}>${t.name}</button>`).join('')}</div>`;
       body += `<button class="btn ghost wide" data-act="restore">恢復購買</button><p class="dim center">所有內購都不影響公平：不買也能玩到全部內容，只是慢一點。</p>`;
     }
     $('#scr-shop').innerHTML = header('升級商店') + `<div class="tabs">${TABS.map(([k, n]) => `<button data-tab="${k}" class="${shopTab === k ? 'on' : ''}">${n}${k === 'iap' && !checkinState().done ? '<span class="dot"></span>' : ''}</button>`).join('')}</div><div class="sclip"><div class="scroll">${body}</div></div>`;
     bindFilters();
+    if (!premium() && !Monet.adsEnabled) {
+      $$('#scr-shop [data-buyad], #scr-shop [data-adr], #scr-shop [data-mktad]').forEach(b => {
+        b.disabled = true; b.textContent = '廣告未開放';
+      });
+    }
     show('shop');
     $('#scr-shop .tabs .on')?.scrollIntoView({block:'nearest', inline:'nearest'});
   }
@@ -979,7 +1003,7 @@
     const info = upgradeInfo(id);
     if (!info || !(discounted ? info.canDiscount : info.canBuy)) return false;
     const { u, lv } = info, c = discounted ? info.disc : info.c;
-    S.coins -= c; S.up[id] = lv + 1;
+    S.coins -= c; S.up[id] = lv + 1; NMMetrics.count('upgrade.'+id);
     const FIRST = { fryer: 'f_shrimp_pepsalt', steamer: 's_clam', stew: 'st_clam_garlic', cold: 'c_cucumber_sesame' };
     if (FIRST[id]) S.owned[FIRST[id]] = 1;
     save(); Sfx.coin(); toast(`${u.name} ${S.up[id] > 1 ? '升級' : '購買'}成功！`);
@@ -1089,13 +1113,23 @@
       { text: '返回', cls: 'ghost', fn: saveBackupMenu },
     ] });
   }
+  function privacyMenu() {
+    const enabled = !!NMMetrics.read();
+    modal({title:'本機統計與隱私', body:'<p>自願記錄每局時間、進度、料理失誤、升級、回訪及交易完成次數。資料只留在這台裝置，關閉即刪除。原生商店及廣告另依服務設定運作。</p><pre id="local-report"></pre>',
+      buttons:[{text:enabled ? '關閉並刪除統計' : '同意開啟統計',fn:() => {
+        if (!NMMetrics.enable(!enabled)) return toast('儲存失敗');
+        privacyMenu();
+      }}, ...(Monet.isNative ? [{text:'廣告隱私選項',fn:async () => { try { await Monet.privacy(); } catch { toast('目前無可用選項'); } }}] : []),{text:'返回',fn:settings}]});
+    $('#local-report').textContent=NMMetrics.report();
+  }
   function settings() {
     modal({ title: '設定', body: '', buttons: [
+      { text: '本機統計與隱私', cls:'ghost', fn: privacyMenu },
       { text: S.sound ? '音效：開' : '音效：關', cls: 'ghost', fn: () => { S.sound = !S.sound; Sfx.setOn(S.sound); save(); settings(); } },
       { text: '玩法說明', cls: 'ghost', fn: showHelp },
       { text: '重新顯示新手提示', cls: 'ghost', fn: () => { S.hints = {}; save(); toast('下一場會再顯示提示'); } },
       { text: '存檔備份（匯出／匯入）', cls: 'ghost', fn: saveBackupMenu },
-      { text: '清除存檔', cls: 'ghost', fn: () => modal({ title: '確定清除？', body: '<p>進度、金錢、升級都會消失。</p>', buttons: [{ text: '取消', cls: 'ghost' }, { text: '清除', fn: () => { try { localStorage.removeItem(KEY); localStorage.removeItem(KEY_BAK); localStorage.removeItem(KEY_BAD); localStorage.removeItem(KEY_PRE); ['_bak', '_prev', '_bak_prev'].forEach((x) => localStorage.removeItem(KEY_BAD + x)); } catch (e) {} load(); renderHome(); } }] }) },
+      { text: '清除存檔', cls: 'ghost', fn: () => modal({ title: '確定清除？', body: '<p>進度、金錢、升級都會消失。</p>', buttons: [{ text: '取消', cls: 'ghost' }, { text: '清除', fn: () => { if (NMStorage.blocked) return saveFailed(); try { localStorage.removeItem(KEY); localStorage.removeItem(KEY_BAK); localStorage.removeItem(KEY_BAD); localStorage.removeItem(KEY_PRE); ['_bak', '_prev', '_bak_prev'].forEach((x) => localStorage.removeItem(KEY_BAD + x)); } catch (e) { return saveFailed(e); } load(); renderHome(); NMStorage.sync(); } }] }) },
       { text: '關閉', cls: 'gold' },
     ] });
   }
@@ -1133,7 +1167,22 @@
       if (!product || (product.once && (ds.iap.startsWith('decor_') ? S.iap.decor.includes(ds.iap.slice(6)) : S.iap[ds.iap]))) return;
       if (iapBusy) return;   // 購買處理中：同一筆購買不會因重複點擊／重複回呼而發兩次
       iapBusy = true;
-      try { const ok = await Monet.purchase(ds.iap); if (ok) { const fresh = grant(ds.iap); Sfx.win(); toast(fresh ? '購買成功！謝謝支持' : '你已經擁有這項商品了'); renderShop(); } }
+      try {
+        if (Monet.isNative && (!Monet.enabled(ds.iap) || !save())) return toast('目前無法交易，請先確認商店與存檔');
+        NMMetrics.count('purchaseStart');
+        const ok = await Monet.purchase(ds.iap);
+        if (!ok) return;
+        if (ok.transaction) {
+          const paid = S.transactions ||= [];
+          if (paid.includes(ok.transaction)) return toast('這筆交易已處理');
+          paid.push(ok.transaction);
+        }
+        const fresh = grant(ds.iap);
+        if (fresh && Monet.isNative && !save()) return toast('付款後存檔失敗，請先匯出進度並聯絡支援。',5000);
+        if (fresh) NMMetrics.count('purchaseDone');
+        await NMStorage.flush();
+        Sfx.win(); toast(fresh ? '購買成功！謝謝支持' : '你已經擁有這項商品了'); renderShop();
+      } catch { toast('購買未完成或未通過驗證，請查看商店紀錄'); }
       finally { iapBusy = false; }
       return;
     }
@@ -1161,7 +1210,7 @@
       case 'restore': {
         if (iapBusy) return;
         iapBusy = true;
-        try { const ids = await Monet.restore(); ids.forEach((id) => grant(id, true, true)); toast(ids.length ? '已恢復購買' : '沒有可恢復的項目'); } finally { iapBusy = false; }
+        try { const ids = await Monet.restore(); ids.forEach((id) => grant(id, true, true)); toast(ids.length ? '已恢復購買' : '沒有可恢復的項目'); } catch { toast('未能驗證購買紀錄，請稍後重試'); } finally { iapBusy = false; }
         return renderShop();
       }
       case 'double': {   // v6 打烊紅包：顯示的金額＝入帳金額；同一天看越多次越少，之後改送非金錢好禮
@@ -1186,8 +1235,12 @@
     NMPlay.onReady = () => { const bar = $('#loadbar'); if (bar) bar.classList.add('done'); const bs = $('#btn-start'); if (bs) { bs.disabled = false; bs.classList.remove('loading'); } if (pendingStart) { pendingStart = false; startDay(); } };
     NMPlay.boot('stage');
   }
+  window.addEventListener('nm-storage-error',saveFailed);
+  NMStorage.restore(parseSave, fromFuture, stash);
   load(); applyTheme();
   Monet.init();
+  NMMetrics.count('launch');
+  if (S.inProgress === S.day) toast('上次營業中斷，保留開店前進度，請重新開店。',4500);
   renderHome();
   if (window.NMPlay) bootPlay();
   window.NMGame = { showPlay: () => show('play'), get S() { return S; }, load, grant, exportSave, decodeSave, importSave, saveBackupMenu, settings, lastResult: () => lastRes, save, startDay, renderHome, startLesson, startPractice, renderShop, dishState, menuDishes, dayConfig, bootPlay };
