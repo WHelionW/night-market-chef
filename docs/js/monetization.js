@@ -220,7 +220,7 @@
           if (p && typeof p.priceString === 'string' && p.priceString) catalog[id] = p; else delete catalog[id];
         }
         catalogState = 'ready';
-      } catch { catalogState = 'error'; }
+      } catch { for (const id of Object.keys(catalog)) delete catalog[id]; catalogState = 'error'; }   // 取不到商品資料：不沿用舊價格，全部停用
       catalogBusy = null;
       return catalogState;
     })();

@@ -112,7 +112,7 @@
   }
   // 最近一次 save() 的結果。primary：ok／failed（寫入失敗）／blocked（暫停寫入）／invalid（資料不合格，未寫）／held（空白存檔暫不覆寫）
   // backup：ok／failed／same（內容沒變）／skipped。原生快照的狀態另由 NMStorage.state() 回報，見 saveState()。
-  let saveInfo = { primary: 'none', backup: 'skipped', at: 0 };
+  let saveInfo = { primary: 'none', backup: 'skipped', at: 0 }, discardRaw = false;
   const saveState = () => ({ ...saveInfo, ...NMStorage.state(), blocked: NMStorage.blocked || readBlocked, why: readBlocked ? blockWhy : NMStorage.state().reason });
   function save() {
     const fail = (primary, e) => { saveInfo = { primary, backup: 'skipped', at: Date.now() }; saveFailed(e); return false; };
@@ -127,8 +127,10 @@
     }
     let prev = null;
     try { prev = localStorage.getItem(KEY); } catch (e) { return fail('failed', e); }
-    if (prev != null && !parseSave(prev) && !stash(KEY_BAD, prev)) return fail('failed');
+    // 主存檔是毀損原文時先另存。另存不了就不覆寫，除非玩家已在存檔救援匯出原文並明確同意放棄（discardRaw）。
+    if (prev != null && !parseSave(prev) && !stash(KEY_BAD, prev) && !discardRaw) return fail('failed');
     try { localStorage.setItem(KEY, json); } catch (e) { return fail('failed', e); }
+    discardRaw = false;
     let backup = 'same';
     if (prev !== json && parseSave(prev)) {
       backup = lsSet(KEY_BAK, prev) ? 'ok' : 'failed';
@@ -664,22 +666,37 @@
     const pool = D.AD_REWARDS.filter(x => rewardAvailable(x.id));
     return pool[Math.floor(Math.random() * pool.length)]?.id || null;
   }
+  // 獎勵廣告流程。同一時間只處理一則（也不與購買流程重疊）；廣告結束後重新確認條件才發放，發放只會執行一次。
+  // fallback：玩家已看完廣告、但原本的獎勵在播放期間變得不適用（例如商店同步後已擁有全部裝潢）時的替代發放，回傳是否已處理。
   let rewardBusy = false;
-  async function rewarded(slot, eligible, apply) {
-    if (rewardBusy || !eligible()) return;
+  async function rewarded(slot, eligible, apply, fallback) {
+    if (rewardBusy || iapBusy || !eligible()) return;
     const saveAtStart = S;
+    let watched = false;
     rewardBusy = true;
     try {
       if (!premium()) {
         NMMetrics.count('adStart');
-        if (!await Monet.showRewarded(slot)) return;
-        NMMetrics.count('adDone');
+        let done = false;
+        try { done = await Monet.showRewarded(slot); }
+        catch { NMMetrics.count('adFail'); return toast('獎勵廣告未開放或載入失敗，請稍後再試'); }
+        if (!done) { NMMetrics.count('adCancel'); return; }   // 取消或沒有有效獎勵：不發放
+        NMMetrics.count('adDone'); watched = true;
       }
-      if (S !== saveAtStart || !eligible()) return toast('目前無法領取，請確認進度');
+      if (S !== saveAtStart) return toast('目前無法領取，請確認進度');   // 播放期間換了存檔（匯入／重新載入）
       ensureDaily();
+      if (!eligible()) { if (!(watched && fallback && fallback())) toast('目前無法領取，請確認進度'); return; }
       apply();
-    } catch { toast('獎勵廣告未開放或載入失敗，請稍後再試'); }
+    } catch (e) { console.error(e); toast('領取獎勵時發生問題，請確認進度'); }
     finally { rewardBusy = false; }
+  }
+  // 原本的好禮不適用時，改送一個目前有用的
+  function substituteReward() {
+    const alt = pickAdReward(), R = D.AD_REWARDS.find(x => x.id === alt);
+    if (!R) return false;
+    giveAdReward(alt);
+    toast(`原本的好禮已不適用，改送「${R.name}」`, 3200);
+    return true;
   }
   function giveAdReward(id) {
     if (!rewardAvailable(id)) return false;
@@ -1264,6 +1281,7 @@
   }
   async function rescueContinue(force) {
     // 本機：再試一次保留損毀原文。保留不了時，只有玩家看過原始資料並再次確認才放行。
+    let was = '';
     if (readBlocked) {
       let raw, bak, kept = false;
       try { raw = localStorage.getItem(KEY); bak = localStorage.getItem(KEY_BAK); kept = (parseSave(raw) || stash(KEY_BAD, raw)) && (parseSave(bak) || stash(KEY_BAD + '_bak', bak)); } catch (e) {}
@@ -1272,11 +1290,15 @@
           { text: '回存檔救援', cls: 'gold', fn: rescueMenu },
           ...(rawSeen ? [{ text: '我已匯出，放棄裝置上的原文', cls: 'ghost', fn: () => rescueContinue(true) }] : [])] });
       }
-      readBlocked = false; blockWhy = ''; holdFresh = false;
+      was = blockWhy; readBlocked = false; blockWhy = ''; holdFresh = false; discardRaw = !kept;
     }
     if (NMStorage.blocked && !await NMStorage.release()) { toast('裝置備援仍無法寫入，沒有變更任何資料', 3200); return rescueMenu(); }
     if (save()) { await NMStorage.flush(); toast('已恢復存檔，之後會正常儲存', 3200); renderHome(); }
-    else { toast('仍然無法寫入，請先匯出進度', 3200); rescueMenu(); }
+    else {   // 還是寫不進去：回到暫停狀態，不讓之後的自動存檔在玩家不知情時覆寫
+      discardRaw = false;
+      if (was) { readBlocked = true; blockWhy = was; }
+      toast('仍然無法寫入，請先匯出進度', 3200); rescueMenu();
+    }
   }
   function privacyMenu() {
     const enabled = !!NMMetrics.read();
@@ -1325,14 +1347,14 @@
     if (ds.adr) return rewarded('reward_' + ds.adr, () => rewardAvailable(ds.adr), () => {
       giveAdReward(ds.adr);
       if (ds.adr !== 'preview') renderShop();
-    });
+    }, () => { const done = substituteReward(); if (done && $('#scr-shop.active')) renderShop(); return done; });
     // v6：食譜不再用金幣買
     if (ds.lesson) return startLesson(ds.lesson, () => renderShop('recipes'));
     if (ds.practice) return startPractice(ds.practice);
     if (ds.iap) {
       const id = ds.iap, product = D.PRODUCTS[id];
       if (!product || (product.once && ENT.owns(S, id))) return;
-      if (iapBusy) return;   // 購買處理中：同一筆購買不會因重複點擊／重複回呼而發兩次
+      if (iapBusy || rewardBusy) return;   // 購買處理中：同一筆購買不會因重複點擊／重複回呼而發兩次；也不與獎勵廣告流程重疊
       iapBusy = true;
       try {
         if (!Monet.enabled(id)) return toast('目前無法交易，請先確認商店狀態');
@@ -1408,10 +1430,12 @@
         return rewarded(x.envAmt ? 'end_envelope' : 'end_reward', eligible, () => {
           x.doubled = true;
           if (x.envAmt) {
-            S.daily.ads.env++; S.coins += x.envAmt; save(); Sfx.coin(); toast(`紅包 +$${fmt(x.envAmt)}`);
+            S.daily.ads.env++; S.coins += x.envAmt;
+            const saved = save(); Sfx.coin();
+            toast(saved ? `紅包 +$${fmt(x.envAmt)}` : `紅包 +$${fmt(x.envAmt)} 已入帳，但目前無法存檔，請先匯出進度`, saved ? 1800 : 5200);
           } else giveAdReward(x.envReward);
           renderResult(x);
-        });
+        }, () => { if (x !== lastRes || x.doubled || x.envAmt) return false; const done = substituteReward(); if (done) { x.doubled = true; renderResult(x); } return done; });
       }
     }
   }
