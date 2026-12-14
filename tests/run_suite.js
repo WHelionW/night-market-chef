@@ -8,7 +8,7 @@ const T = __dirname, WWW = path.join(T, '..', 'www');
 const mode = process.argv[2] || 'full';
 if (!['quick','ci','full'].includes(mode)) throw Error('Unknown suite ' + mode);
 const SUITES = [
-  ...['operations','balance','economy','tray_audit','sw_failure'].map(name => ({name, file: name + '.js', level: 'quick'})),
+  ...['operations','entitlements','save_core','redeem_ledger','balance','economy','tray_audit','sw_failure'].map(name => ({name, file: name + '.js', level: 'quick'})),
   { name: 'static_check', file: 'static_check.js', level: 'quick' },
   { name: 'version_sync', file: 'version_sync.js', level: 'quick' },
   ...['expansion','native660','ui650','harbor_layout','planner','guards','v534_migrate','premium_iap','v6auntie_wash','asset_retry','hakka_modes','kungfu_window'].map(name => ({name, file: name + '.js', level: 'ci', browser: true})),
@@ -31,7 +31,11 @@ function serve() {
 }
 const run = (cmd, args, env) => new Promise((res) => { const c = cp.spawn(cmd, args, { stdio: 'inherit', env: { ...process.env, ...env } }); c.on('exit', (code) => res(code)); c.on('error', () => res(127)); });
 (async () => {
-  const list = SUITES.filter((s) => ORDER[s.level] <= ORDER[mode]);
+  // ONLY=名稱1,名稱2 只跑指定的測試（除錯用）。指定了不存在的名稱會直接失敗，避免誤以為有跑。
+  const only = (process.env.ONLY || '').split(',').filter(Boolean);
+  const unknown = only.filter((n) => !SUITES.some((s) => s.name === n));
+  if (unknown.length) { console.error('找不到測試：' + unknown.join(', ')); process.exit(2); }
+  const list = only.length ? SUITES.filter((s) => only.includes(s.name)) : SUITES.filter((s) => ORDER[s.level] <= ORDER[mode]);
   const srv = list.some((s) => s.browser) ? await serve() : null;
   const URL = srv ? `http://127.0.0.1:${srv.address().port}/index.html` : '';
   const OUT = fs.mkdtempSync(path.join(require('os').tmpdir(), 'nmc-out-'));

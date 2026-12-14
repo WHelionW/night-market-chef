@@ -6,7 +6,7 @@ const AV = '700';   // 素材版本（＝index.html 的 ?v= ＝ NM.ASSET_V）
 // 1) 開機到首頁一定要有的檔案（網址必須跟 index.html／css 實際請求的一模一樣，包含 ?v=，離線時才對得到快取）
 const SHELL = [
   './', './index.html', './css/style.css?v=' + AV,
-  './js/data.js?v=' + AV, './js/operations.js?v=' + AV, './js/audio.js?v=' + AV, './js/store-config.js?v=' + AV, './js/monetization.js?v=' + AV, './js/meta.js?v=' + AV,
+  './js/data.js?v=' + AV, './js/operations.js?v=' + AV, './js/entitlements.js?v=' + AV, './js/save-core.js?v=' + AV, './js/audio.js?v=' + AV, './js/store-config.js?v=' + AV, './js/monetization.js?v=' + AV, './js/meta.js?v=' + AV,
   './js/phaser.min.js', './js/play.js?v=' + AV,
   './icon.png', './apple-touch-icon.png',
   './assets/logo.webp?v=' + AV, './assets/btn_open.webp?v=' + AV, './assets/fonts/nmbrush.woff?v=' + AV,

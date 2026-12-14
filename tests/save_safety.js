@@ -32,7 +32,10 @@ const section = (s) => console.log('▶ ' + s);
   const bad = subset(old, { ...r, up: { ...r.up, cashier: 1 } });   // cashier 會依 v5 舊遷移保留
   ok(bad.length === 0, '舊存檔欄位被改動：' + bad.join(','));
   ok(r.coins === 12345 && r.day === 9 && r.theme === 'neon' && r.mystery.keep === 'me', '舊存檔金幣／天數／主題／未知欄位');
-  ok(r.sv === 1, '載入後 sv=1，實際 ' + r.sv);
+  ok(r.sv === 2, '載入後升到目前格式 sv=2，實際 ' + r.sv);
+  // v7 權益帳本：舊存檔的付費旗標與裝潢來源不明，一律記為 legacy（不會被商店同步撤銷），遊戲讀到的 S.iap 不變
+  ok(r.ent && r.ent.paid.starter && r.ent.paid.starter.src === 'legacy' && r.ent.paid.starter.state === 'active' && r.ent.bonus.starter === 1, '舊存檔的開店禮包記為 legacy 權益：' + JSON.stringify(r.ent && r.ent.paid));
+  ok(r.ent.earned.neon === 'legacy' && r.iap.starter === true && r.iap.decor.join() === 'neon' && !r.iap.deluxe, '舊存檔的裝潢與權益旗標原樣保留');
   ok(!(await toastText()).show, '舊存檔不應出現提示');
   ok(r.stats.iapSpent === 0 && Array.isArray(r.iap.decor), '缺少的欄位用預設補齊');
 

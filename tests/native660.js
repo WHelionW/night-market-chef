@@ -5,9 +5,12 @@ const assert = require('node:assert/strict');
   const { browser, page, errs } = await launchProfile(profileFromEnv());
   try {
     await page.addInitScript(() => {
-      const sku = 'tw.nightmarket.chef.starter';
-      const customerInfo = {entitlements:{verification:'VERIFIED', active:{starter:{isActive:true,productIdentifier:sku}}}};
-      const fixture = window.fixture = {customerInfo, consent:false, amount:0, prepares:0, sales:0, redeemed:false};
+      // 商店替身：擁有的永久商品存在 sessionStorage（重新整理後仍在，等同商店帳號），每次回應都帶最新的權益。
+      const SKU = id => 'tw.nightmarket.chef.'+id;
+      const owned = () => JSON.parse(sessionStorage.getItem('owned') || '{}');
+      const fixture = window.fixture = {verification:'VERIFIED', patch:{}, consent:false, amount:0, prepares:0, sales:0, redeems:[], listeners:0};
+      const info = () => ({requestDate:new Date().toISOString(), entitlements:{verification:fixture.verification,
+        active:Object.fromEntries(Object.keys(owned()).map(id => [id,{isActive:true, productIdentifier:SKU(id), ...fixture.patch[id]}]))}});
       window.NMStoreConfig = {android:{publicKey:'fixture',enableAds:true}};
       window.Capacitor = {isNativePlatform:()=>true, getPlatform:()=> 'android', Plugins:{
         Preferences:{
@@ -16,12 +19,16 @@ const assert = require('node:assert/strict');
         },
         Purchases:{
           configure:async options => { fixture.config = options; },
-          getProducts:async ({productIdentifiers:[identifier]}) => ({products:[{identifier}]}),
+          getProducts:async ({productIdentifiers}) => ({products:productIdentifiers.map(identifier => ({identifier, priceString:'NT$'+(identifier.endsWith('starter') ? 90 : 30), currencyCode:'TWD'}))}),
+          getCustomerInfo:async () => ({customerInfo:info()}),
+          addCustomerInfoUpdateListener:async cb => { fixture.listeners++; fixture.listener = cb; },
           purchaseStoreProduct:async ({product:{identifier}}) => {
             fixture.sales++;
-            return {customerInfo, productIdentifier:identifier, transaction:{productIdentifier:identifier,transactionIdentifier:'tx-'+identifier}};
+            const id = identifier.split('.').pop();
+            if (!id.startsWith('coins')) sessionStorage.setItem('owned',JSON.stringify({...owned(),[id]:1}));
+            return {customerInfo:info(), productIdentifier:identifier, transaction:{productIdentifier:identifier,transactionIdentifier:'tx-'+identifier}};
           },
-          restorePurchases:async () => ({customerInfo}),
+          restorePurchases:async () => ({customerInfo:info()}),
           getAppUserID:async () => ({appUserID:'fixture'})
         },
         AdMob:{
@@ -37,6 +44,9 @@ const assert = require('node:assert/strict');
       const check = (ok,msg) => { if (!ok) throw Error(msg); };
       const refused = promise => promise.then(() => false, () => true);
       check(Monet.isNative && !NMStorage.blocked,'native boot');
+      check((await NMGame.storeSync).state === 'verified' && fixture.listeners === 1 && !NMGame.S.iap.starter,'boot sync: verified, nothing owned yet');
+      check(fixture.config.apiKey === 'fixture' && Monet.catalogState() === 'ready' && Monet.enabled('starter') && Monet.price('starter').text === 'NT$90','store catalog with localized price');
+      check(!Monet.enabled('coins_s') && Monet.price('coins_s') === null,'coin packs closed by default');
       check(!NMMetrics.read(),'opt-in default');
       NMMetrics.enable(true);
       check(!await Monet.showRewarded() && fixture.prepares === 0,'consent');
@@ -45,25 +55,38 @@ const assert = require('node:assert/strict');
       fixture.amount = 1;
       check(await Monet.showRewarded() && fixture.opts.isTesting,'reward item');
       check(await refused(Monet.purchase('coins_s')) && !fixture.sales,'stop before billing');
-      const ent=fixture.customerInfo.entitlements;
+      // 直接呼叫商店介面：只檢查回應的驗證，不經過遊戲的發放流程
       for (const status of ['FAILED','NOT_REQUESTED','UNKNOWN',undefined]) {
-        ent.verification=status;
+        fixture.verification=status;
         check(await refused(Monet.purchase('starter')) && await refused(Monet.restore()),'unverified ownership '+status);
+        check((await Monet.syncEntitlements()).state === 'unverified','unverified sync reports no entitlement content '+status);
       }
+      check(!NMGame.S.iap.starter && !NMGame.S.transactions.length,'unverified responses grant nothing');
       for (const status of ['VERIFIED','VERIFIED_ON_DEVICE']) {
-        ent.verification=status;
-        check((await Monet.purchase('starter')).transaction,'verified purchase '+status);
-        check((await Monet.restore()).join() === 'starter','verified restore '+status);
+        fixture.verification=status;
+        const bought = await Monet.purchase('starter');
+        check(bought.transaction && bought.src === 'store' && bought.at > 0,'verified purchase '+status);
+        const snap = await Monet.restore();
+        check(snap.state === 'verified' && snap.active.join() === 'starter','verified restore '+status);
       }
-      const item=ent.active.starter, sku=item.productIdentifier;
-      item.isActive=false;
-      check(await refused(Monet.purchase('starter')) && !(await Monet.restore()).length,'inactive entitlement');
-      item.isActive=true;
-      item.productIdentifier='wrong';
-      check(await refused(Monet.purchase('starter')) && !(await Monet.restore()).length,'wrong SKU');
-      item.productIdentifier=sku;
+      fixture.patch.starter={isActive:false};
+      check(await refused(Monet.purchase('starter')) && !(await Monet.restore()).active.length,'inactive entitlement');
+      fixture.patch.starter={productIdentifier:'wrong'};
+      check(await refused(Monet.purchase('starter')) && !(await Monet.restore()).active.length,'wrong SKU');
+      fixture.patch={};
+      sessionStorage.removeItem('owned');   // 以上只測商店介面，遊戲尚未發放任何東西；清掉替身的擁有紀錄，接著走正式的購買畫面
+      // 舊式「回傳 true 的函式」不再能開放金幣包：必須是第 1 版核銷契約，且回覆的品項與交易要和請求一致。
+      const sales = fixture.sales;
       NMStoreConfig.android.redeem = async () => true;
+      check(!Monet.canRedeem() && await refused(Monet.purchase('coins_s')) && fixture.sales === sales,'bare redeem function must not open coin packs');
+      NMStoreConfig.android.coinPacks = true;
+      check(!Monet.canRedeem() && await refused(Monet.purchase('coins_s')) && fixture.sales === sales,'coinPacks flag alone must not open coin packs');
+      NMStoreConfig.android.redeem = {version:1, redeem:async req => { fixture.redeems.push(req); return {status:'granted', sku:req.sku, transaction:req.transaction}; }};
+      check(Monet.canRedeem(),'redeem contract v1');
+      await Monet.loadCatalog();
+      check(Monet.price('coins_s').text === 'NT$30' && Monet.price('coins_s').currency === 'TWD' && Monet.enabled('coins_s'),'coin pack price after contract is present');
       NMGame.renderShop('iap');
+      check(document.querySelector('[data-iap=starter]').textContent.includes('NT$90') && !/模擬/.test(document.querySelector('[data-iap=starter]').textContent),'button shows the store price, not the built-in sample price');
     });
     const buy = async id => {
       const before = await page.evaluate(() => fixture.sales);
@@ -73,6 +96,9 @@ const assert = require('node:assert/strict');
     await buy('starter');
     await buy('coins_s');
     await buy('coins_s');
+    await page.waitForFunction(() => fixture.redeems.length === 2 && !document.querySelector('[data-iap][disabled]'), null, {timeout:10000}).catch(() => {});
+    // 兩次購買回報同一筆交易識別碼（重複回呼）：核銷服務被問兩次，金幣只入帳一次。
+    assert.deepEqual(await page.evaluate(() => [fixture.redeems.length, new Set(fixture.redeems.map(r => r.transaction)).size, fixture.redeems.every(r => r.appUserID === 'fixture' && /^[0-9a-f-]{36}$/.test(r.installId) && r.sku === 'tw.nightmarket.chef.coins_s'), localStorage.getItem('nmchef_tx_journal')]),[2,1,true,'[]']);
     assert.deepEqual(await page.evaluate(async () => {
       await NMStorage.flush();
       return [NMGame.S.coins, NMGame.S.transactions.length, NMMetrics.read().counts.purchaseDone, NMGame.decodeSave(NMGame.exportSave()).save.transactions.length];

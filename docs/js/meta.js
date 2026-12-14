@@ -27,85 +27,13 @@
   const uico = (n, cls) => `<img class="uico ${cls || ''}" src="assets/${n}.webp" alt="">`;
 
   // ---------- 存檔 ----------
+  // 格式、驗證、遷移與語意修復在 save-core.js（NM.saves），權益帳本在 entitlements.js（NM.ent）。這裡只負責讀寫與畫面。
   let S;
-  const defSave = () => ({
-    v: 3, ops:D.ops.make(), transactions: [], coins: 0, xp: 0, day: 1, stars: {},
-    up: Object.fromEntries(Object.keys(D.UPGRADES).map((k) => [k, 0])),
-    owned: { veg: 1, clam: 1, beer: 1 },     // 已買的食譜
-    learned: { veg: 1, clam: 1, beer: 1 },   // 已上過教學
-    iap: { starter: false, deluxe: false, pack_fry: false, pack_harbor: false, decor: [] },
-    loc: 0, locs: [0], theme: 'lantern', sound: true,
-    hints: {}, login: { last: '', streak: 0, lastAmt: 0 },
-    daily: { date: '', missions: [], prog: {}, claimed: {}, ads: { env: 0, reward: 0 } },
-    evRoll: {}, shards: 0, mastX2: false, themeTrial: null, seenUnlock: {},
-    ach: {}, dishStats: {}, regulars: {},
-    stats: { served: 0, perfect: 0, earned: 0, burnt: 0, beer: 0, wokhei: 0, maxCombo: 0, season: 0, clean: 0, fried: 0, group6: 0, days: 0, iapSpent: 0 },
-  });
-  // 合併舊存檔：保留 src 的所有鍵（owned/learned/stars 這類字典也能完整還原）
-  function merge(def, src) {
-    if (!src || typeof src !== 'object' || Array.isArray(src)) return def;
-    for (const k of Object.keys(src)) {
-      if (['__proto__', 'prototype', 'constructor'].includes(k)) continue;
-      const d = def[k], v = src[k];
-      if (d && typeof d === 'object' && !Array.isArray(d) && v && typeof v === 'object' && !Array.isArray(v)) def[k] = merge(d, v);
-      else if (v !== undefined) def[k] = v;
-    }
-    return def;
-  }
-  // v6.3.6 存檔安全：主存檔 KEY ＋ 上一份有效備份 KEY_BAK；存檔格式版本 sv（遷移用）
+  const SV = D.saves, ENT = D.ent;
   const KEY_BAK = KEY + '_bak', KEY_BAD = KEY + '_corrupt', KEY_PRE = KEY + '_preimport';
-  const SAVE_SV = 1;                // 目前的存檔格式版本
-  const MIGRATIONS = {};            // MIGRATIONS[n] = (s) => { … }：把 sv=n 的存檔升到 n+1（目前沒有，之後改欄位格式時加在這裡）
   const isObj = (o) => !!o && typeof o === 'object' && !Array.isArray(o);
   const numOk = (n, min) => typeof n === 'number' && isFinite(n) && n >= min;
-  // 基本檢查：必須是物件；有的欄位型別要對（金幣不可為負或非數字…）。舊存檔缺的欄位不算錯（合併時會補預設值）
-  function saveValid(o) {
-    if (!isObj(o) || !Number.isSafeInteger(o.day) || !Number.isSafeInteger(o.coins) || !isObj(o.up)) return false;
-    if (o.sv !== undefined && (!Number.isInteger(o.sv) || o.sv < 0 || o.sv > SAVE_SV)) return false;
-    const locOK = n => Number.isInteger(n) && n >= 0 && n < D.LOCS.length;
-    if (o.loc !== undefined && !locOK(o.loc)) return false;
-    if (o.locs !== undefined && (!Array.isArray(o.locs) || !o.locs.length || !o.locs.every(locOK))) return false;
-    for (const [id, lv] of Object.entries(o.up)) {
-      if (Object.hasOwn(D.UPGRADES, id) && (!Number.isInteger(lv) || lv < 0 || lv > D.UPGRADES[id].max)) return false;
-    }
-    for (const k of ['hints','evRoll','ach','regulars','dishStats','seenUnlock']) if (o[k] !== undefined && !isObj(o[k])) return false;
-    for (const k of ['regulars','dishStats']) if (Object.values(o[k] || {}).some(x => !isObj(x))) return false;
-    if (o.ops !== undefined && !D.ops.valid(o.ops)) return false;
-    if (o.transactions !== undefined && (!Array.isArray(o.transactions) || !o.transactions.every(v => typeof v === 'string'))) return false;
-    if (o.difficulty !== undefined && !Object.hasOwn(D.MODES, o.difficulty)) return false;
-    if (o.plan != null && (!Array.isArray(o.plan.ids) || o.plan.ids.length > 3 ||
-        new Set(o.plan.ids).size !== o.plan.ids.length || !o.plan.ids.every(k => typeof k === 'string' && Object.hasOwn(D.DISH,k)))) return false;
-    if (o.theme !== undefined && (typeof o.theme !== 'string' || !/^[a-z0-9_-]+$/i.test(o.theme))) return false;
-    if (o.boost != null && (!isObj(o.boost) || !D.MARKETING.some(b => b.id === o.boost.id))) return false;
-    for (const [key, fields] of [['dishStats',['n','perfect']],['regulars',['aff','visits']]]) {
-      if (Object.values(o[key] || {}).some(x => fields.some(f => x[f] !== undefined && !numOk(x[f], 0)))) return false;
-    }
-    if (o.daily) {
-      const { missions } = o.daily;
-      if (missions !== undefined && (!Array.isArray(missions) || missions.some(m => !isObj(m) ||
-        !D.MISSIONS.some(x => x.key === m.key) || ![m.coins, m.xp, m.target].every(x => numOk(x, 0))))) return false;
-      for (const k of ['prog', 'claimed', 'ads']) if (o.daily[k] !== undefined && !isObj(o.daily[k])) return false;
-    }
-    if (o.login && o.login.streak !== undefined && !numOk(o.login.streak, 0)) return false;
-    // 文字存檔只接受遊戲資料，排除可能被插入介面的標記及特殊物件鍵。
-    if (/[<>]|"(?:__proto__|constructor|prototype)":/.test(JSON.stringify(o))) return false;
-    if (o.coins !== undefined && !numOk(o.coins, 0)) return false;
-    if (o.xp !== undefined && !numOk(o.xp, 0)) return false;
-    if (o.day !== undefined && !numOk(o.day, 1)) return false;
-    for (const k of ['up', 'owned', 'learned', 'stars', 'iap', 'stats', 'daily', 'login']) if (o[k] !== undefined && !isObj(o[k])) return false;
-    if (isObj(o.iap) && o.iap.decor !== undefined && !Array.isArray(o.iap.decor)) return false;
-
-    return true;
-  }
-  // 字串 → 有效存檔物件（壞掉回傳 null）
-  function parseSave(str) { try { const o = JSON.parse(str); return saveValid(o) ? o : null; } catch (e) { return null; } }
-  const fromFuture = str => { try { return JSON.parse(str)?.sv > SAVE_SV; } catch { return false; } };
-  function migrate(o) {
-    let sv = numOk(o.sv, 0) ? Math.floor(o.sv) : 0;
-    while (sv < SAVE_SV) { const f = MIGRATIONS[sv]; if (f) f(o); sv++; }
-    o.sv = Math.max(sv, SAVE_SV);
-    return o;
-  }
+  const defSave = SV.defaults, saveValid = SV.valid, parseSave = SV.parse, fromFuture = SV.future;
   const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
   // 損毀的存檔原文另外留一份（_corrupt／_corrupt_bak），新的損毀不會蓋掉舊的（舊的移到 _corrupt_prev），供手動救援
@@ -120,31 +48,33 @@
   // 這樣首頁自動呼叫的 save()（ensureDaily 等）不會把還沒救援的損毀存檔／備份蓋成空白存檔
   let holdFresh = false, holdFp = '';
   const freshFp = () => JSON.stringify(S, (k, v) => (k === 'daily' ? undefined : v));
-  let readBlocked = false;
+  let readBlocked = false, blockWhy = '';   // blockWhy：future（存檔較新）、read（讀不到）、preserve（無法保留損毀原文）
   function load() {
     let note = '';
     holdFresh = false;
-    readBlocked = false;
+    readBlocked = false; blockWhy = '';
     let raw, bak;
     try {
       raw = localStorage.getItem(KEY);
       bak = localStorage.getItem(KEY_BAK);
-    } catch (e) { readBlocked = true; note = '無法讀取存檔，請檢查儲存空間後重新載入。'; }
+    } catch (e) { readBlocked = true; blockWhy = 'read'; note = '無法讀取存檔，請檢查儲存空間後重新載入。'; }
     let obj = parseSave(raw);
     if (fromFuture(raw) || (!obj && fromFuture(bak))) {
-      readBlocked = true;
+      readBlocked = true; blockWhy = 'future';
       note = '存檔版本較新，請先更新遊戲。目前暫停寫入。';
     } else if (!obj && (raw != null || bak != null)) {
       const bo = parseSave(bak);
-      if (!stash(KEY_BAD, raw) || (!bo && !stash(KEY_BAD + '_bak', bak))) readBlocked = true;
+      if (!stash(KEY_BAD, raw) || (!bo && !stash(KEY_BAD + '_bak', bak))) { readBlocked = true; blockWhy = 'preserve'; }
       if (bo) {
         obj = bo;
-        if (!readBlocked && !lsSet(KEY, bak)) readBlocked = true;
+        if (!readBlocked && !lsSet(KEY, bak)) { readBlocked = true; blockWhy = 'preserve'; }
         note = '已自動還原上一份備份';
       } else { note = '存檔毀損且沒有可用備份，已暫時重新開始'; holdFresh = true; }
       if (readBlocked) note += '。儲存失敗，請先匯出進度';
     }
-    S = migrate(merge(defSave(), obj));
+    const opened = SV.open(obj, Date.now());
+    S = opened.save;
+    window.__nmSaveRepairs = opened.notes;
     if (note) { try { toast(note, 4200); } catch (e) {} window.__nmSaveNote = note; }
     // 舊的「啤酒冰箱／自動開瓶器／飲料菜單」併入新的冰箱分階
     if (S.up) {
@@ -178,50 +108,73 @@
     const t = Date.now();
     if (t - saveFailAt < 30000) return;
     saveFailAt = t;
-    try { toast('⚠ 存檔失敗！進度可能不會保留。請到「設定→存檔備份」匯出存檔。', 5200); } catch (x) {}
+    try { toast(NMStorage.blocked || readBlocked ? '⚠ 存檔已暫停寫入，進度不會保留。請到「設定→存檔救援」處理。' : '⚠ 存檔失敗！進度可能不會保留。請到「設定→存檔備份」匯出存檔。', 5200); } catch (x) {}
   }
+  // 最近一次 save() 的結果。primary：ok／failed（寫入失敗）／blocked（暫停寫入）／invalid（資料不合格，未寫）／held（空白存檔暫不覆寫）
+  // backup：ok／failed／same（內容沒變）／skipped。原生快照的狀態另由 NMStorage.state() 回報，見 saveState()。
+  let saveInfo = { primary: 'none', backup: 'skipped', at: 0 };
+  const saveState = () => ({ ...saveInfo, ...NMStorage.state(), blocked: NMStorage.blocked || readBlocked, why: readBlocked ? blockWhy : NMStorage.state().reason });
   function save() {
-    if (NMStorage.blocked || readBlocked || !saveValid(S)) return saveFailed();
+    const fail = (primary, e) => { saveInfo = { primary, backup: 'skipped', at: Date.now() }; saveFailed(e); return false; };
+    if (NMStorage.blocked || readBlocked) return fail('blocked');
+    if (!saveValid(S)) return fail('invalid');
     let json;
-    try { json = JSON.stringify(S); } catch (e) { return saveFailed(e); }
-    if (holdFresh) { if (freshFp() === holdFp) return; holdFresh = false; }   // 還是剛開的空白存檔：先不寫，免得蓋掉損毀的原檔
+    try { json = JSON.stringify(S); } catch (e) { return fail('invalid', e); }
+    if (json.length > SV.MAX_CHARS) return fail('invalid');
+    if (holdFresh) {   // 還是剛開的空白存檔：先不寫，免得蓋掉損毀的原檔
+      if (freshFp() === holdFp) { saveInfo = { primary: 'held', backup: 'skipped', at: Date.now() }; return false; }
+      holdFresh = false;
+    }
     let prev = null;
-    try { prev = localStorage.getItem(KEY); } catch (e) { return saveFailed(e); }
-    if (prev != null && !parseSave(prev) && !stash(KEY_BAD, prev)) return saveFailed();
-    try { localStorage.setItem(KEY, json); } catch (e) { return saveFailed(e); }
-    if (prev !== json && parseSave(prev) && !lsSet(KEY_BAK, prev)) toast('已儲存進度，但無法更新備份，請檢查儲存空間。');
+    try { prev = localStorage.getItem(KEY); } catch (e) { return fail('failed', e); }
+    if (prev != null && !parseSave(prev) && !stash(KEY_BAD, prev)) return fail('failed');
+    try { localStorage.setItem(KEY, json); } catch (e) { return fail('failed', e); }
+    let backup = 'same';
+    if (prev !== json && parseSave(prev)) {
+      backup = lsSet(KEY_BAK, prev) ? 'ok' : 'failed';
+      if (backup === 'failed') toast('已儲存進度，但無法更新備份，請檢查儲存空間。');
+    }
+    saveInfo = { primary: 'ok', backup, at: Date.now() };
     if (prev !== json) NMStorage.sync();
     return true;
   }
-  // 匯出／匯入：'NMSAVE1.' + base64(UTF-8 JSON) + '.' + 檢查碼
+  // 匯出／匯入：'NMSAVE1.' + base64(UTF-8 JSON) + '.' + 檢查碼。交易識別碼、購買意圖與權益帳本不隨文字匯出。
   const hash32 = (str) => { let h = 5381; for (let i = 0; i < str.length; i++) h = (Math.imul(h, 33) ^ str.charCodeAt(i)) >>> 0; return h.toString(36); };
   function exportSave() {
-    const b64 = btoa(unescape(encodeURIComponent(JSON.stringify({...S, transactions:[]}))));
+    const b64 = btoa(unescape(encodeURIComponent(JSON.stringify({ ...S, transactions: [], ent: undefined }))));
     return 'NMSAVE1.' + b64 + '.' + hash32(b64);
   }
   // 回傳 { ok, save } 或 { ok:false, err }
   function decodeSave(text) {
     text = String(text || '').trim();
     if (!text) return { ok: false, err: '請先貼上存檔文字' };
+    if (text.length > SV.MAX_CHARS * 2) return { ok: false, err: '存檔文字過大，請確認貼上的內容' };
     let json = text;
     if (/^NMSAVE1\./.test(text)) {
       const parts = text.replace(/\s+/g, '').split('.');
       if (parts.length !== 3 || hash32(parts[1]) !== parts[2]) return { ok: false, err: '存檔文字不完整或被改過（檢查碼不符），請重新複製' };
       try { json = decodeURIComponent(escape(atob(parts[1]))); } catch (e) { return { ok: false, err: '存檔文字無法解碼' }; }
     } else if (text[0] !== '{') return { ok: false, err: '這看起來不是台式熱炒王的存檔' };
+    if (json.length > SV.MAX_CHARS) return { ok: false, err: '存檔文字過大，請確認貼上的內容' };
     let o; try { o = JSON.parse(json); } catch (e) { return { ok: false, err: '存檔內容讀不懂' }; }
-    if (numOk(o?.sv, 0) && o.sv > SAVE_SV) return { ok: false, err: '這份存檔來自較新的遊戲版本，請先更新遊戲' };
+    if (numOk(o?.sv, 0) && o.sv > SV.SV) return { ok: false, err: '這份存檔來自較新的遊戲版本，請先更新遊戲' };
     if (!saveValid(o) || !numOk(o.coins, 0) || !numOk(o.day, 1) || !isObj(o.up)) return { ok: false, err: '存檔內容不正確（缺少金幣／天數／升級資料）' };
     return { ok: true, save: o };
   }
   function importSave(o) {   // 匯入前先把目前進度另存一份（KEY_PRE，不會被之後的自動備份蓋掉），萬一匯錯還救得回來
     const cur = (() => { try { return JSON.stringify(S); } catch (e) { return null; } })();
     if (!saveValid(o) || NMStorage.blocked || readBlocked || !cur || !lsSet(KEY_PRE, cur)) { saveFailed(); return false; }
-    // 匯入只更新遊戲進度，付費權益依本機紀錄與恢復購買處理。
-    const decor = Array.from(new Set([...S.iap.decor, ...(Monet.isNative ? [] : o.iap?.decor || [])])).filter(id => D.THEMES.some(t => t.id === id));
-    if (Monet.isNative) o = {...o, theme:decor.includes(o.theme) ? o.theme : 'lantern', themeTrial:null};
-    o = { ...o, transactions:S.transactions || [], iap: { ...S.iap, decor } };
-    if (!lsSet(KEY, JSON.stringify(migrate(merge(defSave(), o))))) { saveFailed(); return false; }
+    // 匯入只更新遊戲進度。付費權益、交易紀錄與權益帳本一律沿用本機，文字內的同名欄位不採信。
+    const now = Date.now(), keep = JSON.parse(JSON.stringify({ iap: S.iap, ent: S.ent, transactions: S.transactions || [] }));
+    const themes = Monet.isNative ? [] : (o.iap?.decor || []);
+    let next;
+    try { next = SV.open(JSON.parse(JSON.stringify(o)), now).save; } catch (e) { saveFailed(e); return false; }
+    Object.assign(next, keep);
+    // 網頁測試版的外觀隨進度帶入（來源視為舊資料）。原生版只認本機紀錄與商店。
+    themes.forEach(t => ENT.earn(next, t, 'legacy', now));
+    if (Monet.isNative) next.themeTrial = null;
+    SV.repair(next, now);
+    if (!saveValid(next) || !lsSet(KEY, JSON.stringify(next))) { saveFailed(); return false; }
     load(); NMStorage.sync();
     return true;
   }
@@ -734,7 +687,7 @@
     if (id === 'mastx2') { S.mastX2 = true; toast('下一天的熟練度算兩倍！', 2200); }
     else if (id === 'affinity') { const met = rewardRegulars(); const g = met[Math.floor(Math.random() * met.length)]; if (g) { S.regulars[g.id].aff = (S.regulars[g.id].aff || 0) + 1; toast(`${g.name}好感 +1`, 2200); } }
     else if (id === 'theme') { const t = D.THEMES.find((x) => !hasTheme(x.id)); if (t) { S.themeTrial = { id: t.id, day: S.day }; S.theme = t.id; applyTheme(); toast(`今天試用「${t.name}」`, 2200); } }
-    else if (id === 'shards') { S.shards = (S.shards || 0) + 3; const t = D.THEMES.find((x) => !x.free && !S.iap.decor.includes(x.id)); if (t && S.shards >= D.SHARDS_PER_THEME) { S.shards -= D.SHARDS_PER_THEME; S.iap.decor.push(t.id); S.theme = t.id; applyTheme(); toast(`集滿碎片！獲得「${t.name}」`, 2600); } else toast(`裝潢碎片 ${S.shards}/${D.SHARDS_PER_THEME}`, 2200); }
+    else if (id === 'shards') { S.shards = (S.shards || 0) + 3; const t = D.THEMES.find((x) => !x.free && !S.iap.decor.includes(x.id)); if (t && S.shards >= D.SHARDS_PER_THEME) { S.shards -= D.SHARDS_PER_THEME; ENT.earn(S, t.id, 'shards', Date.now()); S.theme = t.id; applyTheme(); toast(`集滿碎片！獲得「${t.name}」`, 2600); } else toast(`裝潢碎片 ${S.shards}/${D.SHARDS_PER_THEME}`, 2200); }
     else if (id === 'preview') { save(); return previewEvent(true); }
     save(); Sfx.coin && Sfx.coin();
   }
@@ -1070,9 +1023,13 @@
       body += checkinHtml();
       // v6：看廣告領的是好禮（不是金幣）、沒有每日上限
       body += `<div class="sec">看廣告領好禮</div>` + D.AD_REWARDS.map((R) => `<div class="card"><div class="item"><div class="grow"><h4>${R.name}</h4><div class="dim">${R.desc}${R.id === 'shards' ? `（目前 ${S.shards || 0}/${D.SHARDS_PER_THEME}）` : R.id === 'mastx2' && S.mastX2 ? '（已生效：下一天）' : ''}</div></div><button class="btn green small" data-adr="${R.id}" ${!rewardAvailable(R.id) ? 'disabled' : ''}>${premium() ? '領取' : '看廣告'}</button></div></div>`).join('');
+      const gone = ENT.revoked(S);
+      body += `<div class="sec">加值商品</div><p class="dim center" id="ent-status">${ENT_TEXT[entSync.state] || ''}${Monet.isNative && Monet.catalogState() === 'error' ? '。商店價格載入失敗，請稍後再試' : ''}</p>`;
       body += Object.entries(D.PRODUCTS).map(([id, p]) => {
-        const own = p.once && ((id.startsWith('decor_') && S.iap.decor.includes(id.slice(6))) || S.iap[id]);
-        return `<div class="card ${id === 'deluxe' ? 'hot' : ''}"><div class="item"><div class="grow"><h4>${p.name}</h4><div class="dim">${p.desc}</div></div>${own ? '<span class="done">已擁有</span>' : `<button class="btn gold small" data-iap="${id}" ${!Monet.enabled(id) ? 'disabled' : ''}>${!Monet.enabled(id) ? '未開放' : Monet.isNative ? '查看商店價格' : p.price}</button>`}</div></div>`;
+        const own = p.once && ENT.owns(S, id), price = Monet.price(id), open = Monet.enabled(id);
+        // 原生版只顯示商店回傳的當地價格。網頁測試版的價格是模擬文字，明確標示。
+        const label = !Monet.isNative ? '模擬 ' + p.price : price ? price.text : !p.once && !Monet.canRedeem() ? '未開放' : Monet.catalogState() === 'loading' ? '讀取價格…' : '未開放';
+        return `<div class="card ${id === 'deluxe' ? 'hot' : ''}"><div class="item"><div class="grow"><h4>${p.name}</h4><div class="dim">${p.desc}${gone.includes(id) ? '<br><span class="req">商店回報已退款或撤銷</span>' : ''}</div></div>${own ? '<span class="done">已擁有</span>' : `<button class="btn gold small" data-iap="${id}" ${open ? '' : 'disabled'}>${label}</button>`}</div></div>`;
       }).join('');
       body += `<div class="sec">店面主題</div><div class="card themes">${D.THEMES.map((t) => `<button class="btn small ${S.theme === t.id ? 'gold' : 'ghost'}" data-settheme="${t.id}" ${hasTheme(t.id) ? '' : 'disabled'}>${t.name}</button>`).join('')}</div>`;
       body += `<button class="btn ghost wide" data-act="restore">恢復購買</button><p class="dim center">所有內購都不影響公平：不買也能玩到全部內容，只是慢一點。</p>`;
@@ -1123,25 +1080,76 @@
   }
   // 購買發放。一次性商品（p.once：新手禮包／尊榮版／各種包／裝潢）重複呼叫不會再發金幣或福利；
   // 消耗品（金幣包）每次購買都發。restore＝恢復購買：只把擁有權補回來（不發金幣、不切換外觀）。
-  // 回傳 true＝這次真的發放；false＝早就擁有（沒有重複發放）。
-  function grant(id, silent, restore) {
+  // 擁有權與一次性贈品分開記在權益帳本（NM.ent）：撤銷後重買、恢復購買、付款後中斷再補發，贈品都只發一次。
+  // 回傳 true＝這次才開始擁有；false＝早就擁有（沒有重複發放）。
+  const packDishes = id => D.DISHES.filter(d => (id === 'pack_fry' ? d.station === 'fryer' : id === 'pack_harbor' ? d.premium : false));
+  function grant(id, silent, restore, src, at) {
     const p = D.PRODUCTS[id];
     if (!Object.hasOwn(D.PRODUCTS, id) || (restore && !p.once)) return false;
-    const isDecor = id.startsWith('decor_'), t = isDecor ? id.slice(6) : '';
-    const owned = isDecor ? S.iap.decor.includes(t) : !!(p.once && S.iap[id]);
-    if (p.once && owned) return false;
-    if (!restore) {
+    if (!p.once) { S.coins += p.coins; save(); return true; }
+    const r = ENT.grant(S, id, src || (Monet.isNative ? 'store' : 'mock'), !!restore, at || Date.now());
+    if (r.bonus) {
       if (p.coins) S.coins += p.coins;
       if (id === 'starter') S.coins += 3000;
     }
-    if (isDecor) { S.iap.decor.push(t); if (!restore) { S.theme = t; applyTheme(); } }
-    else if (p.once) S.iap[id] = true;
-    if (id === 'pack_fry') { S.up.fryer = Math.max(1, S.up.fryer); D.DISHES.filter((d) => d.station === 'fryer').forEach((d) => (S.owned[d.id] = 1)); }
-    if (id === 'pack_harbor') D.DISHES.filter((d) => d.premium).forEach((d) => (S.owned[d.id] = 1));
+    if (r.fresh) {
+      const t = ENT.themeOf(id);
+      if (t && !restore) { S.theme = t; applyTheme(); }
+      if (id === 'pack_fry') S.up.fryer = Math.max(1, S.up.fryer);
+      // 記下這個包實際新給的食譜。日後若被撤銷，只收回這些且玩家尚未自行解鎖的。
+      const gave = packDishes(id).filter(d => !S.owned[d.id]).map(d => d.id);
+      gave.forEach(k => (S.owned[k] = 1));
+      if (gave.length) S.ent.paid[id].gave = gave;
+    }
     save();
-    if (!silent && (id === 'pack_fry' || id === 'pack_harbor')) toast('新食譜已加入！開店前會先教你怎麼煮', 2400);
+    if (r.fresh && !silent && (id === 'pack_fry' || id === 'pack_harbor')) toast('新食譜已加入！開店前會先教你怎麼煮', 2400);
+    return r.fresh;
+  }
+  // 商店權益同步。只有商店「已驗證」的回應會改動帳本；離線、未驗證、未設定一律沿用本機紀錄。
+  // 退款或撤銷：停用該項持續性權益與付費外觀，收回禮包給的未解鎖食譜。已入帳的金幣、設備、熟練度與一般進度不動。
+  let entSync = { state: Monet.isNative ? 'pending' : 'web', at: 0 };
+  function applyEntitlements(snap) {
+    const now = Date.now(), r = ENT.reconcile(S, snap, now);
+    entSync = { state: r.state, at: now };
+    if (r.state !== 'verified') return r;
+    for (const id of r.completed) {   // 上次付款後來不及入帳：補發一次性贈品
+      const p = D.PRODUCTS[id];
+      if (p.coins) S.coins += p.coins;
+      if (id === 'starter') S.coins += 3000;
+    }
+    for (const id of [...r.granted, ...r.completed]) {
+      if (id === 'pack_fry') S.up.fryer = Math.max(1, S.up.fryer);
+      const gave = packDishes(id).filter(d => !S.owned[d.id]).map(d => d.id);
+      gave.forEach(k => (S.owned[k] = 1));
+      if (gave.length) S.ent.paid[id].gave = [...new Set([...(S.ent.paid[id].gave || []), ...gave])];
+    }
+    for (const id of r.revoked) {
+      for (const k of S.ent.paid[id].gave || []) if (D.DISH[k] && !unlockMet(D.DISH[k]) && !(id === 'pack_fry' && k === 'f_shrimp_pepsalt')) delete S.owned[k];
+      delete S.ent.paid[id].gave;
+    }
+    if (!hasTheme(S.theme)) S.theme = 'lantern';
+    const changed = r.granted.length + r.completed.length + r.revoked.length;
+    if (changed) {
+      save(); applyTheme();
+      const names = ids => ids.map(id => D.PRODUCTS[id].name.replace(/（.*）/, '')).join('、');
+      if (r.revoked.length) toast(`商店回報「${names(r.revoked)}」已退款或撤銷，相關權益已停用。遊戲進度不受影響。`, 5200);
+      else if (r.completed.length) toast(`已補發上次未完成的購買：${names(r.completed)}`, 4200);
+      if ($('#scr-shop.active')) renderShop();
+    }
+    return r;
+  }
+  // 金幣包（消耗品）入帳：同一筆交易識別碼只入帳一次，寫入成功後才回覆核銷端可以結案。
+  function creditConsumable(id, transaction, ack) {
+    const p = D.PRODUCTS[id];
+    if (!p || p.once || !p.coins || typeof transaction !== 'string' || !transaction) return false;
+    const paid = (S.transactions ||= []);
+    if (!paid.includes(transaction)) { paid.push(transaction); S.coins += p.coins; }
+    if (!save()) return false;
+    ack && ack();
     return true;
   }
+  const ENT_TEXT = { web: '測試模擬：不會扣款，商品僅供試玩', unconfigured: '商店尚未開放', pending: '正在向商店確認購買紀錄…',
+    verified: '已向商店確認購買紀錄', unverified: '暫時無法驗證，沿用這台裝置的購買紀錄', offline: '目前離線，沿用這台裝置的購買紀錄' };
 
   // ---------- 場地 / 任務 / 菜單 / 說明 ----------
   function renderLoc() {
@@ -1186,12 +1194,13 @@
   }
   function saveBackupMenu() {
     modal({ title: '存檔備份', body: '<p class="dim center">把進度存成一段文字，換手機或重灌時貼回來就能接關。</p>', buttons: [
-      { text: '匯出存檔', cls: 'gold', fn: exportDialog },
+      { text: '匯出存檔', cls: 'gold', fn: () => exportDialog() },
+      { text: saveState().blocked ? '存檔救援（目前暫停寫入）' : '存檔狀態與救援', cls: 'ghost', fn: rescueMenu },
       { text: '匯入存檔', cls: 'ghost', fn: importDialog },
       { text: '返回', cls: 'ghost', fn: settings },
     ] });
   }
-  function exportDialog() {
+  function exportDialog(back) {
     const text = exportSave();
     modal({ title: '匯出存檔', body: `<p class="dim center">請複製下面這段文字，存在安全的地方（記事本、雲端筆記都可以）。</p><textarea id="save-text" class="save-text" readonly rows="6"></textarea>`, buttons: [
       { id: 'btn-copy-save', text: '複製文字', cls: 'gold', keep: true, fn: () => copyText(text, $('#save-text')) },
@@ -1203,7 +1212,7 @@
           document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
         } catch (e) { toast('這裡無法下載，請改用複製文字'); }
       } },
-      { text: '返回', cls: 'ghost', fn: saveBackupMenu },
+      { text: '返回', cls: 'ghost', fn: typeof back === 'function' ? back : saveBackupMenu },
     ] });
     const ta = $('#save-text'); if (ta) { ta.value = text; ta.onfocus = () => ta.select(); }
   }
@@ -1221,6 +1230,54 @@
       { text: '返回', cls: 'ghost', fn: saveBackupMenu },
     ] });
   }
+  // ---------- 存檔救援：寫入被暫停時，先讓玩家把資料帶走，再由玩家決定是否改用畫面上的進度繼續 ----------
+  const BLOCK_TEXT = {
+    future: '這台裝置上的存檔來自較新的遊戲版本。請先更新遊戲；更新前不會寫入，以免蓋掉新版進度。',
+    read: '目前讀不到這台裝置的儲存空間。',
+    preserve: '存檔毀損，而且無法在裝置上保留毀損的原文（儲存空間可能已滿）。',
+    invalid: '裝置備援的存檔快照內容不正確，為了不覆蓋它，目前暫停寫入。',
+    unreadable: '讀不到裝置備援的存檔快照，為了不覆蓋它，目前暫停寫入。',
+    unavailable: '這台裝置的備援儲存無法使用。',
+  };
+  let rawSeen = false;
+  function rawSaveText() {
+    const local = {};
+    for (const k of [KEY, KEY_BAK, KEY_PRE, KEY_BAD, KEY_BAD + '_bak', KEY_BAD + '_prev', KEY_BAD + '_bak_prev']) { const v = lsGet(k); if (v != null) local[k] = v; }
+    return JSON.stringify({ app: 'nmchef', sv: SV.SV, at: new Date().toISOString(), state: saveState(), local, native: NMStorage.rescueText() });
+  }
+  function rescueMenu() {
+    const st = saveState();
+    if (!st.blocked) return modal({ title: '存檔救援', body: `<p class="center">存檔狀態正常，不需要救援。</p><p class="dim center">主存檔：${st.primary === 'ok' ? '已寫入' : st.primary === 'none' ? '本次尚未寫入' : '未寫入'}${Monet.isNative ? '　裝置備援：' + ({ ok: '已寫入', pending: '寫入中', failed: '寫入失敗，重試中' }[st.native] || '—') : ''}</p>`, buttons: [{ text: '返回', cls: 'ghost', fn: settings }] });
+    const canContinue = st.why !== 'future';
+    modal({ title: '存檔救援', body: `<p>${BLOCK_TEXT[st.why] || BLOCK_TEXT.invalid}</p><p class="dim">目前畫面上的進度只存在記憶體，關閉遊戲就會消失。建議先匯出，再決定下一步。原始資料不會被刪除。</p>`, buttons: [
+      { text: '匯出畫面上的進度', cls: 'gold', fn: () => exportDialog(rescueMenu) },
+      { text: '匯出原始資料（交給客服）', cls: 'ghost', fn: () => {
+        rawSeen = true;
+        modal({ title: '原始資料', body: '<p class="dim center">這是裝置上未經修改的存檔原文，請完整複製保存。</p><textarea id="save-text" class="save-text" readonly rows="6"></textarea>', buttons: [
+          { text: '複製文字', cls: 'gold', keep: true, fn: () => copyText(rawSaveText(), $('#save-text')) }, { text: '返回', cls: 'ghost', fn: rescueMenu }] });
+        const ta = $('#save-text'); if (ta) { ta.value = rawSaveText(); ta.onfocus = () => ta.select(); }
+      } },
+      { text: '重新讀取存檔', cls: 'ghost', fn: () => location.reload() },
+      ...(canContinue ? [{ text: '改用畫面上的進度繼續', cls: 'ghost', fn: () => modal({ title: '確定繼續？', body: '<p>會先把裝置上的原始資料另存一份，再用畫面上的進度恢復存檔。</p><p class="dim">另存失敗時不會覆寫任何資料。</p>', buttons: [{ text: '取消', cls: 'ghost', fn: rescueMenu }, { text: '確定', cls: 'gold', fn: rescueContinue }] }) }] : []),
+      { text: '返回', cls: 'ghost', fn: settings },
+    ] });
+  }
+  async function rescueContinue(force) {
+    // 本機：再試一次保留損毀原文。保留不了時，只有玩家看過原始資料並再次確認才放行。
+    if (readBlocked) {
+      let raw, bak, kept = false;
+      try { raw = localStorage.getItem(KEY); bak = localStorage.getItem(KEY_BAK); kept = (parseSave(raw) || stash(KEY_BAD, raw)) && (parseSave(bak) || stash(KEY_BAD + '_bak', bak)); } catch (e) {}
+      if (!kept && !(force && rawSeen)) {
+        return modal({ title: '無法另存原始資料', body: '<p>裝置上沒有空間保留原始資料。</p><p class="dim">請先用「匯出原始資料」把內容複製到別處，再回來選擇放棄裝置上的原文。</p>', buttons: [
+          { text: '回存檔救援', cls: 'gold', fn: rescueMenu },
+          ...(rawSeen ? [{ text: '我已匯出，放棄裝置上的原文', cls: 'ghost', fn: () => rescueContinue(true) }] : [])] });
+      }
+      readBlocked = false; blockWhy = ''; holdFresh = false;
+    }
+    if (NMStorage.blocked && !await NMStorage.release()) { toast('裝置備援仍無法寫入，沒有變更任何資料', 3200); return rescueMenu(); }
+    if (save()) { await NMStorage.flush(); toast('已恢復存檔，之後會正常儲存', 3200); renderHome(); }
+    else { toast('仍然無法寫入，請先匯出進度', 3200); rescueMenu(); }
+  }
   function privacyMenu() {
     const enabled = !!NMMetrics.read();
     modal({title:'本機統計與隱私', body:'<p>自願記錄每局時間、進度、料理失誤、升級、回訪及交易完成次數。資料只留在這台裝置，關閉即刪除。原生商店及廣告另依服務設定運作。</p><pre id="local-report"></pre>',
@@ -1232,6 +1289,7 @@
   }
   function settings() {
     modal({ title: '設定', body: '', buttons: [
+      ...(saveState().blocked ? [{ text: '存檔救援（目前暫停寫入）', cls: 'gold', fn: rescueMenu }] : []),
       { text: '本機統計與隱私', cls:'ghost', fn: privacyMenu },
       { text: S.sound ? '音效：開' : '音效：關', cls: 'ghost', fn: () => { S.sound = !S.sound; Sfx.setOn(S.sound); save(); settings(); } },
       { text: '玩法說明', cls: 'ghost', fn: showHelp },
@@ -1272,27 +1330,41 @@
     if (ds.lesson) return startLesson(ds.lesson, () => renderShop('recipes'));
     if (ds.practice) return startPractice(ds.practice);
     if (ds.iap) {
-      const product = D.PRODUCTS[ds.iap];
-      if (!product || (product.once && (ds.iap.startsWith('decor_') ? S.iap.decor.includes(ds.iap.slice(6)) : S.iap[ds.iap]))) return;
+      const id = ds.iap, product = D.PRODUCTS[id];
+      if (!product || (product.once && ENT.owns(S, id))) return;
       if (iapBusy) return;   // 購買處理中：同一筆購買不會因重複點擊／重複回呼而發兩次
       iapBusy = true;
       try {
-        if (Monet.isNative && (!Monet.enabled(ds.iap) || !save())) return toast('目前無法交易，請先確認商店與存檔');
+        if (!Monet.enabled(id)) return toast('目前無法交易，請先確認商店狀態');
+        // 付款前先把購買意圖寫進存檔。付款後若程式中斷或寫入失敗，下次向商店同步時據此補發一次性贈品。
+        if (product.once) ENT.intent(S, id, Date.now());
+        if (!save() && Monet.isNative) { ENT.cancel(S, id); return toast('目前無法交易，請先確認存檔空間'); }
         NMMetrics.count('purchaseStart');
-        const ok = await Monet.purchase(ds.iap);
-        if (!ok) return;
-        if (ok.transaction) {
-          const paid = S.transactions ||= [];
-          if (paid.includes(ok.transaction)) return toast('這筆交易已處理');
-          paid.push(ok.transaction);
+        let ok;
+        try { ok = await Monet.purchase(id); }
+        catch (e) {
+          // 付款前就失敗或取消：撤回購買意圖。付款後才失敗（驗證未過、核銷未完成）：保留意圖與交易日誌，之後自動補發。
+          if (!e?.paid) { ENT.cancel(S, id); save(); NMMetrics.count('purchaseFail'); return toast('購買未完成，沒有扣款紀錄可處理'); }
+          NMMetrics.count('purchasePending');
+          return toast('付款已送出，但尚未通過驗證。確認後會自動補發，請不要重複購買。', 6000);
         }
-        const fresh = grant(ds.iap);
-        if (fresh && Monet.isNative && !save()) return toast('付款後存檔失敗，請先匯出進度並聯絡支援。',5000);
-        if (fresh) NMMetrics.count('purchaseDone');
-        await NMStorage.flush();
-        Sfx.win(); toast(fresh ? '購買成功！謝謝支持' : '你已經擁有這項商品了'); renderShop();
-      } catch { toast('購買未完成或未通過驗證，請查看商店紀錄'); }
-      finally { iapBusy = false; }
+        if (!ok) { ENT.cancel(S, id); save(); NMMetrics.count('purchaseCancel'); return; }
+        if (product.once) {
+          // 商店交易識別碼留在存檔供客服對帳（不隨文字匯出）。是否擁有以權益帳本為準，不靠這份清單。
+          if (typeof ok.transaction === 'string' && ok.transaction && !(S.transactions ||= []).includes(ok.transaction)) S.transactions.push(ok.transaction);
+          grant(id, false, false, ok.src, ok.at);
+        }
+        else if (ok.transaction) {
+          if ((S.transactions || []).includes(ok.transaction)) { ok.ack && ok.ack(); return toast('這筆交易已處理'); }
+          creditConsumable(id, ok.transaction, ok.ack);
+        } else grant(id);
+        NMMetrics.count('purchaseDone');
+        const saved = saveInfo.primary === 'ok', native = await NMStorage.flush(true);
+        if (!saved) toast('付款成功，但這台裝置目前無法存檔。請到「設定→存檔備份」匯出進度；重新開啟遊戲後會向商店確認並自動恢復。', 7000);
+        else if (!native.ok) { Sfx.win(); toast('購買成功！裝置備援尚未寫入，會自動重試。', 4200); }
+        else { Sfx.win(); toast('購買成功！謝謝支持'); }
+        renderShop();
+      } finally { iapBusy = false; }
       return;
     }
     if (ds.settheme && hasTheme(ds.settheme)) { S.theme = ds.settheme; save(); applyTheme(); return renderShop(); }
@@ -1320,7 +1392,14 @@
       case 'restore': {
         if (iapBusy) return;
         iapBusy = true;
-        try { const ids = await Monet.restore(); ids.forEach((id) => grant(id, true, true)); toast(ids.length ? '已恢復購買' : '沒有可恢復的項目'); } catch { toast('未能驗證購買紀錄，請稍後重試'); } finally { iapBusy = false; }
+        try {
+          const res = await Monet.restore(), snap = Array.isArray(res) ? { state: 'web', active: res } : res;
+          let n = 0;
+          if (snap.state === 'verified') { const r = applyEntitlements(snap); n = r.granted.length + r.completed.length; if (!n && !r.revoked.length) n = snap.active.length; }
+          else for (const id of snap.active || []) { grant(id, true, true); n++; }
+          const saved = save() || saveInfo.primary === 'ok', native = await NMStorage.flush(true);
+          toast(!n ? '沒有可恢復的項目' : !saved ? '已恢復購買，但這台裝置目前無法存檔，請先匯出進度' : !native.ok ? '已恢復購買。裝置備援尚未寫入，會自動重試' : '已恢復購買', 3200);
+        } catch { toast('未能驗證購買紀錄，請稍後重試'); } finally { iapBusy = false; }
         return renderShop();
       }
       case 'double': {   // v6 打烊紅包：顯示的金額＝入帳金額；同一天看越多次越少，之後改送非金錢好禮
@@ -1348,10 +1427,11 @@
   window.addEventListener('nm-storage-error',saveFailed);
   NMStorage.restore(parseSave, fromFuture, stash);
   load(); applyTheme();
-  Monet.init();
+  const storeSync = Monet.init({ onEntitlements: applyEntitlements, onConsumable: (c) => creditConsumable(c.id, c.transaction, c.ack) });
+  window.addEventListener('nm-store-catalog', () => { if ($('#scr-shop.active')) renderShop(); });
   NMMetrics.count('launch');
   if (S.inProgress === S.day) toast('上次營業中斷，保留開店前進度，請重新開店。',4500);
   renderHome();
   if (window.NMPlay) bootPlay();
-  window.NMGame = { showPlay: () => show('play'), get S() { return S; }, load, grant, exportSave, decodeSave, importSave, saveBackupMenu, settings, lastResult: () => lastRes, save, startDay, renderHome, startLesson, startPractice, renderShop, dishState, menuDishes, dayConfig, bootPlay };
+  window.NMGame = { showPlay: () => show('play'), get S() { return S; }, load, grant, applyEntitlements, saveState, storeSync, exportSave, decodeSave, importSave, saveBackupMenu, rescueMenu, settings, lastResult: () => lastRes, save, startDay, renderHome, startLesson, startPractice, renderShop, dishState, menuDishes, dayConfig, bootPlay };
 })();
