@@ -55,3 +55,44 @@ python3 tests/native_bundle.py "$build_dir/Build/Products/Debug-iphonesimulator/
 ```
 
 這些檢查尚未在實機上啟動 App。簽章建置、商店沙盒付款、廣告及權利驗收仍依上表逐項執行。
+
+## v7.0 RC 增補（2026-12-14）
+
+以下取代上方「商店與廣告」第 2 點對 `redeem` 的舊描述，其餘內容仍然有效。
+
+### 權益同步
+
+- 啟動、回到前景、恢復連線時呼叫 `getCustomerInfo`（60 秒內不重複），並以 `addCustomerInfoUpdateListener` 接收商店主動推送。
+- 只有 `VERIFIED` 或 `VERIFIED_ON_DEVICE` 的回應會改動權益。離線、未驗證、商店未設定時沿用本機紀錄，商店分頁會顯示目前狀態。
+- 退款或撤銷：商店已驗證的回應中沒有該權益，且回應時間晚於購買 120 秒以上，才停用。處理原則見 `SECURITY-REVIEW-v7.0.md` 第三節。
+- 付款前先把購買意圖寫入存檔。付款後若程式被關閉，下次同步由商店確認後補發一次。
+- 帳本結構與舊存檔的處理見 `SAVE-MIGRATION-v7.0.md`。
+
+### 商店價格
+
+原生版的購買按鈕只顯示 `getProducts` 回傳的 `priceString`。商品資料尚未取得、缺少價格或載入失敗時，按鈕停用。`www/js/data.js` 內的 `NT$` 價格只是網頁測試版的模擬文字，不代表任何地區的實際售價；正式售價以商店後台為準，本次沒有變更。
+
+### 金幣包核銷契約第 1 版
+
+平台設定必須同時有 `coinPacks: true` 與 `redeem: {version: 1, redeem: async (req) => res}` 才會開放，`redeem` 只回傳 `true` 的舊寫法不再被接受。請求為 `{appUserID, installId, sku, transaction}`，回覆為 `{status, sku, transaction}`，只有 `status === 'granted'` 且品項與交易識別碼和請求相同時才入帳。完整契約、伺服器端參考實作、資料表設計與上線步驟在 `tools/redeem/README.md`。**正式核銷服務尚未建置，金幣包保持關閉。**
+
+### 存檔寫入結果
+
+`NMStorage.state()` 回報 `native`：`ok`、`pending`、`failed`、`blocked`（網頁為 `n/a`）。`NMStorage.flush(true)` 會讀回快照比對版次，購買與恢復購買完成後使用。寫入失敗依 2、4、8…最多 60 秒的間隔重試，第一次失敗會提示玩家。被暫停寫入時，設定頁會出現「存檔救援」。
+
+### 本機統計事件
+
+統計預設關閉，資料只存在裝置上，沒有上傳。v7.0 的事件名稱：
+
+|事件|意義|
+|---|---|
+|`launch`、`days`、`seconds`、`startDay.N`、`completeDay.N`、`store.店面`、`upgrade.設備`|啟動、營業天數與秒數、各天開始與完成、店面、升級|
+|`燒焦等失誤.料理`|各料理的失誤次數|
+|`adStart`、`adDone`、`adCancel`、`adFail`|獎勵廣告開始、看完、取消或無獎勵、載入或播放失敗|
+|`purchaseStart`、`purchaseDone`、`purchaseCancel`、`purchaseFail`、`purchasePending`、`purchaseRecovered`|購買開始、完成、取消、付款前失敗、付款後待驗證、中斷後補發|
+|`restoreStart`、`entRevoked`|恢復購買、商店回報撤銷的權益數|
+|`saveFail`、`rescueOpen.原因`|存檔失敗、開啟存檔救援|
+
+### v7.0 新增的替身測試（不連線、不扣款）
+
+`tests/store_sync.js`、`tests/storage_rescue.js`、`tests/ad_race.js` 與更新後的 `tests/native660.js` 在 Chromium 以橋接替身執行，已納入 `npm run test:ci`。它們驗證的是遊戲端的判斷邏輯，不能代替上表的商店沙盒與實機驗收。

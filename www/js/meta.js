@@ -105,6 +105,7 @@
   let saveFailAt = 0;
   function saveFailed(e) {
     window.__nmSaveFail = (window.__nmSaveFail || 0) + 1;
+    NMMetrics.count('saveFail');
     const t = Date.now();
     if (t - saveFailAt < 30000) return;
     saveFailAt = t;
@@ -1146,6 +1147,8 @@
     }
     if (!hasTheme(S.theme)) S.theme = 'lantern';
     const changed = r.granted.length + r.completed.length + r.revoked.length;
+    if (r.revoked.length) NMMetrics.count('entRevoked', r.revoked.length);
+    if (r.completed.length) NMMetrics.count('purchaseRecovered', r.completed.length);
     if (changed) {
       save(); applyTheme();
       const names = ids => ids.map(id => D.PRODUCTS[id].name.replace(/（.*）/, '')).join('、');
@@ -1266,6 +1269,7 @@
     const st = saveState();
     if (!st.blocked) return modal({ title: '存檔救援', body: `<p class="center">存檔狀態正常，不需要救援。</p><p class="dim center">主存檔：${st.primary === 'ok' ? '已寫入' : st.primary === 'none' ? '本次尚未寫入' : '未寫入'}${Monet.isNative ? '　裝置備援：' + ({ ok: '已寫入', pending: '寫入中', failed: '寫入失敗，重試中' }[st.native] || '—') : ''}</p>`, buttons: [{ text: '返回', cls: 'ghost', fn: settings }] });
     const canContinue = st.why !== 'future';
+    NMMetrics.count('rescueOpen.' + (st.why || 'unknown'));
     modal({ title: '存檔救援', body: `<p>${BLOCK_TEXT[st.why] || BLOCK_TEXT.invalid}</p><p class="dim">目前畫面上的進度只存在記憶體，關閉遊戲就會消失。建議先匯出，再決定下一步。原始資料不會被刪除。</p>`, buttons: [
       { text: '匯出畫面上的進度', cls: 'gold', fn: () => exportDialog(rescueMenu) },
       { text: '匯出原始資料（交給客服）', cls: 'ghost', fn: () => {
@@ -1415,6 +1419,7 @@
         if (iapBusy) return;
         iapBusy = true;
         try {
+          NMMetrics.count('restoreStart');
           const res = await Monet.restore(), snap = Array.isArray(res) ? { state: 'web', active: res } : res;
           let n = 0;
           if (snap.state === 'verified') { const r = applyEntitlements(snap); n = r.granted.length + r.completed.length; if (!n && !r.revoked.length) n = snap.active.length; }
