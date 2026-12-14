@@ -19,7 +19,7 @@ fs.mkdirSync(OUT, { recursive: true });
 const botSrc = fs.readFileSync(__dirname + '/soak_bot.js', 'utf8');
 
 (async () => {
-  const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required', '--js-flags=--expose-gc'] });
+  const b = await chromium.launch({ executablePath: require('./chrome_path'), args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required', '--js-flags=--expose-gc'] });
   const ctx = await b.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: DSF, hasTouch: true, isMobile: true });
   const p = await ctx.newPage();
   const cdp = await ctx.newCDPSession(p);
