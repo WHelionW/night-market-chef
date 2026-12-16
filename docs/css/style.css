@@ -190,6 +190,10 @@ img.thumb.char { height: 124px; width: 88px; object-fit: contain; object-positio
 .card.dex.lock img.thumb.char { opacity: .55; filter: none; }
 .dimg.fav { width: 32px; height: 28px; display: inline-flex; vertical-align: middle; margin: 0 4px 0 2px; }
 .dimg.fav img { max-width: 32px; max-height: 28px; }
+/* 常客圖鑑的最愛菜：配料縮成和菜圖同比例（72px 菜圖配 26px 配料 → 32px 配 12px），不顯示料理方式（擁有者 t121，2026-12-16） */
+.dimg.fav img.s { width: 12px; height: 12px; right: -3px; top: -3px; }
+.dimg.fav img.s2 { right: auto; left: -3px; }
+.dimg.fav .fry { display: none; }
 .sharewrap { max-height: 58vh; overflow-y: auto; touch-action: pan-y; }
 
 .score-line { font-size: 28px; font-weight: 700; color: #ffd166; margin: 4px 0 2px; letter-spacing: 1px; }
