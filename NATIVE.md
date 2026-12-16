@@ -96,3 +96,9 @@ python3 tests/native_bundle.py "$build_dir/Build/Products/Debug-iphonesimulator/
 ### v7.0 新增的替身測試（不連線、不扣款）
 
 `tests/store_sync.js`、`tests/storage_rescue.js`、`tests/ad_race.js` 與更新後的 `tests/native660.js` 在 Chromium 以橋接替身執行，已納入 `npm run test:ci`。它們驗證的是遊戲端的判斷邏輯，不能代替上表的商店沙盒與實機驗收。
+
+## 2026-12-17 模擬購買與原生（擁有者指令第 2 點）
+- 原生 App 的購買一律走商店；商店未設定時購買鈕停用。本次再加上帳本政策：原生啟動時 NM.ent.policy.mock = false，來源為 mock 的紀錄保留但不生效，也不能以 mock 來源新增權益。
+- 原生包的 NM_CHANNEL 維持預設 'production'，不影響商店流程。
+- 原生測試版應使用 App Store／Google Play 的官方沙盒，需要商店帳號，未測。
+- 載入：原生不用 Service Worker，素材都在安裝包內；分階段載入只改變載入時機，不移除任何檔案。原生實機載入時間未測。
