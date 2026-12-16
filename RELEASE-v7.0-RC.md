@@ -60,3 +60,5 @@
 ## 5. 2026-12-16 之後的變更
 
 逐項紀錄見 HANDOFF.md 第 1 節（每項附 commit）與 QA-REPORT-v7.0.md。
+
+- 待擁有者決定清單：DECISIONS-v7.0.md
