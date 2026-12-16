@@ -42,7 +42,7 @@ const TOL = 0.03;
       const bh = y1 >= y0 ? y1 - y0 + 1 : c.height;
       const vis = spr.displayHeight * (bh / c.height);
       const missing = !spr.texture || spr.texture.key === '__MISSING';
-      out.push({ id, pose, key: spr.texture && spr.texture.key, texH: c.height, disp: Math.round(spr.displayHeight), body: bh, vis: Math.round(vis / (NM.charHF && NM.CHAR_INFO[id] ? NM.charHF(id) : 1)), scale: +spr.scaleX.toFixed(3), missing, minor: !!(NM.CHAR_INFO[id] && NM.CHAR_INFO[id].minor) });
+      out.push({ id, pose, key: spr.texture && spr.texture.key, texH: c.height, disp: Math.round(spr.displayHeight), body: bh, vis: Math.round(vis / (NM.charHF && NM.CHAR_INFO[id] ? NM.charHF(id) : ((NM.HELPER_HF && NM.HELPER_HF[id]) || 1))), scale: +spr.scaleX.toFixed(3), missing, minor: !!(NM.CHAR_INFO[id] && NM.CHAR_INFO[id].minor) });
     };
     const gap = 70, x0 = 36, yWalk = s.L.hud + 200;
     NM.ALL_CHARS.forEach((c, i) => {

@@ -412,7 +412,9 @@
   );
   // v7.0 身形：大家站在一起時的相對身高（1＝一般成人；沒寫的未成年 0.9）。
   // 立繪畫布都一樣高，矮壯／年長／嬌小的角色在這裡整體等比例縮小，不會變形。
-  NM.CHAR_HF = { rtaxi: 0.88, grandpa: 0.9, granny: 0.9, rama: 0.9, lady: 0.92, uncle: 0.92, rrider: 0.95, rschoolgirl: 0.86, kid: 0.74, lizhang: 0.88, coach: 1.04, engineer: 0.95 };
+  // 12/17：成年女性約為成年男性的 0.94；阿姨、阿嬤為矮胖年長女性 0.88；學生比林伯矮，且頭不比林伯大
+  NM.CHAR_HF = { rtaxi: 0.88, grandpa: 0.9, granny: 0.88, rama: 0.88, auntie: 0.88, lady: 0.92, rnurse: 0.94, rcritic: 0.94, engineer: 0.94, uncle: 0.92, rrider: 0.95, student: 0.78, rschoolgirl: 0.76, kid: 0.7, lizhang: 0.88, coach: 1.04 };
+  NM.HELPER_HF = { helper: 0.94 };   // 清潔阿姨（成年女性）；外場幫手、二廚為男性，維持 1
   NM.charHF = (c) => { const i = NM.CHAR_INFO[c] || {}; return NM.CHAR_HF[c] || (i.minor ? 0.9 : 1); };
   NM.CHARS = Object.keys(NM.CHAR_INFO).filter((k) => !NM.CHAR_INFO[k].reg);   // 隨機客人池
   NM.ALL_CHARS = Object.keys(NM.CHAR_INFO);                                   // 預載用（含常客專屬立繪）
@@ -492,7 +494,7 @@
   NM.plateSlots = up => Math.min(NM.PLATE_SLOTS_MAX, 2 + (up.plates || 0) + (up.porcelain || 0));
   NM.UPGRADES.plates.capReq = (lv, s) => NM.plateSlots(s.up) >= NM.PLATE_SLOTS_MAX ? '出菜盤已達上限' : '';
   // 炒鍋火力列：鍋子正下方獨立一條（h 高、gap 和翻鍋區的空隙、pad 觸控區多出的邊、每格寬 segMin～segMax）
-  NM.ASSET_V = '701'; // 素材快取版本：換圖時加一，iPhone Safari 才不會拿到舊圖
+  NM.ASSET_V = '702'; // 素材快取版本：換圖時加一，iPhone Safari 才不會拿到舊圖
   NM.HEAT_STRIP = { h: 60, gap: 10, pad: 14, segMin: 60, segMax: 104 };
   const uniq = (a) => [...new Set(a)];
   // 某分頁需要的食材格：[{ kind: 'oil'|'ing'|'season', k }]（每樣只出現一次）

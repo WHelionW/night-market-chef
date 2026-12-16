@@ -2592,7 +2592,8 @@
     }
     fitChar(img, key) {
       const h = this.texBodyH(key || img.texture.key);
-      img.setOrigin(0.5, 1).setScale(this.L.seatH / h);
+      const hfk = (D.HELPER_HF && key && D.HELPER_HF[key]) || 1;
+      img.setOrigin(0.5, 1).setScale((this.L.seatH / h) * hfk);
       return img;
     }
     mkPerson(c, x) {
