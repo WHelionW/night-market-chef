@@ -14,6 +14,7 @@ const SUITES = [
   ...['expansion','native660','store_sync','storage_rescue','ad_race','ui650','harbor_layout','planner','guards','v534_migrate','premium_iap','v6auntie_wash','asset_retry','hakka_modes','kungfu_window'].map(name => ({name, file: name + '.js', level: 'ci', browser: true})),
   { name: 'save_safety', file: 'save_safety.js', level: 'ci', browser: true },
   { name: 'mock_isolation', file: 'mock_isolation.js', level: 'ci', browser: true },
+  { name: 'lazy_load', file: 'lazy_load.js', level: 'ci', browser: true },
   { name: 'sw_offline', file: 'sw_offline.js', level: 'ci', browser: true },
   { name: 'v6cold_labels', file: 'v6cold_labels.js', level: 'full', browser: true },
   { name: 'vessel_e2e', file: 'vessel_e2e.js', level: 'full', browser: true },

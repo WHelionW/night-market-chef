@@ -113,7 +113,14 @@
   if ('serviceWorker' in navigator && !isNativeCap()) {
     var host = location.hostname;
     if (location.protocol.indexOf('http') === 0 && host !== 'localhost' && host !== '127.0.0.1') {
-      window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+      // 離線快取（約 340 個檔）等遊戲素材預載完才開始下載，不跟「開店！」搶頻寬；最晚 30 秒後一定註冊。
+      window.addEventListener('load', function () {
+        var n = 0;
+        (function wait() {
+          if ((window.NMPlay && NMPlay.bgLoaded) || ++n > 60) navigator.serviceWorker.register('sw.js').catch(function () {});
+          else setTimeout(wait, 500);
+        })();
+      });
     }
   }
 })();
