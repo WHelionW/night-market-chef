@@ -16,7 +16,7 @@ const TOL = 0.06;
   const r = await p.evaluate(async () => {
     const need = [];
     NM.ALL_CHARS.forEach((c) => need.push('c_' + c + '_walk'));
-    ['helper', 'h_waiter', 'h_cashier'].forEach((k) => need.push(k));
+    ['helper', 'h_waiter', 'h_cook2', 'h_cashier'].forEach((k) => need.push(k));
     if (NMPlay.ensure) await NMPlay.ensure(need);
     NMGame.startDay(true);
     await new Promise((res) => setTimeout(res, 600));
@@ -25,11 +25,28 @@ const TOL = 0.06;
     try { s.tweens.killAll(); } catch (e) {}
     const W = s.scale.width, H = s.scale.height;
     s.add.rectangle(W / 2, H / 2, W, H, 0xf3e3c3).setDepth(399);
-    const all = NM.ALL_CHARS.slice().concat(['helper', 'h_waiter']);
-    const perRow = 6, rows = Math.ceil(all.length / perRow);
+    const perRow = 6;
+    // v7.0.5：依身高帶分組排列（成年男性、成年女性、長者、青少年、兒童、幫手）
+    const BANDS = [
+      ['成年男性', ['tourist', 'office', 'taike', 'uncle', 'coach', 'engineer', 'rfisher', 'rtaxi', 'rguard', 'rrider', 'worker', 'migrant', 'exch', 'rstudent']],
+      ['成年女性', ['lady', 'rnurse', 'rcritic', 'newres', 'jptour', 'krtour', 'backpack']],
+      ['長者', ['lizhang', 'grandpa', 'auntie', 'granny', 'rama']],
+      ['青少年', ['student', 'rschoolgirl']],
+      ['兒童', ['kid']],
+      ['幫手', ['helper', 'h_waiter', 'h_cook2']],
+    ];
+    const known = new Set(BANDS.flatMap((b) => b[1]));
+    NM.ALL_CHARS.forEach((c) => { if (!known.has(c)) BANDS[0][1].push(c); });
+    const slots = [];
+    BANDS.forEach(([label, ids]) => {
+      while (slots.length % perRow) slots.push(null);
+      slots.push({ bandStart: label });
+      ids.forEach((c) => slots.push({ c }));
+    });
+    const rows = Math.ceil(slots.length / perRow);
     const top = 34, rowH = (H - top - 6) / rows;
     const gap = W / perRow;
-    s.add.text(W / 2, 6, '客人身形對照（頭一樣大；新客人：小學生、里長伯、健身教練、竹科工程師）', { fontSize: '12px', color: '#5a2d0c' }).setOrigin(0.5, 0).setDepth(402);
+    s.add.text(W / 2, 6, '客人身形對照 v7.0.5（同齡頭一樣大；以外國觀光客為骨架基準）', { fontSize: '12px', color: '#5a2d0c' }).setOrigin(0.5, 0).setDepth(402);
     const bodyH = (spr) => {
       const img = spr.texture.getSourceImage();
       const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
@@ -43,9 +60,11 @@ const TOL = 0.06;
       return { bh: y1 >= y0 ? y1 - y0 + 1 : c.height, th: c.height };
     };
     const NEW = ['kid', 'lizhang', 'coach', 'engineer'];
-    const HNAME = { helper: '清潔阿姨', h_waiter: '外場幫手' };
+    const HNAME = { helper: '清潔阿姨', h_waiter: '外場幫手', h_cook2: '二廚' };
     const out = [];
-    all.forEach((c, i) => {
+    slots.forEach((sl, i) => {
+      if (!sl || !sl.c) { if (sl && sl.bandStart) s.add.text(4, top + rowH * Math.floor(i / perRow) + 1, '【' + sl.bandStart + '】', { fontSize: '9px', color: '#8a4b12', fontStyle: 'bold' }).setDepth(403); if (sl && sl.band) s.add.text(6, top + rowH * Math.floor(i / perRow) + 2, '【' + sl.band + '】', { fontSize: '10px', color: '#8a4b12', fontStyle: 'bold' }).setDepth(403); return; }
+      const c = sl.c;
       const col = i % perRow, row = Math.floor(i / perRow);
       const x = gap * (col + 0.5), y = top + rowH * (row + 1) - 14;
       let spr;

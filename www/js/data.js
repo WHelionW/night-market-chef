@@ -411,6 +411,12 @@
     jptour: { name: '日本觀光客',   minor: false, beer: 0.8, pat: 1.15, fav: ['f_shrimp_pepsalt', 'squid_basil', 'hakka'] },
     exch:   { name: '外籍交換學生', minor: false, beer: 1.0, pat: 1.0,  fav: ['rice_garlic', 'chive_chili', 'rice_shrimp'] },
   });
+  // v7.0.5 更多多元客人（隨機客人池；點單只用現有的菜，啤酒量在原本範圍內）
+  Object.assign(NM.CHAR_INFO, {
+    krtour:   { name: '韓國觀光客', minor: false, beer: 1.0, pat: 1.1,  fav: ['chive_chili', 'f_shrimp_pepsalt', 'cabbage_garlic'] },
+    backpack: { name: '背包客',     minor: false, beer: 1.2, pat: 1.2,  fav: ['rice_garlic', 'squid_basil', 'veg_garlic'] },
+    migrant:  { name: '外籍移工',   minor: false, beer: 0.9, pat: 1.0,  fav: ['rice_lamb_sacha', 'cabbage', 'clam'] },
+  });
   NM.GROUPS.push(
     { name: '家庭', chars: ['lizhang', 'auntie', 'kid'] },
     { name: '家庭', chars: ['engineer', 'office', 'kid'] },
@@ -419,7 +425,7 @@
   // v7.0.3 頭基準縮放（擁有者 12/17）：每位成人的頭在畫面上一樣大，孩童依年齡層較小。
   // CHAR_HEAD：走路圖中「頭頂（不含帽子）到下巴」的像素，人工量測（tools/measure_heads.md）。
   // 顯示倍率 = 目標頭高 / 圖上頭高；身體比例不另外調整，胖瘦只影響寬度。
-  NM.CHAR_HEAD = { auntie: 92, coach: 94, engineer: 94, grandpa: 98, granny: 92, kid: 84, lady: 90, lizhang: 96, office: 99, rama: 96, rcritic: 96, rfisher: 84, rguard: 78, rnurse: 92, rrider: 78, rschoolgirl: 94, rstudent: 82, rtaxi: 100, student: 90, taike: 84, tourist: 76, uncle: 100, worker: 78, helper: 78, h_waiter: 100, h_cook2: 70, newres: 92, jptour: 92, exch: 90 };
+  NM.CHAR_HEAD = { auntie: 88, coach: 80, engineer: 89, grandpa: 92, granny: 90, kid: 86, lady: 90, lizhang: 98, office: 86, rama: 94, rcritic: 96, rfisher: 74, rguard: 76, rnurse: 85, rrider: 74, rschoolgirl: 89, rstudent: 85, rtaxi: 74, student: 80, taike: 81, tourist: 76, uncle: 88, worker: 70, helper: 86, h_waiter: 68, h_cook2: 82, newres: 81, jptour: 88, exch: 86, krtour: 81, backpack: 82, migrant: 83 };
   NM.HEAD_STD = { adult: 0.25, teen: 0.235, child: 0.215 };   // 目標頭高 ÷ seatH（390×664 時 seatH=168 → 成人 42px）
   NM.HEAD_GROUP = { student: 'teen', rschoolgirl: 'teen', kid: 'child' };
   NM.headStd = (c) => NM.HEAD_STD[NM.HEAD_GROUP[c] || 'adult'];
