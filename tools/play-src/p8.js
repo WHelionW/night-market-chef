@@ -54,6 +54,7 @@
       const mk = (s) => { const im = this.add.image(0, 0, `${k}_${s}`); im.setScale((120 * u.sz) / im.width); u.foodL.add(im); return im; };
       u.imgs = { raw: mk('raw'), ok: mk('ok'), burnt: mk('burnt') };
       u.imgs.ok.setAlpha(0); u.imgs.burnt.setAlpha(0);
+      this.swapCooked(u.imgs.ok, u.kind, u.food, 120 * u.sz);
       u.foodL.setVisible(true);
       u.foodL.y = u.y - 90 * u.sz; this.tweens.add({ targets: u.foodL, y: u.y - u.base.displayHeight * (u.kind === 'steamer' ? 0.12 : 0.18), duration: 260, ease: 'Bounce.out' });
       this.potLid(u, true);
@@ -66,6 +67,7 @@
       if (u.food.season) { this.say('已經調味過了', u.x, u.y - 120 * u.sz); return false; }
       u.food.season = s;
       const ic = this.add.image(44 * u.sz, -16 * u.sz, s); ic.setScale((44 * u.sz) / ic.width); u.foodL.add(ic);
+      this.swapCooked(u.imgs && u.imgs.ok, u.kind, u.food, 120 * u.sz);
       Sfx.season(); this.glitter.explode(12, u.x, u.y - 30);
       this.markHint('season'); this.lessonEvent('season');
       return true;
@@ -167,7 +169,7 @@
       if (u.food) { this.say('先把這盤裝好或倒掉', u.x, u.y - 110 * u.sz); return false; }
       u.food = { ing: k, season: null, p: 1, pEnd: 1, tosses: 3 };
       u.foodL.removeAll(true);
-      const im = this.add.image(0, 0, `${k}_ok`); im.setScale((130 * u.sz) / im.width); u.foodL.add(im);
+      const im = this.add.image(0, 0, `${k}_ok`); im.setScale((130 * u.sz) / im.width); u.foodL.add(im); u.foodImg = im;
       u.foodL.setVisible(true);
       u.foodL.y = u.y - 40 * u.sz; this.tweens.add({ targets: u.foodL, y: u.y - 6 * u.sz, duration: 220, ease: 'Back.out' });
       const need = this.coldNeed(k);
@@ -181,6 +183,7 @@
       if (u.food.season) { this.say('已經淋過醬了', u.x, u.y - 110 * u.sz); return false; }
       u.food.season = s;
       const ic = this.add.image(48 * u.sz, -10 * u.sz, s); ic.setScale((40 * u.sz) / ic.width); u.foodL.add(ic);
+      this.swapCooked(u.foodImg, 'cold', u.food, 130 * u.sz);
       u.warn.setText('點一下裝盤');
       Sfx.season(); this.glitter.explode(12, u.x, u.y - 20);
       this.markHint('season'); this.lessonEvent('season'); this.dirtyRecipe = true;

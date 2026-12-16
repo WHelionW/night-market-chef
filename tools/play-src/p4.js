@@ -168,10 +168,10 @@
       const r = d.r;
       if (r.type === 'src' && D.ING[r.item] && D.ING[r.item].box === 'cold') return `${r.item}_ok`;
       if (r.type === 'src') return r.item === 'beer' ? 'beer' : r.item === 'opener' ? 'opener' : D.ING[r.item] ? `${r.item}_raw` : r.item;
-      if (r.type === 'wok') { const w = this.woks[r.i]; return w.burnt ? `${w.food.ing}_burnt` : `${w.food.ing}_${w.food.p < 0.6 ? 'raw' : 'ok'}`; }
-      if (r.type === 'fry') { const fr = (this.fryers && this.fryers[r.i || 0]), f = fr.food; return fr.burnt ? `${f.ing}_burnt` : `${f.ing}_fried`; }
-      if (r.type === 'pot') { const u = this.potUnit(r); return `${u.food.ing}_${u.burnt ? 'burnt' : 'ok'}`; }
-      if (r.type === 'board' && this.coldBoard && this.coldBoard.food) return `${this.coldBoard.food.ing}_ok`;
+      if (r.type === 'wok') { const w = this.woks[r.i]; if (!w.burnt && w.food.p >= 0.6 && this.cookedTex('wok', w.food)) return this.cookedTex('wok', w.food); return w.burnt ? `${w.food.ing}_burnt` : `${w.food.ing}_${w.food.p < 0.6 ? 'raw' : 'ok'}`; }
+      if (r.type === 'fry') { const fr = (this.fryers && this.fryers[r.i || 0]), f = fr.food; if (!fr.burnt && f.season && this.cookedTex('fryer', f)) return this.cookedTex('fryer', f); return fr.burnt ? `${f.ing}_burnt` : `${f.ing}_fried`; }
+      if (r.type === 'pot') { const u = this.potUnit(r); if (!u.burnt && this.cookedTex(u.kind, u.food)) return this.cookedTex(u.kind, u.food); return `${u.food.ing}_${u.burnt ? 'burnt' : 'ok'}`; }
+      if (r.type === 'board' && this.coldBoard && this.coldBoard.food) return (this.coldBoard.food.season && this.cookedTex('cold', this.coldBoard.food)) || `${this.coldBoard.food.ing}_ok`;
       if (r.type === 'beerslot') {
         const b = this.beerSlots[r.i];
         if (b.draft) return 'draft_mug';
@@ -426,6 +426,23 @@
     }
 
     // ---------- 炒鍋 ----------
+    // v7.0.6：鍋裡煮熟的樣子改用跟裝盤、食譜書同一張成品圖（以前蒜炒高麗菜在鍋裡是「炒高麗菜＋蒜頭小碗」，裝盤才換成品圖）
+    cookedTex(st, f) {
+      if (!f) return null;
+      let key = D.matchDish(st, f.ing, [f.season, f.season2], f.adds || (f.add ? [f.add] : []));
+      if (!key || !D.DISH[key]) key = D.dishKey(st, f.ing, f.season, f.add);
+      if (!D.DISH[key] && (st === 'steamer' || st === 'stew')) key = D.dishKey(st, f.ing, null);
+      const d = D.DISH[key]; if (!d) return null;
+      const tex = D.dishImg(d);
+      return tex && this.textures.exists(tex) ? tex : null;
+    }
+    swapCooked(im, st, f, size) {
+      const tex = this.cookedTex(st, f);
+      if (!im || !tex || !im.scene || im.texture.key === tex) return;
+      im.setTexture(tex); im.setScale(size / im.width);
+      // 成品圖已經畫了加進去的料（例：蝦仁炒飯的蝦），不再疊一份配料小圖
+      if (st === 'wok' && f.addImgs) f.addImgs.forEach((a) => a.setVisible(false));
+    }
     winMul() { return (this.cfg.winMul || 1) * (1 + 0.15 * (this.cfg.stability || 0)); }
     addIng(w, k) {
       if (w.npc) { this.say('這口鍋交給二廚了', w.x, w.y - 100); return false; }
@@ -435,9 +452,10 @@
       if (w.food && ((w.food.ing === 'rice' && !have.length && D.RICE_ADD.includes(k)) || D.isAddFor(this.cfg.menu, w.food.ing, have, k))) {
         have.push(k); w.food.adds = have; w.food.add = have[0];
         if (have.length > 1 || w.food.ing !== 'rice') { const k2 = w.food.ing === 'rice' && have.length === 2 ? 2 : 1; w.food.p = Math.max(0, w.food.p - 0.14); w.food.pEnd += 0.32 * k2; w.food.pBurn += 0.5 * k2; }   // 炒飯第一樣料當時不知道是功夫菜，第二樣料時補回   // v6 功夫菜：加料鍋溫降一點、完美區間拉長
-        const n = have.length - 1, ic = this.add.image((26 - 34 * n) * w.sz, (-18 + 10 * n) * w.sz, `${k}_ok`); ic.setScale((70 * w.sz) / ic.width); w.foodLayer.add(ic); w.food.addImg = ic;
+        const n = have.length - 1, ic = this.add.image((26 - 34 * n) * w.sz, (-18 + 10 * n) * w.sz, `${k}_ok`); ic.setScale((70 * w.sz) / ic.width); w.foodLayer.add(ic); w.food.addImg = ic; w.food.addImgs = (w.food.addImgs || []).concat(ic);
         Sfx.drop(); this.oil.explode(8, w.x, w.y - 10); this.markHint('drag');
-        this.dirtyRecipe = true;
+        this.swapCooked(w.imgs && w.imgs.ok, 'wok', w.food, 140 * w.sz);
+      this.dirtyRecipe = true;
         return true;
       }
       if (w.food) { this.say(have.length ? '這道菜不用再加這個' : '這鍋還在炒', w.x, w.y - 90); return false; }
@@ -448,6 +466,7 @@
       const mk = (s) => { const im = this.add.image(0, 0, `${k}_${s}`); im.setScale((140 * w.sz) / im.width); fl.add(im); return im; };
       w.imgs = { raw: mk('raw'), ok: mk('ok'), burnt: mk('burnt') };
       w.imgs.ok.setAlpha(0); w.imgs.burnt.setAlpha(0);
+      this.swapCooked(w.imgs.ok, 'wok', w.food, 140 * w.sz);
       fl.y = -20 * w.sz - 60; this.tweens.add({ targets: fl, y: -20 * w.sz, duration: 260, ease: 'Bounce.out' });
       Sfx.drop(); Sfx.clang();
       this.oil.explode(10, w.x, w.y - 10);
@@ -476,6 +495,7 @@
       const ic = this.add.image((second ? -30 : 32) * w.sz, (second ? 16 : -10) * w.sz, s);
       ic.setScale((58 * w.sz) / ic.width); w.foodLayer.add(ic);
       w.sIcons = (w.sIcons || []).concat(ic); w.sIcon = ic;
+      this.swapCooked(w.imgs && w.imgs.ok, 'wok', w.food, 140 * w.sz);
       this.dirtyRecipe = true;
       Sfx.season(); this.glitter.explode(14, w.x, w.y - 30); this.sparks.explode(8, w.x, w.y);
       this.markHint('season');
@@ -720,6 +740,7 @@
       if (f.season) { this.say('已經調味過了', fr.x, fr.y - 120); return false; }
       f.season = s;
       const ic = this.add.image(36 * fr.sz, -20 * fr.sz, s); ic.setScale((40 * fr.sz) / ic.width); fr.foodL.add(ic);
+      this.swapCooked(fr.imgs && fr.imgs.ok, 'fryer', f, 128 * fr.sz);
       Sfx.season(); this.glitter.explode(20, fr.upPos.x, fr.upPos.y);
       this.markHint('fry_f_season');
       this.lessonEvent('season');
@@ -735,7 +756,7 @@
       if (!this.havePlate()) return false;
       const q = f.p < 1 ? '半熟' : f.p <= f.pEnd ? '完美' : '過熟';
       const key = D.dishKey('fryer', f.ing, f.season);
-      this.putOnPlate(p, { key, ing: f.ing, season: f.season, q, tosses: 3, wokhei: false, greasy: f.shakes < 3, img: `${f.ing}_fried`, unknown: !D.DISH[key], fried: true });
+      this.putOnPlate(p, { key, ing: f.ing, season: f.season, q, tosses: 3, wokhei: false, greasy: f.shakes < 3, img: D.DISH[key] ? D.dishImg(D.DISH[key]) : `${f.ing}_fried`, unknown: !D.DISH[key], fried: true });
       this.clearFry(fr);
       this.markHint('fry_f_plate');
       return true;
