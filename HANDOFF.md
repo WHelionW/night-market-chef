@@ -35,6 +35,13 @@
 - [x] ~~10. 完成舊 PR #6、#14、#22 與 #31 的逐檔比對~~（a4be3ad，2026-12-16）
 - [x] ~~11. 整理擁有者決策清單~~（見 DECISIONS-v7.0.md，2026-12-16）
 
+## v7.0 試玩網址（2026-12-16，擁有者同意 pt123u）
+- 試玩網址：**https://whelionw.github.io/night-market-chef-v7-preview/**（iPhone Safari 390×664 可直接開）
+- 內容：`release/v7.0-rc` 的 b74c137 的 docs/（不含 beta），只多兩處試玩版專用修改：index.html 開頭加一段把 localStorage 鍵加上前綴 `nmchef_v7preview__` 的程式；sw.js 的快取名改成 `v7preview-nmchef-v7-0-0`，且只清自己的快取。
+- 放在**另一個 repo** `WHelionW/night-market-chef-v7-preview`（commit 24558c0，Pages 來源 main 根目錄）。沒有在 main 加資料夾，因為正式版的 service worker 範圍涵蓋整個 /night-market-chef/，只會跳過 /beta/，放子資料夾會被正式版快取插手。
+- 正式版 https://whelionw.github.io/night-market-chef/ 仍是 v6.3.4（main 0f5cc04），docs/beta 沒動，PR #31 未合併。
+- 移除方式：`gh repo delete WHelionW/night-market-chef-v7-preview`（或在該 repo 設定關閉 Pages）。試玩存檔留在瀏覽器的 `nmchef_v7preview__*` 鍵，不影響正式版。
+
 ## 2. 擁有者待決事項維持現況（未決定前不改）
 退款不追回已發金幣；保留舊版購買紀錄；網頁版模擬購買維持現狀；金幣包關閉；不套用任何未核准的經濟調整；不改廣告上限、真實價格與付費權益。
 

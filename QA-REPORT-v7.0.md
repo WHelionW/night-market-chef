@@ -114,3 +114,7 @@
 - `npx cap sync`（android＋ios）成功；`cd android && ANDROID_HOME=/workspace/android-sdk ./gradlew --no-daemon :app:assembleDebug` **BUILD SUCCESSFUL**（1 分 31 秒），產出 `app-debug.apk` 27 MB（未簽章偵錯版，複本在 `/workspace/night-market-chef-shots/v7/`，不進 repo）。
 - `python3 tests/native_bundle.py app-debug.apk`：**Verified 322 packaged files**（封裝內容與 www 一致、版本、隱私聲明、沒有測試或敏感檔）。
 - **blocked**：iOS 需要 macOS＋Xcode，這台是 Linux（GitHub Actions 的 native.yml 會在 macOS 建 iOS 模擬器版，之前在 `2383535` 通過）。Android 模擬器需要 KVM，本機沒有 /dev/kvm，所以 APK 沒有實際安裝執行。簽章發行版需要擁有者的簽章金鑰與商店帳號。
+
+## 最終完整回歸（2026-12-16，b74c137）
+
+`CANVAS=1 DSF=1 node tests/run_suite.js full`：36/36 通過（含新增的 viewports、interactions、counter_edges、banquet_e2e），結束碼 0。紀錄：/workspace/nmc-logs/final_full.log（本機）。
