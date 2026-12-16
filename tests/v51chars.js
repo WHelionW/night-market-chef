@@ -1,5 +1,5 @@
 // Assert every customer/helper/regular/critic has the same visible body height
-// (minors 90%), within 3%. Usage: URL=... TAG=after node tests/v51chars.js
+// after dividing by NM.charHF (v7.0 per-character height factor; minors default 90%), within 3%. Usage: URL=... TAG=after node tests/v51chars.js
 const { chromium } = require('playwright-core');
 const fs = require('fs');
 const URL = process.env.URL || 'http://localhost:8765/index.html';
@@ -42,7 +42,7 @@ const TOL = 0.03;
       const bh = y1 >= y0 ? y1 - y0 + 1 : c.height;
       const vis = spr.displayHeight * (bh / c.height);
       const missing = !spr.texture || spr.texture.key === '__MISSING';
-      out.push({ id, pose, key: spr.texture && spr.texture.key, texH: c.height, disp: Math.round(spr.displayHeight), body: bh, vis: Math.round(vis), scale: +spr.scaleX.toFixed(3), missing, minor: !!(NM.CHAR_INFO[id] && NM.CHAR_INFO[id].minor) });
+      out.push({ id, pose, key: spr.texture && spr.texture.key, texH: c.height, disp: Math.round(spr.displayHeight), body: bh, vis: Math.round(vis / (NM.charHF && NM.CHAR_INFO[id] ? NM.charHF(id) : 1)), scale: +spr.scaleX.toFixed(3), missing, minor: !!(NM.CHAR_INFO[id] && NM.CHAR_INFO[id].minor) });
     };
     const gap = 70, x0 = 36, yWalk = s.L.hud + 200;
     NM.ALL_CHARS.forEach((c, i) => {
@@ -82,7 +82,7 @@ const TOL = 0.03;
     });
   };
   check(adults, mid, 'adult');
-  check(minors, Math.round(mid * 0.9), 'minor');
+  check(minors, mid, 'minor');   // charHF 已含未成年 0.9
   check(helpers, mid, 'helper');
   if (r.missingTex && r.missingTex.length) fails.push('missing textures ' + r.missingTex.join(','));
   if (errs.length) fails.push('pageErrors ' + errs.join(' | '));

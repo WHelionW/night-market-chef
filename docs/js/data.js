@@ -398,6 +398,22 @@
     rstudent:    { name: '大學生', reg: true, minor: false, beer: 1.1, pat: 1.0,  fav: ['rice_garlic', 'rice_squid_basil'] },
     rcritic:     { name: '美食評論家', reg: true, minor: false, beer: 0.4, pat: 0.95, fav: ['f_squid_pepsalt', 'cuttle_basil'] },
   });
+  // v7.0 新客人（隨機客人池；點單只用現有的菜重新組合，啤酒量與耐心都在原本範圍內）
+  Object.assign(NM.CHAR_INFO, {
+    kid:      { name: '小學生',     minor: true,  beer: 0,   pat: 0.95, fav: ['rice_shrimp', 'f_shrimp_pepsalt', 'c_tofu_soy'] },
+    lizhang:  { name: '里長伯',     minor: false, beer: 1.2, pat: 1.15, fav: ['crab_chili', 'st_lamb', 'clam_basil'] },
+    coach:    { name: '健身教練',   minor: false, beer: 0.2, pat: 1.0,  fav: ['shrimp_garlic', 'veg_garlic', 'st_clam_garlic'] },
+    engineer: { name: '竹科工程師', minor: false, beer: 0.5, pat: 0.9,  fav: ['squid_basil', 'rice_squid_basil', 'cabbage_garlic'] },
+  });
+  NM.GROUPS.push(
+    { name: '家庭', chars: ['lizhang', 'auntie', 'kid'] },
+    { name: '家庭', chars: ['engineer', 'office', 'kid'] },
+    { name: '同事', chars: ['engineer', 'office'] },
+  );
+  // v7.0 身形：大家站在一起時的相對身高（1＝一般成人；沒寫的未成年 0.9）。
+  // 立繪畫布都一樣高，矮壯／年長／嬌小的角色在這裡整體等比例縮小，不會變形。
+  NM.CHAR_HF = { rtaxi: 0.88, grandpa: 0.9, granny: 0.9, rama: 0.9, lady: 0.92, uncle: 0.92, rrider: 0.95, rschoolgirl: 0.86, kid: 0.74, lizhang: 0.88, coach: 1.04, engineer: 0.95 };
+  NM.charHF = (c) => { const i = NM.CHAR_INFO[c] || {}; return NM.CHAR_HF[c] || (i.minor ? 0.9 : 1); };
   NM.CHARS = Object.keys(NM.CHAR_INFO).filter((k) => !NM.CHAR_INFO[k].reg);   // 隨機客人池
   NM.ALL_CHARS = Object.keys(NM.CHAR_INFO);                                   // 預載用（含常客專屬立繪）
   // 全身立繪統一畫布（tools/normalize_chars.py）：可見身高 CHAR_BODY_H，腳在畫布底部
@@ -476,7 +492,7 @@
   NM.plateSlots = up => Math.min(NM.PLATE_SLOTS_MAX, 2 + (up.plates || 0) + (up.porcelain || 0));
   NM.UPGRADES.plates.capReq = (lv, s) => NM.plateSlots(s.up) >= NM.PLATE_SLOTS_MAX ? '出菜盤已達上限' : '';
   // 炒鍋火力列：鍋子正下方獨立一條（h 高、gap 和翻鍋區的空隙、pad 觸控區多出的邊、每格寬 segMin～segMax）
-  NM.ASSET_V = '700'; // 素材快取版本：換圖時加一，iPhone Safari 才不會拿到舊圖
+  NM.ASSET_V = '701'; // 素材快取版本：換圖時加一，iPhone Safari 才不會拿到舊圖
   NM.HEAT_STRIP = { h: 60, gap: 10, pad: 14, segMin: 60, segMax: 104 };
   const uniq = (a) => [...new Set(a)];
   // 某分頁需要的食材格：[{ kind: 'oil'|'ing'|'season', k }]（每樣只出現一次）

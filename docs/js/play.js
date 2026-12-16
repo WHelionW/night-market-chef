@@ -2586,9 +2586,9 @@
       return cache[key];
     }
     charScale(c) {
-      const minor = (D.CHAR_INFO[c] || {}).minor;
       const h = this.texBodyH(`c_${c}_walk`);
-      return (this.L.seatH / h) * (minor ? 0.9 : 1);
+      const hf = D.charHF ? D.charHF(c) : ((D.CHAR_INFO[c] || {}).minor ? 0.9 : 1);
+      return (this.L.seatH / h) * hf;
     }
     fitChar(img, key) {
       const h = this.texBodyH(key || img.texture.key);
