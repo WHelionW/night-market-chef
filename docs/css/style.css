@@ -540,7 +540,9 @@ body[data-theme="neon"] .screen:not(#scr-title), body[data-theme="retro"] .scree
 
 #plan-menu { min-height: 38px; margin-bottom: 6px; }
 #difficulty { font: inherit; color: var(--ink); padding: 8px; background: #fff6dc; border: 1px solid #935125; border-radius: 8px; }
-.plan-list { display:grid; gap:6px; margin:10px 0; }
+.plan-list { display:grid; gap:6px; margin:6px 0 10px; }
+.menu-sec { display:flex; align-items:baseline; justify-content:space-between; margin:10px 2px 2px; padding-bottom:2px; border-bottom:2px solid #e7c491; color:var(--red); font-weight:bold; }
+.menu-sec small { color:#8a6b4a; font-weight:normal; font-size:12px; }
 .plan-list button { display:flex; align-items:center; gap:12px; border:2px solid #e7c491; background:#fff6dc; color:var(--ink); padding:6px; font:inherit; text-align:left; border-radius:12px; }
 .plan-list button[aria-pressed=true] { border-color:var(--red); background:#ffe1a4; }
 .plan-list button[aria-pressed=true]::after { content:'主打'; margin-left:auto; color:var(--red); font-weight:bold; }

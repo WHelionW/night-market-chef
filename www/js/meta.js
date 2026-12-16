@@ -453,6 +453,15 @@
       refresh();
     };
   }
+  // 菜單分類（2026-12-16 介面審查）：開店準備、練習廚房依料理台分組，功夫菜另列，菜一多也找得到
+  function groupDishes(list) {
+    const g = [];
+    for (const st of Object.keys(D.STATIONS)) { const a = list.filter((d) => (d.station || 'wok') === st && !d.kungfu); if (a.length) g.push([D.STATIONS[st].name, a]); }
+    const k = list.filter((d) => d.kungfu); if (k.length) g.push(['功夫菜', k]);
+    const rest = list.filter((d) => !g.some(([, a]) => a.includes(d))); if (rest.length) g.push(['其他', rest]);
+    return g;
+  }
+  const menuSec = (name, n) => `<div class="menu-sec">${name}<small>${n} 道</small></div>`;
   function planMenu() {
     const selected = new Set(featured()), mastery = masteryMap();
     const dishes = menuDishes().map(k => D.DISH[k]).filter(d => !d.beer);
@@ -461,7 +470,7 @@
       <label>營業模式 <select id="difficulty">${Object.entries(D.MODES).map(([id,m]) => `<option value="${id}" ${id === mode ? 'selected' : ''}>${m.name}</option>`).join('')}</select></label>
       <p class="dim" id="mode-help"></p>
       <b id="plan-total"></b><p class="dim">今日主打的點餐權重加倍，其餘自動搭配。留空就全自動。</p>
-      <div class="plan-list">${dishes.map(d => `<button type="button" data-feature="${d.id}">${dishIcon(d)}<span>${d.name}<small>$${D.priceOf(d.id, mastery)} · ${D.dishSteps(d)} 步</small></span></button>`).join('')}</div>`,
+      ${groupDishes(dishes).map(([n, a]) => menuSec(n, a.length) + `<div class="plan-list">${a.map(d => `<button type="button" data-feature="${d.id}">${dishIcon(d)}<span>${d.name}<small>${D.priceOf(d.id, mastery)} · ${D.dishSteps(d)} 步</small></span></button>`).join('')}</div>`).join('')}`,
       buttons: [{text:'取消',cls:'ghost'}, {text:'套用菜單',cls:'gold',id:'apply-plan',fn:() => {
         S.plan = {day:S.day,ids:[...selected]}; S.difficulty = choice.value;
         save(); renderHome();
@@ -563,8 +572,8 @@
   function practiceMenu(fromGame) {
     const list = D.DISHES.filter((d) => !d.beer && S.learned[d.id] && hasStation(d.station));
     if (fromGame) NMPlay.pause();
-    const items = list.map((d) => `<button class="d" data-practice="${d.id}">${dishIcon(d)}<b>${d.name}</b><span>${D.STATIONS[d.station].name}</span></button>`).join('');
-    modal({ title: '練習廚房', body: `<p class="dim">沒有時間壓力、不扣錢，選一道菜練到完美為止。</p><div class="dish-grid">${items}</div>`,
+    const items = groupDishes(list).map(([n, a]) => menuSec(n, a.length) + `<div class="dish-grid">${a.map((d) => `<button class="d" data-practice="${d.id}">${dishIcon(d)}<b>${d.name}</b><span>${D.STATIONS[d.station].name}</span></button>`).join('')}</div>`).join('');
+    modal({ title: '練習廚房', body: `<p class="dim">沒有時間壓力、不扣錢，選一道菜練到完美為止。</p>${items}`,
       buttons: [{ text: fromGame ? '回到練習' : '關閉', cls: 'ghost', fn: () => fromGame && NMPlay.resume() }] });
   }
   function startPractice(id) {
