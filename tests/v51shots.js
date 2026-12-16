@@ -5,7 +5,7 @@ const VW = +(process.env.VW || 390), VH = +(process.env.VH || 844);
 const URL = process.env.URL || 'http://localhost:8765/index.html';
 const TAG = process.env.TAG || 'woks4';
 (async () => {
-  const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+  const b = await chromium.launch({ executablePath: require('./chrome_path'), args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const p = await b.newPage({ viewport: { width: VW, height: VH }, deviceScaleFactor: 2 });
   const errs = []; p.on('pageerror', (e) => errs.push(String(e)));
   await p.goto(URL); await p.waitForFunction(() => window.NMPlay && NMPlay.ready, null, { timeout: 30000 });

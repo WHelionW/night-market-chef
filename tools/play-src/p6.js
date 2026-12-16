@@ -12,7 +12,11 @@
       if (!st.over) {
         st.time += dt;
         if (day) {
-          while (this.schedule.length && st.time >= this.schedule[0]) { this.schedule.shift(); if (this.queue.length < 4) this.spawnParty(); else this.schedule.push(st.time + 4); }
+          if (st.time < st.len && this.queue.length < 4 && st.time >= this.schedule[0] && st.time >= (st.nextArrival || 0)) {
+            this.schedule.shift();
+            this.spawnParty();
+            st.nextArrival = st.time + this.arrivalGap;
+          }
           if (cfg.day >= 2 && !st.catDone) { st.catT -= dt; if (st.catT <= 0) { st.catDone = true; this.spawnCat(); } }
           if (cfg.day >= 2) { st.spillT -= dt; if (st.spillT <= 0) { this.spawnSpill(); st.spillT = rnd(30, 50); } }
           // 排隊耐心
@@ -53,7 +57,11 @@
           }
           if (p.state !== 'wait' || !day) return;
           const t = this.tables[p.t];
-          p.pat -= dt * (cfg.patDrain || 1) * (t.spill ? 1.5 : 1);
+          p.pat -= cfg.banquet ? dt : dt * (cfg.patDrain || 1) * (t.spill ? 1.5 : 1);
+          if (p.courseTag) {
+            const label = '第' + (p.got.indexOf(false) + 1) + '道 · ' + Math.max(0, Math.ceil(p.pat)) + '秒';
+            if (p.courseTag.text !== label) p.courseTag.setText(label);
+          }
           const r = p.pat / p.patMax;
           p.bar.width = Math.max(0, p.barW * r);
           p.bar.fillColor = r > 0.5 ? 0x4ade80 : r > 0.25 ? 0xfacc15 : 0xef4444;
@@ -175,7 +183,10 @@
     closeDay(msg) {
       const st = this.st; if (st.over) return; st.over = true; this.clearHint();
       Sfx.bell(); this.banner(msg, '#ffd166');
-      [...this.parties].forEach((p) => { if (p.state === 'wait' || p.state === 'browse') this.partyLeave(p, false); });
+      // 打烊後不再倒數用餐時間，先把已上齊但未離席的帳單移到桌上。
+      [...this.parties].forEach(p => {
+        if (['wait','browse','eat'].includes(p.state)) this.partyLeave(p, false);
+      });
       [...this.queue].forEach((p) => this.partyLeave(p, false)); this.queue = [];
       this.time.delayedCall(900, () => this.collectAll());
       this.time.delayedCall(1700, () => {
@@ -183,18 +194,23 @@
         this.allUnits().forEach((u) => u.snd.set(0));
         Sfx.ambience(false);
         const rating = D.rate(st, this.cfg.locIdx || 0);
-        this.cb.onEnd && this.cb.onEnd({ rating, ordered: st.ordered, food: st.food, inOrder: st.inOrder, pets: st.pets, avgWait: rating.avgWait, earned: st.earned, served: st.served, perfect: st.perfect, burnt: st.burnt, lost: st.lost, xp: st.xp, maxCombo: st.maxCombo, beer: st.beer, season: st.season, tosses: st.tosses, wokhei: st.wokhei, clean: st.clean, fried: st.fried, group6: st.group6, parties: st.totalParties, early: st.time < st.len, dishStats: st.dishStats || {}, mist: st.mist || {}, tipIn: st.tipIn || 0, wrongN: st.wrongN || 0, regVisits: st.regVisits || [], waste: st.waste || 0, wasteN: st.wasteN || 0, wasteScore: st.wasteScore || 0, toasts: st.toasts || 0, draftPerfect: st.draftPerfect || 0, washed: st.washed || 0, noPlate: st.noPlate || 0 });
+        this.cb.onEnd && this.cb.onEnd({ rating, storyDone: !!st.storyDone, seconds: Math.min(st.time, st.len), flow: D.flow(st), technique: st.technique || 0, ordered: st.ordered, food: st.food, inOrder: st.inOrder, pets: st.pets, avgWait: rating.avgWait, earned: st.earned, served: st.served, perfect: st.perfect, burnt: st.burnt, lost: st.lost, xp: st.xp, maxCombo: st.maxCombo, beer: st.beer, season: st.season, tosses: st.tosses, wokhei: st.wokhei, clean: st.clean, fried: st.fried, group6: st.group6, parties: st.totalParties, early: st.time < st.len, dishStats: st.dishStats || {}, mist: st.mist || {}, tipIn: st.tipIn || 0, wrongN: st.wrongN || 0, regVisits: st.regVisits || [], waste: st.waste || 0, wasteN: st.wasteN || 0, wasteScore: st.wasteScore || 0, toasts: st.toasts || 0, draftPerfect: st.draftPerfect || 0, washed: st.washed || 0, noPlate: st.noPlate || 0 });
       });
     }
-    refillPatience() { this.parties.forEach((p) => { if (p.state === 'wait') p.pat = p.patMax; }); this.queue.forEach((p) => (p.qPat = D.curve.queuePatience)); this.floatTxt('客人耐心回滿！', W / 2, this.L.stallBot - 120, '#4ade80', 32); Sfx.cheers(); }
+    refillPatience() { if (this.cfg.banquet) return; this.parties.forEach((p) => { if (p.state === 'wait') p.pat = p.patMax; }); this.queue.forEach((p) => (p.qPat = D.curve.queuePatience)); this.floatTxt('客人耐心回滿！', W / 2, this.L.stallBot - 120, '#4ade80', 32); Sfx.cheers(); }
   }
 
   // ===================== 對外介面 =====================
   const NMPlay = (window.NMPlay = {
-    ready: false, game: null, bgLoaded: false,
+    ready: false, game: null, bgLoaded: false, deferred: [], missing: [],
     hasTex(k) {
       const t = NMPlay.game && NMPlay.game.textures;
       return !!(k && t && t.exists(k) && t.get(k) && t.get(k).key !== '__MISSING');
+    },
+    assetFailure(missing, retry) {
+      console.warn('[nm] 缺少必要貼圖', missing);
+      if (window.NMGame) NMGame.renderHome();
+      window.nmResourceError(retry);
     },
     ensure(keys) {
       const list = [...new Set([].concat(keys || []).filter((k) => k && !NMPlay.hasTex(k)))];
@@ -236,6 +252,15 @@
         render: { antialias: true, powerPreference: 'high-performance' },
         input: { activePointers: 2 }, banner: false, scene: [Boot, Play],
       });
+      // 安全網：畫面要用的遊戲素材還沒載入時，記錄下來並立刻補載（測試會檢查 NMPlay.missing 必須是空的）。
+      const tm = NMPlay.game.textures, get = tm.get.bind(tm), known = new Set(ASSETS);
+      tm.get = (key) => {
+        if (typeof key === 'string' && key && known.has(key) && !tm.exists(key) && NMPlay.ready) {
+          if (NMPlay.missing.length < 50 && !NMPlay.missing.includes(key)) NMPlay.missing.push(key);
+          NMPlay.ensure([key]);
+        }
+        return get(key);
+      };
     },
     scene() { return NMPlay.game && NMPlay.game.scene.getScene('Play'); },
     start(cfg, cb) {
@@ -246,7 +271,16 @@
       };
       const S = window.NMGame && NMGame.S;
       const need = keysForCfg(cfg, S, { lean: false });
-      NMPlay.ensure(need).then(go);
+      const attempt = () => {
+        NMPlay.wake();
+        NMPlay.ensure(need).then(() => {
+          const missing = need.filter(k => !NMPlay.hasTex(k));
+          if (missing.length) return NMPlay.assetFailure(missing, retry);
+          go();
+        }).catch(e => { console.warn(e); NMPlay.assetFailure(need, retry); });
+      };
+      const retry = () => { NMGame.showPlay(); attempt(); };
+      attempt();
     },
     pause() { const s = NMPlay.scene(); if (s && s.cancelDrag) s.cancelDrag(true); if (s && s.sys.isActive()) { s.paused = true; NMPlay.game.scene.pause('Play'); s.allUnits && s.allUnits().forEach((u) => u.snd.set(0)); } NMPlay.sleep(); },
     resume() { NMPlay.wake(); const s = NMPlay.scene(); if (s) { s.paused = false; NMPlay.game.scene.resume('Play'); } },

@@ -2,7 +2,7 @@
 // Usage: PROFILE=fast3g|4g TAG=before URL=http://localhost:8765/index.html node tests/v51load.js
 const { chromium } = require('playwright-core');
 const fs = require('fs');
-const PATH = '/usr/bin/google-chrome';
+const PATH = require('./chrome_path');
 const URL = process.env.URL || 'http://localhost:8765/index.html';
 const TAG = process.env.TAG || 'run';
 const PROFILE = process.env.PROFILE || 'fast3g';

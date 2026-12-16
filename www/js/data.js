@@ -124,6 +124,17 @@
     { id: 'c_bamboo_garlic',   station: 'cold', ing: 'bamboo',   season: 'garlic', name: '涼拌竹筍',   price: 65, rank: 2, cost: 0, needs: 'cold' },
     { id: 'c_kouji_chili',     station: 'cold', ing: 'kouji',    season: 'chili',  name: '口水雞',     price: 80, rank: 2, cost: 0, needs: 'cold' },
   ];
+  // 每七個遊戲日換季，營業限當季，學過的食譜可全年練習。
+  NM.seasonAt = day => Math.floor((day - 1) / 7) % 4;
+  NM.SEASONS = ['春・迎新','夏・海風','秋・賞月','冬・進補'];
+  [
+    ['hardclam','garlic','蒜香海瓜子'],
+    ['clam','chili','辣炒蛤蜊'],
+    ['squid','garlic','蒜香中卷'],
+    ['rice','sesame','麻油炒飯']
+  ].forEach(([ing,season,name],quarter) => NM.DISHES.push({
+    id:ing+'_'+season, station:'wok', ing, season, name, quarter, rank:0, cost:0
+  }));
   NM.DISH = {};
   NM.DISHES.forEach((d) => (NM.DISH[d.id] = d));
   NM.KEY_PREFIX = { fryer: 'f_', steamer: 's_', stew: 'st_', cold: 'c_' };
@@ -198,11 +209,11 @@
   // bg 背景圖、rate 客人量倍率、price 售價倍率、dishLoc＝需要這一級以上才能學的菜
   NM.LOCS = [
     { id: 'street', name: '路邊攤',       cost: 0,       rank: 0, price: 1.0,  rate: 1.0,  tm: 1.0,  bg: 'bg_stall',  tint: 0xffffff, desc: '三張破桌子，夢想從這裡開始。' },
-    { id: 'market', name: '夜市攤位',     cost: 15000,   rank: 1, price: 1.2,  rate: 1.12, tm: 1.2,  bg: 'bg_market', tint: 0xffffff, desc: '人潮洶湧的夜市黃金攤位，客人更多。' },
-    { id: 'rechao', name: '熱炒店',       cost: 45000,   rank: 3, price: 1.45, rate: 1.25, tm: 1.45, bg: 'bg_rechao', tint: 0xffffff, desc: '啤酒配熱炒，下班人潮擠滿整間店。' },
-    { id: 'harbor', name: '海產餐廳',     cost: 100000,  rank: 4, price: 1.8,  rate: 1.38, tm: 1.8,  bg: 'bg_harbor', tint: 0xffffff, desc: '面海的海產餐廳，可以賣螃蟹、龍蝦！' },
-    { id: 'chain',  name: '連鎖分店',     cost: 220000,  rank: 5, price: 2.1,  rate: 1.5,  tm: 2.1,  bg: 'bg_chain',  tint: 0xffffff, desc: '開分店了！明亮的品牌門市、開放式廚房，整天客滿。' },
-    { id: 'hotel',  name: '飯店中餐廳',   cost: 450000,  rank: 5, price: 2.6,  rate: 1.6,  tm: 2.6,  bg: 'bg_hotel',  tint: 0xffffff, desc: '五星飯店的中餐廳：水晶燈、圓桌白桌巾，大客戶出手最闊綽。' },
+    { id: 'market', name: '夜市攤位',     cost: 9500,   rank: 1, price: 1.2,  rate: 1.12, tm: 1.2,  bg: 'bg_market', tint: 0xffffff, desc: '人潮洶湧的夜市黃金攤位，客人更多。' },
+    { id: 'rechao', name: '熱炒店',       cost: 38000,   rank: 3, price: 1.45, rate: 1.25, tm: 1.45, bg: 'bg_rechao', tint: 0xffffff, desc: '啤酒配熱炒，下班人潮擠滿整間店。' },
+    { id: 'harbor', name: '海產餐廳',     cost: 98000,  rank: 4, price: 1.8,  rate: 1.38, tm: 1.8,  bg: 'bg_harbor', tint: 0xffffff, desc: '面海的海產餐廳，可以賣螃蟹、龍蝦！' },
+    { id: 'chain',  name: '連鎖分店',     cost: 255000,  rank: 5, price: 2.1,  rate: 1.5,  tm: 2.1,  bg: 'bg_chain',  tint: 0xffffff, desc: '開分店了！明亮的品牌門市、開放式廚房，整天客滿。' },
+    { id: 'hotel',  name: '飯店中餐廳',   cost: 750000,  rank: 5, price: 2.6,  rate: 1.6,  tm: 2.6,  bg: 'bg_hotel',  tint: 0xffffff, desc: '五星飯店的中餐廳：水晶燈、圓桌白桌巾，大客戶出手最闊綽。' },
   ];
   // 高級菜要有對應的店面才賣得出去
   NM.DISH_LOC = { crab: 3, crab_chili: 3, lobster: 3, lobster_garlic: 3, s_crab: 3 };
@@ -236,7 +247,7 @@
   NM.CHAIRS = ['塑膠凳', '木椅', '靠背椅', '沙發座'];
   NM.CHAIR_FX = { pat: 0.06, tip: 0.02 };                 // 每級：耐心 +6%、小費 +2%
   NM.TABLE_N_CAP = [4, 4, 5, 5, 5, 5];                    // 各店面最多幾張桌（路邊攤／夜市 4、熱炒店以上 5）
-  // v5 幫手：清潔阿姨（1 級只收桌；2 級起也收錢、小費 +5%→+10%）、外場幫手（1 級起收錢＋送菜、小費 +10%→+20%）
+  // v5 幫手：清潔阿姨（1 級收桌、洗碗；2 級起也收錢、小費 +5%→+10%）、外場幫手（1 級起收錢＋送菜、小費 +10%→+20%）
   NM.HELPER_TIP = { helper: [0, 0, 0.05, 0.10], waiter: [0, 0.10, 0.15, 0.20], cap: 0.25 };
   NM.helperTip = (up) => Math.min(NM.HELPER_TIP.cap, NM.HELPER_TIP.helper[up.helper || 0] + NM.HELPER_TIP.waiter[up.waiter || 0]);
 
@@ -270,10 +281,10 @@
     sign:      { cat: 'dining', name: '霓虹招牌', max: 4, cost: L([2500, 6000, 13000, 26000]), rank: L([0, 1, 2, 3]), desc: () => '每道菜售價 +5%' },
     // 清潔
     rag:       { cat: 'kitchen', name: '超細纖維抹布', max: 1, cost: L([800]), rank: L([0]), desc: () => '打翻的湯汁點 1 下就乾淨（原本要 2 下）' },
-    helper:    { cat: 'helper', name: '清潔阿姨', max: 3, cost: L([15000, 30000, 60000]), rank: L([2, 3, 4]), desc: (lv) => ['1 級：只收碗盤、擦桌子、拖地，桌子空得更快（不收錢）', '2 級：收桌時也收錢，小費 +5%', '3 級：收錢更勤快，小費 +10%'][lv] + '（和外場的小費加成相加，最多 +25%）' },
+    helper:    { cat: 'helper', name: '清潔阿姨', max: 3, cost: L([15000, 30000, 60000]), rank: L([2, 3, 4]), desc: (lv) => ['1 級：收碗盤、擦桌子、拖地，桌子空得更快（不收錢）', '2 級：收桌時也收錢，小費 +5%', '3 級：收錢更勤快，小費 +10%'][lv] + `，每 ${NM.PLATES.ladySec[lv + 1]} 秒洗碗一次` + '（和外場的小費加成相加，最多 +25%）' },
     // v4b 新增（資料驅動；ECONOMY.md / economy_sim.py 用同一份數值）
     porcelain: { cat: 'kitchen', name: '盤子升級', max: 2, cost: L([4000, 14000]), rank: L([1, 3]), desc: (lv) => (lv ? '高級瓷盤：出菜盤 +1（最多 4）、小費 +3%' : '美耐皿換瓷盤：出菜盤 +1（最多 4）、小費 +3%') },
-    dishwasher:{ cat: 'kitchen', name: '洗碗機', max: 3, cost: L([6000, 16000, 34000]), rank: L([1, 2, 3]), desc: (lv) => `自動洗髒餐具（每 ${[3.2, 1.9, 1.1][lv]} 秒一個），乾淨餐具 +${4 * (lv + 1)} 個（收桌子交給清潔阿姨）` },
+    dishwasher:{ cat: 'kitchen', name: '洗碗機', max: 3, cost: L([6000, 16000, 34000]), rank: L([1, 2, 3]), desc: (lv) => `自動洗髒餐具（每 ${NM.PLATES.autoSec[lv + 1]} 秒一個），乾淨餐具 +${4 * (lv + 1)} 個（可和清潔阿姨一起洗）` },
     rice:      { cat: 'dining', name: '自助白飯', max: 1, cost: L([5000]), rank: L([1]), desc: () => '電鍋白飯吃到飽：客人耐心下降 -10%' },
     menuboard: { cat: 'dining', name: '菜單看板', max: 1, cost: L([3500]), rank: L([1]), desc: () => '客人看板點菜，初始耐心 +8%' },
     cardpay:   { cat: 'dining', name: '刷卡機／行動支付', max: 2, cost: L([6000, 16000]), rank: L([1, 3]), desc: (lv) => (lv ? '行動支付：小費再 +3%' : '刷卡機（付款方式，不是幫手）：沒人收的錢 3 秒後自動刷卡入帳，小費 +3%') },
@@ -296,7 +307,11 @@
   // v4 經濟：升級要存好幾天的錢（原價 ×1.6，四捨五入到 100）
   NM.UP_COST_MUL = 1.6;
   Object.values(NM.UPGRADES).forEach((u) => { const c = u.cost; u.cost = (lv) => Math.round((c(lv) * NM.UP_COST_MUL) / 100) * 100; });
-  NM.LOCS.forEach((l) => (l.cost = Math.round((l.cost * 1.4) / 1000) * 1000));
+  // 入門設備與第一級助手先降低門檻，進階設備維持原倍率。
+  for (const [id, first] of Object.entries({woks: 2800, fryer: 6000, helper: 13500, dishwasher: 6800})) {
+    const cost = NM.UPGRADES[id].cost;
+    NM.UPGRADES[id].cost = lv => lv === 0 ? first : cost(lv);
+  }
   NM.MARKETING.forEach((m) => (m.cost = Math.round(m.cost / 100) * 100));
 
   // 付費內購（價格由商店後台決定，這裡只是顯示文字）
@@ -325,6 +340,7 @@
   NM.LOGIN_REWARDS = [80, 100, 140, 180, 220, 280, 420];
 
   NM.ACH = [
+    { id: 'professional', name: '職人當家', desc: '職人挑戰中獲得 A 以上評價', coins: 1500, test: s => s.stats.proDays > 0 },
     { id: 'first',    name: '開張大吉', desc: '送出第一道菜',            coins: 100,  test: (s) => s.stats.served >= 1 },
     { id: 'serve100', name: '百道料理', desc: '累計出 100 道菜',         coins: 800,  test: (s) => s.stats.served >= 100 },
     { id: 'serve500', name: '五百道傳說', desc: '累計出 500 道菜',       coins: 3000, test: (s) => s.stats.served >= 500 },
@@ -382,6 +398,31 @@
     rstudent:    { name: '大學生', reg: true, minor: false, beer: 1.1, pat: 1.0,  fav: ['rice_garlic', 'rice_squid_basil'] },
     rcritic:     { name: '美食評論家', reg: true, minor: false, beer: 0.4, pat: 0.95, fav: ['f_squid_pepsalt', 'cuttle_basil'] },
   });
+  // v7.0 新客人（隨機客人池；點單只用現有的菜重新組合，啤酒量與耐心都在原本範圍內）
+  Object.assign(NM.CHAR_INFO, {
+    kid:      { name: '小學生',     minor: true,  beer: 0,   pat: 0.95, fav: ['rice_shrimp', 'f_shrimp_pepsalt', 'c_tofu_soy'] },
+    lizhang:  { name: '里長伯',     minor: false, beer: 1.2, pat: 1.15, fav: ['crab_chili', 'st_lamb', 'clam_basil'] },
+    coach:    { name: '健身教練',   minor: false, beer: 0.2, pat: 1.0,  fav: ['shrimp_garlic', 'veg_garlic', 'st_clam_garlic'] },
+    engineer: { name: '竹科工程師', minor: false, beer: 0.5, pat: 0.9,  fav: ['squid_basil', 'rice_squid_basil', 'cabbage_garlic'] },
+  });
+  // v7.0.3 多元新客人（隨機客人池；點單只用現有的菜，啤酒量在原本範圍內）
+  Object.assign(NM.CHAR_INFO, {
+    newres: { name: '新住民媽媽',   minor: false, beer: 0.2, pat: 1.1,  fav: ['cabbage_garlic', 'loofah_sesame', 'st_clam_garlic'] },
+    jptour: { name: '日本觀光客',   minor: false, beer: 0.8, pat: 1.15, fav: ['f_shrimp_pepsalt', 'squid_basil', 'hakka'] },
+    exch:   { name: '外籍交換學生', minor: false, beer: 1.0, pat: 1.0,  fav: ['rice_garlic', 'chive_chili', 'rice_shrimp'] },
+  });
+  NM.GROUPS.push(
+    { name: '家庭', chars: ['lizhang', 'auntie', 'kid'] },
+    { name: '家庭', chars: ['engineer', 'office', 'kid'] },
+    { name: '同事', chars: ['engineer', 'office'] },
+  );
+  // v7.0.3 頭基準縮放（擁有者 12/17）：每位成人的頭在畫面上一樣大，孩童依年齡層較小。
+  // CHAR_HEAD：走路圖中「頭頂（不含帽子）到下巴」的像素，人工量測（tools/measure_heads.md）。
+  // 顯示倍率 = 目標頭高 / 圖上頭高；身體比例不另外調整，胖瘦只影響寬度。
+  NM.CHAR_HEAD = { auntie: 92, coach: 94, engineer: 94, grandpa: 98, granny: 92, kid: 84, lady: 90, lizhang: 96, office: 99, rama: 96, rcritic: 96, rfisher: 84, rguard: 78, rnurse: 92, rrider: 78, rschoolgirl: 94, rstudent: 82, rtaxi: 100, student: 90, taike: 84, tourist: 76, uncle: 100, worker: 78, helper: 78, h_waiter: 100, h_cook2: 70, newres: 92, jptour: 92, exch: 90 };
+  NM.HEAD_STD = { adult: 0.25, teen: 0.235, child: 0.215 };   // 目標頭高 ÷ seatH（390×664 時 seatH=168 → 成人 42px）
+  NM.HEAD_GROUP = { student: 'teen', rschoolgirl: 'teen', kid: 'child' };
+  NM.headStd = (c) => NM.HEAD_STD[NM.HEAD_GROUP[c] || 'adult'];
   NM.CHARS = Object.keys(NM.CHAR_INFO).filter((k) => !NM.CHAR_INFO[k].reg);   // 隨機客人池
   NM.ALL_CHARS = Object.keys(NM.CHAR_INFO);                                   // 預載用（含常客專屬立繪）
   // 全身立繪統一畫布（tools/normalize_chars.py）：可見身高 CHAR_BODY_H，腳在畫布底部
@@ -457,8 +498,10 @@
   NM.POT_MAX = 4;
   // 出菜檯盤子：最多 4 個、永遠單排（升級加總超過 4 仍只顯示 4 格；瓷盤升級的小費加成照給）
   NM.PLATE_SLOTS_MAX = 4;
+  NM.plateSlots = up => Math.min(NM.PLATE_SLOTS_MAX, 2 + (up.plates || 0) + (up.porcelain || 0));
+  NM.UPGRADES.plates.capReq = (lv, s) => NM.plateSlots(s.up) >= NM.PLATE_SLOTS_MAX ? '出菜盤已達上限' : '';
   // 炒鍋火力列：鍋子正下方獨立一條（h 高、gap 和翻鍋區的空隙、pad 觸控區多出的邊、每格寬 segMin～segMax）
-  NM.ASSET_V = '634'; // 素材快取版本：換圖時加一，iPhone Safari 才不會拿到舊圖
+  NM.ASSET_V = '704'; // 素材快取版本：換圖時加一，iPhone Safari 才不會拿到舊圖
   NM.HEAT_STRIP = { h: 60, gap: 10, pad: 14, segMin: 60, segMax: 104 };
   const uniq = (a) => [...new Set(a)];
   // 某分頁需要的食材格：[{ kind: 'oil'|'ing'|'season', k }]（每樣只出現一次）
@@ -492,7 +535,8 @@
       const M = (o && o.mastery) || {}, newest = o.newest && menu.includes(o.newest) ? o.newest : null;
       const sc = (k) => (NM.priceOf ? NM.priceOf(k, M) : NM.DISH[k].price) * (1 + 0.1 * (M[k] || 0)) / (NM.dishSteps(NM.DISH[k]) + 3);
       const rest = menu.filter((k) => k !== newest).sort((a, b) => sc(b) - sc(a));
-      const keep = new Set((newest ? [newest] : []).concat(rest).slice(0, cap));
+      const featured = (o.featured || []).filter(k => menu.includes(k)).slice(0,3);
+      const keep = new Set([...new Set([...featured, ...(newest ? [newest] : []), ...rest])].slice(0, cap));
       menu = menu.filter((k) => keep.has(k));
     }
     if (learned.includes('beer')) menu.push('beer');
@@ -513,8 +557,38 @@
 
   // ---------- 每日評價（沒有過關門檻：每天一定結束、一定前進；表現越好小費／獎勵越多） ----------
   // 各項 0～1 分 × 權重 = 0～100 分
+  NM.MODES = {
+    relaxed: {name:'輕鬆營業', patience:1.35, window:1.25},
+    standard: {name:'標準營業', patience:1, window:1},
+    pro: {name:'職人挑戰', patience:0.82, window:0.82}
+  };
+  // 預留末桌 24 秒，排隊塞車只順延到店，不將遲到的組別重新插隊。
+  NM.arrivalPlan = (day, rate, length = NM.DAY_LEN, rng = Math.random) => {
+    const first = 0.4, gap = Math.max(6, 15 - day), last = length - 24;
+    const capacity = Math.max(0, 1 + Math.floor((last - first) / gap));
+    const count = Math.min(capacity, Math.max(3, Math.round(NM.curve.parties(day) * rate)));
+    const times = [];
+    for (let i = 0; i < count; i++) {
+      const target = i / count * (length - 45) * (0.85 + 0.27 * rng()) + 2;
+      times.push(i ? Math.min(last - (count - i - 1) * gap, Math.max(times[i-1] + gap, target)) : first);
+    }
+    return {times, gap, capacity};
+  };
+  NM.flow = st => ({
+    planned: st.totalParties, arrived: st.parties, served: st.completed || 0,
+    lost: st.lost, pending: st.totalParties - st.parties,
+    unfinished: st.parties - (st.completed || 0) - st.lost
+  });
+  NM.technique = (dish, wait) => {
+    const d = NM.DISH[dish.key];
+    if (d.beer) return d.tap ? dish.draft === 'perfect' : wait <= 12;
+    if (d.station === 'wok') return !!dish.wokhei || (dish.q === '完美' && dish.tosses >= (NM.ING[d.ing].toss || 2));
+    if (d.station === 'fryer') return dish.q === '完美' && !dish.greasy;
+    if (d.station === 'cold') return dish.q === '完美' && wait <= 20;
+    return dish.q === '完美';
+  };
   NM.RATING = {
-    weights: { service: 30, wait: 20, calm: 15, clean: 15, wokhei: 10, noburn: 10 },
+    weights: { service: 30, wait: 20, calm: 15, clean: 15, technique: 10, noburn: 10 },
     grades: [
       { g: 'S', min: 90, stars: 3, tip: 0.12, xp: 30, text: '完美服務！' },
       { g: 'A', min: 75, stars: 3, tip: 0.09, xp: 22, text: '客人讚不絕口' },
@@ -584,13 +658,14 @@
       wait: c01(1 - (avgWait - 20) / 50),          // 平均每道 20 秒內上桌＝滿分，70 秒＝0
       calm: c01(1 - 0.25 * st.lost),               // 氣走 1 組扣 25%
       clean: c01(1 - (avgDirty - 6) / 24),         // 髒桌平均 6 秒內收好＝滿分
-      wokhei: st.food ? c01(st.wokhei / Math.max(1, st.food * 0.3)) : 0,
+      technique: st.served ? c01((st.technique ?? st.wokhei ?? 0) / Math.max(1, st.served * 0.6)) : 0,
       noburn: c01(1 - 0.2 * st.burnt),
     };
     let score = 0;
     for (const k in NM.RATING.weights) score += part[k] * NM.RATING.weights[k];
     score = Math.max(0, Math.round(score) - (st.wasteScore || 0) - (st.wrongScore || 0));
     // 有損耗時當天最高 A（不在畫面上寫成禁止，而是用小提示鼓勵下次少丟一點）
+    if (!st.served) score = 0;
     let grade = NM.RATING.grades.find((g) => score >= g.min);
     // v6：S 要「零損耗＋平均上菜時間＋最高連擊」都達標，店面越高級越嚴（NM.S_RULE）
     const SR = NM.S_RULE ? NM.S_RULE[Math.max(0, Math.min(NM.S_RULE.length - 1, loc || 0))] : null;
@@ -644,7 +719,7 @@
     if (part.wait < 0.75) add(1 - part.wait, `有客人等太久（平均 ${x.avgWait} 秒），可以先出快的菜`);
     if (part.clean < 0.75) add(0.9 - part.clean, '桌子髒比較久，客人走了記得點一下收桌');
     if (part.service < 0.85 && st.ordered > 2) add(1 - part.service, '還有菜沒送到，從最左邊那張點單開始做');
-    if (part.wokhei < 0.5 && st.food > 4) add(0.35, '大火多翻幾下，有機會拿到鑊氣小費');
+    if (part.technique < 0.5 && st.food > 4) add(0.35, '注意各料理台的火候、調味與出餐速度');
     // 依「每道菜的失誤」給具體建議：哪一道最常燒焦／火候不完美／送錯
     const mist = st.mist || {}, nm = (k) => (NM.DISH[k] ? NM.DISH[k].name : '');
     const worst = (kind) => Object.keys(mist).filter((k) => nm(k) && mist[k][kind]).sort((a, b) => mist[b][kind] - mist[a][kind])[0];
@@ -737,7 +812,7 @@
   };
 
   // ---- 洗碗：乾淨餐具共用一池（盤／碗／蒸籠／砂鍋都算 1）；客人吃完收桌，髒的回到洗碗槽 ----
-  NM.PLATES = { base: 8, perDw: 4, tapWash: 1, autoSec: [0, 3.2, 1.9, 1.1], pile: 14 };
+  NM.PLATES = { base: 8, perDw: 4, tapWash: 1, autoSec: [0, 3.2, 1.9, 1.1], ladySec: [0, 4.5, 3.5, 2.5], pile: 14 };
 
   // ---- 特殊日事件（第 6 天起，約每 4 天一次；可以看廣告預覽／重抽明天）----
   NM.EVENTS = [

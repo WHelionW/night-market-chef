@@ -3,7 +3,7 @@ const OUT = process.env.OUT || '/workspace/night-market-chef-shots/v4';
 const VW = +(process.env.VW || 430), VH = +(process.env.VH || 740);
 const PRESET = process.env.PRESET ? JSON.parse(process.env.PRESET) : null;
 (async () => {
-  const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+  const b = await chromium.launch({ executablePath: require('./chrome_path'), args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const ctx = await b.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
   const p = await ctx.newPage(); const errs = [];
   p.on('pageerror', (e) => errs.push('PE ' + e.message + ' ' + (e.stack || '').split('\n').slice(0, 3).join(' | ')));

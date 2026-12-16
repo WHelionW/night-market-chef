@@ -325,8 +325,9 @@
       clip.fillStyle(0xffffff, 1); clip.fillRect(gx, gy, gw, gh);
       const mask = clip.createGeometryMask(); clip.setVisible(false);
       const body = this.add.graphics().setDepth(38);
-      body.fillStyle(0x2a86cf, 1); body.fillRect(gx, gy, gw, gh);
-      body.fillStyle(0x56aee6, 1); body.fillRect(gx, gy, gw, gh * 0.3);
+      const water = this.cfg.room?.tank || 0;
+      body.fillStyle([0x2a86cf,0x137e6d,0xbc5b50][water], 1); body.fillRect(gx, gy, gw, gh);
+      body.fillStyle([0x56aee6,0x57bca1,0xfa9583][water], 1); body.fillRect(gx, gy, gw, gh * 0.3);
       objs.push(clip, body);
       if (this.textures.exists('tank_water')) { const ts = this.add.tileSprite(gx + gw / 2, gy + gh * 0.62, gw, gh * 0.76, 'tank_water').setDepth(38).setAlpha(0.85); ts.setMask(mask); objs.push(ts); }
       if (this.textures.exists('tank_wave')) {
@@ -652,7 +653,7 @@
         badge.add([bc, bt]); badge.setVisible(false);
         c.add([bg, ic, lb, badge]);
         if (!open) { ic.setAlpha(0.35); lb.setAlpha(0.6); }
-        const tab = { id: t.id, x, y, c, open, badge, bt, n: 0,
+        const tab = { id: t.id, x, y, c, open, badge, bt, bc, n: 0,
           draw: () => { bg.clear(); const on = this.view === t.id; const bw = Math.min(tw - 10, 124), bh = L.tabH - 14, by = -L.tabH / 2 + 8;
             if (on) { bg.fillStyle(0x000000, 0.3); bg.fillRoundedRect(-bw / 2 + 1, by + 3, bw, bh, 10); bg.fillStyle(0xfff0cf, 1); bg.fillRoundedRect(-bw / 2, by, bw, bh, 10); bg.fillStyle(0xc1121f, 1); bg.fillRoundedRect(-bw / 2 + 10, by, bw - 20, 4, 2); bg.lineStyle(1.5, 0xd6a648, 1); bg.strokeRoundedRect(-bw / 2 + 2, by + 2, bw - 4, bh - 4, 8); }
             lb.setColor(on ? '#7a1010' : '#f3dcb0'); lb.setStroke(on ? '#fff0cf' : '#2a130b', on ? 0 : 3); ic.setAlpha(open ? (on ? 1 : 0.8) : 0.35); } };
@@ -666,11 +667,19 @@
     refreshTabBadges() {
       const need = { wok: 0, fryer: 0, steamer: 0, stew: 0, cold: 0, drinks: 0 };
       this.parties.forEach((p) => p.state === 'wait' && p.order.forEach((o, k) => { if (p.got[k]) return; const d = D.DISH[o]; need[d.beer ? 'drinks' : d.station]++; }));
-      const hot = (u) => !!(u.food && (u.burnt || u.food.p > u.food.pEnd));
-      const alert = { wok: this.woks.some(hot), fryer: (this.fryers || []).some(hot), steamer: this.pots.steamer.some(hot), stew: this.pots.stew.some(hot) };
-      this.tabList.forEach((t) => {
-        const n = need[t.id] || 0, a = alert[t.id] && this.view !== t.id;
-        t.badge.setVisible(t.open && (n > 0 || a)); t.bt.setText(a ? '!' : String(n));
+      const units = {wok:this.woks, fryer:this.fryers, steamer:this.pots.steamer, stew:this.pots.stew};
+      this.tabList.forEach(t => {
+        const n = need[t.id] || 0;
+        const status = (units[t.id] || []).reduce((level,u) => {
+          const f = u.food;
+          return !f ? level : Math.max(level, u.burnt ? 4 : f.p > f.pEnd ? 3 : f.p >= 1 ? 2 : f.p >= 0.8 ? 1 : 0);
+        }, 0);
+        if (t.status === status && t.n === n && t.wasView === this.view) return;
+        t.n = n; t.status = status; t.wasView = this.view;
+        const a = status >= 2 && this.view !== t.id;
+        t.badge.setVisible(t.open && !!(n || status));
+        t.bt.setText(status ? ['', '近','好','速','焦'][status] : String(n));
+        t.bc.setFillStyle([0xad361f,0x98600c,0x16704b,0xcd3819,0x341b11][status]);
         if (a && !t._pulse) t._pulse = this.tweens.add({ targets: t.c, scale: { from: 1, to: 1.08 }, duration: 260, yoyo: true, repeat: -1 });
         if (!a && t._pulse) { t._pulse.stop(); t._pulse = null; t.c.setScale(1); }
       });

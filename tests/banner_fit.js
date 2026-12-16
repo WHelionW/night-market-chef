@@ -4,7 +4,7 @@ const { chromium } = require('playwright-core');
 const fs = require('fs');
 const URL = process.env.URL || 'http://localhost:8765/index.html';
 const OUT = process.env.OUT || '';
-const CHROME = process.env.CHROME || '/usr/bin/google-chrome';
+const CHROME = require('./chrome_path');
 if (OUT) fs.mkdirSync(OUT, { recursive: true });
 
 const VIEWS = [

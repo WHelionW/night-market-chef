@@ -2,7 +2,7 @@
 const { chromium } = require('playwright-core');
 const OLD = process.env.OLD || 'http://localhost:8777/index.html', NEW = process.env.NEW || 'http://localhost:8765/index.html';
 (async () => {
-  const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+  const b = await chromium.launch({ executablePath: require('./chrome_path'), args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const errs = [];
   const ctx = await b.newContext({ viewport: { width: 390, height: 664 }, serviceWorkers: 'block' });
   let p = await ctx.newPage(); p.on('pageerror', (e) => errs.push('old:' + e.message));
