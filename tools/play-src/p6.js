@@ -202,7 +202,7 @@
 
   // ===================== 對外介面 =====================
   const NMPlay = (window.NMPlay = {
-    ready: false, game: null, bgLoaded: false,
+    ready: false, game: null, bgLoaded: false, deferred: [], missing: [],
     hasTex(k) {
       const t = NMPlay.game && NMPlay.game.textures;
       return !!(k && t && t.exists(k) && t.get(k) && t.get(k).key !== '__MISSING');
@@ -252,6 +252,15 @@
         render: { antialias: true, powerPreference: 'high-performance' },
         input: { activePointers: 2 }, banner: false, scene: [Boot, Play],
       });
+      // 安全網：畫面要用的遊戲素材還沒載入時，記錄下來並立刻補載（測試會檢查 NMPlay.missing 必須是空的）。
+      const tm = NMPlay.game.textures, get = tm.get.bind(tm), known = new Set(ASSETS);
+      tm.get = (key) => {
+        if (typeof key === 'string' && key && known.has(key) && !tm.exists(key) && NMPlay.ready) {
+          if (NMPlay.missing.length < 50 && !NMPlay.missing.includes(key)) NMPlay.missing.push(key);
+          NMPlay.ensure([key]);
+        }
+        return get(key);
+      };
     },
     scene() { return NMPlay.game && NMPlay.game.scene.getScene('Play'); },
     start(cfg, cb) {

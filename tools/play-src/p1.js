@@ -109,15 +109,44 @@
     if (cfg && S && !isFreshDay1(S)) return keysForCfg(cfg, S, { lean: false });
     return keysForCfg(cfg || { mode: 'day', day: 1, menu: ['veg', 'clam', 'beer'], nWoks: 1, bg: 'bg_stall', regulars: [], nTables: 3 }, S, { lean: true });
   };
+  // 2026-12-17 分階段載入（擁有者指令第 7 點）：背景預載只載「這個存檔用得到或即將用到」的素材。
+  // 下列素材改成開店時按需載入（NMPlay.start → ensure；素材不刪、畫質不變，原生包仍內含全部檔案）：
+  //   沒買的店面背景、沒擁有／沒學會的料理圖與只有它們用到的食材、常客專屬立繪（排到當天才載）、沒買的設備配件。
+  // 今天這一天要用的（keysForCfg）一律保留在預載裡。
+  const laterKeys = (S, keep) => {
+    const later = new Set();
+    if (!S) return later;
+    const own = new Set((S.locs || [0]).map((i) => D.LOCS[i] && D.LOCS[i].bg));
+    D.LOCS.forEach((l) => { if (l.bg && !own.has(l.bg)) later.add(l.bg); });
+    const mine = new Set(Object.keys(S.owned || {}).concat(Object.keys(S.learned || {})));
+    const useIng = new Set();
+    D.DISHES.forEach((d) => { if (mine.has(d.id)) [d.ing, d.add].concat(d.adds || []).forEach((k) => k && useIng.add(k)); });
+    D.DISHES.forEach((d) => { if (!mine.has(d.id)) { const img = D.dishImg(d); if (img && img.indexOf('dish_') === 0) later.add(img); } });
+    Object.keys(D.ING).forEach((k) => { if (!useIng.has(k)) ingKeys(k).forEach((x) => later.add(x)); });
+    Object.keys(D.CHAR_INFO).forEach((c) => { if (D.CHAR_INFO[c].reg) ['walk', 'sit', 'eat'].forEach((p) => later.add('c_' + c + '_' + p)); });
+    const up = S.up || {};
+    if (!up.fryer) ['fryer', 'fbasket'].forEach((k) => later.add(k));
+    if (!up.steamer) ['steamer', 'steamer_lid'].forEach((k) => later.add(k));
+    if (!up.stew) ['stewpot', 'stewpot_lid', 'claypot'].forEach((k) => later.add(k));
+    if (!up.cold) later.add('coldcase');
+    ['fr2_double', 'fr3_tower', 'fr4_craft'].forEach((k, i) => { if ((up.fridge || 0) < i + 2) later.add(k); });
+    keep.forEach((k) => later.delete(k));
+    return later;
+  };
   const restKeys = (already) => {
     const have = new Set(already || []);
+    const S = window.NMGame && NMGame.S;
+    let today = [];
+    try { const cfg = S && NMGame.dayConfig && NMGame.dayConfig(); if (cfg) today = keysForCfg(cfg, S, { lean: false }); } catch (e) { today = []; }
+    const later = laterKeys(S, new Set(today.concat(already || [])));
+    NMPlay.deferred = [...later];
     const pri = [];
     ['shrimp', 'squid', 'hardclam', 'oyster', 'cabbage', 'rice', 'chive', 'lamb'].forEach((k) => ingKeys(k).forEach((x) => pri.push(x)));
     (D.DISH_ART || []).forEach((k) => pri.push(`dish_${k}`));
     D.ALL_CHARS.forEach((c) => ['sit', 'eat', 'walk'].forEach((p) => pri.push(`c_${c}_${p}`)));
     ['fryer', 'fbasket', 'steamer', 'steamer_lid', 'helper', 'h_waiter', 'bg_market', 'coldcase'].forEach((k) => pri.push(k));
     const ordered = [], seen = new Set();
-    pri.concat(ASSETS).forEach((k) => { if (k && !have.has(k) && !seen.has(k)) { seen.add(k); ordered.push(k); } });
+    pri.concat(ASSETS).forEach((k) => { if (k && !have.has(k) && !seen.has(k) && !later.has(k)) { seen.add(k); ordered.push(k); } });
     return ordered;
   };
 
