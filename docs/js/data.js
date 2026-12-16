@@ -405,17 +405,24 @@
     coach:    { name: '健身教練',   minor: false, beer: 0.2, pat: 1.0,  fav: ['shrimp_garlic', 'veg_garlic', 'st_clam_garlic'] },
     engineer: { name: '竹科工程師', minor: false, beer: 0.5, pat: 0.9,  fav: ['squid_basil', 'rice_squid_basil', 'cabbage_garlic'] },
   });
+  // v7.0.3 多元新客人（隨機客人池；點單只用現有的菜，啤酒量在原本範圍內）
+  Object.assign(NM.CHAR_INFO, {
+    newres: { name: '新住民媽媽',   minor: false, beer: 0.2, pat: 1.1,  fav: ['cabbage_garlic', 'loofah_sesame', 'st_clam_garlic'] },
+    jptour: { name: '日本觀光客',   minor: false, beer: 0.8, pat: 1.15, fav: ['f_shrimp_pepsalt', 'squid_basil', 'hakka'] },
+    exch:   { name: '外籍交換學生', minor: false, beer: 1.0, pat: 1.0,  fav: ['rice_garlic', 'chive_chili', 'rice_shrimp'] },
+  });
   NM.GROUPS.push(
     { name: '家庭', chars: ['lizhang', 'auntie', 'kid'] },
     { name: '家庭', chars: ['engineer', 'office', 'kid'] },
     { name: '同事', chars: ['engineer', 'office'] },
   );
-  // v7.0 身形：大家站在一起時的相對身高（1＝一般成人；沒寫的未成年 0.9）。
-  // 立繪畫布都一樣高，矮壯／年長／嬌小的角色在這裡整體等比例縮小，不會變形。
-  // 12/17：成年女性約為成年男性的 0.94；阿姨、阿嬤為矮胖年長女性 0.88；學生比林伯矮，且頭不比林伯大
-  NM.CHAR_HF = { rtaxi: 0.88, grandpa: 0.9, granny: 0.88, rama: 0.88, auntie: 0.88, lady: 0.92, rnurse: 0.94, rcritic: 0.94, engineer: 0.94, uncle: 0.92, rrider: 0.95, student: 0.78, rschoolgirl: 0.76, kid: 0.7, lizhang: 0.88, coach: 1.04 };
-  NM.HELPER_HF = { helper: 0.94 };   // 清潔阿姨（成年女性）；外場幫手、二廚為男性，維持 1
-  NM.charHF = (c) => { const i = NM.CHAR_INFO[c] || {}; return NM.CHAR_HF[c] || (i.minor ? 0.9 : 1); };
+  // v7.0.3 頭基準縮放（擁有者 12/17）：每位成人的頭在畫面上一樣大，孩童依年齡層較小。
+  // CHAR_HEAD：走路圖中「頭頂（不含帽子）到下巴」的像素，人工量測（tools/measure_heads.md）。
+  // 顯示倍率 = 目標頭高 / 圖上頭高；身體比例不另外調整，胖瘦只影響寬度。
+  NM.CHAR_HEAD = { auntie: 92, coach: 94, engineer: 94, grandpa: 98, granny: 92, kid: 84, lady: 90, lizhang: 96, office: 99, rama: 96, rcritic: 96, rfisher: 84, rguard: 78, rnurse: 92, rrider: 78, rschoolgirl: 94, rstudent: 82, rtaxi: 100, student: 90, taike: 84, tourist: 76, uncle: 100, worker: 78, helper: 78, h_waiter: 100, h_cook2: 70, newres: 92, jptour: 92, exch: 90 };
+  NM.HEAD_STD = { adult: 0.25, teen: 0.235, child: 0.215 };   // 目標頭高 ÷ seatH（390×664 時 seatH=168 → 成人 42px）
+  NM.HEAD_GROUP = { student: 'teen', rschoolgirl: 'teen', kid: 'child' };
+  NM.headStd = (c) => NM.HEAD_STD[NM.HEAD_GROUP[c] || 'adult'];
   NM.CHARS = Object.keys(NM.CHAR_INFO).filter((k) => !NM.CHAR_INFO[k].reg);   // 隨機客人池
   NM.ALL_CHARS = Object.keys(NM.CHAR_INFO);                                   // 預載用（含常客專屬立繪）
   // 全身立繪統一畫布（tools/normalize_chars.py）：可見身高 CHAR_BODY_H，腳在畫布底部
@@ -494,7 +501,7 @@
   NM.plateSlots = up => Math.min(NM.PLATE_SLOTS_MAX, 2 + (up.plates || 0) + (up.porcelain || 0));
   NM.UPGRADES.plates.capReq = (lv, s) => NM.plateSlots(s.up) >= NM.PLATE_SLOTS_MAX ? '出菜盤已達上限' : '';
   // 炒鍋火力列：鍋子正下方獨立一條（h 高、gap 和翻鍋區的空隙、pad 觸控區多出的邊、每格寬 segMin～segMax）
-  NM.ASSET_V = '703'; // 素材快取版本：換圖時加一，iPhone Safari 才不會拿到舊圖
+  NM.ASSET_V = '704'; // 素材快取版本：換圖時加一，iPhone Safari 才不會拿到舊圖
   NM.HEAT_STRIP = { h: 60, gap: 10, pad: 14, segMin: 60, segMax: 104 };
   const uniq = (a) => [...new Set(a)];
   // 某分頁需要的食材格：[{ kind: 'oil'|'ing'|'season', k }]（每樣只出現一次）

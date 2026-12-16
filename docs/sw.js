@@ -1,8 +1,8 @@
 /* 台式熱炒王 service worker：靜態素材 cache-first；同一快取版本的程式與素材一起啟用。
  * 改 VER 讓新版本上線後舊快取被清掉。Capacitor 原生 App 不會註冊本檔。
  * 版本號（VER、AV、index.html 的 ?v=、NM.ASSET_V）每次改遊戲都要一起加一；tests/version_sync.js 會檢查。 */
-const VER = 'nmchef-v7-0-3';
-const AV = '703';   // 素材版本（＝index.html 的 ?v= ＝ NM.ASSET_V）
+const VER = 'nmchef-v7-0-4';
+const AV = '704';   // 素材版本（＝index.html 的 ?v= ＝ NM.ASSET_V）
 // 1) 開機到首頁一定要有的檔案（網址必須跟 index.html／css 實際請求的一模一樣，包含 ?v=，離線時才對得到快取）
 const SHELL = [
   './', './index.html', './css/style.css?v=' + AV,
@@ -25,7 +25,7 @@ const BOOT = [
   'c_rrider_sit', 'c_rrider_walk', 'c_rschoolgirl_eat', 'c_rschoolgirl_sit', 'c_rschoolgirl_walk', 'c_rstudent_eat', 'c_rstudent_sit', 'c_rstudent_walk',
   'c_rtaxi_eat', 'c_rtaxi_sit', 'c_rtaxi_walk', 'c_student_a', 'c_student_eat', 'c_student_h', 'c_student_sit', 'c_student_w',
   'c_student_walk', 'c_taike_a', 'c_taike_eat', 'c_taike_h', 'c_taike_sit', 'c_taike_w', 'c_taike_walk', 'c_tourist_eat',
-  'c_tourist_sit', 'c_tourist_walk', 'c_kid_eat', 'c_kid_sit', 'c_kid_walk', 'c_lizhang_eat', 'c_lizhang_sit', 'c_lizhang_walk', 'c_coach_eat', 'c_coach_sit', 'c_coach_walk', 'c_engineer_eat', 'c_engineer_sit', 'c_engineer_walk', 'c_uncle_a', 'c_uncle_eat', 'c_uncle_h', 'c_uncle_sit', 'c_uncle_w', 'c_uncle_walk',
+  'c_tourist_sit', 'c_tourist_walk', 'c_kid_eat', 'c_kid_sit', 'c_kid_walk', 'c_lizhang_eat', 'c_lizhang_sit', 'c_lizhang_walk', 'c_coach_eat', 'c_coach_sit', 'c_coach_walk', 'c_engineer_eat', 'c_engineer_sit', 'c_engineer_walk', 'c_newres_eat', 'c_newres_sit', 'c_newres_walk', 'c_jptour_eat', 'c_jptour_sit', 'c_jptour_walk', 'c_exch_eat', 'c_exch_sit', 'c_exch_walk', 'c_uncle_a', 'c_uncle_eat', 'c_uncle_h', 'c_uncle_sit', 'c_uncle_w', 'c_uncle_walk',
   'c_worker_a', 'c_worker_eat', 'c_worker_h', 'c_worker_sit', 'c_worker_w', 'c_worker_walk', 'cabbage_burnt', 'cabbage_ok',
   'cabbage_raw', 'cardpay', 'cat_purr', 'cat_sit', 'chef', 'chili', 'chive_burnt', 'chive_ok',
   'chive_raw', 'clam_burnt', 'clam_live', 'clam_ok', 'clam_raw', 'claypot', 'coin', 'coldcase',

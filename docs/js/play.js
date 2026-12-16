@@ -2586,14 +2586,15 @@
       return cache[key];
     }
     charScale(c) {
+      if (D.CHAR_HEAD && D.CHAR_HEAD[c]) return (this.L.seatH * D.headStd(c)) / D.CHAR_HEAD[c];
       const h = this.texBodyH(`c_${c}_walk`);
-      const hf = D.charHF ? D.charHF(c) : ((D.CHAR_INFO[c] || {}).minor ? 0.9 : 1);
-      return (this.L.seatH / h) * hf;
+      return (this.L.seatH / h) * ((D.CHAR_INFO[c] || {}).minor ? 0.9 : 1);
     }
     fitChar(img, key) {
       const h = this.texBodyH(key || img.texture.key);
-      const hfk = (D.HELPER_HF && key && D.HELPER_HF[key]) || 1;
-      img.setOrigin(0.5, 1).setScale((this.L.seatH / h) * hfk);
+      img.setOrigin(0.5, 1);
+      if (D.CHAR_HEAD && key && D.CHAR_HEAD[key]) return img.setScale((this.L.seatH * D.HEAD_STD.adult) / D.CHAR_HEAD[key]);
+      img.setScale(this.L.seatH / h);
       return img;
     }
     mkPerson(c, x) {
