@@ -20,8 +20,11 @@ const SUITES = [
   { name: 'vessel_qa', file: 'vessel_qa.js', level: 'full', browser: true },
   { name: 'rim_pixels', py: 'rim_pixels.py', level: 'full' },
   { name: 'e2e_dishes', file: 'e2e_dishes.js', level: 'full', browser: true },
+  { name: 'interactions', file: 'interactions.js', level: 'full', browser: true },
+  { name: 'banquet_e2e', file: 'banquet_e2e.js', level: 'full', browser: true },
+  { name: 'viewports', file: 'viewports.js', level: 'rc', browser: true },
 ];
-const ORDER = { quick: 0, ci: 1, full: 2 };
+const ORDER = { quick: 0, ci: 1, full: 2, rc: 3 }; // rc：發版前另跑（多尺寸＋WebKit，約 10 分鐘）
 const MIME = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.woff': 'font/woff', '.woff2': 'font/woff2', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg' };
 function serve() {
   return new Promise((res) => {
