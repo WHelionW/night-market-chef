@@ -40,3 +40,27 @@
 2. `python3 tools/matte_sprite.py 產生圖 輸出.webp --like 舊素材.webp [--anchor bottom] [--stretch]`：
    從邊框取背景色、色距軟遮罩、只清掉碰到邊框的背景、去溢色、留最大塊、1px 收邊；縮放進舊素材的尺寸和外框（同錨點），印出殘留洋紅／綠色像素數。
 3. QA 截圖、前後對照：`/workspace/qa-art2/`（不在 repo 內）。
+
+## 店主後續回饋（05:37–05:50）
+### 桌子改版
+| 等級 | 貼圖 | 名稱 | 內容 |
+|---|---|---|---|
+| 0 | tbl1 | 夜市紅桌 | 正面（直視）紅色夜市折疊桌 |
+| 1 | tbl2 | 紅石面小吃桌 | 正面紅石面板桌 |
+| 2 | tbl3 | 白鐵方桌 | 原本的白鐵桌（舊 tbl4） |
+| 3 | tbl4 | 格紋桌布包廂桌 | 原本紅白格紋桌布桌，改畫成正面 |
+四級都是正面、桌面高度一致，盤子在桌面內。灰石面方桌不再使用，但依店主要求保留在 art-archive/2026-12-17/superseded-assets/。
+
+### 海瓜子（依店主新照片）
+- hardclam_live、hardclam_raw：扁長橢圓（約 1.6–1.8 倍長），粉米色到淺褐，細密淺褐色鋸齒／網紋。
+- dish_hardclam_basil、hardclam_ok、dish_hardclam_chili 的殼換成同樣的樣子。
+
+### 空心菜
+- dish_veg_sacha（沙茶空心菜）：炒空心菜（有葉子和空心梗段），中央一坨紅褐色沙茶醬。
+- dish_veg_garlic（蒜炒空心菜，id veg_garlic）：炒空心菜加明顯的象牙白蒜瓣、蒜片。
+- 蒜香海瓜子原本用 hardclam_ok 但不在 DISH_ART，食譜書會再疊一個蒜頭碗；現在另存 dish_hardclam_garlic（同一張圖）並加入 DISH_ART。
+- www/js/meta.js 的 dishIcon：有專屬成品圖的菜不再疊調味料小圖（圖裡已經畫了）。
+- swapCooked：鍋裡換成成品圖時，調味料小圖（蒜頭碗、沙茶罐）也隱藏。
+
+### 存檔
+今天生成、被取代或未採用的圖都放在 art-archive/2026-12-17/（repo 根目錄，不在 www/ 或 docs/，不會進遊戲或預先快取），清單見該資料夾 README。

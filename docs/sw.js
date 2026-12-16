@@ -32,7 +32,7 @@ const BOOT = [
   'crab_burnt', 'crab_live', 'crab_ok', 'crab_raw', 'crate', 'crate_soda', 'cucumber_ok', 'cucumber_raw',
   'cuttle_burnt', 'cuttle_fried', 'cuttle_ok', 'cuttle_raw', 'd_cola', 'd_goldbeer', 'd_grasstea', 'd_melontea',
   'd_soda', 'dish_c_bamboo_garlic', 'dish_c_cucumber_sesame', 'dish_c_dougan', 'dish_c_kelp_chili', 'dish_c_kouji_chili', 'dish_c_tofu_soy', 'dish_cabbage_garlic',
-  'dish_clam', 'dish_clam_basil', 'dish_crab', 'dish_crab_chili', 'dish_cuttle_basil', 'dish_f_squid_pepsalt', 'dish_hardclam_basil', 'dish_hardclam_chili',
+  'dish_clam', 'dish_clam_basil', 'dish_crab', 'dish_crab_chili', 'dish_cuttle_basil', 'dish_f_squid_pepsalt', 'dish_hardclam_basil', 'dish_hardclam_chili', 'dish_hardclam_garlic',
   'dish_kf_crab', 'dish_kf_hakka', 'dish_kf_rice', 'dish_kf_sanbei', 'dish_kf_sanxian', 'dish_kf_shacha', 'dish_lamb_basil', 'dish_lobster',
   'dish_rice_cabbage', 'dish_rice_crab', 'dish_rice_garlic', 'dish_rice_lamb_sacha', 'dish_rice_shrimp', 'dish_rice_squid_basil', 'dish_s_clam', 'dish_s_crab',
   'dish_s_lobster_garlic', 'dish_s_shrimp_garlic', 'dish_s_squid_wuwei', 'dish_shrimp_garlic', 'dish_squid', 'dish_squid_basil', 'dish_squid_sacha', 'dish_st_clam_garlic',

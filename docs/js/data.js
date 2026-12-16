@@ -143,7 +143,7 @@
   // v4：食譜費 ×1.3（四捨五入到 100）
   NM.DISHES.forEach((d) => (d.cost = Math.round((d.cost * 1.3) / 100) * 100));
   // 同食材不同調味的菜，用專屬圖示（點菜單上一眼分得出來）
-  NM.DISH_ART = ['rice_garlic', 'rice_cabbage', 'rice_shrimp', 'rice_squid_basil', 'rice_lamb_sacha', 'rice_crab', 'cabbage_garlic', 'veg_sacha', 'clam_basil', 'hardclam_chili', 'squid_sacha', 'f_squid_pepsalt', 'lamb_basil', 'cuttle_basil', 's_lobster_garlic', 'clam', 'hardclam_basil', 'veg_garlic', 'shrimp_garlic', 'squid', 'squid_basil', 'crab', 'crab_chili', 'lobster', 's_clam', 's_shrimp_garlic', 's_squid_wuwei', 's_crab', 'st_clam_garlic', 'st_oyster', 'st_lamb', 'st_lamb_sesame', 'c_cucumber_sesame', 'c_tofu_soy', 'c_kelp_chili', 'c_dougan', 'c_bamboo_garlic', 'c_kouji_chili'];
+  NM.DISH_ART = ['hardclam_garlic', 'rice_garlic', 'rice_cabbage', 'rice_shrimp', 'rice_squid_basil', 'rice_lamb_sacha', 'rice_crab', 'cabbage_garlic', 'veg_sacha', 'clam_basil', 'hardclam_chili', 'squid_sacha', 'f_squid_pepsalt', 'lamb_basil', 'cuttle_basil', 's_lobster_garlic', 'clam', 'hardclam_basil', 'veg_garlic', 'shrimp_garlic', 'squid', 'squid_basil', 'crab', 'crab_chili', 'lobster', 's_clam', 's_shrimp_garlic', 's_squid_wuwei', 's_crab', 'st_clam_garlic', 'st_oyster', 'st_lamb', 'st_lamb_sesame', 'c_cucumber_sesame', 'c_tofu_soy', 'c_kelp_chili', 'c_dougan', 'c_bamboo_garlic', 'c_kouji_chili'];
   NM.dishImg = (d) => { if (!d) return 'plate'; if (d.tap) return d.img || 'draft_mug'; if (d.drink) return d.img || d.id; if (NM.DISH_ART.includes(d.id)) return `dish_${d.id}`; if (d.beer) return 'beer_open'; if (d.station === 'fryer') return `${d.ing}_fried`; return d.ing ? `${d.ing}_ok` : 'plate'; };
   // 菜圖只有食物；出菜時依類別在底下畫器皿。skin＝瓷盤升級（之後可換圖，這次外觀不變）
   // 熱炒裝盤：食物佔器皿 0.70、置中。炒飯／涼拌／炸物同一套。蒸籠／湯碗／砂鍋用內緣井＋前緣遮罩，讓食物坐在器皿裡。
@@ -240,8 +240,8 @@
   NM.TABLES = [
     { name: '夜市紅桌',   tex: 'tbl1', cap: 1, w: 120 },
     { name: '紅石面小吃桌', tex: 'tbl2', cap: 2, w: 150 },
-    { name: '灰石面方桌', tex: 'tbl3', cap: 4, w: 168 },
-    { name: '白鐵包廂桌', tex: 'tbl4', cap: 6, w: 180, booth: true },
+    { name: '白鐵方桌',   tex: 'tbl3', cap: 4, w: 168 },
+    { name: '格紋桌布包廂桌', tex: 'tbl4', cap: 6, w: 180, booth: true },
   ];
   // v5 桌椅三條升級線：樣子（上面 TABLES）、舒適度（椅子）、數量（依店面等級有上限）
   NM.CHAIRS = ['塑膠凳', '木椅', '靠背椅', '沙發座'];

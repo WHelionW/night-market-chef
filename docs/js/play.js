@@ -1905,6 +1905,10 @@
       im.setTexture(tex); im.setScale(size / im.width);
       // 成品圖已經畫了加進去的料（例：蝦仁炒飯的蝦），不再疊一份配料小圖
       if (st === 'wok' && f.addImgs) f.addImgs.forEach((a) => a.setVisible(false));
+      // 調味料小圖（蒜頭碗、沙茶罐…）也藏起來，鍋裡只留成品圖
+      const unit = st === 'wok' ? (this.woks || []).find((w) => w.food === f) : st === 'fryer' ? (this.fryers || []).find((fr) => fr.food === f) : null;
+      if (unit && unit.sIcons) unit.sIcons.forEach((a) => a.setVisible(false));
+      if (unit && unit.sIcon) unit.sIcon.setVisible(false);
     }
     winMul() { return (this.cfg.winMul || 1) * (1 + 0.15 * (this.cfg.stability || 0)); }
     addIng(w, k) {
