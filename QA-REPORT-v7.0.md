@@ -63,3 +63,8 @@
 9. 新手教學「炒空心菜」用真實操作走完，跳出「學會了！」。
 其他邊界沿用既有測試：重複收工只收一次、最後一桌收款（expansion）、自動員工不跳順序（expansion）、拖曳取消與多指（drag_stuck、plate_drop）、器皿（vessel_qa、vessel_e2e）、客家大鍋炒 60／15／8 FPS（hakka_modes）、洗碗與清潔阿姨（v6auntie_wash）。
 **沒有發現新 bug。** 觀察：調味錯的菜會佔住一個出菜盤，要玩家自己拖去垃圾桶；這是現有設計，沒有改。
+
+### 項目 5：常客圖鑑料理圖（2026-12-16，`9e5f64b`）
+- 問題：常客圖鑑「最愛」的小菜圖只有 32px，但九層塔、蒜、辣椒等配料圖仍是 26px，幾乎和菜一樣大；左上還有「炸／蒸／燉／涼」紅色標記。
+- 修改：`www/css/style.css` 讓 `.dimg.fav` 的配料縮成 12px（和食譜書 72px 菜圖配 26px 配料同比例）；`www/js/meta.js` 的 `dishIcon` 在 fav 圖不畫料理方式標記（食譜書、練習廚房等其他地方不變）。同步 docs。
+- 驗證：WebKit 390×664 開 15 位常客，配料寬度 12px、料理方式標記 0 個、頁面錯誤 0；截圖 `/workspace/night-market-chef-shots/v7/regulars_*.png`。quick 10/10、ui650 通過。
