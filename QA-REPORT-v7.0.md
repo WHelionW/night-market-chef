@@ -108,3 +108,9 @@
 
 結論：沒有發現記憶體洩漏跡象（heap、節點、監聽器都持平，不只看場景物件數）；素材已是 webp 且最大單檔 115 KB，沒有明顯可修的大檔；非營業畫面會讓遊戲迴圈休眠。**沒有修改程式。**
 限制與建議：CPU 慢 4 倍時 Canvas 模式約 27 FPS，真手機會用 WebGL（GPU），這裡無法量；需要實機（iPhone Safari、低階 Android）用 Safari／Chrome 開發者工具量 FPS 與耗電。可考慮把還沒擁有的店面背景（約 0.4 MB）改成需要時才載入，以縮短弱網路首載；這會動到預先快取清單，風險中等，留給之後評估。
+
+### 項目 9：本機重建原生 App（2026-12-16）
+- 安裝：OpenJDK 21（apt）、Android command-line tools、platform-tools、platforms;android-36、build-tools;36.0.0（放在 `/workspace/android-sdk`，接受了 Android SDK 授權條款，這是建置工具的標準步驟）。
+- `npx cap sync`（android＋ios）成功；`cd android && ANDROID_HOME=/workspace/android-sdk ./gradlew --no-daemon :app:assembleDebug` **BUILD SUCCESSFUL**（1 分 31 秒），產出 `app-debug.apk` 27 MB（未簽章偵錯版，複本在 `/workspace/night-market-chef-shots/v7/`，不進 repo）。
+- `python3 tests/native_bundle.py app-debug.apk`：**Verified 322 packaged files**（封裝內容與 www 一致、版本、隱私聲明、沒有測試或敏感檔）。
+- **blocked**：iOS 需要 macOS＋Xcode，這台是 Linux（GitHub Actions 的 native.yml 會在 macOS 建 iOS 模擬器版，之前在 `2383535` 通過）。Android 模擬器需要 KVM，本機沒有 /dev/kvm，所以 APK 沒有實際安裝執行。簽章發行版需要擁有者的簽章金鑰與商店帳號。
