@@ -2,9 +2,10 @@
 // 用法：PROFILE=iphone-844 URL=http://localhost:8765/index.html node tests/premium_iap.js
 const { launchProfile, profileFromEnv, gotoReady, shotDir, screenshotFail } = require('./lib/pw');
 
-const URL = process.env.URL || 'http://localhost:8765/index.html';
+// 這個測試會做模擬購買：使用測試版建置（URL_TEST）。單獨執行時沿用 URL。
+const URL = process.env.URL_TEST || process.env.URL || 'http://localhost:8765/index.html';
 const KEY = 'nmchef_save_v3';
-const RECEIPT = 'nmchef_iap_receipts';
+const RECEIPT = 'nmchef_iap_receipts_test';
 const assert = (c, m) => { if (!c) throw new Error(m); };
 
 (async () => {
@@ -47,7 +48,7 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
       done: /已擁有/.test((document.querySelector('.card.hot') || {}).innerText || ''),
       buyGone: !document.querySelector('[data-iap="deluxe"]'),
       adrLabel: [...document.querySelectorAll('[data-adr]')].map((b) => b.textContent.trim()),
-      receipts: JSON.parse(localStorage.getItem('nmchef_iap_receipts') || '[]'),
+      receipts: JSON.parse(localStorage.getItem('nmchef_iap_receipts_test') || '[]'),
       nWoks: NMGame.dayConfig().nWoks,
       priceMul: NMGame.dayConfig().priceMul,
     }));
@@ -110,7 +111,7 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
     await page.evaluate(([k]) => { localStorage.removeItem(k); localStorage.removeItem(k + '_bak'); }, [KEY]);
     await page.reload({ waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => window.NMPlay && NMPlay.ready && NMPlay.bgLoaded, null, { timeout: 90000 });
-    const wiped = await page.evaluate(() => ({ deluxe: !!NMGame.S.iap.deluxe, coins: NMGame.S.coins, receipts: JSON.parse(localStorage.getItem('nmchef_iap_receipts') || '[]') }));
+    const wiped = await page.evaluate(() => ({ deluxe: !!NMGame.S.iap.deluxe, coins: NMGame.S.coins, receipts: JSON.parse(localStorage.getItem('nmchef_iap_receipts_test') || '[]') }));
     report.wiped = wiped;
     assert(!wiped.deluxe, 'wipe did not clear deluxe');
     assert(wiped.receipts.includes('deluxe'), 'receipts should survive save wipe');
@@ -139,7 +140,7 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
 
     // starter restore must not double-pay $3000
     await page.evaluate(() => {
-      localStorage.setItem('nmchef_iap_receipts', JSON.stringify(['deluxe', 'starter']));
+      localStorage.setItem('nmchef_iap_receipts_test', JSON.stringify(['deluxe', 'starter']));
     });
     // 恢復新手禮包後再次恢復不可重發金幣。
     const beforeStarter = await page.evaluate(() => ({ coins: NMGame.S.coins, starter: !!NMGame.S.iap.starter }));

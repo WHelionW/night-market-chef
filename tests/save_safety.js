@@ -2,7 +2,8 @@
 // 用法：URL=http://localhost:8765/index.html [SHOT=/path/to/dir] node tests/save_safety.js
 const { chromium } = require('playwright-core');
 const fs = require('fs');
-const URL = process.env.URL || 'http://localhost:8765/index.html';
+// 這個測試會做模擬購買：使用測試版建置（URL_TEST）。單獨執行時沿用 URL。
+const URL = process.env.URL_TEST || process.env.URL || 'http://localhost:8765/index.html';
 const SHOT = process.env.SHOT || '';
 const KEY = 'nmchef_save_v3', BAK = KEY + '_bak';
 let pass = 0, failN = 0;

@@ -2,6 +2,12 @@
 (function () {
   const Cap = window.Capacitor;
   const isNative = !!(Cap && Cap.isNativePlatform && Cap.isNativePlatform());
+  // 只有「網頁＋測試環境」能用模擬購買。正式網頁版與所有原生 App 一律不走模擬交易。
+  const channel = window.NM_CHANNEL === 'test' ? 'test' : 'production';
+  const mockOK = !isNative && channel === 'test';
+  const TEST_LABEL = '測試用途，非正式交易';
+  // 原生 App 不承認來源為 mock 的權益紀錄（紀錄保留不刪，只是不生效）。須在讀檔前設定。
+  if (isNative && window.NM && NM.ent) NM.ent.policy.mock = false;
 
   // 【接這裡】正式上架前換成你自己的 AdMob 廣告單元 ID（下面是 Google 官方公開的測試 ID）
   const REWARDED_AD_UNIT_ID = {
@@ -24,13 +30,15 @@
 
   const mock = () => document.getElementById('mock');
   // 模擬 IAP 收據：跟遊戲存檔分開，清檔後仍可「恢復購買」（原生接上商店後會改讀雲端）
-  const RECEIPT_KEY = 'nmchef_iap_receipts';
+  // 測試環境用自己的鍵，不讀也不寫舊版／正式版的 'nmchef_iap_receipts'（同網域的 /beta/ 曾寫入該鍵，保留不刪）。
+  const RECEIPT_KEY = 'nmchef_iap_receipts_test';
   function loadReceipts() {
+    if (!mockOK) return [];
     try { const ids = JSON.parse(localStorage.getItem(RECEIPT_KEY)); return Array.isArray(ids) ? ids : []; } catch (e) { return []; }
   }
   function addReceipt(id) {
     const p = NM.PRODUCTS && NM.PRODUCTS[id];
-    if (!p || !p.once) return;
+    if (!mockOK || !p || !p.once) return;
     const r = loadReceipts();
     if (!r.includes(id)) { r.push(id); try { localStorage.setItem(RECEIPT_KEY, JSON.stringify(r)); } catch (e) {} }
   }
@@ -328,11 +336,11 @@
   const emit = snap => { try { entHandler && entHandler(snap); } catch (e) { console.error(e); } return snap; };
   const storeReady = () => isNative && !!(plugins.Purchases && config.publicKey);
   const Monet = (window.Monet = {
-    isNative, PRODUCT_IDS,
+    isNative, PRODUCT_IDS, channel, mockPurchases: mockOK, TEST_LABEL,
     /** 啟動：掛上權益監聽、讀商品價格、同步一次權益、補完上次中斷的金幣包核銷。onEntitlements(快照)、onConsumable({id, transaction, ack})。 */
     init(handlers = {}) {
       entHandler = handlers.onEntitlements || null;
-      if (!storeReady()) return Promise.resolve(emit({state:isNative ? 'unconfigured' : 'web'}));
+      if (!storeReady()) return Promise.resolve(emit({state:isNative ? 'unconfigured' : mockOK ? 'web' : 'webprod'}));
       const resume = () => { if (!document.hidden && Date.now() - lastSync > 60000) Monet.syncEntitlements(); };
       document.addEventListener('visibilitychange', resume);
       document.addEventListener('resume', resume);
@@ -348,7 +356,7 @@
     },
     /** 向商店取得最新權益並通知遊戲。離線或商店錯誤回報 offline，不變更任何權益。 */
     syncEntitlements() {
-      if (!storeReady()) return Promise.resolve({state:isNative ? 'unconfigured' : 'web'});
+      if (!storeReady()) return Promise.resolve({state:isNative ? 'unconfigured' : mockOK ? 'web' : 'webprod'});
       syncBusy ||= (async () => {
         lastSync = Date.now();
         try {
@@ -366,7 +374,7 @@
     adsEnabled: !isNative || !!(config.enableAds && plugins.AdMob),
     canRedeem: () => !!redeemer(),
     /** 能否購買：網頁為測試模擬；原生端需商店已設定、且已取得該商品的商店價格。 */
-    enabled: id => !isNative || !!(storeReady() && (NM.PRODUCTS[id].once || Monet.canRedeem()) && catalog[id]),
+    enabled: id => (!isNative ? mockOK : !!(storeReady() && (NM.PRODUCTS[id].once || Monet.canRedeem()) && catalog[id])),
     /** 商店回傳的本地化價格與幣別；尚未取得回傳 null。網頁測試版沒有真實價格。 */
     price: id => (catalog[id] ? {text:catalog[id].priceString, currency:catalog[id].currencyCode || ''} : null),
     catalogState: () => (storeReady() || !isNative ? catalogState : 'unconfigured'),
@@ -383,9 +391,11 @@
     /** 購買商品。取消回傳 false；成功回傳 true（網頁模擬）或 {transaction, …}（原生）。付款後才失敗的錯誤帶 paid:true。 */
     async purchase(id) {
       if (isNative) return nativePurchase(id);
+      // 正式網頁版：交易入口本身關閉（不只是隱藏按鈕）。直接呼叫也在付款前拒絕，不寫收據、不發放。
+      if (!mockOK) throw Object.assign(Error('網頁正式版不提供購買'), {paid:false});
       const p = NM.PRODUCTS[id];
       const ok = await mockDialog(
-        `<h3>（測試模式）購買</h3><p><b>${p.name}</b></p><p>模擬價格 ${p.price}</p><p class="dim">這是模擬畫面，不會真的扣款。</p>`,
+        `<p class="req"><b>${TEST_LABEL}</b></p><h3>（測試模式）購買</h3><p><b>${p.name}</b></p><p>模擬價格 ${p.price}</p><p class="dim">這是模擬畫面，不會真的扣款。</p>`,
         0, '確認購買'
       );
       if (ok) addReceipt(id);
@@ -400,6 +410,7 @@
         lastSync = Date.now();
         return snapshotOf(customerInfo);
       }
+      if (!mockOK) return {state:'webprod', active:[]};
       return {state:'web', active:loadReceipts().filter((id) => typeof id === 'string' && NM.PRODUCTS[id] && NM.PRODUCTS[id].once)};
     },
   });

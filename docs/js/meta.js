@@ -169,7 +169,10 @@
     if (!saveValid(o) || NMStorage.blocked || readBlocked || !cur || !lsSet(KEY_PRE, cur)) { saveFailed(); return false; }
     // 匯入只更新遊戲進度。付費權益、交易紀錄與權益帳本一律沿用本機，文字內的同名欄位不採信。
     const now = Date.now(), keep = JSON.parse(JSON.stringify({ iap: S.iap, ent: S.ent, transactions: S.transactions || [] }));
-    const themes = Monet.isNative ? [] : (o.iap?.decor || []);
+    // 外觀：原生版只認本機紀錄與商店。正式網頁版只帶入文字中標示為碎片兌換（免費取得）的外觀；
+    // 測試網頁版維持舊行為（隨進度帶入）。測試版的模擬購買因此無法經由匯入進入正式版。
+    const themes = Monet.isNative ? [] : Monet.mockPurchases ? (o.iap?.decor || [])
+      : Object.entries(o.ent && typeof o.ent.earned === 'object' && o.ent.earned ? o.ent.earned : {}).filter(([, v]) => v === 'shards').map(([t]) => t);
     let next;
     try { next = SV.open(JSON.parse(JSON.stringify(o)), now).save; } catch (e) { saveFailed(e); return false; }
     Object.assign(next, keep);
@@ -1055,7 +1058,7 @@
       body += Object.entries(D.PRODUCTS).map(([id, p]) => {
         const own = p.once && ENT.owns(S, id), price = Monet.price(id), open = Monet.enabled(id);
         // 原生版只顯示商店回傳的當地價格。網頁測試版的價格是模擬文字，明確標示。
-        const label = !Monet.isNative ? '模擬 ' + p.price : price ? price.text : !p.once && !Monet.canRedeem() ? '未開放' : Monet.catalogState() === 'loading' ? '讀取價格…' : '未開放';
+        const label = !Monet.isNative ? (Monet.mockPurchases ? '模擬 ' + p.price : '未開放') : price ? price.text : !p.once && !Monet.canRedeem() ? '未開放' : Monet.catalogState() === 'loading' ? '讀取價格…' : '未開放';
         return `<div class="card ${id === 'deluxe' ? 'hot' : ''}"><div class="item"><div class="grow"><h4>${p.name}</h4><div class="dim">${p.desc}${gone.includes(id) ? '<br><span class="req">商店回報已退款或撤銷</span>' : ''}</div></div>${own ? '<span class="done">已擁有</span>' : `<button class="btn gold small" data-iap="${id}" ${open ? '' : 'disabled'}>${label}</button>`}</div></div>`;
       }).join('');
       body += `<div class="sec">店面主題</div><div class="card themes">${D.THEMES.map((t) => `<button class="btn small ${S.theme === t.id ? 'gold' : 'ghost'}" data-settheme="${t.id}" ${hasTheme(t.id) ? '' : 'disabled'}>${t.name}</button>`).join('')}</div>`;
@@ -1113,8 +1116,11 @@
   function grant(id, silent, restore, src, at) {
     const p = D.PRODUCTS[id];
     if (!Object.hasOwn(D.PRODUCTS, id) || (restore && !p.once)) return false;
+    const how = src || (Monet.isNative ? 'store' : 'mock');
+    // 模擬交易只在網頁測試版有效：正式網頁版與原生 App 不會因模擬結果發放任何東西（含金幣包）。
+    if (how === 'mock' && !Monet.mockPurchases) return false;
     if (!p.once) { S.coins += p.coins; save(); return true; }
-    const r = ENT.grant(S, id, src || (Monet.isNative ? 'store' : 'mock'), !!restore, at || Date.now());
+    const r = ENT.grant(S, id, how, !!restore, at || Date.now());
     if (r.bonus) {
       if (p.coins) S.coins += p.coins;
       if (id === 'starter') S.coins += 3000;
@@ -1134,7 +1140,7 @@
   }
   // 商店權益同步。只有商店「已驗證」的回應會改動帳本；離線、未驗證、未設定一律沿用本機紀錄。
   // 退款或撤銷：停用該項持續性權益與付費外觀，收回禮包給的未解鎖食譜。已入帳的金幣、設備、熟練度與一般進度不動。
-  let entSync = { state: Monet.isNative ? 'pending' : 'web', at: 0 };
+  let entSync = { state: Monet.isNative ? 'pending' : Monet.mockPurchases ? 'web' : 'webprod', at: 0 };
   function applyEntitlements(snap) {
     const now = Date.now(), r = ENT.reconcile(S, snap, now);
     entSync = { state: r.state, at: now };
@@ -1177,7 +1183,7 @@
     ack && ack();
     return true;
   }
-  const ENT_TEXT = { web: '測試模擬：不會扣款，商品僅供試玩', unconfigured: '商店尚未開放', pending: '正在向商店確認購買紀錄…',
+  const ENT_TEXT = { web: '測試用途，非正式交易：不會扣款，商品僅供試玩', webprod: '網頁版暫不開放購買，已擁有的商品照常使用', unconfigured: '商店尚未開放', pending: '正在向商店確認購買紀錄…',
     verified: '已向商店確認購買紀錄', unverified: '暫時無法驗證，沿用這台裝置的購買紀錄', offline: '目前離線，沿用這台裝置的購買紀錄' };
 
   // ---------- 場地 / 任務 / 菜單 / 說明 ----------

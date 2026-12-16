@@ -13,6 +13,7 @@ const SUITES = [
   { name: 'version_sync', file: 'version_sync.js', level: 'quick' },
   ...['expansion','native660','store_sync','storage_rescue','ad_race','ui650','harbor_layout','planner','guards','v534_migrate','premium_iap','v6auntie_wash','asset_retry','hakka_modes','kungfu_window'].map(name => ({name, file: name + '.js', level: 'ci', browser: true})),
   { name: 'save_safety', file: 'save_safety.js', level: 'ci', browser: true },
+  { name: 'mock_isolation', file: 'mock_isolation.js', level: 'ci', browser: true },
   { name: 'sw_offline', file: 'sw_offline.js', level: 'ci', browser: true },
   { name: 'v6cold_labels', file: 'v6cold_labels.js', level: 'full', browser: true },
   { name: 'vessel_e2e', file: 'vessel_e2e.js', level: 'full', browser: true },
@@ -27,9 +28,13 @@ const SUITES = [
 ];
 const ORDER = { quick: 0, ci: 1, full: 2, rc: 3 }; // rc：發版前另跑（多尺寸＋WebKit，約 10 分鐘）
 const MIME = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.woff': 'font/woff', '.woff2': 'font/woff2', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg' };
-function serve() {
+// channel='test'：模擬試玩／測試版建置（store-config.js 的 NM_CHANNEL 改成 'test'，與 tools/build-test-web.sh 相同的改寫）。
+// 預設 URL 是正式版設定（不提供模擬購買）；需要模擬購買的舊測試改用 URL_TEST。
+function serve(channel = 'production') {
   return new Promise((res) => {
-    const s = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]); if (u.endsWith('/')) u += 'index.html'; const f = path.join(WWW, u); if (!f.startsWith(WWW + path.sep) || !fs.statSync(f, {throwIfNoEntry:false})?.isFile()) { r.writeHead(404); return r.end('nf'); } r.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); });
+    const s = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]); if (u.endsWith('/')) u += 'index.html'; const f = path.join(WWW, u); if (!f.startsWith(WWW + path.sep) || !fs.statSync(f, {throwIfNoEntry:false})?.isFile()) { r.writeHead(404); return r.end('nf'); } r.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' });
+      if (channel === 'test' && u === '/js/store-config.js') { const t = fs.readFileSync(f, 'utf8'), out = t.replace("value: 'production'", "value: 'test'"); if (out === t) throw Error('store-config.js 找不到 NM_CHANNEL'); return r.end(out); }
+      fs.createReadStream(f).pipe(r); });
     s.listen(0, '127.0.0.1', () => res(s));
   });
 }
@@ -41,17 +46,20 @@ const run = (cmd, args, env) => new Promise((res) => { const c = cp.spawn(cmd, a
   if (unknown.length) { console.error('找不到測試：' + unknown.join(', ')); process.exit(2); }
   const list = only.length ? SUITES.filter((s) => only.includes(s.name)) : SUITES.filter((s) => ORDER[s.level] <= ORDER[mode]);
   const srv = list.some((s) => s.browser) ? await serve() : null;
+  const srvT = srv ? await serve('test') : null;
   const URL = srv ? `http://127.0.0.1:${srv.address().port}/index.html` : '';
+  const URL_TEST = srvT ? `http://127.0.0.1:${srvT.address().port}/index.html` : '';
   const OUT = fs.mkdtempSync(path.join(require('os').tmpdir(), 'nmc-out-'));
   const rows = [];
   for (const s of list) {
     console.log(`\n===== ${s.name} =====`);
-    const env = { URL, OUT, PORT: srv ? String(srv.address().port) : '' };
+    const env = { URL, URL_TEST, OUT, PORT: srv ? String(srv.address().port) : '' };
     const go = () => (s.py ? run('python3', [path.join(T, s.py), path.join(OUT, 'rim')], env) : run(process.execPath, [path.join(T, s.file)], env));
     const code = await go();
     rows.push([s.name, code === 0 ? 'PASS' : 'FAIL exit=' + code]);
   }
   if (srv) srv.close();
+  if (srvT) srvT.close();
   console.log('\n===== 結果 =====\n' + rows.map(([n, r]) => `${r.startsWith('PASS') ? '✓' : '✗'} ${n.padEnd(16)} ${r}`).join('\n'));
   process.exit(rows.some(([, r]) => !r.startsWith('PASS')) ? 1 : 0);
 })();

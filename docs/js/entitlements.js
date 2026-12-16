@@ -28,7 +28,9 @@
       Object.entries(x.earned).every(([t, v]) => theme(t) && EARN.includes(v)) &&
       (x.pending === null || (obj(x.pending) && once(x.pending.id) && time(x.pending.at)));
   }
-  const active = (e, id) => e.paid[id]?.state === 'active';
+  // policy.mock＝是否承認來源為 mock 的紀錄。原生 App 設為 false：mock 紀錄保留在帳本（不刪），但不生效。
+  const policy = { mock: true };
+  const active = (e, id) => e.paid[id]?.state === 'active' && (policy.mock || e.paid[id].src !== 'mock');
   // 依帳本重算 S.iap。帳本缺漏但 S.iap 已有的項目視為舊資料保留，不當成非法取得。
   function settle(s, now = 0) {
     if (!obj(s.iap)) s.iap = {};
@@ -46,7 +48,7 @@
   const owns = (s, id) => (themeOf(id) ? s.iap.decor.includes(themeOf(id)) : s.iap[id] === true);
   // 記下購買或恢復。回傳 {fresh, bonus}：fresh＝這次才生效；bonus＝這次要發一次性贈品。
   function grant(s, id, src, restore, now = 0) {
-    if (!once(id) || !SRC.includes(src)) return { fresh: false, bonus: false };
+    if (!once(id) || !SRC.includes(src) || (src === 'mock' && !policy.mock)) return { fresh: false, bonus: false };
     const e = settle(s, now).ent, fresh = !owns(s, id), prev = e.paid[id];
     if (!prev || prev.state !== 'active' || (src === 'store' && prev.src !== 'store')) e.paid[id] = { src, state: 'active', at: now };
     const bonus = !restore && !e.bonus[id];
@@ -96,5 +98,5 @@
     return out;
   }
   const revoked = s => (valid(s.ent) ? Object.keys(s.ent.paid).filter(id => s.ent.paid[id].state === 'revoked') : []);
-  D.ent = { PAID, GRACE, make, valid, settle, owns, grant, earn, intent, cancel, reconcile, revoked, themeOf };
+  D.ent = { PAID, GRACE, policy, make, valid, settle, owns, grant, earn, intent, cancel, reconcile, revoked, themeOf };
 })(window.NM);
