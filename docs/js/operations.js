@@ -69,6 +69,7 @@
       c.tableLv=Math.max(1,c.tableLv);
       c.banquet={...b,id:banquetId};
       c.menu=b.menu.slice();
+      c.featured=[]; // 辦桌固定菜單，當天規劃的主打菜不適用（2026-12-16 交互檢查）
       c.event=null;
       c.regulars=[];
       c.dayLen=D.DAY_LEN;
