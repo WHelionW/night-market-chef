@@ -21,6 +21,7 @@ const SUITES = [
   { name: 'rim_pixels', py: 'rim_pixels.py', level: 'full' },
   { name: 'e2e_dishes', file: 'e2e_dishes.js', level: 'full', browser: true },
   { name: 'interactions', file: 'interactions.js', level: 'full', browser: true },
+  { name: 'counter_edges', file: 'counter_edges.js', level: 'full', browser: true },
   { name: 'banquet_e2e', file: 'banquet_e2e.js', level: 'full', browser: true },
   { name: 'viewports', file: 'viewports.js', level: 'rc', browser: true },
 ];
