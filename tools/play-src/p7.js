@@ -75,7 +75,7 @@
         return;
       }
       c.t += dt * (c.kind === 'cook' && this.cfg.specialties?.cook2 === 1 ? 1.2 : 1); c.bar.width = 100 * Math.min(1, c.t / c.T) * (c.kind === 'mach' ? 0.72 : 1);
-      if (c.kind === 'cook' && c.t > c.T * 0.5) c.food.setTexture(`${D.DISH[c.key].ing}_ok`);
+      if (c.kind === 'cook' && c.t > c.T * 0.5 && c.food.texture.key !== D.dishImg(D.DISH[c.key])) { const tx = D.dishImg(D.DISH[c.key]); c.food.setTexture(this.textures.exists(tx) ? tx : `${D.DISH[c.key].ing}_ok`); c.food.setScale(90 / c.food.width); }
       if (c.t < c.T) return;
       const p = this.resolvePlate(); if (!p || p.dish) return; // 等空盤
       if (!this.havePlate(true)) return;   // v6：沒有乾淨餐具就等
