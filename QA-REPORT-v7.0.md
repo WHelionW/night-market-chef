@@ -68,3 +68,14 @@
 - 問題：常客圖鑑「最愛」的小菜圖只有 32px，但九層塔、蒜、辣椒等配料圖仍是 26px，幾乎和菜一樣大；左上還有「炸／蒸／燉／涼」紅色標記。
 - 修改：`www/css/style.css` 讓 `.dimg.fav` 的配料縮成 12px（和食譜書 72px 菜圖配 26px 配料同比例）；`www/js/meta.js` 的 `dishIcon` 在 fav 圖不畫料理方式標記（食譜書、練習廚房等其他地方不變）。同步 docs。
 - 驗證：WebKit 390×664 開 15 位常客，配料寬度 12px、料理方式標記 0 個、頁面錯誤 0；截圖 `/workspace/night-market-chef-shots/v7/regulars_*.png`。quick 10/10、ui650 通過。
+
+### 項目 6：菜盤底紫邊、客人頭部比例（2026-12-16，`2c67aab`）
+**紫邊（已修）**
+- 原因：去背時殘留的紫紅色（洋紅底色）半透明描邊，深色背景上最明顯，尤其在出菜盤 `plate.webp` 的底緣。
+- 掃描方法：61 張菜圖＋12 張器皿圖，計算「離透明區 4px 內、R 與 B 都明顯高於 G」的邊緣像素比例。超過 2% 的有：出菜盤 43%、砂鍋 33%、碗 10%、炒飯 20%、炒空心菜 13%、鹹酥蚵仔、蒜頭蛤蜊湯、蒼蠅頭、蛤蜊、蚵仔、絲瓜、椒鹽花枝等；龍蝦是本身的紅色，不動。
+- 修改：新增 `tools/defringe_magenta.py`，只把邊緣的紫紅像素換成最近的正常顏色，透明度不變、內部顏色不動。處理 `plate`、`vessel_bowl`、`vessel_claypot(_front)`、`claypot`、`stewpot(_lid)` 與 `rice_ok`、`veg_ok`、`oyster_fried`、`chive_ok`、`loofah_ok`、`cuttle_fried`、`dish_st_clam_garlic`、`clam_ok`、`oyster_ok`；炒飯與兩道炸物用 `PINK=1`（暖色菜的粉紅邊），炸物另加 `BAND=14` 清掉底下的紫色陰影。同步 docs。前後對照截圖在 `/workspace/night-market-chef-shots/v7/` 以外的暫存檔，未進 repo。
+- 驗證：vessel_qa、rim_pixels、vessel_e2e、plate_drop、static_check、version_sync 通過。
+**客人頭部比例（部分 blocked）**
+- 量測：19 位客人／幫手的走路圖身高都已統一（381–394px，畫布 300×480），但頭的大小目測差異明顯：小安（rstudent）、阿美學生（rschoolgirl）、OL（lady）、觀光客、工人頭偏小；計程車司機、阿伯（uncle）、外送員頭偏大。
+- 沒有自動修改的原因：每位角色有 5～6 張不同姿勢（走、坐、吃、開心、生氣…），共 81 張；自動偵測頭部（膚色、頸部最窄處）誤差太大（帽子、安全帽、深膚色、手臂都會誤判），硬縮放頭部會在身體上留下舊頭的殘影或接縫，對美術品質風險高於收益。
+- 建議：需要擁有者決定美術方向後重畫（或用 GenerateImage 依統一頭身比重出 81 張），列入決策清單。
