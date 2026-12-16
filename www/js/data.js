@@ -54,6 +54,9 @@
     soy:     { name: '醬油' },
   };
 
+  NM.SEASON_DRAG_K = 1.25;   // 拖曳中的調味料＝料理台上圖示 ×1.25（再加上拿起來的 1.08 彈跳）
+  NM.SEASON_DRAG_BOX = 84;   // 拖曳中的調味料最長邊（遊戲座標），瓶子和碗裝的看起來一樣大
+
   // 烹飪設備（料理會指定需要哪種設備）
   NM.STATIONS = {
     wok:     { name: '炒鍋', desc: '翻炒、火候、鑊氣。熱炒的靈魂。' },
@@ -423,6 +426,24 @@
   NM.HEAD_STD = { adult: 0.25, teen: 0.235, child: 0.215 };   // 目標頭高 ÷ seatH（390×664 時 seatH=168 → 成人 42px）
   NM.HEAD_GROUP = { student: 'teen', rschoolgirl: 'teen', kid: 'child' };
   NM.headStd = (c) => NM.HEAD_STD[NM.HEAD_GROUP[c] || 'adult'];
+  // v7.0.5 坐姿比例（擁有者 12/17：以「路邊攤第 6 天的日本觀光客」為正確大小）：
+  // 7.0.4 的頭基準縮放讓頭小的圖（工人、台客、遊客、保全、外送員…）整個人被放大到比桌子、板凳大一截。
+  // 改成「身高基準」：坐著時頭頂（不含帽子）到腳底一樣高、走路時全身一樣高，再依性別／年齡乘上身高係數；
+  // 坐姿以板凳中心對齊座位（不是圖片中心），身體坐正在板凳上。
+  // CHAR_FIG[c] = [走姿身高, 坐姿身高, 坐姿板凳中心 x, 吃姿板凳中心 x, 坐姿可見頂端 y（含帽子，頭上氣泡用）]（素材像素，300×480 畫布，身高不含帽子；
+  // 用 tools/v7/measure_figs.py 量測）
+  NM.CHAR_FIG = {auntie: [387, 387, 153, 152, 85], coach: [386, 336, 182, 182, 136], engineer: [385, 371, 163, 164, 101], exch: [388, 346, 180, 178, 126], grandpa: [385, 384, 150, 160, 88], granny: [386, 386, 160, 160, 86], jptour: [389, 360, 166, 168, 112], kid: [356, 356, 202, 200, 88], lady: [383, 382, 158, 155, 90], lizhang: [391, 393, 184, 184, 79], newres: [384, 347, 150, 150, 125], office: [386, 386, 178, 178, 86], rama: [388, 388, 152, 150, 84], rcritic: [384, 384, 156, 156, 88], rfisher: [362, 362, 186, 184, 82], rguard: [355, 355, 182, 180, 77], rnurse: [383, 383, 180, 181, 89], rrider: [356, 357, 180, 176, 79], rschoolgirl: [386, 386, 196, 192, 86], rstudent: [386, 385, 184, 182, 87], rtaxi: [389, 374, 184, 184, 98], student: [389, 389, 196, 192, 83], taike: [384, 384, 155, 153, 88], tourist: [385, 384, 149, 146, 88], uncle: [390, 390, 147, 143, 82], worker: [354, 353, 184, 180, 85]};
+  NM.CHAR_HT = { auntie: 0.94, granny: 0.93, rama: 0.93, grandpa: 0.97, jptour: 0.97, lady: 0.97, newres: 0.97, rcritic: 0.97, rnurse: 0.97,
+    student: 0.89, rschoolgirl: 0.89, rstudent: 0.91, kid: 0.8 };
+  NM.FIG_BASE = { walk: 1.09, sit: 1.008 };   // 係數 1 的成人：走姿身高／坐姿高度 ÷ seatH
+  NM.figScale = (c, pose, seatH) => {
+    const f = NM.CHAR_FIG[c]; if (!f) return null;
+    const k = NM.CHAR_HT[c] || 1, walk = (seatH * NM.FIG_BASE.walk * k) / f[0];
+    if (pose !== 'sit' && pose !== 'eat') return walk;
+    const sit = (seatH * NM.FIG_BASE.sit * k) / f[1];
+    return Math.max(walk * 0.94, Math.min(walk * 1.06, sit));   // 坐下時大小不跳太多
+  };
+  NM.figOriginX = (c, pose) => { const f = NM.CHAR_FIG[c]; if (!f || (pose !== 'sit' && pose !== 'eat')) return 0.5; return (pose === 'eat' ? f[3] : f[2]) / (NM.CHAR_CANVAS_W || 300); };
   NM.CHARS = Object.keys(NM.CHAR_INFO).filter((k) => !NM.CHAR_INFO[k].reg);   // 隨機客人池
   NM.ALL_CHARS = Object.keys(NM.CHAR_INFO);                                   // 預載用（含常客專屬立繪）
   // 全身立繪統一畫布（tools/normalize_chars.py）：可見身高 CHAR_BODY_H，腳在畫布底部
@@ -501,7 +522,7 @@
   NM.plateSlots = up => Math.min(NM.PLATE_SLOTS_MAX, 2 + (up.plates || 0) + (up.porcelain || 0));
   NM.UPGRADES.plates.capReq = (lv, s) => NM.plateSlots(s.up) >= NM.PLATE_SLOTS_MAX ? '出菜盤已達上限' : '';
   // 炒鍋火力列：鍋子正下方獨立一條（h 高、gap 和翻鍋區的空隙、pad 觸控區多出的邊、每格寬 segMin～segMax）
-  NM.ASSET_V = '704'; // 素材快取版本：換圖時加一，iPhone Safari 才不會拿到舊圖
+  NM.ASSET_V = '705'; // 素材快取版本：換圖時加一，iPhone Safari 才不會拿到舊圖
   NM.HEAT_STRIP = { h: 60, gap: 10, pad: 14, segMin: 60, segMax: 104 };
   const uniq = (a) => [...new Set(a)];
   // 某分頁需要的食材格：[{ kind: 'oil'|'ing'|'season', k }]（每樣只出現一次）
@@ -682,31 +703,79 @@
   NM.WRONG = { score: 5, cap: 25, pat: 0.2, tipCut: 0.1, tipCutMax: 0.3 };
   // v5 結算小提示：挑最弱的 1–3 項，用友善、具體的話說明下次怎麼做
   // ---------- 結果頁「客人留言」：依今天的表現挑 2～3 句（好壞都有，具體點名菜色） ----------
-  NM.comments = (st, part, x) => {
-    const out = [], mist = st.mist || {}, ds = st.dishStats || {};
+  // v7.0.5（擁有者 12/17）：每句來自今天真的來過的不同客人（用他的頭像），台詞依菜色／狀況從較大的句庫挑，同一次結算不重複。
+  NM.FACE_EXPR = ['auntie', 'grandpa', 'lady', 'office', 'student', 'taike', 'uncle', 'worker'];   // 有表情頭像（_h 開心、_w 不滿）的客人
+  NM.guestFace = (c, good) => (NM.FACE_EXPR.includes(c) ? 'c_' + c + (good ? '_h' : '_w') : NM.CHAR_INFO[c] ? 'face_' + c : (good ? 'c_uncle_h' : 'c_lady_w'));
+  NM.COMMENT_LINES = {
+    wok:     ['{n}鑊氣十足！', '{n}一上桌就冒煙，香！', '{n}有焦香味，是大火炒的', '{n}夠熱夠香，這才叫熱炒'],
+    fryer:   ['{s}好酥！', '{s}外酥內嫩，涮嘴', '{s}炸得剛剛好，不油', '{s}一口接一口停不下來'],
+    steamer: ['{n}好鮮好嫩～', '{n}蒸得剛好，湯汁好甜', '{n}好新鮮，吃得到海味'],
+    stew:    ['{n}燉得好入味', '{n}湯頭好濃，喝了暖起來', '{n}肉燉到軟爛，讚'],
+    cold:    ['{n}清爽開胃', '{n}冰冰涼涼，配熱炒剛好'],
+    rice:    ['{n}粒粒分明，讚！', '{n}炒得好乾爽，一粒一粒', '{n}好香，一碗不夠'],
+    wokhei:  ['這鑊氣，跟老店一樣香！', '鍋氣十足，香到隔壁桌都在看', '火候剛好，這才叫熱炒', '大火快炒的香味，回家煮不出來'],
+    beer:    ['配啤酒剛剛好，乾啦！', '啤酒冰、菜夠味，今晚值得', '再來一手啤酒！', '下班來一杯配熱炒，人生啊～'],
+    fast:    ['上菜好快，下次再來！', '才坐下菜就來了，效率一流', '趕時間也吃得到熱炒，讚', '完全不用等，太舒服了'],
+    slow:    ['等好久…肚子好餓', '下次可以快一點嗎？', '菜好吃，但等太久了', '等到啤酒都退冰了…'],
+    angry:   ['等不到菜，先走了…', '坐半天沒上菜，下次再說吧', '餓到受不了，換一家'],
+    burnt:   ['{n}今天有點焦焦的', '{n}吃起來有點苦味', '{n}炒過頭了啦'],
+    wrong:   ['老闆，我沒點{n}啦…', '送錯桌了吧？{n}不是我的', '我的菜呢？怎麼來了{n}'],
+    wrong0:  ['老闆送錯菜了', '這盤好像不是我們點的'],
+    meh:     ['{n}普普通通，再加油', '{n}還可以，差一點火候', '{n}味道淡了一點'],
+    dirty:   ['桌子有點髒，坐不太下去', '桌上還有上一桌的碗盤…'],
+    good:    ['老闆人很好，會再來～', '這攤是我的口袋名單！', '吃飽飽，明天再來', '價錢實在、份量又足', '帶朋友來準沒錯', '夜市就是要吃這一味'],
+  };
+  NM.comments = (st, part, x, rnd) => {
+    rnd = rnd || Math.random;
+    const L = NM.COMMENT_LINES, mist = st.mist || {}, ds = st.dishStats || {};
     const nm = (k) => (NM.DISH[k] ? NM.DISH[k].name : '');
-    const best = Object.keys(ds).filter((k) => nm(k) && ds[k].perfect).sort((a, b) => ds[b].perfect - ds[a].perfect)[0];
-    const praise = (k) => { const d = NM.DISH[k]; const n = d.name;
-      if (d.station === 'fryer') return `${n.replace(/^(鹹酥|椒鹽|酥炸)/, '')}好酥！`;
-      if (d.station === 'steamer') return `${n}好鮮好嫩～`;
-      if (d.station === 'stew') return `${n}燉得好入味`;
-      if (/炒飯$/.test(n)) return `${n}粒粒分明，讚！`;
-      return `${n}鑊氣十足！`; };
-    if (best) out.push({ s: 1, t: praise(best) });
+    const pickT = (arr, k) => { const n = nm(k), s = n.replace(/^(鹹酥|椒鹽|酥炸)/, ''); const pool = arr.filter((t) => !used.has(t.replace('{n}', n).replace('{s}', s))); const t = (pool.length ? pool : arr)[Math.floor(rnd() * (pool.length || arr.length))]; return t.replace('{n}', n).replace('{s}', s); };
+    const used = new Set();
+    // 今天的客人：同一種客人只留一位，頭像才不會重複
+    const seen = new Set(), guests = [];
+    (st.guests || []).forEach((g) => { if (g && g.c && !seen.has(g.c)) { seen.add(g.c); guests.push(g); } });
+    const free = () => guests.filter((g) => !g._used);
+    const take = (pref) => { const pool = free(); if (!guests.length) return null; const g = pool.find(pref || (() => true)) || null; return g; };
+    const cand = [];   // { s: 好/壞, kind, k（菜）, who（挑客人的條件）, pri }
+    const praiseKind = (k) => { const d = NM.DISH[k]; if (/炒飯$/.test(d.name)) return 'rice'; return L[d.station] ? d.station : 'wok'; };
+    Object.keys(ds).filter((k) => nm(k) && ds[k].perfect).sort((a, b) => ds[b].perfect - ds[a].perfect).slice(0, 2)
+      .forEach((k, i) => cand.push({ s: 1, kind: praiseKind(k), k, pri: i ? 6 : 10, who: (g) => !g.angry && g.srv.some((v) => v.k === k && v.q === '完美') }));
     const wrong = Object.keys(mist).find((k) => mist[k].wrong);
-    if (st.wrongN) out.push({ s: 0, t: wrong && nm(wrong) ? `老闆，我沒點${nm(wrong)}啦…` : '老闆送錯菜了' });
-    if (part.wait < 0.7 || st.lost) out.push({ s: 0, t: x.avgWait > 70 ? '等好久…肚子好餓' : '下次可以快一點嗎？' });
-    const burnt = Object.keys(mist).find((k) => mist[k].burnt && nm(k));
-    if (burnt && !st.wrongN) out.push({ s: 0, t: `${nm(burnt)}今天有點焦焦的` });
-    if (part.clean < 0.7) out.push({ s: 0, t: '桌子有點髒，坐不太下去' });
-    if (st.wokhei >= 3) out.push({ s: 1, t: '這鑊氣，跟老店一樣香！' });
-    if (st.beer >= 3) out.push({ s: 1, t: '配啤酒剛剛好，乾啦！' });
-    if (part.calm >= 0.95 && part.wait >= 0.85) out.push({ s: 1, t: '上菜好快，下次再來！' });
-    if (out.length < 2) out.push({ s: 1, t: '老闆人很好，會再來～' });
-    // 好評、負評交錯，最多 3 句
-    const pos = out.filter((o) => o.s), neg = out.filter((o) => !o.s), res = [];
-    while (res.length < 3 && (pos.length || neg.length)) { if (pos.length) res.push(pos.shift()); if (res.length < 3 && neg.length) res.push(neg.shift()); }
-    return res.map((o) => ({ good: !!o.s, t: o.t }));
+    if (st.wrongN) cand.push(wrong && nm(wrong) ? { s: 0, kind: 'wrong', k: wrong, pri: 9, who: (g) => g.wrong } : { s: 0, kind: 'wrong0', pri: 9, who: (g) => g.wrong });
+    if (st.lost) cand.push({ s: 0, kind: 'angry', pri: 8.5, who: (g) => g.angry });
+    if (part.wait < 0.7 || st.lost) cand.push({ s: 0, kind: 'slow', pri: 8, who: (g) => !g.angry && (g.patR < 0.5 || g.wait > 45) });
+    const burnt = Object.keys(mist).filter((k) => mist[k].burnt && nm(k));
+    if (burnt.length) cand.push({ s: 0, kind: 'burnt', k: burnt[0], pri: 7.5, who: (g) => g.order.includes(burnt[0]) });
+    const meh = Object.keys(mist).filter((k) => mist[k].meh && nm(k) && !burnt.includes(k));
+    if (meh.length) cand.push({ s: 0, kind: 'meh', k: meh[0], pri: 5, who: (g) => g.srv.some((v) => v.k === meh[0] && v.q !== '完美') });
+    if (part.clean < 0.7) cand.push({ s: 0, kind: 'dirty', pri: 6 });
+    if (st.wokhei >= 3) cand.push({ s: 1, kind: 'wokhei', pri: 8, who: (g) => !g.angry && g.srv.some((v) => v.wok) });
+    if (st.beer >= 3) cand.push({ s: 1, kind: 'beer', pri: 7, who: (g) => !g.angry && !NM.isMinor(g.c) && (g.srv.some((v) => v.beer) || ((NM.CHAR_INFO[g.c] || {}).beer || 0) >= 0.5) });
+    if (part.calm >= 0.95 && part.wait >= 0.85) cand.push({ s: 1, kind: 'fast', pri: 6.5, who: (g) => !g.angry && g.wait < 25 });
+    const reg = guests.find((g) => g.reg && !g.angry);
+    if (reg) { const R = (NM.REGULARS || []).find((r) => r.id === reg.reg); if (R && R.lines && R.lines.length) cand.push({ s: 1, kind: 'reg', lines: R.lines, pri: 6.8, who: (g) => g === reg }); }
+    cand.push({ s: 1, kind: 'good', pri: 1 }, { s: 1, kind: 'good', pri: 0.5 });
+    // 好評、負評交錯，最多 3 句；有客人資料時一句一位客人
+    const pos = cand.filter((o) => o.s).sort((a, b) => b.pri - a.pri), neg = cand.filter((o) => !o.s).sort((a, b) => b.pri - a.pri), order = [];
+    while (order.length < 6 && (pos.length || neg.length)) { if (pos.length) order.push(pos.shift()); if (neg.length) order.push(neg.shift()); }
+    const max = guests.length ? Math.min(3, guests.length) : 3, res = [];
+    for (const o of order) {
+      if (res.length >= max) break;
+      let g = null;
+      if (guests.length) {
+        const loose = o.s ? (h) => !h.angry : o.kind === 'dirty' ? () => true : (h) => h.angry || h.patR < 0.6 || h.srv.some((v) => !v.beer && v.q !== '完美');
+        g = take(o.who) || (o.kind === 'angry' || o.kind === 'wrong' || o.kind === 'wrong0' ? null : take(o.k ? (h) => loose(h) && h.order.includes(o.k) : loose) || take(loose));
+        if (!g) continue;
+        g._used = true;
+      }
+      const t = o.kind === 'reg' ? o.lines[Math.floor(rnd() * o.lines.length)] : pickT(L[o.kind], o.k);
+      if (used.has(t)) { if (g) g._used = false; continue; }
+      used.add(t);
+      const fallback = o.s ? ['c_uncle_h', 'c_taike_h', 'c_auntie_h'][res.length % 3] : ['c_lady_w', 'c_office_w', 'c_grandpa_w'][res.length % 3];
+      res.push({ good: !!o.s, t, c: g ? g.c : null, face: g ? NM.guestFace(g.c, !!o.s) : fallback });
+    }
+    guests.forEach((g) => { delete g._used; });
+    return res;
   };
 
   NM.tips = (st, part, x) => {

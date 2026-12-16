@@ -1686,7 +1686,10 @@
       } else {
         const im = this.add.image(0, 0, this.ghostTex(d));
         const slot = r.type === 'beerslot' ? this.beerSlots[r.i] : null;
+        // v7.0.5：調味料／沙拉油拖曳時和料理台上的圖同比例放大，且最長邊不超過 SEASON_DRAG_BOX（以前固定塞進 96×115 框，細長的麻油、沙拉油瓶拿起來比蒜頭、九層塔大一截）
+        const seasonSlot = r.type === 'src' && r.slot && r.slot.img && r.slot.img.scaleX && (D.SEASON[r.item] || r.item === 'oil') ? r.slot : null;
         if (slot && slot.img && slot.img.scaleX) im.setScale(slot.img.scaleX);
+        else if (seasonSlot) im.setScale(Math.min(seasonSlot.img.scaleX * D.SEASON_DRAG_K, D.SEASON_DRAG_BOX / Math.max(im.width, im.height)));
         else {
           const big = r.type === 'wok' || r.type === 'fry' || r.type === 'pot' || r.type === 'board' ? 150 : D.ING[r.item] ? 130 : 96;
           im.setScale(Math.min(big / im.width, (big * 1.2) / im.height));
@@ -2390,6 +2393,7 @@
         if (bonus) this.time.delayedCall(260, () => { this.floatTxt(`鑊氣 +$${bonus}`, table.x, this.L.tableY - 200, '#ff9a1f', 34); this.goldDust.explode(24, table.x, this.L.tableY - 120); });
         if (party.perfectAll !== false && dish.q !== '完美' && !dish.beer) party.perfectAll = false;
         if (!dish.beer) { party.nServed = (party.nServed || 0) + 1; if (dish.q === '完美') party.nPerf = (party.nPerf || 0) + 1; }
+        (party.srv = party.srv || []).push({ k: key, q: dish.q, beer: !!dish.beer, wok: !!bonus });   // 結算「客人留言」用
         if (party.chal && party.chal.type === 'fire' && !dish.beer && (d.station || 'wok') === 'wok') { if (bonus) party.chal.ok = true; else if (!party.chal.ok) party.chal.miss = true; }
         if (!dish.beer && dish.q !== '完美') this.mistake(key, 'meh');
         if (bonus) st.tipIn = (st.tipIn || 0) + bonus;
@@ -2614,7 +2618,9 @@
       } catch (e) { cache[key] = target; }
       return cache[key];
     }
-    charScale(c) {
+    charScale(c, pose) {
+      const fs = D.figScale && D.figScale(c, pose || 'walk', this.L.seatH);
+      if (fs) return fs;
       if (D.CHAR_HEAD && D.CHAR_HEAD[c]) return (this.L.seatH * D.headStd(c)) / D.CHAR_HEAD[c];
       const h = this.texBodyH(`c_${c}_walk`);
       return (this.L.seatH / h) * ((D.CHAR_INFO[c] || {}).minor ? 0.9 : 1);
@@ -2630,14 +2636,14 @@
       const k = `c_${c}_walk`;
       const has = window.NMPlay && NMPlay.hasTex && NMPlay.hasTex(k);
       const s = this.add.image(x, this.L.floorY + 12, has ? k : 'soft').setOrigin(0.5, 1).setDepth(30);
-      s.charId = c; s.setScale(this.charScale(c));
-      const apply = () => { if (!s.scene || !s.texture) return; if (NMPlay.hasTex(k)) { s.setTexture(k); s.setScale(this.charScale(c)); } };
+      s.charId = c; s.setScale(this.charScale(c, 'walk'));
+      const apply = () => { if (!s.scene || !s.texture) return; if (NMPlay.hasTex(k)) { s.setTexture(k); s.setOrigin(0.5, 1); s.setScale(this.charScale(c, 'walk')); } };
       if (has) apply(); else if (window.NMPlay && NMPlay.ensure) NMPlay.ensure(k).then(apply);
       return s;
     }
     setPose(m, pose) {
       const k = `c_${m.charId}_${pose}`;
-      const apply = () => { if (!m.scene || !m.texture) return; if (NMPlay.hasTex(k)) { m.setTexture(k); m.setScale(this.charScale(m.charId)); } };
+      const apply = () => { if (!m.scene || !m.texture) return; if (NMPlay.hasTex(k)) { m.setTexture(k); m.setOrigin(D.figOriginX ? D.figOriginX(m.charId, pose) : 0.5, 1); m.setScale(this.charScale(m.charId, pose)); } };
       if (window.NMPlay && NMPlay.hasTex && NMPlay.hasTex(k)) apply();
       else if (window.NMPlay && NMPlay.ensure) NMPlay.ensure(k).then(apply);
     }
@@ -2707,7 +2713,12 @@
         });
       });
     }
-    headY(p) { return this.L.floorY - this.L.seatH - 6; }
+    // 頭上的氣泡／號碼牌：一般在 seatH 上方；戴安全帽、帽子比較高的客人再往上移，不壓到頭（v7.0.5）
+    headY(p) {
+      let y = this.L.floorY - this.L.seatH - 6;
+      ((p && p.members) || []).forEach((m) => { const f = D.CHAR_FIG && D.CHAR_FIG[m.charId]; if (f && f[4] !== undefined) y = Math.min(y, this.L.floorY - ((D.CHAR_CANVAS_H || 480) - f[4]) * this.charScale(m.charId, 'sit') - 6); });
+      return y;
+    }
     partySeated(p) {
       const t = this.tables[p.t]; t.reserved = false; t.party = p;
       this.parties.push(p);
@@ -2716,13 +2727,14 @@
       if (p.size > p.members.length) p.sizeTag = T(this, t.x, this.L.tableY + 26, `${p.size}位`, 18, '#ffffff', { backgroundColor: '#3a1606', padding: { x: 6, y: 2 }, strokeThickness: 0 }).setOrigin(0.5).setDepth(26);
       if (p.story) this.banner(this.cfg.invite.name + ' · 常客來訪', '#ffd166');
       if (p.reg) {
-        p.regTag = T(this, t.x, this.headY(p) - 6, `常客 ${p.reg.name}${p.reg.withFriends ? '＋朋友' : ''}${p.chal ? '\n挑戰 ' + p.chal.label : ''}`, 17, '#3a1606', { backgroundColor: p.chal ? '#ffb347' : '#ffd166', padding: { x: 6, y: 2 }, strokeThickness: 0, align: 'center' }).setOrigin(0.5, 1).setDepth(31);
+        // v7.0.5（擁有者 12/17）：頭上不再寫「常客 OOO」；只有特別點單挑戰時顯示挑戰內容
+        if (p.chal) p.regTag = T(this, t.x, this.headY(p) - 6, `挑戰 ${p.chal.label}`, 17, '#3a1606', { backgroundColor: p.chal ? '#ffb347' : '#ffd166', padding: { x: 6, y: 2 }, strokeThickness: 0, align: 'center' }).setOrigin(0.5, 1).setDepth(31);
         this.floatTxt(pick(p.reg.lines), t.x, this.headY(p) - 40, '#fff3b0', 22);
       }
       const day = this.cfg.day || 1;
       p.state = 'browse';
       p.browseT = this.mode === 'day' ? rnd(3, 4.5) + (day <= 3 ? 2 : day <= 6 ? 1 : 0) : 0.8;
-      const mx = t.x, my = this.headY(p) - (p.reg ? 56 : 30);
+      const mx = t.x, my = this.headY(p) - (p.regTag ? 56 : 30);
       p.menuIcon = this.add.container(mx, my).setDepth(30);
       const mg = this.add.graphics(); mg.fillStyle(0xfff3d6, 1); mg.lineStyle(3, 0x3a1606, 1);
       mg.fillRoundedRect(-30, -24, 60, 48, 8); mg.strokeRoundedRect(-30, -24, 60, 48, 8); mg.lineBetween(0, -22, 0, 22);
@@ -2737,7 +2749,7 @@
       if (p.menuIcon) { p.menuIcon.destroy(); p.menuIcon = null; }
       // 頭上：號碼牌＋耐心圈
       const t = this.tables[p.t];
-      p.head = this.add.container(t.x, this.headY(p) - (p.reg ? 44 : 20)).setDepth(31);
+      p.head = this.add.container(t.x, this.headY(p) - (p.regTag ? 44 : 20)).setDepth(31);
       p.ring = this.add.graphics();
       const nb = this.add.circle(0, 0, 20, 0x3a1606).setStrokeStyle(3, 0xffd166);
       const nt = T(this, 0, 0, String(p.no), 20, '#ffd166', { strokeThickness: 0 }).setOrigin(0.5);
@@ -2754,7 +2766,7 @@
       const n = p.order.length, h = this.L.tkH - 10, headerH = 22, nameH = 18;
       const sz = Math.min(74, h - headerH - nameH - 12);
       const cellW = Math.max(sz + 6, 82);
-      const w = Math.max(200, 10 + n * cellW + (p.reg ? 24 : 0));
+      const w = Math.max(200, 10 + n * cellW);
       const b = this.add.container(W + 200, this.L.tkTop + 5 + h / 2).setDepth(50);
       if (this.tkLayer) this.tkLayer.add(b);
       const glow = this.add.graphics(); glow.lineStyle(7, 0xffd166, 1); glow.strokeRoundedRect(-w / 2 - 4, -h / 2 - 3, w + 8, h + 6, 16); glow.setVisible(false);
@@ -2765,7 +2777,7 @@
       b.add([glow, g]);
       const nb = this.add.circle(-w / 2 + 16, -h / 2 + headerH / 2 + 1, 13, 0x3a1606).setStrokeStyle(2, 0xffd166);
       const nt = T(this, -w / 2 + 16, -h / 2 + headerH / 2 + 1, String(p.no), 16, '#ffd166', { strokeThickness: 0 }).setOrigin(0.5);
-      const tt = T(this, -w / 2 + 32, -h / 2 + headerH / 2 + 1, `桌${p.t + 1}${p.reg ? '・' + p.reg.name : ''}`, 16, '#ffffff', { strokeThickness: 0 }).setOrigin(0, 0.5);
+      const tt = T(this, -w / 2 + 32, -h / 2 + headerH / 2 + 1, `桌${p.t + 1}`, 16, '#ffffff', { strokeThickness: 0 }).setOrigin(0, 0.5);
       const nextTag = T(this, w / 2 - 5, -h / 2 + headerH / 2 + 1, '先上這桌', 13, '#3a1606', { backgroundColor: '#ffd166', padding: { x: 3, y: 0 }, strokeThickness: 0 }).setOrigin(1, 0.5).setVisible(false);
       b.add([nb, nt, tt, nextTag]);
       if (this.cfg.banquet) {
@@ -2844,7 +2856,7 @@
       bg.fillRoundedRect(-cardW / 2, -cardH / 2, cardW, cardH, 22); bg.strokeRoundedRect(-cardW / 2, -cardH / 2, cardW, cardH, 22);
       bg.fillStyle(0xc1121f, 1); bg.fillRoundedRect(-cardW / 2 + 3, -cardH / 2 + 3, cardW - 6, 56, { tl: 19, tr: 19, bl: 0, br: 0 });
       card.add(bg);
-      const title = `桌${p.t + 1}${p.reg ? '・' + p.reg.name : ''}　#${p.no}`;
+      const title = `桌${p.t + 1}　#${p.no}`;
       card.add(T(this, 0, -cardH / 2 + 30, title, 26, '#ffffff', { strokeThickness: 0 }).setOrigin(0.5));
       const timeTxt = T(this, 0, -cardH / 2 + 78, `剩餘 ${Math.max(0, Math.ceil(p.pat || 0))} 秒`, 20, '#3a1606', { strokeThickness: 0 }).setOrigin(0.5);
       card.add(timeTxt);
@@ -2942,6 +2954,7 @@
       if (p.story) this.st.storyDone = true;
       this.st.completed = (this.st.completed || 0) + 1;
       p.state = 'eat'; this.setFace(p, 'h');
+      if (this.mode === 'day') (this.st.guests = this.st.guests || []).push(this.guestRec(p, false));
       this.dropTicket(p);
       const dur = this.mode === 'day' ? 2200 + 350 * p.order.length : 1300;
       p.eatT = dur / 1000;
@@ -2981,12 +2994,19 @@
       this._chalT = (this._chalT || 0) + 1; if (this._chalT % 15) return;
       this.parties.forEach((p) => {
         if (!p.chal || !p.regTag || !p.regTag.active || p.state === 'eat') return;
-        let t = `常客 ${p.reg.name}${p.reg.withFriends ? '＋朋友' : ''}\n挑戰 ${p.chal.label}`;
-        if (p.chal.type === 'fast') { const left = Math.max(0, Math.ceil(p.chal.limit - (this.st.time - (p.seatT || 0)))); t = `常客 ${p.reg.name}\n挑戰 ${left > 0 ? left + '秒內上菜' : '超時了…'}`; }
+        let t = `挑戰 ${p.chal.label}`;
+        if (p.chal.type === 'fast') { const left = Math.max(0, Math.ceil(p.chal.limit - (this.st.time - (p.seatT || 0)))); t = `挑戰 ${left > 0 ? left + '秒內上菜' : '超時了…'}`; }
         if (p.regTag.text !== t) p.regTag.setText(t);
       });
     }
+    // 結算「客人留言」：記下今天每組客人是誰、等多久、吃了什麼（留言用他們的頭像，不再每句都同一張臉）
+    guestRec(p, angry) {
+      const m = (p.members || [])[0];
+      return { c: (m && m.charId) || (p.chars || [])[0], reg: p.reg ? p.reg.id : null, angry: !!angry, wait: Math.round(this.st.time - (p.seatT === undefined ? this.st.time : p.seatT)),
+        patR: p.patMax ? p.pat / p.patMax : 1, srv: (p.srv || []).slice(), wrong: p._wrongT !== undefined, order: (p.order || []).slice() };
+    }
     partyLeave(p, angry) {
+      if (angry && this.mode === 'day' && p.state !== 'angry' && p.state !== 'leaving') (this.st.guests = this.st.guests || []).push(this.guestRec(p, true));
       const t = p.t >= 0 ? this.tables[p.t] : null;
       const seated = t && t.party === p;
       p.state = angry ? 'angry' : 'leaving';

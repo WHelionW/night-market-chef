@@ -223,7 +223,10 @@
       } else {
         const im = this.add.image(0, 0, this.ghostTex(d));
         const slot = r.type === 'beerslot' ? this.beerSlots[r.i] : null;
+        // v7.0.5：調味料／沙拉油拖曳時和料理台上的圖同比例放大，且最長邊不超過 SEASON_DRAG_BOX（以前固定塞進 96×115 框，細長的麻油、沙拉油瓶拿起來比蒜頭、九層塔大一截）
+        const seasonSlot = r.type === 'src' && r.slot && r.slot.img && r.slot.img.scaleX && (D.SEASON[r.item] || r.item === 'oil') ? r.slot : null;
         if (slot && slot.img && slot.img.scaleX) im.setScale(slot.img.scaleX);
+        else if (seasonSlot) im.setScale(Math.min(seasonSlot.img.scaleX * D.SEASON_DRAG_K, D.SEASON_DRAG_BOX / Math.max(im.width, im.height)));
         else {
           const big = r.type === 'wok' || r.type === 'fry' || r.type === 'pot' || r.type === 'board' ? 150 : D.ING[r.item] ? 130 : 96;
           im.setScale(Math.min(big / im.width, (big * 1.2) / im.height));
