@@ -56,6 +56,7 @@
 
   NM.SEASON_DRAG_K = 1.25;   // 拖曳中的調味料＝料理台上圖示 ×1.25（再加上拿起來的 1.08 彈跳）
   NM.SEASON_DRAG_BOX = 84;   // 拖曳中的調味料最長邊（遊戲座標），瓶子和碗裝的看起來一樣大
+  NM.SEASON_DRAG_BOTTLE_H = 64;   // v7.0.8：細長瓶（高 > 寬 1.5 倍）拖曳時的高度上限，和蒜頭碗（約 84×65）同量級
 
   // 烹飪設備（料理會指定需要哪種設備）
   NM.STATIONS = {
@@ -422,7 +423,7 @@
   // v7.0.3 頭基準縮放（擁有者 12/17）：每位成人的頭在畫面上一樣大，孩童依年齡層較小。
   // CHAR_HEAD：走路圖中「頭頂（不含帽子）到下巴」的像素，人工量測（tools/measure_heads.md）。
   // 顯示倍率 = 目標頭高 / 圖上頭高；身體比例不另外調整，胖瘦只影響寬度。
-  NM.CHAR_HEAD = { auntie: 92, coach: 94, engineer: 94, grandpa: 98, granny: 92, kid: 84, lady: 90, lizhang: 96, office: 99, rama: 96, rcritic: 96, rfisher: 84, rguard: 78, rnurse: 92, rrider: 78, rschoolgirl: 94, rstudent: 82, rtaxi: 100, student: 90, taike: 84, tourist: 76, uncle: 100, worker: 78, helper: 78, h_waiter: 100, h_cook2: 70, newres: 92, jptour: 92, exch: 90 };
+  NM.CHAR_HEAD = { auntie: 88, coach: 84, engineer: 90, grandpa: 90, granny: 92, kid: 98, lady: 86, lizhang: 96, office: 86, rama: 92, rcritic: 86, rfisher: 78, rguard: 88, rnurse: 90, rrider: 88, rschoolgirl: 94, rstudent: 90, rtaxi: 90, student: 94, taike: 90, tourist: 82, uncle: 100, worker: 78, helper: 92, h_waiter: 80, h_cook2: 70, newres: 84, jptour: 88, exch: 84 };
   NM.HEAD_STD = { adult: 0.25, teen: 0.235, child: 0.215 };   // 目標頭高 ÷ seatH（390×664 時 seatH=168 → 成人 42px）
   NM.HEAD_GROUP = { student: 'teen', rschoolgirl: 'teen', kid: 'child' };
   NM.headStd = (c) => NM.HEAD_STD[NM.HEAD_GROUP[c] || 'adult'];
@@ -432,10 +433,10 @@
   // 坐姿以板凳中心對齊座位（不是圖片中心），身體坐正在板凳上。
   // CHAR_FIG[c] = [走姿身高, 坐姿身高, 坐姿板凳中心 x, 吃姿板凳中心 x, 坐姿可見頂端 y（含帽子，頭上氣泡用）]（素材像素，300×480 畫布，身高不含帽子；
   // 用 tools/v7/measure_figs.py 量測）
-  NM.CHAR_FIG = {auntie: [384, 377, 154, 151, 95], coach: [383, 323, 182, 182, 149], engineer: [383, 360, 163, 165, 112], exch: [386, 336, 180, 178, 136], grandpa: [382, 371, 150, 170, 101], granny: [383, 376, 160, 160, 96], jptour: [387, 350, 166, 168, 122], kid: [353, 349, 202, 200, 95], lady: [381, 374, 158, 178, 98], lizhang: [388, 381, 184, 184, 91], newres: [382, 336, 150, 150, 136], office: [383, 373, 178, 178, 99], rama: [385, 376, 151, 150, 96], rcritic: [381, 372, 156, 156, 100], rfisher: [359, 355, 187, 184, 89], rguard: [354, 353, 182, 180, 79], rnurse: [381, 374, 180, 181, 98], rrider: [355, 355, 180, 176, 81], rschoolgirl: [384, 375, 196, 192, 97], rstudent: [385, 382, 184, 182, 90], rtaxi: [386, 359, 186, 185, 113], student: [387, 381, 196, 192, 91], taike: [383, 379, 155, 154, 93], tourist: [385, 384, 149, 146, 88], uncle: [387, 376, 162, 158, 96], worker: [353, 351, 184, 180, 87]};
+  NM.CHAR_FIG = {auntie: [386,  387,  152,  150,  85], coach: [385,  337,  182,  181,  135], engineer: [385,  371,  163,  164,  101], exch: [388,  346,  179,  177,  125], grandpa: [383,  384,  150,  150,  88], granny: [386,  386,  160,  160,  86], jptour: [389,  359,  166,  168,  112], kid: [370,  370,  202,  200,  88], lady: [383,  382,  174,  159,  89], lizhang: [391,  393,  185,  216,  79], newres: [384,  347,  149,  148,  125], office: [387,  386,  178,  177,  86], rama: [373,  374,  151,  152,  84], rcritic: [384,  384,  155,  156,  88], rfisher: [362,  362,  182,  184,  82], rguard: [371,  371,  182,  180,  77], rnurse: [383,  382,  180,  190,  89], rrider: [370,  371,  179,  158,  78], rschoolgirl: [385,  386,  195,  202,  86], rstudent: [386,  385,  184,  182,  87], rtaxi: [389,  374,  184,  184,  97], student: [389,  389,  194,  192,  83], taike: [383,  383,  152,  152,  88], tourist: [386,  384,  149,  146,  88], uncle: [390,  390,  148,  142,  82], worker: [347,  347,  218,  214,  85]};
   NM.CHAR_HT = { auntie: 0.94, granny: 0.93, rama: 0.93, grandpa: 0.97, jptour: 0.97, lady: 0.97, newres: 0.97, rcritic: 0.97, rnurse: 0.97,
     student: 0.89, rschoolgirl: 0.89, rstudent: 0.91, kid: 0.8 };
-  NM.FIG_BASE = { walk: 0.894, sit: 0.827 };   // 係數 1 的成人：走姿身高／坐姿高度 ÷ seatH
+  NM.FIG_BASE = { walk: 0.596, sit: 0.551 };   // v7.0.8：遊戲內客人再縮小 1/3（原 0.894／0.827 ×2/3，圖鑑不變）；係數 1 的成人：走姿身高／坐姿高度 ÷ seatH
   NM.figScale = (c, pose, seatH) => {
     const f = NM.CHAR_FIG[c]; if (!f) return null;
     const k = NM.CHAR_HT[c] || 1, walk = (seatH * NM.FIG_BASE.walk * k) / f[0];
@@ -522,7 +523,7 @@
   NM.plateSlots = up => Math.min(NM.PLATE_SLOTS_MAX, 2 + (up.plates || 0) + (up.porcelain || 0));
   NM.UPGRADES.plates.capReq = (lv, s) => NM.plateSlots(s.up) >= NM.PLATE_SLOTS_MAX ? '出菜盤已達上限' : '';
   // 炒鍋火力列：鍋子正下方獨立一條（h 高、gap 和翻鍋區的空隙、pad 觸控區多出的邊、每格寬 segMin～segMax）
-  NM.ASSET_V = '707'; // 素材快取版本：換圖時加一，iPhone Safari 才不會拿到舊圖
+  NM.ASSET_V = '708'; // 素材快取版本：換圖時加一，iPhone Safari 才不會拿到舊圖
   NM.HEAT_STRIP = { h: 60, gap: 10, pad: 14, segMin: 60, segMax: 104 };
   const uniq = (a) => [...new Set(a)];
   // 某分頁需要的食材格：[{ kind: 'oil'|'ing'|'season', k }]（每樣只出現一次）

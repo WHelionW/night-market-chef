@@ -312,7 +312,8 @@
     fitChar(img, key) {
       const h = this.texBodyH(key || img.texture.key);
       img.setOrigin(0.5, 1);
-      if (D.CHAR_HEAD && key && D.CHAR_HEAD[key]) return img.setScale((this.L.seatH * D.HEAD_STD.adult) / D.CHAR_HEAD[key]);
+      // v7.0.8：幫手／二廚改用身高縮放，和客人同一套 FIG_BASE.walk（以前照頭高放大，比客人大一圈）
+      if (D.FIG_BASE && key && D.CHAR_HEAD && D.CHAR_HEAD[key]) return img.setScale((this.L.seatH * D.FIG_BASE.walk) / h);
       img.setScale(this.L.seatH / h);
       return img;
     }
