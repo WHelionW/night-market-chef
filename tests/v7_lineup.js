@@ -1,5 +1,5 @@
-// v7.0.3 客人身形對照（頭基準）：390×664 畫面把所有客人和幫手排成一排排，
-// 檢查同一年齡層的頭（顯示大小）一致且等於目標頭高（±6%），印出每個人的身高是幾個頭，並存對照截圖。
+// v7.0.5 客人身形對照（身高基準，取代 7.0.3 的頭基準）：390×664 畫面把所有客人和幫手排成一排排，
+// 檢查客人走姿身高（不含帽子）＝ seatH × FIG_BASE.walk × 身高係數（±6%），幫手仍用頭基準；印出每個人的身高是幾個頭，並存對照截圖。
 // 用法：URL=http://localhost:8771/index.html OUT=/workspace/night-market-chef-shots/v7/ node tests/v7_lineup.js
 const { chromium } = require('playwright-core');
 const fs = require('fs');
@@ -29,7 +29,7 @@ const TOL = 0.06;
     const perRow = 6, rows = Math.ceil(all.length / perRow);
     const top = 34, rowH = (H - top - 6) / rows;
     const gap = W / perRow;
-    s.add.text(W / 2, 6, '客人身形對照（頭一樣大；新客人：小學生、里長伯、健身教練、竹科工程師）', { fontSize: '12px', color: '#5a2d0c' }).setOrigin(0.5, 0).setDepth(402);
+    s.add.text(W / 2, 6, '客人身形對照（身高基準：同性別、年齡層一樣高）', { fontSize: '12px', color: '#5a2d0c' }).setOrigin(0.5, 0).setDepth(402);
     const bodyH = (spr) => {
       const img = spr.texture.getSourceImage();
       const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
@@ -58,7 +58,9 @@ const TOL = 0.06;
       const grp = NM.HEAD_GROUP[c] || 'adult';
       const name = HNAME[c] || NM.CHAR_INFO[c].name;
       s.add.text(x, y + 1, name, { fontSize: '10px', color: NEW.includes(c) ? '#b3261e' : '#3b2a1a', fontStyle: NEW.includes(c) ? 'bold' : 'normal' }).setOrigin(0.5, 0).setDepth(403);
-      out.push({ id: c, grp, vis: Math.round(vis), head: +head.toFixed(1), heads: +(vis / head).toFixed(2), target: +(s.L.seatH * NM.HEAD_STD[grp]).toFixed(1), missing: spr.texture.key === '__MISSING' });
+      const fig = NM.CHAR_FIG && NM.CHAR_FIG[c];
+      const figRel = fig ? (fig[0] * spr.scaleY) / (s.L.seatH * NM.FIG_BASE.walk * (NM.CHAR_HT[c] || 1)) : null;
+      out.push({ id: c, grp, vis: Math.round(vis), head: +head.toFixed(1), heads: +(vis / head).toFixed(2), target: +(s.L.seatH * NM.HEAD_STD[grp]).toFixed(1), figRel, missing: spr.texture.key === '__MISSING' });
     });
     return { out, seatH: s.L.seatH };
   });
@@ -67,7 +69,8 @@ const TOL = 0.06;
   const fails = [];
   r.out.forEach((x) => {
     if (x.missing) fails.push(x.id + ' __MISSING');
-    if (Math.abs(x.head - x.target) / x.target > TOL) fails.push(x.id + ' head=' + x.head + ' target=' + x.target);
+    if (x.figRel !== null) { if (Math.abs(x.figRel - 1) > TOL) fails.push(x.id + ' height=' + x.figRel.toFixed(3) + ' of target'); }
+    else if (Math.abs(x.head - x.target) / x.target > TOL) fails.push(x.id + ' head=' + x.head + ' target=' + x.target);
   });
   if (errs.length) fails.push('pageErrors ' + errs.join(' | '));
   console.log('seatH', r.seatH);
