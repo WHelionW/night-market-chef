@@ -425,7 +425,7 @@
   // v7.0.3 頭基準縮放（擁有者 12/17）：每位成人的頭在畫面上一樣大，孩童依年齡層較小。
   // CHAR_HEAD：走路圖中「頭頂（不含帽子）到下巴」的像素，人工量測（tools/measure_heads.md）。
   // 顯示倍率 = 目標頭高 / 圖上頭高；身體比例不另外調整，胖瘦只影響寬度。
-  NM.CHAR_HEAD = { auntie: 88, coach: 80, engineer: 89, grandpa: 92, granny: 90, kid: 86, lady: 90, lizhang: 98, office: 86, rama: 94, rcritic: 96, rfisher: 74, rguard: 76, rnurse: 85, rrider: 74, rschoolgirl: 89, rstudent: 85, rtaxi: 74, student: 80, taike: 81, tourist: 76, uncle: 88, worker: 70, helper: 86, h_waiter: 68, h_cook2: 82, newres: 81, jptour: 88, exch: 86, krtour: 81, backpack: 82, migrant: 83 };
+  NM.CHAR_HEAD = { auntie: 88, coach: 80, engineer: 89, grandpa: 92, granny: 90, kid: 86, lady: 90, lizhang: 98, office: 82, rama: 94, rcritic: 94, rfisher: 81, rguard: 82, rnurse: 85, rrider: 81, rschoolgirl: 89, rstudent: 85, rtaxi: 84, student: 80, taike: 81, tourist: 76, uncle: 88, worker: 78, helper: 86, h_waiter: 68, h_cook2: 82, newres: 80, jptour: 86, exch: 82, krtour: 78, backpack: 82, migrant: 83 };
   NM.HEAD_STD = { adult: 0.25, teen: 0.235, child: 0.215 };   // 目標頭高 ÷ seatH（390×664 時 seatH=168 → 成人 42px）
   NM.HEAD_GROUP = { student: 'teen', rschoolgirl: 'teen', kid: 'child' };
   NM.headStd = (c) => NM.HEAD_STD[NM.HEAD_GROUP[c] || 'adult'];
