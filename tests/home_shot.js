@@ -1,6 +1,6 @@
 const { chromium } = require('playwright-core');
 (async () => {
-  const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+  const b = await chromium.launch({ executablePath: require('./chrome_path'), args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const ctx = await b.newContext({ viewport: { width: +(process.env.VW||390), height: +(process.env.VH||664) }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
   const p = await ctx.newPage();
   await p.goto(process.env.URL); await p.waitForFunction(() => window.NMPlay && NMPlay.ready, null, { timeout: 60000 }); await p.waitForTimeout(1200);

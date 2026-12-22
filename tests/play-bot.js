@@ -6,7 +6,7 @@ const OUT = process.env.OUT || '/workspace/night-market-chef-shots/v2/';
 const DAYS = +(process.env.DAYS || 1);
 const VIDEO = process.env.VIDEO === '1';
 (async () => {
-  const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
+  const b = await chromium.launch({ executablePath: require('./chrome_path'), args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
   const ctxOpt = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true };
   const ctx = await b.newContext(ctxOpt);
   const p = await ctx.newPage();

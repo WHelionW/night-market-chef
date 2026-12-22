@@ -1,7 +1,7 @@
 // 分享卡多組資料渲染：URL=… OUT=dir/ TAG=before|after node tests/v6share.js
 const { chromium } = require('playwright-core'); const fs = require('fs');
 (async () => {
-  const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+  const b = await chromium.launch({ executablePath: require('./chrome_path'), args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const p = await (await b.newContext({ viewport: { width: 390, height: 664 }, serviceWorkers: 'block' })).newPage(); const errs = [];
   p.on('pageerror', (e) => errs.push(e.message));
   await p.goto(process.env.URL || 'http://localhost:8765/index.html'); await p.waitForFunction(() => window.NMShare && window.NM);

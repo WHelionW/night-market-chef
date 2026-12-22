@@ -7,7 +7,7 @@ const { execFileSync } = require('child_process');
 const path = require('path');
 const URL = process.env.URL || 'http://localhost:8765/index.html';
 const OUT = process.env.OUT || '/opt/cursor/artifacts';
-const CHROME = process.env.CHROME || '/usr/bin/google-chrome';
+const CHROME = require('./chrome_path');
 fs.mkdirSync(OUT, { recursive: true });
 
 const LIM = 1.1;

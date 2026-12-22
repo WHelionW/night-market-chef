@@ -1,5 +1,5 @@
 // Assert every customer/helper/regular/critic has the same visible body height
-// (minors 90%), within 3%. Usage: URL=... TAG=after node tests/v51chars.js
+// v7.0.3: head-normalized scaling; reports displayed heights (heads differ, so no equal-height assertion on bodies). Usage: URL=... TAG=after node tests/v51chars.js
 const { chromium } = require('playwright-core');
 const fs = require('fs');
 const URL = process.env.URL || 'http://localhost:8765/index.html';
@@ -7,7 +7,7 @@ const TAG = process.env.TAG || 'after';
 const OUT = process.env.OUT || '/workspace/night-market-chef-shots/v5_1/';
 const TOL = 0.03;
 (async () => {
-  const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+  const b = await chromium.launch({ executablePath: require('./chrome_path'), args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, serviceWorkers: 'block' })).newPage();
   const errs = [];
   p.on('pageerror', (e) => errs.push(String(e.message || e)));
@@ -42,7 +42,7 @@ const TOL = 0.03;
       const bh = y1 >= y0 ? y1 - y0 + 1 : c.height;
       const vis = spr.displayHeight * (bh / c.height);
       const missing = !spr.texture || spr.texture.key === '__MISSING';
-      out.push({ id, pose, key: spr.texture && spr.texture.key, texH: c.height, disp: Math.round(spr.displayHeight), body: bh, vis: Math.round(vis), scale: +spr.scaleX.toFixed(3), missing, minor: !!(NM.CHAR_INFO[id] && NM.CHAR_INFO[id].minor) });
+      out.push({ id, pose, key: spr.texture && spr.texture.key, texH: c.height, disp: Math.round(spr.displayHeight), body: bh, vis: Math.round(vis), head: NM.CHAR_HEAD ? +(spr.scaleX * (NM.CHAR_HEAD[id] || 0)).toFixed(1) : 0, scale: +spr.scaleX.toFixed(3), missing, minor: !!(NM.CHAR_INFO[id] && NM.CHAR_INFO[id].minor) });
     };
     const gap = 70, x0 = 36, yWalk = s.L.hud + 200;
     NM.ALL_CHARS.forEach((c, i) => {
@@ -64,7 +64,7 @@ const TOL = 0.03;
       s.fitChar(im, k);
       measure(im, k, 'stand');
     });
-    return { out, seatH: s.L.seatH, nTex: Object.keys(s.textures.list).length, missingTex: need.filter((k) => !s.textures.exists(k) || (s.textures.get(k).key === '__MISSING')) };
+    return { HG: NM.HEAD_GROUP || {}, HS: NM.HEAD_STD || { adult: 1 }, out, seatH: s.L.seatH, nTex: Object.keys(s.textures.list).length, missingTex: need.filter((k) => !s.textures.exists(k) || (s.textures.get(k).key === '__MISSING')) };
   });
   await p.screenshot({ path: `${OUT}chars_${TAG}_play.png` });
   const walks = r.out.filter((x) => x.pose === 'walk');
@@ -81,9 +81,20 @@ const TOL = 0.03;
       if (dev > TOL) fails.push(`${label} ${x.id} vis=${x.vis} target=${target} dev=${(dev * 100).toFixed(1)}%`);
     });
   };
-  check(adults, mid, 'adult');
-  check(minors, Math.round(mid * 0.9), 'minor');
-  check(helpers, mid, 'helper');
+  // 頭基準：同一年齡層的頭（顯示大小）應一致，且等於目標頭高
+  const grp = (x) => (r.HG && r.HG[x.id]) || 'adult';
+  const all = walks.concat(helpers).filter((x) => x.head > 0);
+  for (const g of ['adult', 'teen', 'child']) {
+    const arr = all.filter((x) => grp(x) === g);
+    if (!arr.length) continue;
+    const target = r.seatH * r.HS[g];
+    arr.forEach((x) => {
+      const dev = Math.abs(x.head - target) / target;
+      if (dev > 0.06) fails.push(g + ' ' + x.id + ' head=' + x.head + ' target=' + target.toFixed(1));
+    });
+    console.log(g, 'target head', target.toFixed(1), arr.map((x) => x.id + ':' + x.head + ' heads=' + (x.vis / x.head).toFixed(2)).join(' '));
+  }
+  all.forEach((x) => { if (x.missing) fails.push(x.id + ' __MISSING'); });
   if (r.missingTex && r.missingTex.length) fails.push('missing textures ' + r.missingTex.join(','));
   if (errs.length) fails.push('pageErrors ' + errs.join(' | '));
   const rec = { tag: TAG, seatH: r.seatH, median: mid, walks, helpers, fails, nTex: r.nTex };

@@ -73,6 +73,7 @@
       if (cfg.nSteam) { set.add('steamer'); set.add('steamer_lid'); }
       if (cfg.nStew) { set.add('stewpot'); set.add('stewpot_lid'); set.add('claypot'); }
       if (cfg.nCold) set.add('coldcase');
+      if (cfg.room?.ornament === 1) set.add('luckycat');
       if (cfg.helper) set.add('helper');
       if (cfg.waiter) set.add('h_waiter');
       if (cfg.cook2) set.add('h_cook2');
@@ -108,15 +109,44 @@
     if (cfg && S && !isFreshDay1(S)) return keysForCfg(cfg, S, { lean: false });
     return keysForCfg(cfg || { mode: 'day', day: 1, menu: ['veg', 'clam', 'beer'], nWoks: 1, bg: 'bg_stall', regulars: [], nTables: 3 }, S, { lean: true });
   };
+  // 2026-12-17 分階段載入（擁有者指令第 7 點）：背景預載只載「這個存檔用得到或即將用到」的素材。
+  // 下列素材改成開店時按需載入（NMPlay.start → ensure；素材不刪、畫質不變，原生包仍內含全部檔案）：
+  //   沒買的店面背景、沒擁有／沒學會的料理圖與只有它們用到的食材、常客專屬立繪（排到當天才載）、沒買的設備配件。
+  // 今天這一天要用的（keysForCfg）一律保留在預載裡。
+  const laterKeys = (S, keep) => {
+    const later = new Set();
+    if (!S) return later;
+    const own = new Set((S.locs || [0]).map((i) => D.LOCS[i] && D.LOCS[i].bg));
+    D.LOCS.forEach((l) => { if (l.bg && !own.has(l.bg)) later.add(l.bg); });
+    const mine = new Set(Object.keys(S.owned || {}).concat(Object.keys(S.learned || {})));
+    const useIng = new Set();
+    D.DISHES.forEach((d) => { if (mine.has(d.id)) [d.ing, d.add].concat(d.adds || []).forEach((k) => k && useIng.add(k)); });
+    D.DISHES.forEach((d) => { if (!mine.has(d.id)) { const img = D.dishImg(d); if (img && img.indexOf('dish_') === 0) later.add(img); } });
+    Object.keys(D.ING).forEach((k) => { if (!useIng.has(k)) ingKeys(k).forEach((x) => later.add(x)); });
+    Object.keys(D.CHAR_INFO).forEach((c) => { if (D.CHAR_INFO[c].reg) ['walk', 'sit', 'eat'].forEach((p) => later.add('c_' + c + '_' + p)); });
+    const up = S.up || {};
+    if (!up.fryer) ['fryer', 'fbasket'].forEach((k) => later.add(k));
+    if (!up.steamer) ['steamer', 'steamer_lid'].forEach((k) => later.add(k));
+    if (!up.stew) ['stewpot', 'stewpot_lid', 'claypot'].forEach((k) => later.add(k));
+    if (!up.cold) later.add('coldcase');
+    ['fr2_double', 'fr3_tower', 'fr4_craft'].forEach((k, i) => { if ((up.fridge || 0) < i + 2) later.add(k); });
+    keep.forEach((k) => later.delete(k));
+    return later;
+  };
   const restKeys = (already) => {
     const have = new Set(already || []);
+    const S = window.NMGame && NMGame.S;
+    let today = [];
+    try { const cfg = S && NMGame.dayConfig && NMGame.dayConfig(); if (cfg) today = keysForCfg(cfg, S, { lean: false }); } catch (e) { today = []; }
+    const later = laterKeys(S, new Set(today.concat(already || [])));
+    NMPlay.deferred = [...later];
     const pri = [];
     ['shrimp', 'squid', 'hardclam', 'oyster', 'cabbage', 'rice', 'chive', 'lamb'].forEach((k) => ingKeys(k).forEach((x) => pri.push(x)));
     (D.DISH_ART || []).forEach((k) => pri.push(`dish_${k}`));
     D.ALL_CHARS.forEach((c) => ['sit', 'eat', 'walk'].forEach((p) => pri.push(`c_${c}_${p}`)));
     ['fryer', 'fbasket', 'steamer', 'steamer_lid', 'helper', 'h_waiter', 'bg_market', 'coldcase'].forEach((k) => pri.push(k));
     const ordered = [], seen = new Set();
-    pri.concat(ASSETS).forEach((k) => { if (k && !have.has(k) && !seen.has(k)) { seen.add(k); ordered.push(k); } });
+    pri.concat(ASSETS).forEach((k) => { if (k && !have.has(k) && !seen.has(k) && !later.has(k)) { seen.add(k); ordered.push(k); } });
     return ordered;
   };
 
@@ -283,6 +313,11 @@
       gr.fillRoundedRect(22, 4, 18, 40, 9);
       gr.generateTexture('hand', 66, 86); gr.destroy();
       ensureCrateSoda(this);
+      const missing = this._first.filter(k => !NMPlay.hasTex(k));
+      if (missing.length) {
+        NMPlay.assetFailure(missing);
+        return;
+      }
       const done = () => { NMPlay.ready = true; NMPlay.onReady && NMPlay.onReady(); if (NMPlay.startBgLoad) NMPlay.startBgLoad(this._first || []); };
       if (document.fonts && document.fonts.load) Promise.race([document.fonts.load('40px NMBrush'), new Promise((r) => setTimeout(r, 1500))]).then(done, done);
       else done();
@@ -321,7 +356,7 @@
       this.buildUpgrades(); this.buildV6();
       Sfx.ambience(this.mode === 'day');
       this.events.once('shutdown', () => this.cleanup());
-      if (this.mode === 'day') this.banner(`第 ${cfg.day} 天　開店囉！`, '#ffd166');
+      if (this.mode === 'day') this.banner(cfg.banquet ? cfg.banquet.name+' · 請照順序上菜' : `第 ${cfg.day} 天　開店囉！`, '#ffd166');
       if (this.mode !== 'day') this.startPracticeOrder();
       this.dirtyHud = true;
     }
@@ -368,6 +403,24 @@
       const g = this.add.graphics().setDepth(1);
       g.fillStyle(0x000000, 0.22); g.fillRect(0, L.hud, W, L.stallH);
       g.fillStyle(0x000000, 0.25); g.fillRect(0, L.floorY - 30, W, L.stallBot - L.floorY + 30);
+      const room = cfg.room || {};
+      if (room.wall) bg.setTint(room.wall === 1 ? 0xb0f4e6 : 0xffb7ae);
+      if (room.lamp) {
+        const lights = this.add.graphics().setDepth(3);
+        for (let i=0; i<8; i++) {
+          const x=45+i*90;
+          lights.fillStyle(0xffc548,.15).fillCircle(x,L.hud+22,29);
+          lights.fillStyle(room.lamp === 1 ? 0xffdf88 : 0xd83222,1).fillEllipse(x,L.hud+22,26,31);
+          lights.lineStyle(2,0xffde89).lineBetween(x,L.hud,x,L.hud+8);
+          lights.lineBetween(x,L.hud+37,x,L.hud+44);
+        }
+      }
+      if (room.sign || cfg.banquet) {
+        const name = cfg.banquet ? cfg.banquet.name : D.ops.decor.sign[room.sign+1];
+        T(this,W/2,L.hud+22,name,21,'#ffedaf',{backgroundColor:'#8a1b10',padding:{x:12,y:4},strokeThickness:0}).setOrigin(.5).setDepth(4);
+      }
+      if (room.ornament === 1) fitTo(this.add.image(W-52,L.hud+70,'luckycat'),62,64).setDepth(4);
+      if (room.ornament === 2) T(this,W-52,L.hud+70,'囍',44,'#ffe098',{backgroundColor:'#bb2217'}).setOrigin(.5).setDepth(4);
       // 設備：電風扇 / 電視 / 奉茶桶
       // 櫃檯木條（客人、桌子都在它上面，櫃檯上的小設備不會擋到人）
       const cg = this.add.graphics().setDepth(23), cy0 = L.stallBot - L.counterH;
@@ -387,6 +440,7 @@
       this.tables = L.tableXs.map((x, i) => {
         const img = this.add.image(x, L.floorY + 8, tl.tex).setOrigin(0.5, 1).setDepth(22);
         img.setDisplaySize(L.tableW, L.tableH);
+        if (room.table) img.setTint(room.table === 1 ? 0x97ffce : 0xffc275);
         const zone = this.add.zone(x, (L.hud + L.floorY) / 2 + 20, Math.min(196, L.tableSp - 4), L.floorY - L.hud).setInteractive().setDepth(25);
         if (tl.booth && this.mode === 'day') { // 包廂：桌子後面一片紅漆屏風（在客人後面，不擋人）
           const bw = Math.min(L.tableSp - 10, 190), g = this.add.graphics().setDepth(19).setAlpha(0.92), top = Math.max(L.hud + 70, L.floorY - L.seatH * 0.92);
