@@ -18,8 +18,6 @@
 ### 介面與操作
 
 - 首頁、料理台通知、食譜、商店、結算畫面重新整理。
-- 設定與暫停選單新增三個開關：**動態效果**（跟隨系統／開啟／減少）、**特效**（完整／精簡省電）、**震動**（開／關）。
-- 熟度提示不再只靠顏色分辨。
 - 小螢幕（寬 320 起）與平板版面調整。
 
 ### 存檔更安全
@@ -45,7 +43,7 @@
 
 ## 給開發者／客服
 
-- 版號 7.0.0（Web 快取 `nmchef-v7-0-0`，資源版本 700）。Android／iOS 顯示版號 7.0.0，建置流水號留待簽章時指定。
+- Web 快取 `nmchef-v7-0-4`，資源版本 704（RC 期間由 700 遞增）。原生顯示版號與建置流水號以 NATIVE.md 與簽章時指定為準。
 - 存檔格式 `sv` 由 1 升為 2；詳見 [SAVE-MIGRATION-v7.0.md](SAVE-MIGRATION-v7.0.md)。v6.3.4 仍可讀取 v7.0 存檔（往返測試見 [ROLLBACK-v7.0.md](ROLLBACK-v7.0.md)）。
 - 權益帳本、退款回收規則、金幣包核銷合約：[SECURITY-REVIEW-v7.0.md](SECURITY-REVIEW-v7.0.md)、[NATIVE.md](NATIVE.md)、[tools/redeem/README.md](tools/redeem/README.md)。
 - 測試方式與結果：[QA-REPORT-v7.0.md](QA-REPORT-v7.0.md)、[tests/README.md](tests/README.md)。
@@ -55,11 +53,12 @@
 
 | 項目 | 現況 |
 |---|---|
-| 實體手機／平板 | 未測。所有畫面驗證都在桌面 Chromium 模擬視窗，iOS Safari／WebKit 本輪無法執行。 |
+| 實體手機／平板 | 未測。畫面驗證是桌面 Chromium 與 WebKit 的模擬視窗（見 QA-REPORT-v7.0.md），不是實機。 |
+| 動態效果／特效／震動開關、熟度非顏色提示 | 未實作。目前只有系統「減少動態」時停用兩個循環動畫。 |
 | 商店真實交易 | 未測。僅以模擬外掛驗證流程；RevenueCat、App Store、Google Play 沙盒需擁有者帳號。 |
 | 正式廣告 | 未測。AdMob 正式單元 ID 與同意聲明流程需擁有者帳號。 |
 | 金幣包 | 關閉。用戶端合約與參考帳本已完成並有測試，伺服器未部署。 |
-| Web 版購買 | 仍為「模擬」標示，不收費。 |
+| Web 版購買 | 正式版網頁的購買、恢復購買與發放路徑已關閉；模擬購買只在測試版通道（`NM_CHANNEL=test`）存在。 |
 | Android 正式簽章／iOS 上架建置 | 未做，需簽章憑證。 |
 
 ## 需要擁有者決策
