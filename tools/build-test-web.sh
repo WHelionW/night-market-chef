@@ -35,7 +35,7 @@ pre = """<script>
     window.NM_PREVIEW = 'v7';
   } catch (e) {}
 })();
-<\/script>
+</script>
 """
 i = s.index('<head>') + len('<head>\n')
 s = s[:i] + pre + s[i:]
