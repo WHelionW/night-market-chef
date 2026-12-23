@@ -157,7 +157,7 @@
   // cx/cy/rx/ry＝內緣開口橢圓（佔顯示框 0–1）。食物 cover-scale 後裁進這顆橢圓，前緣 overlay 只畫外殼。
   // foodW/foodH＝井的外接框（= 2rx / 2ry）。fill＝略放大讓食物鋪滿開口（再裁掉溢出）。
   NM.VESSEL_WELL = {
-    plate:   { inset: 0.70, dy: 0, front: null },
+    plate:   { inset: 0.79, dy: -0.02, front: null },   // 店主 07:40：盤上的菜放大、往上一點，盤子看起來滿（原本 0.70／0；再大會超出 vessel_qa 的盤緣 4px 檢查）
     bowl:    { cx: 0.50, cy: 0.445, rx: 0.390, ry: 0.275, foodW: 0.78, foodH: 0.55, fill: 1.02, foodClip: 0.96, front: 'vessel_bowl_front' },
     steamer: { cx: 0.50, cy: 0.340, rx: 0.380, ry: 0.238, foodW: 0.76, foodH: 0.476, fill: 1.10, foodClip: 1, front: 'vessel_steamer_front' },
     claypot: { cx: 0.50, cy: 0.318, rx: 0.342, ry: 0.190, foodW: 0.684, foodH: 0.38, fill: 1.12, foodClip: 1, front: 'vessel_claypot_front' },

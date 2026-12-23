@@ -227,6 +227,8 @@
         else {
           const big = r.type === 'wok' || r.type === 'fry' || r.type === 'pot' || r.type === 'board' ? 150 : D.ING[r.item] ? 130 : 96;
           im.setScale(Math.min(big / im.width, (big * 1.2) / im.height));
+          // 店主：麻油瓶拖曳時太大罐，縮小一點（只改拖曳時的大小，格子裡的麻油不變）
+          if (r.type === 'src' && r.item === 'sesame') im.setScale(im.scaleX * 0.7, im.scaleY * 0.7);
         }
         g.add(im);
         if ((r.type === 'wok' && this.woks[r.i].burnt) || (r.type === 'fry' && (this.fryers && this.fryers[r.i || 0]).burnt) || (r.type === 'pot' && this.potUnit(r).burnt)) im.setTint(0x888888);

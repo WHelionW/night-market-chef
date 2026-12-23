@@ -130,3 +130,18 @@
 | veg_sacha_edit_try.png | 沙茶空心菜：編輯嘗試，未採用 |
 | garlic_pieces/*.png | 從蒜瓣素材表切出的單顆蒜瓣（用來合成 dish_veg_garlic） |
 | edit_inputs/*.png | 圖片編輯時的輸入圖（深色底），只是中間檔 |
+
+## qa-captures/（2026-12-17 當天的 QA 截圖、比較圖與修改前／修改後對照圖）
+
+從 /workspace/qa-art2 原樣複製，保留原本的資料夾結構（不含 base/、prevhead/、v6/before-src/ 這些原始碼副本）。只是紀錄，不會被遊戲載入，也不在 service worker 預先快取清單裡。
+
+| 資料夾 | 內容 |
+|---|---|
+| before/、after/、after2/、new/、new2/ | 第一、二輪的食譜書、裝盤、鍋內、桌子、魚缸截圖 |
+| audit/、tables2/、ref/ | 圓弧裁切檢查圖、桌子比較、店主參考照片 |
+| v3/、v4/ | 第三、四輪截圖；v4/sheets/ 是桌子、海瓜子、空心菜的修改前／修改後對照圖 |
+| v5/ | 桌子放大、魚缸海瓜子放大、盤上菜放大的截圖（td_after、tn_after、tank2、plated_*） |
+| v6/ | 食譜書與常客圖鑑修改前（before）／修改後（after）整頁截圖、桌子放大前（tables_before）、最終對照圖（sheets/） |
+| v7/ | 拖曳麻油瓶修改前／修改後截圖 |
+| out/ | 辦桌、soak 測試輸出截圖 |
+| tmp/ | 當天放在 /tmp 的中間比較圖 |

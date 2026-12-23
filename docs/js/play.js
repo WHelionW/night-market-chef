@@ -390,6 +390,18 @@
       L.tableW = Math.round(Math.max((L.tableH * src.width) / src.height, tl.w * 0.9));
       if (L.tableW > L.tableSp - 12) { const k = (L.tableSp - 12) / L.tableW; L.tableW = Math.round(L.tableW * k); L.tableH = Math.round(L.tableH * Math.max(k, 0.8)); }
       L.tableY = L.floorY + 8 - L.tableH * 0.8;          // 桌面高度（放盤子）
+      // 店主 07:37：桌子放大（最多 1.5 倍），相鄰桌子至少留 8px，左右不超出畫面
+      {
+        const gap = 8, xs = L.tableXs;
+        const maxW = Math.min(L.tableSp - gap, 2 * (xs[0] - 4), 2 * (W - 4 - xs[xs.length - 1]));
+        const k = Math.min(1.5, maxW / L.tableW);
+        if (k > 1) { L.tableW = Math.round(L.tableW * k); L.tableH = Math.round(L.tableH * k); }
+        L.tableY = L.floorY + 8 - L.tableH * 0.8;
+        // 桌面上緣／前緣在貼圖裡的高度比例（用來把盤子放在桌面上）
+        const top = { tbl1: [0.144, 0.332], tbl2: [0.003, 0.282], tbl3: [0.003, 0.27], tbl4: [0.0, 0.345] }[tl.tex] || [0.0, 0.3];
+        const st = L.floorY + 8 - L.tableH;
+        L.tableTopY = st + top[0] * L.tableH; L.tableLipY = st + top[1] * L.tableH;
+      }
       L.seatY = L.floorY;
       L.kTop = L.stallBot;                               // 舊名稱：廚房頂端
     }
@@ -630,6 +642,8 @@
         // 活海鮮盡量填滿這一格（約 1.6～2 倍於舊版），仍留一點邊以免碰到框
         im = this.add.image(0, shell ? wy0 + wh * 0.62 : wy0 + wh * 0.5, `${k}_live`);
         im.setScale(Math.min((ww * 0.98) / im.width, (wh * (shell ? 0.92 : 0.96)) / im.height));
+        // 店主 07:40：魚缸裡的海瓜子每一顆放大到跟蛤蜊差不多（仍在格子內、不壓到名稱）
+        if (k === 'hardclam') im.setScale(im.scaleX * 1.35, im.scaleY * 1.35);
         c.add(im);
         if (shell) {
           // 貝類：在底上輕輕呼吸（微微縮放）
@@ -1690,6 +1704,8 @@
         else {
           const big = r.type === 'wok' || r.type === 'fry' || r.type === 'pot' || r.type === 'board' ? 150 : D.ING[r.item] ? 130 : 96;
           im.setScale(Math.min(big / im.width, (big * 1.2) / im.height));
+          // 店主：麻油瓶拖曳時太大罐，縮小一點（只改拖曳時的大小，格子裡的麻油不變）
+          if (r.type === 'src' && r.item === 'sesame') im.setScale(im.scaleX * 0.7, im.scaleY * 0.7);
         }
         g.add(im);
         if ((r.type === 'wok' && this.woks[r.i].burnt) || (r.type === 'fry' && (this.fryers && this.fryers[r.i || 0]).burnt) || (r.type === 'pot' && this.potUnit(r).burnt)) im.setTint(0x888888);
@@ -2396,12 +2412,17 @@
       onOk();
       // 菜裝在盤子上飛到桌上，留在桌上給客人吃
       const slot = party.got.filter(Boolean).length - 1;
-      const nOn = party.order.length, cols = Math.min(3, nOn), tw = Math.min(150, D.TABLES[this.cfg.tableLv || 0].w - 10);
-      const tx = table.x + ((slot % cols) - (cols - 1) / 2) * (tw / cols), ty = this.L.tableY + 4 - Math.floor(slot / 3) * 12;
+      const nOn = party.order.length, cols = Math.min(3, nOn);
+      // 盤子攤在放大後的桌面上（留邊，不超出桌面）
+      const tw = Math.max(Math.min(150, D.TABLES[this.cfg.tableLv || 0].w - 10), this.L.tableW * 0.8);
+      const tx = table.x + ((slot % cols) - (cols - 1) / 2) * (tw / cols);
+      const pw0 = Math.min(64, tw / cols + 6), ph0 = Math.min(46, pw0 * 0.72);
+      // 盤子往上移：底部落在桌面前緣上方，看起來放在桌面上
+      const ty = (this.L.tableLipY != null ? this.L.tableLipY - 9 - ph0 * 0.36 : this.L.tableY + 4) - Math.floor(slot / 3) * 12;
       const fly = this.add.container(src.x, src.y - 20).setDepth(23);
       if (dish.beer) { const tex = (d && d.tap) || dish.draft ? 'draft_mug' : (d && d.drink ? dish.key : 'beer_open'); const b = this.add.image(0, -14, tex); b.setScale(46 / b.height); fly.add(b); }
       else {
-        const plated = addPlated(this, 0, 0, d, { w: Math.min(64, tw / cols + 6), h: Math.min(46, (tw / cols + 6) * 0.72), img: dish.img });
+        const plated = addPlated(this, 0, 0, d, { w: pw0, h: ph0, img: dish.img });
         fly.add(plated);
       }
       this.tweens.add({ targets: fly, x: tx, y: ty, duration: 260, ease: 'Quad.out' });

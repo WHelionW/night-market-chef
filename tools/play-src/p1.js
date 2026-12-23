@@ -390,6 +390,18 @@
       L.tableW = Math.round(Math.max((L.tableH * src.width) / src.height, tl.w * 0.9));
       if (L.tableW > L.tableSp - 12) { const k = (L.tableSp - 12) / L.tableW; L.tableW = Math.round(L.tableW * k); L.tableH = Math.round(L.tableH * Math.max(k, 0.8)); }
       L.tableY = L.floorY + 8 - L.tableH * 0.8;          // 桌面高度（放盤子）
+      // 店主 07:37：桌子放大（最多 1.5 倍），相鄰桌子至少留 8px，左右不超出畫面
+      {
+        const gap = 8, xs = L.tableXs;
+        const maxW = Math.min(L.tableSp - gap, 2 * (xs[0] - 4), 2 * (W - 4 - xs[xs.length - 1]));
+        const k = Math.min(1.5, maxW / L.tableW);
+        if (k > 1) { L.tableW = Math.round(L.tableW * k); L.tableH = Math.round(L.tableH * k); }
+        L.tableY = L.floorY + 8 - L.tableH * 0.8;
+        // 桌面上緣／前緣在貼圖裡的高度比例（用來把盤子放在桌面上）
+        const top = { tbl1: [0.144, 0.332], tbl2: [0.003, 0.282], tbl3: [0.003, 0.27], tbl4: [0.0, 0.345] }[tl.tex] || [0.0, 0.3];
+        const st = L.floorY + 8 - L.tableH;
+        L.tableTopY = st + top[0] * L.tableH; L.tableLipY = st + top[1] * L.tableH;
+      }
       L.seatY = L.floorY;
       L.kTop = L.stallBot;                               // 舊名稱：廚房頂端
     }

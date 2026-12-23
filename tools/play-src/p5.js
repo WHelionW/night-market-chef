@@ -58,12 +58,17 @@
       onOk();
       // 菜裝在盤子上飛到桌上，留在桌上給客人吃
       const slot = party.got.filter(Boolean).length - 1;
-      const nOn = party.order.length, cols = Math.min(3, nOn), tw = Math.min(150, D.TABLES[this.cfg.tableLv || 0].w - 10);
-      const tx = table.x + ((slot % cols) - (cols - 1) / 2) * (tw / cols), ty = this.L.tableY + 4 - Math.floor(slot / 3) * 12;
+      const nOn = party.order.length, cols = Math.min(3, nOn);
+      // 盤子攤在放大後的桌面上（留邊，不超出桌面）
+      const tw = Math.max(Math.min(150, D.TABLES[this.cfg.tableLv || 0].w - 10), this.L.tableW * 0.8);
+      const tx = table.x + ((slot % cols) - (cols - 1) / 2) * (tw / cols);
+      const pw0 = Math.min(64, tw / cols + 6), ph0 = Math.min(46, pw0 * 0.72);
+      // 盤子往上移：底部落在桌面前緣上方，看起來放在桌面上
+      const ty = (this.L.tableLipY != null ? this.L.tableLipY - 9 - ph0 * 0.36 : this.L.tableY + 4) - Math.floor(slot / 3) * 12;
       const fly = this.add.container(src.x, src.y - 20).setDepth(23);
       if (dish.beer) { const tex = (d && d.tap) || dish.draft ? 'draft_mug' : (d && d.drink ? dish.key : 'beer_open'); const b = this.add.image(0, -14, tex); b.setScale(46 / b.height); fly.add(b); }
       else {
-        const plated = addPlated(this, 0, 0, d, { w: Math.min(64, tw / cols + 6), h: Math.min(46, (tw / cols + 6) * 0.72), img: dish.img });
+        const plated = addPlated(this, 0, 0, d, { w: pw0, h: ph0, img: dish.img });
         fly.add(plated);
       }
       this.tweens.add({ targets: fly, x: tx, y: ty, duration: 260, ease: 'Quad.out' });
