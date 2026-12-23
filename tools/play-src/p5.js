@@ -326,9 +326,32 @@
       if (has) apply(); else if (window.NMPlay && NMPlay.ensure) NMPlay.ensure(k).then(apply);
       return s;
     }
+    // v7.0.8：坐姿／吃姿在最左邊座位時，靴子或板凳腳可能超出畫面左緣（遊戲內縮小 1/3 後仍有幾位超出 1～9px）。
+    // 只把這位客人往右移到剛好不超出左緣（最多幾 px），其他座位不動；站起來走路時回到原本位置。
+    texLeft(key) {
+      const cache = (this._texLeft = this._texLeft || {});
+      if (cache[key] !== undefined) return cache[key];
+      const tex = this.textures.get(key);
+      const img = tex && tex.getSourceImage && tex.getSourceImage();
+      if (!img || !img.width) return 0;
+      try {
+        const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+        const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+        const d = g.getImageData(0, 0, c.width, c.height).data;
+        let x0 = c.width;
+        for (let y = 0; y < c.height && x0 > 0; y++) for (let x = 0; x < x0; x++) if (d[(y * c.width + x) * 4 + 3] >= 16) { x0 = x; break; }
+        return (cache[key] = x0);
+      } catch (e) { return 0; }
+    }
+    keepSeatInside(m, pose) {
+      if (m.seatShift) { m.x -= m.seatShift; m.seatShift = 0; }   // 先還原上一次的位移
+      if (pose !== 'sit' && pose !== 'eat') return;
+      const left = m.x + (this.texLeft(m.texture.key) - m.originX * m.width) * m.scaleX;
+      if (left < 1) { m.seatShift = 1 - left; m.x += m.seatShift; }
+    }
     setPose(m, pose) {
       const k = `c_${m.charId}_${pose}`;
-      const apply = () => { if (!m.scene || !m.texture) return; if (NMPlay.hasTex(k)) { m.setTexture(k); m.setOrigin(D.figOriginX ? D.figOriginX(m.charId, pose) : 0.5, 1); m.setScale(this.charScale(m.charId, pose)); } };
+      const apply = () => { if (!m.scene || !m.texture) return; if (NMPlay.hasTex(k)) { m.setTexture(k); m.setOrigin(D.figOriginX ? D.figOriginX(m.charId, pose) : 0.5, 1); m.setScale(this.charScale(m.charId, pose)); this.keepSeatInside(m, pose); } };
       if (window.NMPlay && NMPlay.hasTex && NMPlay.hasTex(k)) apply();
       else if (window.NMPlay && NMPlay.ensure) NMPlay.ensure(k).then(apply);
     }
