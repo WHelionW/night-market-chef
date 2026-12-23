@@ -9,6 +9,10 @@ const URL = process.env.URL || 'http://localhost:8080/index.html';
 const OUT = process.env.OUT || path.join(require('os').tmpdir(), 'banquet_e2e'); fs.mkdirSync(OUT, { recursive: true });
 const KINDS = (process.env.KINDS || 'temple,wedding,yearend').split(',');
 const VW = +(process.env.VW || 390), VH = +(process.env.VH || 664);
+// 拖放、點擊這些「手的動作」在遊戲裡用 HAND 倍速（預設 0.25×）進行：真人玩家拖一下約半秒，但測試機在高負載下一次拖放要好幾秒真實時間，
+// 用 1× 的話會把這段真實延遲全部算成遊戲時間（客人耐心、鍋子火候都在跑），結果在慢機器上出菜太慢、燉鍋燉乾、整桌走掉（2026-12-17 實測）。
+// 遊戲時間仍是一致的：客人耐心、火候、上菜計時全部用同一個遊戲時鐘，等熟的時候照舊加速到 3×。
+const HAND = +(process.env.HAND_SPEED || 0.25);
 (async () => {
   const { browser, page: p, errs } = await launchProfile({ name: 'banquet', engine: process.env.ENGINE || 'chromium', vw: VW, vh: VH, hasTouch: false });
   const sleep = (ms) => p.waitForTimeout(ms);
@@ -17,7 +21,7 @@ const VW = +(process.env.VW || 390), VH = +(process.env.VH || 664);
   const tap = async (a) => { const [x, y] = await toPage(a.x, a.y); await p.mouse.click(x, y); await sleep(160); };
   const binPos = (k, v) => p.evaluate(([k, v]) => { const s = NMPlay.scene(); const q = s.bins.find((b) => b.k === k && b.view === v); if (!q) return null; Object.values(s.pagers || {}).forEach((pg) => { const i = pg.slots.indexOf(q); if (i >= 0 && Math.floor(i / pg.per) !== pg.page) pg.set(Math.floor(i / pg.per)); }); return { x: q.zone.x, y: q.zone.y }; }, [k, v]);
   const unit = (st) => p.evaluate((st) => { const s = NMPlay.scene(); const u = st === 'wok' ? s.woks[0] : st === 'fryer' ? (s.fryers ? s.fryers[0] : s.fryer) : st === 'cold' ? s.coldBoard : s.pots[st][0]; const z = u.zone; return { x: z.x, y: z.y, state: u.state, shakes: u.shakes, season: u.season, p: u.food ? u.food.p : null }; }, st);
-  const waitP = async (st, target) => { await p.evaluate(() => NMPlay.setSpeed(3)); for (let i = 0; i < 300; i++) { const u = await unit(st); if (u.p !== null && u.p >= target) break; await sleep(100); } await p.evaluate(() => NMPlay.setSpeed(1)); };
+  const waitP = async (st, target) => { await p.evaluate(() => NMPlay.setSpeed(3)); for (let i = 0; i < 300; i++) { const u = await unit(st); if (u.p !== null && u.p >= target) break; await sleep(100); } await p.evaluate((h) => NMPlay.setSpeed(h), HAND); };
   const view = async (st) => { const t = await p.evaluate((st) => { const s = NMPlay.scene(), t = (s.tabList || []).find((t) => t.id === st); return t && s.view !== st ? { x: t.x, y: t.y } : null; }, st); if (t) { await tap(t); await sleep(250); } return p.evaluate(() => NMPlay.scene().view); };
   const tidy = async () => { const ts = await p.evaluate(() => { const s = NMPlay.scene(); return s.tables.filter((t) => t.dirty > 0 || t.cash).map((t) => ({ x: t.x, y: s.L.tableY - 20 })); }); for (const t of ts) { await tap(t); tidied++; } };
   let tidied = 0;
@@ -66,15 +70,15 @@ const VW = +(process.env.VW || 390), VH = +(process.env.VH || 664);
       await p.click('#open-book'); await p.click('[data-book=feast]').catch(() => {});
       await p.click('[data-feast=' + kind + ']');
       await p.waitForFunction(() => NMPlay.scene()?.sys.isActive() && NMPlay.scene().st.time > .1, null, { timeout: 30000 });
-      await p.evaluate(() => NMPlay.setSpeed(1));
-      const t0 = Date.now(); let served = 0, order = [], lateMax = 0;
+      await p.evaluate((h) => NMPlay.setSpeed(h), HAND);
+      const g0 = await p.evaluate(() => NMPlay.scene().st.time); const t0 = Date.now(); let served = 0, order = [], lateMax = 0;
       for (let tbl = 0; tbl < spec.tables; tbl++) {
         await p.evaluate(() => NMPlay.setSpeed(3));
         await p.waitForFunction(() => { const s = NMPlay.scene(); return s.parties.some((x) => x.state === 'wait' && x.got.some((g) => !g)) || document.getElementById('scr-result').classList.contains('active'); }, null, { timeout: 120000 });
-        await p.evaluate(() => NMPlay.setSpeed(1));
+        await p.evaluate((h) => NMPlay.setSpeed(h), HAND);
         if (await p.evaluate(() => document.getElementById('scr-result').classList.contains('active'))) break;
         for (let c = 0; c < dishes.length; c++) {
-          const tgt = await p.evaluate((menu) => { const s = NMPlay.scene(), ps = s.parties.filter((x) => x.state === 'wait' && x.got.some((g) => !g)).sort((a, b) => a.t0 - b.t0 || a.t - b.t), q = ps[0]; if (!q) return null; const i = q.got.findIndex((g) => !g); const queue = q.order.slice(i).concat(ps.slice(1).flatMap((o) => o.order.filter((_, j) => !o.got[j]))); if (queue.length < 3) queue.push(...menu); return { t: q.t, key: q.order[i], i, pat: q.pat, patMax: q.patMax, queue }; }, spec.menu);
+          const tgt = await p.evaluate((menu) => { const s = NMPlay.scene(), ps = s.parties.filter((x) => x.state === 'wait' && x.got.some((g) => !g)).sort((a, b) => a.seatT - b.seatT || a.t - b.t), q = ps[0]; if (!q) return null; const i = q.got.findIndex((g) => !g); const queue = q.order.slice(i).concat(ps.slice(1).flatMap((o) => o.order.filter((_, j) => !o.got[j]))); if (queue.length < 3) queue.push(...menu); return { t: q.t, key: q.order[i], i, pat: q.pat, patMax: q.patMax, queue }; }, spec.menu);
           if (!tgt) break;
           const d = dishes.find((x) => x.id === tgt.key);
           const pl = await cook(d, tgt.queue, dishes);
@@ -91,11 +95,12 @@ const VW = +(process.env.VW || 390), VH = +(process.env.VH || 664);
       await p.evaluate(() => NMPlay.setSpeed(3));
       await p.waitForSelector('#scr-result.active', { timeout: 180000 });
       await p.screenshot({ path: path.join(OUT, kind + '_result.png') });
+      const gameSec = await p.evaluate(() => NMPlay.scene().st.time).catch(() => null);
       const after = await p.evaluate((k) => { const r = NMGame.lastResult(); return { coins: NMGame.S.coins, day: NMGame.S.day, medal: NMGame.S.ops.medals[k] || 0, earned: r.earned, bonus: r.opsResult?.bonus || 0, tip: r.tip || 0, takeout: r.takeout || 0, servedFlow: r.r.flow.served, lost: r.r.flow.lost, ops: document.querySelector('#scr-result .ops-result')?.innerText.replace(/\s+/g, ' ').slice(0, 160) }; }, kind);
       const reload = await p.evaluate((k) => { NMGame.load(); return { day: NMGame.S.day, medal: NMGame.S.ops.medals[k] || 0, coins: NMGame.S.coins }; }, kind);
       const expect = after.earned + (after.bonus || 0) + (after.tip || 0) + (after.takeout || 0);
       const ok = after.coins - before.coins === expect && after.medal === before.medal + 1 && after.day === before.day + 1 && reload.day === after.day && reload.medal === after.medal && reload.coins === after.coins && after.lost === 0;
-      const r = { kind, ok, tables: spec.tables, servedDishes: served, order: order.join(','), washTaps: washed, prestarts, tableTaps: tidied, realSec: Math.round((Date.now() - t0) / 1000), coinsDelta: after.coins - before.coins, expectDelta: expect, tip: after.tip, bonus: after.bonus, reward: spec.reward, earned: after.earned, medal: [before.medal, after.medal], lost: after.lost, maxPatienceUsed: +lateMax.toFixed(2), ops: after.ops };
+      const r = { kind, ok, tables: spec.tables, servedDishes: served, order: order.join(','), washTaps: washed, prestarts, tableTaps: tidied, realSec: Math.round((Date.now() - t0) / 1000), gameSec: gameSec == null ? null : Math.round(gameSec - g0), coinsDelta: after.coins - before.coins, expectDelta: expect, tip: after.tip, bonus: after.bonus, reward: spec.reward, earned: after.earned, medal: [before.medal, after.medal], lost: after.lost, maxPatienceUsed: +lateMax.toFixed(2), ops: after.ops };
       results.push(r); console.log((ok ? 'PASS ' : 'FAIL ') + JSON.stringify(r));
       await p.click('#scr-result [data-act=home]');
     }
