@@ -87,7 +87,12 @@ const fails = [], ok = (c, m) => { if (!c) fails.push(m); console.log((c ? '✓ 
   }
   const vals = sizes.map((x) => x[1]).filter(Boolean);
   ok(sizes.length >= 4 && vals.length === sizes.length, '7 調味料都拿得起來（' + sizes.map((x) => x[0]).join('、') + '）');
-  ok(vals.length && Math.max(...vals) / Math.min(...vals) < 1.08, '7 拖曳中的調味料最長邊一致（' + sizes.map((x) => x[0] + ' ' + Math.round(x[1] || 0)).join('、') + '）');
+  // v7.0.8：細長瓶（麻油、沙拉油）拖曳時刻意縮小到高度上限 SEASON_DRAG_BOTTLE_H，只檢查其他調味料最長邊一致，且瓶子不高於上限
+  const bottle = (k) => k === 'oil' || k === 'sesame';
+  const others = sizes.filter((x) => !bottle(x[0])).map((x) => x[1]).filter(Boolean);
+  const bottles = sizes.filter((x) => bottle(x[0])).map((x) => x[1]).filter(Boolean);
+  ok(!bottles.length || bottles.every((v) => v <= Math.max(...others) * 1.08), '7 拖曳中的細長瓶不高於其他調味料（' + sizes.filter((x) => bottle(x[0])).map((x) => x[0] + ' ' + Math.round(x[1] || 0)).join('、') + '）');
+  ok(others.length && Math.max(...others) / Math.min(...others) < 1.08, '7 拖曳中的調味料最長邊一致（' + sizes.filter((x) => !bottle(x[0])).map((x) => x[0] + ' ' + Math.round(x[1] || 0)).join('、') + '）');
   // ---- 3+4 結算頁 ----
   await p.evaluate(() => {
     const s = NMPlay.scene();

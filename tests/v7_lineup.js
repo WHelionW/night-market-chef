@@ -58,9 +58,11 @@ const TOL = 0.06;
       const grp = NM.HEAD_GROUP[c] || 'adult';
       const name = HNAME[c] || NM.CHAR_INFO[c].name;
       s.add.text(x, y + 1, name, { fontSize: '10px', color: NEW.includes(c) ? '#b3261e' : '#3b2a1a', fontStyle: NEW.includes(c) ? 'bold' : 'normal' }).setOrigin(0.5, 0).setDepth(403);
+      // v7.0.8：幫手／外場幫手改用身高縮放（fitChar，和客人同一套 FIG_BASE.walk），改檢查身高而不是頭高
+      if (HNAME[c]) { const bh = spr.displayHeight * (m.bh / m.th); out.push({ id: c, grp, vis: Math.round(vis), head: +head.toFixed(1), heads: +(vis / head).toFixed(2), target: +(s.L.seatH * NM.HEAD_STD[grp]).toFixed(1), figRel: bh / (s.L.seatH * NM.FIG_BASE.walk), missing: spr.texture.key === '__MISSING' }); } else {
       const fig = NM.CHAR_FIG && NM.CHAR_FIG[c];
       const figRel = fig ? (fig[0] * spr.scaleY) / (s.L.seatH * NM.FIG_BASE.walk * (NM.CHAR_HT[c] || 1)) : null;
-      out.push({ id: c, grp, vis: Math.round(vis), head: +head.toFixed(1), heads: +(vis / head).toFixed(2), target: +(s.L.seatH * NM.HEAD_STD[grp]).toFixed(1), figRel, missing: spr.texture.key === '__MISSING' });
+      out.push({ id: c, grp, vis: Math.round(vis), head: +head.toFixed(1), heads: +(vis / head).toFixed(2), target: +(s.L.seatH * NM.HEAD_STD[grp]).toFixed(1), figRel, missing: spr.texture.key === '__MISSING' }); }
     });
     return { out, seatH: s.L.seatH };
   });
