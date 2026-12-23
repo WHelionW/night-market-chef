@@ -145,3 +145,7 @@
 | v7/ | 拖曳麻油瓶修改前／修改後截圖 |
 | out/ | 辦桌、soak 測試輸出截圖 |
 | tmp/ | 當天放在 /tmp 的中間比較圖 |
+
+## 2026-12-24 追加
+- qa-captures/v8/sheets/tables_characters_before_after.png：四級桌子＋遊戲內客人＋每桌三盤，修改前（807388c）／修改後對照
+- qa-captures/v8/td_before/、td_after/：上圖用的各級單張截圖
