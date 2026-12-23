@@ -168,6 +168,8 @@
         // 活海鮮盡量填滿這一格（約 1.6～2 倍於舊版），仍留一點邊以免碰到框
         im = this.add.image(0, shell ? wy0 + wh * 0.62 : wy0 + wh * 0.5, `${k}_live`);
         im.setScale(Math.min((ww * 0.98) / im.width, (wh * (shell ? 0.92 : 0.96)) / im.height));
+        // 店主 07:40：魚缸裡的海瓜子每一顆放大到跟蛤蜊差不多（仍在格子內、不壓到名稱）
+        if (k === 'hardclam') im.setScale(im.scaleX * 1.35, im.scaleY * 1.35);
         c.add(im);
         if (shell) {
           // 貝類：在底上輕輕呼吸（微微縮放）

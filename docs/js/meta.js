@@ -298,7 +298,7 @@
   const imgOnErr = 'this.onerror=null;this.src="assets/plate.webp"';
     const dishIcon = (d, cls = '') => {
       const fry = { fryer: '炸', steamer: '蒸', stew: '燉', cold: '涼' }[d.station];
-      const seasons = D.dishParts(d).seasons.slice(0, 2).map((x, i) => `<img class="s${i ? ' s2' : ''}" src="assets/${x}.webp" alt="" onerror="${imgOnErr}">`).join('');
+      const seasons = ''; /* v7.0.6 owner: recipe book unified, no seasoning icons beside any dish */
       const badge = fry && !/\bfav\b/.test(cls) ? `<i class="fry">${fry}</i>` : '';   // 常客圖鑑（fav）不標料理方式
       if (d.beer || d.drink || !D.vesselOf(d)) {
         return `<div class="dimg ${cls}"><img src="assets/${D.dishImg(d)}.webp" alt="${d.name || ''}" onerror="${imgOnErr}">${seasons}${badge}</div>`;
