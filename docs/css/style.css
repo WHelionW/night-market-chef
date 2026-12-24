@@ -1,6 +1,6 @@
 /* 台式熱炒王 v3 — 木頭招牌 + 紅燈籠風格 + 書法標題 */
 /* 書法字：Yuji Boku 子集（SIL OFL 1.1，見 assets/fonts/OFL.txt、README.txt），現在只給鑊氣印章。首頁招牌、「開店！」、結算等級與結算招牌是十六島預先畫好的圖片 */
-@font-face { font-family: "NMBrush"; src: url(../assets/fonts/nmbrush.woff?v=708) format("woff"); font-display: swap; }
+@font-face { font-family: "NMBrush"; src: url(../assets/fonts/nmbrush.woff?v=710) format("woff"); font-display: swap; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #1a0d08; color: #fff3dc;
   font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif; user-select: none; -webkit-user-select: none; touch-action: none; }
@@ -622,3 +622,6 @@ body[data-theme="neon"] .screen:not(#scr-title), body[data-theme="retro"] .scree
 /* 客人留言：每句一位客人的頭像；沒有表情頭像的客人用裁好的頭肩圖 */
 .cmt { align-items:center; }
 .cmt .cface.crop { object-position:50% 50%; }
+
+/* v7.0.10：常客圖鑑人物依各角色身高係數 NM.CHAR_HT 縮放（行內 transform），腳底對齊 */
+img.thumb.char, .regv img { transform-origin: center bottom; }
