@@ -30,11 +30,19 @@ const res = []; const check = (name, ok, info) => { res.push({ name, ok }); cons
     await gotoReady(p, URL);
     const a = await hint(p);
     check('手機直拿：不顯示提示', a.exists && !a.shown, a);
+    // 畫布大小（CSS px）與觸控換算用的範圍。轉向後 Phaser 會用舊的外框算大小，畫布停在中間一小塊（390 寬只剩 180），要自己再量一次。
+    const fit = () => p.evaluate(() => { const g = NMPlay.game, r = g.canvas.getBoundingClientRect(), b = g.scale.canvasBounds, f = (o) => [o.x, o.y, o.width, o.height].map(Math.round); return { canvas: f(r), touch: f(b) }; });
+    const same = (x, y) => x.every((v, i) => Math.abs(v - y[i]) <= 1);
+    const fit0 = await fit();
+    check('手機直拿：畫布滿版', fit0.canvas[2] === 390 && same(fit0.canvas, fit0.touch), fit0);
     await p.setViewportSize({ width: 844, height: 390 }); await p.waitForTimeout(300);
     const b = await hint(p);
     check('手機橫拿：顯示「請把手機轉成直向」，蓋滿整個畫面且在最上層', b.shown && b.covers && b.onTop && /直向/.test(b.text || ''), b);
     await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(300);
     check('轉回直拿：提示消失', !(await hint(p)).shown);
+    await p.waitForTimeout(500);
+    const fit1 = await fit();
+    check('首頁轉回直拿：畫布恢復原本大小與位置、觸控範圍一致', same(fit1.canvas, fit0.canvas) && same(fit1.touch, fit0.canvas), fit1);
     // 營業中橫拿：先暫停，轉回來後停在暫停選單（由玩家按繼續）
     await p.evaluate(() => { NMGame.startDay(true); });
     await p.waitForFunction(() => { const s = NMPlay.scene(); return s?.sys.isActive() && s.mode === 'day' && s.st && s.st.time > 0 && !s.paused; }, null, { timeout: 60000 });
@@ -45,6 +53,14 @@ const res = []; const check = (name, ok, info) => { res.push({ name, ok }); cons
     await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(400);
     const d = await p.evaluate(() => ({ paused: !!NMPlay.scene().paused, modal: !document.querySelector('#modal').classList.contains('hidden'), text: document.querySelector('#modal').innerText.replace(/\s+/g, ' ').slice(0, 40) }));
     check('轉回直拿：提示消失，停在暫停選單', !(await hint(p)).shown && d.paused && d.modal, d);
+    await p.waitForTimeout(500);
+    const fit2 = await fit();
+    check('營業中轉回直拿（還在暫停）：畫布恢復原本大小與位置、觸控範圍一致', same(fit2.canvas, fit0.canvas) && same(fit2.touch, fit0.canvas), fit2);
+    await p.evaluate(() => [...document.querySelectorAll('#modal button')].find((x) => /繼續營業/.test(x.textContent)).click());
+    await p.waitForTimeout(700);
+    const e2 = await p.evaluate(() => ({ paused: !!NMPlay.scene().paused, t: NMPlay.scene().st.time })); await p.waitForTimeout(600);
+    const e3 = await p.evaluate(() => NMPlay.scene().st.time), fit3 = await fit();
+    check('按「繼續營業」：時間繼續走、畫布仍是滿版', !e2.paused && e3 !== e2.t && same(fit3.canvas, fit0.canvas), { ...e2, t2: e3, ...fit3 });
   } catch (e) { console.log('CRASH', e.stack || e); res.push({ ok: false }); }
   errsAll.push(...errs); await browser.close();
   // 桌機視窗（滑鼠、很矮很寬）與平板橫放（觸控但夠高）：不擋

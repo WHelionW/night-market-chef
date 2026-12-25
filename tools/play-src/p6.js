@@ -252,6 +252,11 @@
         render: { antialias: true, powerPreference: 'high-performance' },
         input: { activePointers: 2 }, banner: false, scene: [Boot, Play],
       });
+      // 手機轉向：Phaser 3.90 收到轉向時先用「舊的」外框算畫布大小、算完才更新外框，之後的定期檢查以為沒變就不再重算，
+      // 轉橫再轉回直向後畫布會停在中間一小塊。這裡在轉向／視窗改變後先量外框再重算（暫停時遊戲迴圈是停的，不能等它）；300ms 那次給較晚才排好版的手機。
+      const refit = () => { const sc = NMPlay.game && NMPlay.game.scale; if (sc && sc.canvas) { sc.getParentBounds(); sc.refresh(); } };
+      const refitSoon = () => { requestAnimationFrame(refit); setTimeout(refit, 300); };
+      window.addEventListener('resize', refitSoon); window.addEventListener('orientationchange', refitSoon);
       // 安全網：畫面要用的遊戲素材還沒載入時，記錄下來並立刻補載（測試會檢查 NMPlay.missing 必須是空的）。
       const tm = NMPlay.game.textures, get = tm.get.bind(tm), known = new Set(ASSETS);
       tm.get = (key) => {
