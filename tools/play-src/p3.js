@@ -14,8 +14,8 @@
         bg.fillStyle(0x8e1414, 1); bg.fillRoundedRect(-w / 2, -h / 2, w, h, 10);
         bg.fillStyle(0xb51c1c, 1); bg.fillRoundedRect(-w / 2 + 2, -h / 2 + 2, w - 4, h / 2 - 2, { tl: 8, tr: 8, bl: 0, br: 0 });
         bg.lineStyle(1.5, 0xd6a648, 1); bg.strokeRoundedRect(-w / 2 + 3, -h / 2 + 3, w - 6, h - 6, 7);
-        const t = T(this, 0, 0, label, label.length > 1 && label !== 'II' ? 16 : 18, '#ffe7a8', { stroke: '#4a0d0d', strokeThickness: 3 }).setOrigin(0.5);
-        c.add([bg, t]); c.setSize(Math.max(84, w + 30), 76).setInteractive(); c.role = { type: 'btn', fn }; c.label = t;
+        const t = T(this, 0, 0, label, 22, '#ffe7a8', { stroke: '#4a0d0d', strokeThickness: 3 }).setOrigin(0.5);   // 2026-12-24：原本 16／18，手機上不到 10 CSS px
+        c.add([bg, t]); c.setSize(Math.max(84, w + 30), 76).setInteractive(); c.role = { type: 'btn', fn }; c.label = t; c.bw = w;   // bw＝看得到的牌子寬度（點擊範圍比較大）
         return c;
       };
       this.btnMute = mk(W - 92, '音', () => { Sfx.setOn(!Sfx.on); this.btnMute.label.setColor(Sfx.on ? '#ffd166' : '#777'); this.cb.onMute && this.cb.onMute(Sfx.on); });
@@ -24,6 +24,7 @@
         T(this, 18, L.hud / 2 - 2, this.mode === 'lesson' ? '教學' : '練習', 34, '#ffd166').setOrigin(0, 0.5).setDepth(201);
         this.hudDish = T(this, 110, L.hud / 2 - 2, '', 22, '#fff3d6').setOrigin(0, 0.5).setDepth(201);
         this.btnExit = mk(W - 42, '離開', () => this.cb.onExit && this.cb.onExit(), 64);
+        this.btnMute.x = this.btnExit.x - (this.btnExit.bw + this.btnMute.bw) / 2 - 8;   // 「離開」比較寬，原本和「音」相疊 5px：靠著它左邊留 8
         if (this.mode === 'practice') this.btnMenu = mk(W - 170, '換菜', () => this.cb.onPracticeMenu && this.cb.onPracticeMenu(), 64);
         this.lessonCard = this.add.container(W / 2, L.hud + 120).setDepth(204).setVisible(false);
         this.lessonBg = this.add.graphics(); this.lessonTxt = T(this, 0, 0, '', 24, '#3a1606', { stroke: '#fff7e0', strokeThickness: 2, align: 'center', wordWrap: { width: W - 120 } }).setOrigin(0.5);
@@ -32,14 +33,17 @@
         this.coinTarget = { x: 200, y: 30 };
         return;
       }
-      this.hudDay = T(this, 14, 20, `第${this.cfg.day}天`, 24, '#ffd166').setDepth(201);
-      this.hudLoc = T(this, 14, 48, this.cfg.loc.name, 16, '#fff3d6').setDepth(201);
+      // 2026-12-24：HUD 的小字放大到 22（390 寬的手機上約 12 CSS px；原本店名 16、評價 14 只有 8.7／7.6 CSS px）。
+      // 左欄兩行往上收、右欄金額往上移 5，讓出位置給變高的評價列；全部仍在 HUD 列內。
+      this.hudDay = T(this, 14, 4, `第${this.cfg.day}天`, 24, '#ffd166').setDepth(201);
+      this.hudLoc = T(this, 14, 37, this.cfg.loc.name, 22, '#fff3d6').setDepth(201);
       this.hudTime = T(this, 238, L.hud / 2 - 3, '3:00', 40, '#ffffff').setOrigin(0.5).setDepth(201);
-      this.add.image(352, 30, 'coin').setDisplaySize(34, 34).setDepth(201);
-      this.coinTarget = { x: 352, y: 30 };
-      this.hudMoney = T(this, 374, 30, '$0', 30, '#ffd166').setOrigin(0, 0.5).setDepth(201);
+      this.add.image(352, 25, 'coin').setDisplaySize(34, 34).setDepth(201);
+      this.coinTarget = { x: 352, y: 25 };
+      this.hudMoney = T(this, 374, 25, '$0', 30, '#ffd166').setOrigin(0, 0.5).setDepth(201);
       this.goal = this.add.graphics().setDepth(201);
-      this.hudGoal = T(this, 470, 61, '', 14, '#fff3d6').setOrigin(0.5).setDepth(202);
+      this.goalL = { x: 322, y: 44, w: 270, h: 28, starX: 512, starR: 10, starGap: 26 };   // 評價列的位置只寫在這裡：底框、字、星星都照這組數字畫
+      this.hudGoal = T(this, 0, 0, '', 22, '#fff3d6').setOrigin(0.5).setDepth(202);
       this.btnPause = mk(W - 34, 'II', () => this.cb.onPause && this.cb.onPause());
       // v6：營業中不再有「看廣告救援」按鈕
       this.comboTxt = T(this, W / 2, L.hud + 90, '', 34, '#ffd166').setOrigin(0.5).setDepth(205).setAlpha(0);
@@ -50,9 +54,10 @@
       const st = this.st, g = this.goal;
       const r = st.ordered ? D.rate(st, this.cfg.locIdx || 0) : null;
       const n = r ? r.grade.stars : 0;
-      g.clear(); g.fillStyle(0x000000, 0.45); g.fillRoundedRect(322, 50, 270, 22, 11);
-      for (let i = 0; i < 3; i++) { g.fillStyle(i < n ? 0xffd166 : 0x6b5a4a, 1); this.star(g, 512 + i * 26, 61, 10); }
-      this.hudGoal.setText(r ? `評價 ${r.grade.g}　${r.score}分` : '評價 —').setPosition(400, 61);
+      const G = this.goalL, cy = G.y + G.h / 2;
+      g.clear(); g.fillStyle(0x000000, 0.45); g.fillRoundedRect(G.x, G.y, G.w, G.h, G.h / 2);
+      for (let i = 0; i < 3; i++) { g.fillStyle(i < n ? 0xffd166 : 0x6b5a4a, 1); this.star(g, G.starX + i * G.starGap, cy, G.starR); }
+      this.hudGoal.setText(r ? `評價 ${r.grade.g}　${r.score}分` : '評價 —').setPosition((G.x + G.starX - G.starR) / 2, cy);   // 字置中在底框左緣到第一顆星之間
     }
     star(g, x, y, r) {
       const pts = [];
