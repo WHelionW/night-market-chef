@@ -57,6 +57,14 @@
 - 正式版 https://whelionw.github.io/night-market-chef/ 仍是 v6.3.4（main 0f5cc04），docs/beta 沒動，PR #31 未合併。
 - 移除方式：`gh repo delete WHelionW/night-market-chef-v7-preview`（或在該 repo 設定關閉 Pages）。試玩存檔留在瀏覽器的 `nmchef_v7preview__*` 鍵，不影響正式版。
 
+## 1d. 2026-12-25 健檢後的四個小修（分支 claude/keen-thompson-p4ve83 → release/v7.0-rc，v7.0.11／?v=711）
+擁有者 12/24 同意（健檢報告的「發版前順手修」）；二廚的位置依當天指示「直接把二廚放在鍋內」。
+- 二廚：人物、正在炒的菜、名牌、進度條都在他那口鍋內，圖層在火力列之下，不再蓋到上一排的火力鈕（`tests/cook2_layout.js`）。
+- 鎖直向：Android `screenOrientation="portrait"`＋`appCategory="game"`；iPhone 只留直向（iPad 四個方向沒動）；手機瀏覽器橫拿時顯示「請把手機轉成直向」，營業中自動暫停（`tests/orientation.js`）。實機未測。
+- 正式頻道網頁的獎勵對話框不再出現「測試模式／模擬」字樣；獎勵內容與金額沒動（`tests/web_reward_copy.js`）。**網頁正式版要不要照常發這些獎勵，留給擁有者決定。**
+- 小字：HUD 列（店名、評價、按鈕）、排隊人數、桌邊人數、二廚名牌放大到 22（390 寬的手機約 12 CSS px）。矮螢幕（390×664）排隊人數原本被 HUD 列蓋住，改放在候位區下方的櫃檯立面；練習模式「音」「離開」兩個按鈕原本相疊 5px，已分開（`tests/hud_text_size.js`）。
+- 還沒處理：料理台其餘文字在 390 寬仍小於 11 CSS px（食材名 8.1、料理台分頁 10.3、鍋上的「大火」6…），要整體調整版面才放得大；矮螢幕有常客來訪時，桌號圓牌上緣會被 HUD 列蓋到。
+
 ## 2. 擁有者待決事項維持現況（未決定前不改）
 退款不追回已發金幣；保留舊版購買紀錄；網頁版模擬購買維持現狀；金幣包關閉；不套用任何未核准的經濟調整；不改廣告上限、真實價格與付費權益。
 

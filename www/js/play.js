@@ -1262,8 +1262,8 @@
         bg.fillStyle(0x8e1414, 1); bg.fillRoundedRect(-w / 2, -h / 2, w, h, 10);
         bg.fillStyle(0xb51c1c, 1); bg.fillRoundedRect(-w / 2 + 2, -h / 2 + 2, w - 4, h / 2 - 2, { tl: 8, tr: 8, bl: 0, br: 0 });
         bg.lineStyle(1.5, 0xd6a648, 1); bg.strokeRoundedRect(-w / 2 + 3, -h / 2 + 3, w - 6, h - 6, 7);
-        const t = T(this, 0, 0, label, label.length > 1 && label !== 'II' ? 16 : 18, '#ffe7a8', { stroke: '#4a0d0d', strokeThickness: 3 }).setOrigin(0.5);
-        c.add([bg, t]); c.setSize(Math.max(84, w + 30), 76).setInteractive(); c.role = { type: 'btn', fn }; c.label = t;
+        const t = T(this, 0, 0, label, 22, '#ffe7a8', { stroke: '#4a0d0d', strokeThickness: 3 }).setOrigin(0.5);   // 2026-12-24：原本 16／18，手機上不到 10 CSS px
+        c.add([bg, t]); c.setSize(Math.max(84, w + 30), 76).setInteractive(); c.role = { type: 'btn', fn }; c.label = t; c.bw = w;   // bw＝看得到的牌子寬度（點擊範圍比較大）
         return c;
       };
       this.btnMute = mk(W - 92, '音', () => { Sfx.setOn(!Sfx.on); this.btnMute.label.setColor(Sfx.on ? '#ffd166' : '#777'); this.cb.onMute && this.cb.onMute(Sfx.on); });
@@ -1272,6 +1272,7 @@
         T(this, 18, L.hud / 2 - 2, this.mode === 'lesson' ? '教學' : '練習', 34, '#ffd166').setOrigin(0, 0.5).setDepth(201);
         this.hudDish = T(this, 110, L.hud / 2 - 2, '', 22, '#fff3d6').setOrigin(0, 0.5).setDepth(201);
         this.btnExit = mk(W - 42, '離開', () => this.cb.onExit && this.cb.onExit(), 64);
+        this.btnMute.x = this.btnExit.x - (this.btnExit.bw + this.btnMute.bw) / 2 - 8;   // 「離開」比較寬，原本和「音」相疊 5px：靠著它左邊留 8
         if (this.mode === 'practice') this.btnMenu = mk(W - 170, '換菜', () => this.cb.onPracticeMenu && this.cb.onPracticeMenu(), 64);
         this.lessonCard = this.add.container(W / 2, L.hud + 120).setDepth(204).setVisible(false);
         this.lessonBg = this.add.graphics(); this.lessonTxt = T(this, 0, 0, '', 24, '#3a1606', { stroke: '#fff7e0', strokeThickness: 2, align: 'center', wordWrap: { width: W - 120 } }).setOrigin(0.5);
@@ -1280,14 +1281,17 @@
         this.coinTarget = { x: 200, y: 30 };
         return;
       }
-      this.hudDay = T(this, 14, 20, `第${this.cfg.day}天`, 24, '#ffd166').setDepth(201);
-      this.hudLoc = T(this, 14, 48, this.cfg.loc.name, 16, '#fff3d6').setDepth(201);
+      // 2026-12-24：HUD 的小字放大到 22（390 寬的手機上約 12 CSS px；原本店名 16、評價 14 只有 8.7／7.6 CSS px）。
+      // 左欄兩行往上收、右欄金額往上移 5，讓出位置給變高的評價列；全部仍在 HUD 列內。
+      this.hudDay = T(this, 14, 4, `第${this.cfg.day}天`, 24, '#ffd166').setDepth(201);
+      this.hudLoc = T(this, 14, 37, this.cfg.loc.name, 22, '#fff3d6').setDepth(201);
       this.hudTime = T(this, 238, L.hud / 2 - 3, '3:00', 40, '#ffffff').setOrigin(0.5).setDepth(201);
-      this.add.image(352, 30, 'coin').setDisplaySize(34, 34).setDepth(201);
-      this.coinTarget = { x: 352, y: 30 };
-      this.hudMoney = T(this, 374, 30, '$0', 30, '#ffd166').setOrigin(0, 0.5).setDepth(201);
+      this.add.image(352, 25, 'coin').setDisplaySize(34, 34).setDepth(201);
+      this.coinTarget = { x: 352, y: 25 };
+      this.hudMoney = T(this, 374, 25, '$0', 30, '#ffd166').setOrigin(0, 0.5).setDepth(201);
       this.goal = this.add.graphics().setDepth(201);
-      this.hudGoal = T(this, 470, 61, '', 14, '#fff3d6').setOrigin(0.5).setDepth(202);
+      this.goalL = { x: 322, y: 44, w: 270, h: 28, starX: 512, starR: 10, starGap: 26 };   // 評價列的位置只寫在這裡：底框、字、星星都照這組數字畫
+      this.hudGoal = T(this, 0, 0, '', 22, '#fff3d6').setOrigin(0.5).setDepth(202);
       this.btnPause = mk(W - 34, 'II', () => this.cb.onPause && this.cb.onPause());
       // v6：營業中不再有「看廣告救援」按鈕
       this.comboTxt = T(this, W / 2, L.hud + 90, '', 34, '#ffd166').setOrigin(0.5).setDepth(205).setAlpha(0);
@@ -1298,9 +1302,10 @@
       const st = this.st, g = this.goal;
       const r = st.ordered ? D.rate(st, this.cfg.locIdx || 0) : null;
       const n = r ? r.grade.stars : 0;
-      g.clear(); g.fillStyle(0x000000, 0.45); g.fillRoundedRect(322, 50, 270, 22, 11);
-      for (let i = 0; i < 3; i++) { g.fillStyle(i < n ? 0xffd166 : 0x6b5a4a, 1); this.star(g, 512 + i * 26, 61, 10); }
-      this.hudGoal.setText(r ? `評價 ${r.grade.g}　${r.score}分` : '評價 —').setPosition(400, 61);
+      const G = this.goalL, cy = G.y + G.h / 2;
+      g.clear(); g.fillStyle(0x000000, 0.45); g.fillRoundedRect(G.x, G.y, G.w, G.h, G.h / 2);
+      for (let i = 0; i < 3; i++) { g.fillStyle(i < n ? 0xffd166 : 0x6b5a4a, 1); this.star(g, G.starX + i * G.starGap, cy, G.starR); }
+      this.hudGoal.setText(r ? `評價 ${r.grade.g}　${r.score}分` : '評價 —').setPosition((G.x + G.starX - G.starR) / 2, cy);   // 字置中在底框左緣到第一顆星之間
     }
     star(g, x, y, r) {
       const pts = [];
@@ -2652,7 +2657,7 @@
     }
     layoutQueue() {
       const L = this.L;
-      if (!this.qBadge) { this.qBadge = T(this, L.queueX, L.hud + 20, '', 18, '#ffd166').setOrigin(0.5).setDepth(37); }
+      if (!this.qBadge) { this.qBadge = T(this, L.queueX, L.hud + 20, '', 22, '#ffd166').setOrigin(0.5).setDepth(37); }   // 2026-12-24：18 → 22
       this.queue.forEach((p, qi) => {
         p.qx = L.queueX; p.qy = L.floorY + 12;
         p.members.forEach((m, mi) => {
@@ -2665,7 +2670,10 @@
       const others = this.queue.length - 1;
       const p0 = this.queue[0];
       this.qBadge.setText(p0 ? `${p0.size > 1 ? p0.size + '位' : ''}${others > 0 ? (p0.size > 1 ? '・' : '') + '+' + others + '組' : ''}` : '');
-      this.qBadge.setPosition(L.queueX, L.floorY - this.standH() - 30);
+      // 平常放在排頭客人頭上（耐心圈上方）。矮螢幕（例如 390×664）頭頂緊貼 HUD 列，字會被 HUD 蓋住：改放在候位區正下方的櫃檯立面上（有刷卡機就靠它左邊）。
+      const qb = this.qBadge, above = L.floorY - this.standH() - 40;   // 耐心圈（半徑 14、線寬 7）圓心在頭頂上方 6，字放大後往上讓開
+      if (above - qb.height / 2 >= L.hud + 2) qb.setPosition(L.queueX, above).setDepth(37);
+      else qb.setPosition(Math.min(L.queueX, (this.cfg.cardpay ? W - 67 : W - 4) - qb.width / 2), L.stallBot - (L.counterH - 12) / 2).setDepth(25);
     }
     // 走路：左右移動＋上下彈跳＋身體微晃（不滑、不飄、不淡出）
     walk(spr, x, y, dur, done) {
@@ -2713,7 +2721,7 @@
       this.parties.push(p);
       if (p.size >= 6) this.st.group6++;
       // 人數多於畫面上坐得下的：桌邊顯示「4位」
-      if (p.size > p.members.length) p.sizeTag = T(this, t.x, this.L.tableY + 26, `${p.size}位`, 18, '#ffffff', { backgroundColor: '#3a1606', padding: { x: 6, y: 2 }, strokeThickness: 0 }).setOrigin(0.5).setDepth(26);
+      if (p.size > p.members.length) p.sizeTag = T(this, t.x, this.L.tableY + 26, `${p.size}位`, 22, '#ffffff', { backgroundColor: '#3a1606', padding: { x: 6, y: 2 }, strokeThickness: 0 }).setOrigin(0.5).setDepth(26);
       if (p.story) this.banner(this.cfg.invite.name + ' · 常客來訪', '#ffd166');
       if (p.reg) {
         p.regTag = T(this, t.x, this.headY(p) - 6, `常客 ${p.reg.name}${p.reg.withFriends ? '＋朋友' : ''}${p.chal ? '\n挑戰 ' + p.chal.label : ''}`, 17, '#3a1606', { backgroundColor: p.chal ? '#ffb347' : '#ffd166', padding: { x: 6, y: 2 }, strokeThickness: 0, align: 'center' }).setOrigin(0.5, 1).setDepth(31);
@@ -3559,16 +3567,28 @@
       if (cfg.lantern) { const g = this.add.rectangle(W / 2, L.hud + 60, W, 90, 0xff6a3d, 0.08 * cfg.lantern).setDepth(2).setBlendMode('ADD'); this.tweens.add({ targets: g, alpha: { from: 0.6, to: 1 }, duration: 1400, yoyo: true, repeat: -1 }); }
       if (cfg.cardpay) fitTo(this.add.image(W - 34, L.stallBot - 3, 'cardpay').setOrigin(0.5, 1), 54, L.counterH - 4).setDepth(24);
       if (cfg.waiter) { this.U.waiter = this.fitChar(this.add.image(-60, L.floorY + 12, 'h_waiter'), 'h_waiter').setDepth(33); }
-      // 二廚：接手最後一口炒鍋
+      // 二廚：接手最後一口炒鍋。擁有者 12/24：人物直接放在這口鍋內（原本站在鍋旁、名牌在鍋子上方，鍋子上下排時會蓋住上一排玩家的火力鈕）。
+      // 鍋內左半邊是人物，右半邊由上到下是正在炒的菜、「二廚」名牌、進度條；全部限制在這口鍋的翻鍋區內、且不超過上一排火力列的下緣，
+      // 圖層也放在火力列之下（就算版面再擠，火力鈕還是在最上面）。
       if (cfg.cook2 && this.woks.length >= 2) {
         const w = this.woks[this.woks.length - 1]; w.npc = true;
         const allow = D.COOK2_DISHES[Math.min(cfg.cook2, D.COOK2_DISHES.length) - 1].filter((k) => cfg.menu.includes(k));
-        const im = this.fitChar(this.add.image(w.x + 70, w.y + 40, 'h_cook2'), 'h_cook2').setDepth(48); im.setScale(im.scaleX * 0.72);
-        const lb = T(this, w.x, w.y - 110, '二廚', 18, '#ffffff', { backgroundColor: '#3a1606', padding: { x: 6, y: 2 }, strokeThickness: 0 }).setOrigin(0.5).setDepth(72);
-        const food = this.add.image(w.x, w.y - 6, 'plate').setDepth(47).setVisible(false);
-        const bar = this.add.rectangle(w.x - 50, w.y - 86, 0, 8, 0x4ade80).setOrigin(0, 0.5).setDepth(72);
-        [im, lb, food, bar].forEach((o) => this.addToView('wok', o));
-        this.U.cook = { kind: 'cook', w, allow, im, food, bar, key: null, t: 0, T: 0 };
+        const HS = D.HEAT_STRIP, z = w.zone, half = z.width / 2, zb = z.y + z.height / 2 - 2;
+        const zt = Math.max(z.y - z.height / 2, ...this.woks.filter((q) => !q.npc && q.knob.y < w.y).map((q) => q.knob.y + HS.h / 2 + 8)) + 2;
+        const lx = z.x - half / 2, rx = z.x + half / 2;
+        const im = this.fitChar(this.add.image(lx, zb, 'h_cook2'), 'h_cook2').setDepth(44);
+        const bx = this.opaqueBox('h_cook2'), sc = Math.min(im.scaleX * 0.72, (zb - zt) / bx.h, (half - 6) / bx.w);   // 只縮小到放得進鍋內，不放大
+        im.setScale(sc); im.x = lx + (bx.tw / 2 - (bx.x0 + bx.x1 + 1) / 2) * sc; im.y = zb + (bx.th - 1 - bx.y1) * sc;   // 以不透明部分對齊：腳踩鍋底、左半邊置中
+        const lb = T(this, rx, 0, '二廚', 22, '#ffffff', { backgroundColor: '#3a1606', padding: { x: 6, y: 2 }, strokeThickness: 0 }).setOrigin(0.5).setDepth(46);
+        // 進度條、菜的大小由 stepWorker 以「滿格 100、菜寬 90」計算；這裡只在外層依鍋子大小等比縮放，stepWorker 不用改
+        const barW = Math.round(Math.min(100, half - 10));
+        const bar = this.add.rectangle(rx - barW / 2, zb - 5, 0, 8, 0x4ade80).setOrigin(0, 0.5).setDepth(46).setScale(barW / 100, 1);
+        lb.y = zb - 12 - lb.height / 2;
+        const ft = lb.y - lb.height / 2 - 4, foodW = Math.max(8, Math.floor(Math.min(90, half - 10, ft - zt)));
+        const fc = this.add.container(rx, (zt + ft) / 2).setDepth(45).setScale(foodW / 90);
+        const food = this.add.image(0, 0, 'plate').setVisible(false); fc.add(food);
+        [im, lb, fc, bar].forEach((o) => this.addToView('wok', o));
+        this.U.cook = { kind: 'cook', w, allow, im, lb, food, bar, key: null, t: 0, T: 0 };
       }
       // 自動料理機：放在出菜檯左邊
       if (cfg.automachine) {
@@ -3579,6 +3599,19 @@
         const lb = T(this, x, y - 50, '自動料理機', 13, '#ffffff', { backgroundColor: '#1e3a5f', padding: { x: 4, y: 1 }, strokeThickness: 0 }).setOrigin(0.5).setDepth(42);
         this.U.mach = { kind: 'mach', allow, im, bar, lb, key: null, t: 0, T: 0, x, y };
       }
+    },
+    // 圖片不透明部分的外框（圖片座標）。量不到就當整張圖。
+    opaqueBox(key) {
+      const cache = (this._opq = this._opq || {}); if (cache[key]) return cache[key];
+      const img = this.textures.exists(key) && this.textures.get(key).getSourceImage(), tw = (img && img.width) || 1, th = (img && img.height) || 1;
+      let x0 = tw, y0 = th, x1 = -1, y1 = -1;
+      try {
+        const c = document.createElement('canvas'); c.width = tw; c.height = th;
+        const g = c.getContext('2d'); g.drawImage(img, 0, 0); const d = g.getImageData(0, 0, tw, th).data;
+        for (let y = 0; y < th; y++) for (let x = 0; x < tw; x++) if (d[(y * tw + x) * 4 + 3] >= 16) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      } catch (e) { x1 = -1; }
+      if (x1 < x0 || y1 < y0) { x0 = 0; y0 = 0; x1 = tw - 1; y1 = th - 1; }
+      return (cache[key] = { x0, y0, x1, y1, w: x1 - x0 + 1, h: y1 - y0 + 1, tw, th });
     },
     // 還沒上、也還沒人在做的菜
     pendingDish(allow) {

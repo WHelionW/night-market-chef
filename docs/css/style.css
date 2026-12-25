@@ -1,6 +1,6 @@
 /* 台式熱炒王 v3 — 木頭招牌 + 紅燈籠風格 + 書法標題 */
 /* 書法字：Yuji Boku 子集（SIL OFL 1.1，見 assets/fonts/OFL.txt、README.txt），現在只給鑊氣印章。首頁招牌、「開店！」、結算等級與結算招牌是十六島預先畫好的圖片 */
-@font-face { font-family: "NMBrush"; src: url(../assets/fonts/nmbrush.woff?v=704) format("woff"); font-display: swap; }
+@font-face { font-family: "NMBrush"; src: url(../assets/fonts/nmbrush.woff?v=711) format("woff"); font-display: swap; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #1a0d08; color: #fff3dc;
   font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif; user-select: none; -webkit-user-select: none; touch-action: none; }
@@ -537,6 +537,20 @@ body[data-theme="neon"] .screen:not(#scr-title), body[data-theme="retro"] .scree
 #resource-error button { margin-top: 8px; width: 100%; }
 #retry-game[hidden] { display: none; }
 #btn-start:has(+ #retry-game:not([hidden])) { display: none; }
+
+/* 橫拿手機的提示（2026-12-24）：這是直向遊戲，橫拿時畫布會縮得很小。只在「觸控＋橫向＋高度很矮」（手機橫拿）時出現，桌機視窗與平板不擋。
+   條件要和 meta.js 的 landscapeMq 一致（那邊負責營業中先暫停）。 */
+#rotate-hint { display: none; }
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  #rotate-hint { display: flex; position: fixed; inset: 0; z-index: 200; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+    background: #1a0d08; color: #fff3dc; text-align: center; padding: 16px; }
+  #rotate-hint .rh-phone { width: 44px; height: 74px; border: 4px solid #ffd166; border-radius: 10px; position: relative; animation: rh-turn 2.4s ease-in-out infinite; }
+  #rotate-hint .rh-phone::after { content: ""; position: absolute; left: 50%; bottom: 5px; width: 14px; height: 3px; margin-left: -7px; border-radius: 2px; background: #ffd166; }
+  #rotate-hint b { font-size: 22px; letter-spacing: 2px; color: #ffd166; }
+  #rotate-hint span { font-size: 15px; opacity: .85; }
+}
+@keyframes rh-turn { 0%, 20% { transform: rotate(-90deg); } 60%, 100% { transform: rotate(0deg); } }
+@media (prefers-reduced-motion: reduce) { #rotate-hint .rh-phone { animation: none; } }
 
 #plan-menu { min-height: 38px; margin-bottom: 6px; }
 #difficulty { font: inherit; color: var(--ink); padding: 8px; background: #fff6dc; border: 1px solid #935125; border-radius: 8px; }

@@ -27,16 +27,28 @@
       if (cfg.lantern) { const g = this.add.rectangle(W / 2, L.hud + 60, W, 90, 0xff6a3d, 0.08 * cfg.lantern).setDepth(2).setBlendMode('ADD'); this.tweens.add({ targets: g, alpha: { from: 0.6, to: 1 }, duration: 1400, yoyo: true, repeat: -1 }); }
       if (cfg.cardpay) fitTo(this.add.image(W - 34, L.stallBot - 3, 'cardpay').setOrigin(0.5, 1), 54, L.counterH - 4).setDepth(24);
       if (cfg.waiter) { this.U.waiter = this.fitChar(this.add.image(-60, L.floorY + 12, 'h_waiter'), 'h_waiter').setDepth(33); }
-      // 二廚：接手最後一口炒鍋
+      // 二廚：接手最後一口炒鍋。擁有者 12/24：人物直接放在這口鍋內（原本站在鍋旁、名牌在鍋子上方，鍋子上下排時會蓋住上一排玩家的火力鈕）。
+      // 鍋內左半邊是人物，右半邊由上到下是正在炒的菜、「二廚」名牌、進度條；全部限制在這口鍋的翻鍋區內、且不超過上一排火力列的下緣，
+      // 圖層也放在火力列之下（就算版面再擠，火力鈕還是在最上面）。
       if (cfg.cook2 && this.woks.length >= 2) {
         const w = this.woks[this.woks.length - 1]; w.npc = true;
         const allow = D.COOK2_DISHES[Math.min(cfg.cook2, D.COOK2_DISHES.length) - 1].filter((k) => cfg.menu.includes(k));
-        const im = this.fitChar(this.add.image(w.x + 70, w.y + 40, 'h_cook2'), 'h_cook2').setDepth(48); im.setScale(im.scaleX * 0.72);
-        const lb = T(this, w.x, w.y - 110, '二廚', 18, '#ffffff', { backgroundColor: '#3a1606', padding: { x: 6, y: 2 }, strokeThickness: 0 }).setOrigin(0.5).setDepth(72);
-        const food = this.add.image(w.x, w.y - 6, 'plate').setDepth(47).setVisible(false);
-        const bar = this.add.rectangle(w.x - 50, w.y - 86, 0, 8, 0x4ade80).setOrigin(0, 0.5).setDepth(72);
-        [im, lb, food, bar].forEach((o) => this.addToView('wok', o));
-        this.U.cook = { kind: 'cook', w, allow, im, food, bar, key: null, t: 0, T: 0 };
+        const HS = D.HEAT_STRIP, z = w.zone, half = z.width / 2, zb = z.y + z.height / 2 - 2;
+        const zt = Math.max(z.y - z.height / 2, ...this.woks.filter((q) => !q.npc && q.knob.y < w.y).map((q) => q.knob.y + HS.h / 2 + 8)) + 2;
+        const lx = z.x - half / 2, rx = z.x + half / 2;
+        const im = this.fitChar(this.add.image(lx, zb, 'h_cook2'), 'h_cook2').setDepth(44);
+        const bx = this.opaqueBox('h_cook2'), sc = Math.min(im.scaleX * 0.72, (zb - zt) / bx.h, (half - 6) / bx.w);   // 只縮小到放得進鍋內，不放大
+        im.setScale(sc); im.x = lx + (bx.tw / 2 - (bx.x0 + bx.x1 + 1) / 2) * sc; im.y = zb + (bx.th - 1 - bx.y1) * sc;   // 以不透明部分對齊：腳踩鍋底、左半邊置中
+        const lb = T(this, rx, 0, '二廚', 22, '#ffffff', { backgroundColor: '#3a1606', padding: { x: 6, y: 2 }, strokeThickness: 0 }).setOrigin(0.5).setDepth(46);
+        // 進度條、菜的大小由 stepWorker 以「滿格 100、菜寬 90」計算；這裡只在外層依鍋子大小等比縮放，stepWorker 不用改
+        const barW = Math.round(Math.min(100, half - 10));
+        const bar = this.add.rectangle(rx - barW / 2, zb - 5, 0, 8, 0x4ade80).setOrigin(0, 0.5).setDepth(46).setScale(barW / 100, 1);
+        lb.y = zb - 12 - lb.height / 2;
+        const ft = lb.y - lb.height / 2 - 4, foodW = Math.max(8, Math.floor(Math.min(90, half - 10, ft - zt)));
+        const fc = this.add.container(rx, (zt + ft) / 2).setDepth(45).setScale(foodW / 90);
+        const food = this.add.image(0, 0, 'plate').setVisible(false); fc.add(food);
+        [im, lb, fc, bar].forEach((o) => this.addToView('wok', o));
+        this.U.cook = { kind: 'cook', w, allow, im, lb, food, bar, key: null, t: 0, T: 0 };
       }
       // 自動料理機：放在出菜檯左邊
       if (cfg.automachine) {
@@ -47,6 +59,19 @@
         const lb = T(this, x, y - 50, '自動料理機', 13, '#ffffff', { backgroundColor: '#1e3a5f', padding: { x: 4, y: 1 }, strokeThickness: 0 }).setOrigin(0.5).setDepth(42);
         this.U.mach = { kind: 'mach', allow, im, bar, lb, key: null, t: 0, T: 0, x, y };
       }
+    },
+    // 圖片不透明部分的外框（圖片座標）。量不到就當整張圖。
+    opaqueBox(key) {
+      const cache = (this._opq = this._opq || {}); if (cache[key]) return cache[key];
+      const img = this.textures.exists(key) && this.textures.get(key).getSourceImage(), tw = (img && img.width) || 1, th = (img && img.height) || 1;
+      let x0 = tw, y0 = th, x1 = -1, y1 = -1;
+      try {
+        const c = document.createElement('canvas'); c.width = tw; c.height = th;
+        const g = c.getContext('2d'); g.drawImage(img, 0, 0); const d = g.getImageData(0, 0, tw, th).data;
+        for (let y = 0; y < th; y++) for (let x = 0; x < tw; x++) if (d[(y * tw + x) * 4 + 3] >= 16) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      } catch (e) { x1 = -1; }
+      if (x1 < x0 || y1 < y0) { x0 = 0; y0 = 0; x1 = tw - 1; y1 = th - 1; }
+      return (cache[key] = { x0, y0, x1, y1, w: x1 - x0 + 1, h: y1 - y0 + 1, tw, th });
     },
     // 還沒上、也還沒人在做的菜
     pendingDish(allow) {

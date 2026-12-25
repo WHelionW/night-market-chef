@@ -1460,6 +1460,10 @@
     }
   }
   document.addEventListener('visibilitychange', () => { const sc = window.NMPlay && NMPlay.scene && NMPlay.scene(); if (document.hidden && document.body.classList.contains('playing') && sc && sc.st && !sc.st.over && !sc.paused && sc.mode === 'day') pauseMenu(); });
+  // 橫拿手機：畫面會蓋上「請把手機轉成直向」（style.css 的 #rotate-hint，條件要一致）。營業中就先暫停，轉回直向後停在暫停選單，由玩家按繼續。
+  const landscapeMq = window.matchMedia ? window.matchMedia('(orientation: landscape) and (max-height: 500px) and (pointer: coarse)') : null;
+  const onLandscape = () => { const sc = window.NMPlay && NMPlay.scene && NMPlay.scene(); if (landscapeMq.matches && document.body.classList.contains('playing') && sc && sc.st && !sc.st.over && !sc.paused && sc.mode === 'day') pauseMenu(); };
+  if (landscapeMq) { if (landscapeMq.addEventListener) landscapeMq.addEventListener('change', onLandscape); else if (landscapeMq.addListener) landscapeMq.addListener(onLandscape); }
 
   // ---------- 啟動 ----------
   function bootPlay() {

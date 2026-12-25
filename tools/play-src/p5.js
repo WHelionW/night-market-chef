@@ -339,7 +339,7 @@
     }
     layoutQueue() {
       const L = this.L;
-      if (!this.qBadge) { this.qBadge = T(this, L.queueX, L.hud + 20, '', 18, '#ffd166').setOrigin(0.5).setDepth(37); }
+      if (!this.qBadge) { this.qBadge = T(this, L.queueX, L.hud + 20, '', 22, '#ffd166').setOrigin(0.5).setDepth(37); }   // 2026-12-24：18 → 22
       this.queue.forEach((p, qi) => {
         p.qx = L.queueX; p.qy = L.floorY + 12;
         p.members.forEach((m, mi) => {
@@ -352,7 +352,10 @@
       const others = this.queue.length - 1;
       const p0 = this.queue[0];
       this.qBadge.setText(p0 ? `${p0.size > 1 ? p0.size + '位' : ''}${others > 0 ? (p0.size > 1 ? '・' : '') + '+' + others + '組' : ''}` : '');
-      this.qBadge.setPosition(L.queueX, L.floorY - this.standH() - 30);
+      // 平常放在排頭客人頭上（耐心圈上方）。矮螢幕（例如 390×664）頭頂緊貼 HUD 列，字會被 HUD 蓋住：改放在候位區正下方的櫃檯立面上（有刷卡機就靠它左邊）。
+      const qb = this.qBadge, above = L.floorY - this.standH() - 40;   // 耐心圈（半徑 14、線寬 7）圓心在頭頂上方 6，字放大後往上讓開
+      if (above - qb.height / 2 >= L.hud + 2) qb.setPosition(L.queueX, above).setDepth(37);
+      else qb.setPosition(Math.min(L.queueX, (this.cfg.cardpay ? W - 67 : W - 4) - qb.width / 2), L.stallBot - (L.counterH - 12) / 2).setDepth(25);
     }
     // 走路：左右移動＋上下彈跳＋身體微晃（不滑、不飄、不淡出）
     walk(spr, x, y, dur, done) {
@@ -400,7 +403,7 @@
       this.parties.push(p);
       if (p.size >= 6) this.st.group6++;
       // 人數多於畫面上坐得下的：桌邊顯示「4位」
-      if (p.size > p.members.length) p.sizeTag = T(this, t.x, this.L.tableY + 26, `${p.size}位`, 18, '#ffffff', { backgroundColor: '#3a1606', padding: { x: 6, y: 2 }, strokeThickness: 0 }).setOrigin(0.5).setDepth(26);
+      if (p.size > p.members.length) p.sizeTag = T(this, t.x, this.L.tableY + 26, `${p.size}位`, 22, '#ffffff', { backgroundColor: '#3a1606', padding: { x: 6, y: 2 }, strokeThickness: 0 }).setOrigin(0.5).setDepth(26);
       if (p.story) this.banner(this.cfg.invite.name + ' · 常客來訪', '#ffd166');
       if (p.reg) {
         p.regTag = T(this, t.x, this.headY(p) - 6, `常客 ${p.reg.name}${p.reg.withFriends ? '＋朋友' : ''}${p.chal ? '\n挑戰 ' + p.chal.label : ''}`, 17, '#3a1606', { backgroundColor: p.chal ? '#ffb347' : '#ffd166', padding: { x: 6, y: 2 }, strokeThickness: 0, align: 'center' }).setOrigin(0.5, 1).setDepth(31);
