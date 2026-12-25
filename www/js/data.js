@@ -433,20 +433,29 @@
   // 坐姿以板凳中心對齊座位（不是圖片中心），身體坐正在板凳上。
   // CHAR_FIG[c] = [走姿身高, 坐姿身高, 坐姿板凳中心 x, 吃姿板凳中心 x, 坐姿可見頂端 y（含帽子，頭上氣泡用）]（素材像素，300×480 畫布，身高不含帽子；
   // 用 tools/v7/measure_figs.py 量測）
-  NM.CHAR_FIG = {auntie: [386, 360, 151, 150, 112], coach: [385, 330, 183, 182, 142], engineer: [387, 352, 164, 164, 120], exch: [388, 378, 180, 180,  94], grandpa: [386, 371, 152, 153, 101], granny: [384, 338, 160, 160, 133], jptour: [386, 361, 178, 164, 111], kid: [370, 336, 176, 177, 121], lady: [387, 363, 144, 160, 109], lizhang: [388, 380, 182, 182,  92], newres: [384, 355, 150, 150, 116], office: [386, 382, 188, 186,  90], rama: [376, 365, 151, 150,  93], rcritic: [386, 349, 156, 156, 123], rfisher: [360, 336, 218, 220, 108], rguard: [362, 319, 178, 176, 129], rnurse: [384, 359, 167, 168, 112], rrider: [364, 359, 178, 176,  91], rschoolgirl: [385, 385, 198, 199,  87], rstudent: [387, 377, 182, 165,  95], rtaxi: [387, 355, 184, 184, 117], student: [387, 371, 182, 200, 101], taike: [385, 358, 152, 152, 114], tourist: [386, 384, 149, 146,  88], uncle: [386, 365, 148, 148, 106], worker: [347, 316, 156, 188, 115]};
-  // v7.0.10 各角色身高係數（擁有者 12/24：「人物身高比例要依照角色，目前都一樣高」）：
+  NM.CHAR_FIG = {auntie: [386, 360, 150, 150, 111], coach: [385, 330, 183, 182, 142], engineer: [387, 351, 164, 164, 120], exch: [388, 378, 180, 180,  94], grandpa: [386, 371, 150, 151, 101], granny: [384, 338, 160, 160, 133], jptour: [386, 361, 178, 164, 111], kid: [370, 336, 176, 177, 121], lady: [387, 363, 144, 160, 109], lizhang: [388, 380, 153, 156,  92], newres: [384, 355, 150, 150, 116], office: [386, 383, 186, 185,  90], rama: [376, 365, 151, 150,  93], rcritic: [387, 349, 155, 155, 122], rfisher: [360, 336, 218, 220, 108], rguard: [362, 319, 178, 176, 129], rnurse: [384, 359, 167, 168, 112], rrider: [364, 359, 178, 176,  91], rschoolgirl: [385, 385, 198, 199,  87], rstudent: [387, 377, 182, 165,  95], rtaxi: [387, 356, 214, 185, 116], student: [387, 371, 182, 200, 101], taike: [385, 358, 152, 150, 113], tourist: [386, 384, 149, 146,  88], uncle: [386, 365, 148, 148, 106], worker: [347, 316, 156, 188, 115]};
+  // v7.0.11 各角色身高係數（依年齡層分組，再依體型微調；擁有者 12/25：「身高應依照角色年齡層有不同的高矮胖瘦」）：
   // 疊在 FIG_BASE 之上，遊戲內走、坐、吃都乘上這個係數；常客圖鑑也用同一個係數縮放，相對身高一致。
-  // 外國觀光客 tourist = 1.0 為基準。小孩 kid 約 0.62；年長／嬌小的 granny、rama、auntie、grandpa 0.90～0.93；
-  // 青少年 rschoolgirl、student、rstudent 0.95；一般成人 0.97～1.02；高大壯碩的 rfisher、rrider、coach、worker、rguard 1.04～1.08。
-  // 沒列到的角色視為 1.0。幫手（helper、h_waiter、h_cook2）不在此表，維持原本大小。
+  // 外國觀光客 tourist = 1.00 為基準。幫手（helper、h_waiter、h_cook2）不在此表，維持原本大小。
+  // 年齡層分組：
+  //   - 兒童／小學生（0.68，約 3.6 頭身兒童比例）：kid
+  //   - 青少年（0.84～0.89，約 4.1～4.5 頭身）：rschoolgirl（國中 0.84）、student（高中 0.89）
+  //   - 長者（0.84～0.96，略矮微駝或圓潤）：granny 0.84、rama 0.87、grandpa 0.90、lizhang 0.96
+  //   - 青年（0.94～1.06，瘦／標準／壯／微胖）：jptour 0.94、rnurse 0.95、rstudent 0.96、lady 0.97、engineer 0.98、office 1.00、tourist 1.00、exch 1.02、taike 1.02、rrider 1.03、coach 1.06
+  //   - 中年（0.92～1.08，腰身較厚／福態／壯碩／俐落）：auntie 0.92、newres 0.95、rcritic 0.97、rtaxi 1.00、uncle 1.01、rfisher 1.04、worker 1.06、rguard 1.08
   NM.CHAR_HT = {
-    kid: 0.62,
-    granny: 0.90, rama: 0.91, auntie: 0.92, grandpa: 0.93,
-    rschoolgirl: 0.95, student: 0.95, rstudent: 0.95,
-    lady: 0.97, rnurse: 0.97, newres: 0.97, office: 0.98, jptour: 0.98, rcritic: 0.98,
-    tourist: 1.0, engineer: 1.0, lizhang: 1.0, rtaxi: 1.0,
-    exch: 1.02, taike: 1.02, uncle: 1.02,
-    rfisher: 1.04, rrider: 1.05, coach: 1.06, worker: 1.06, rguard: 1.08,
+    // 兒童／小學生（Elementary）
+    kid: 0.68,
+    // 青少年（Teen: Middle / High School）
+    rschoolgirl: 0.84, student: 0.89,
+    // 長者（Elderly）
+    granny: 0.84, rama: 0.87, grandpa: 0.90, lizhang: 0.96,
+    // 青年（Young Adult）
+    jptour: 0.94, rnurse: 0.95, rstudent: 0.96, lady: 0.97, engineer: 0.98,
+    office: 1.00, tourist: 1.00, exch: 1.02, taike: 1.02, rrider: 1.03, coach: 1.06,
+    // 中年（Middle-Aged）
+    auntie: 0.92, newres: 0.95, rcritic: 0.97, rtaxi: 1.00, uncle: 1.01,
+    rfisher: 1.04, worker: 1.06, rguard: 1.08,
   };
   NM.charHt = (c) => NM.CHAR_HT[c] || 1;
   NM.FIG_BASE = { walk: 0.596, sit: 0.551 };   // v7.0.8：遊戲內客人再縮小 1/3（原 0.894／0.827 ×2/3，圖鑑不變）；係數 1 的成人：走姿身高／坐姿高度 ÷ seatH
@@ -536,7 +545,7 @@
   NM.plateSlots = up => Math.min(NM.PLATE_SLOTS_MAX, 2 + (up.plates || 0) + (up.porcelain || 0));
   NM.UPGRADES.plates.capReq = (lv, s) => NM.plateSlots(s.up) >= NM.PLATE_SLOTS_MAX ? '出菜盤已達上限' : '';
   // 炒鍋火力列：鍋子正下方獨立一條（h 高、gap 和翻鍋區的空隙、pad 觸控區多出的邊、每格寬 segMin～segMax）
-  NM.ASSET_V = '710'; // 素材快取版本：換圖時加一，iPhone Safari 才不會拿到舊圖
+  NM.ASSET_V = '711'; // 素材快取版本：換圖時加一，iPhone Safari 才不會拿到舊圖
   NM.HEAT_STRIP = { h: 60, gap: 10, pad: 14, segMin: 60, segMax: 104 };
   const uniq = (a) => [...new Set(a)];
   // 某分頁需要的食材格：[{ kind: 'oil'|'ing'|'season', k }]（每樣只出現一次）
