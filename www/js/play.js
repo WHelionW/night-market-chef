@@ -3576,8 +3576,8 @@
         const HS = D.HEAT_STRIP, z = w.zone, half = z.width / 2, zb = z.y + z.height / 2 - 2;
         const zt = Math.max(z.y - z.height / 2, ...this.woks.filter((q) => !q.npc && q.knob.y < w.y).map((q) => q.knob.y + HS.h / 2 + 8)) + 2;
         const lx = z.x - half / 2, rx = z.x + half / 2;
-        const im = this.fitChar(this.add.image(lx, zb, 'h_cook2'), 'h_cook2').setDepth(44);
-        const bx = this.opaqueBox('h_cook2'), sc = Math.min(im.scaleX * 0.72, (zb - zt) / bx.h, (half - 6) / bx.w);   // 只縮小到放得進鍋內，不放大
+        const im = this.add.image(lx, zb, 'h_cook2').setOrigin(0.5, 1).setDepth(44);
+        const bx = this.opaqueBox('h_cook2'), sc = Math.min(148, zb - zt, (half - 6) * bx.h / bx.w) / bx.h;   // 大小只看鍋子：身高最多 148，放不下就縮到鍋內（不用 fitChar，客人整體縮放改變時他不會跟著變小）
         im.setScale(sc); im.x = lx + (bx.tw / 2 - (bx.x0 + bx.x1 + 1) / 2) * sc; im.y = zb + (bx.th - 1 - bx.y1) * sc;   // 以不透明部分對齊：腳踩鍋底、左半邊置中
         const lb = T(this, rx, 0, '二廚', 22, '#ffffff', { backgroundColor: '#3a1606', padding: { x: 6, y: 2 }, strokeThickness: 0 }).setOrigin(0.5).setDepth(46);
         // 進度條、菜的大小由 stepWorker 以「滿格 100、菜寬 90」計算；這裡只在外層依鍋子大小等比縮放，stepWorker 不用改
