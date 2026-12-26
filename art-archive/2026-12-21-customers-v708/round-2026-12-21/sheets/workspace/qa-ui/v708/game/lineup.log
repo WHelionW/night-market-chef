@@ -1,0 +1,11 @@
+dbg [["c_auntie_sit",50,413,20,1,true],["c_coach_sit",158,413,20,1,true],["c_engineer_sit",252,413,20,1,true],["c_exch_eat",360,413,20,1,true],["c_grandpa_sit",454,413,20,1,true],["c_granny_sit",562,413,20,1,true]] [] null
+0 {"seatH":249,"floorY":413,"placed":[["auntie",50,0.34],["coach",158,0.407],["engineer",252,0.37],["exch",360,0.397],["grandpa",454,0.353],["granny",562,0.336]]}
+dbg [["c_jptour_sit",50,413,20,1,true],["c_kid_sit",158,413,20,1,true],["c_lady_sit",252,413,20,1,true],["c_lizhang_eat",360,413,20,1,true],["c_newres_sit",454,413,20,1,true],["c_office_sit",562,413,20,1,true]] [] null
+1 {"seatH":249,"floorY":413,"placed":[["jptour",50,0.371],["kid",158,0.302],["lady",252,0.353],["lizhang",360,0.357],["newres",454,0.384],["office",562,0.36]]}
+dbg [["c_rama_sit",50,413,20,1,true],["c_rcritic_sit",158,413,20,1,true],["c_rfisher_sit",252,413,20,1,true],["c_rguard_eat",360,413,20,1,true],["c_rnurse_sit",454,413,20,1,true],["c_rrider_sit",562,413,20,1,true]] [] null
+2 {"seatH":249,"floorY":413,"placed":[["rama",50,0.348],["rcritic",158,0.352],["rfisher",252,0.385],["rguard",360,0.376],["rnurse",454,0.353],["rrider",562,0.377]]}
+dbg [["c_rschoolgirl_sit",50,413,20,1,true],["c_rstudent_sit",158,413,20,1,true],["c_rtaxi_sit",252,413,20,1,true],["c_student_eat",360,413,20,1,true],["c_taike_sit",454,413,20,1,true],["c_tourist_sit",562,413,20,1,true]] [] null
+3 {"seatH":249,"floorY":413,"placed":[["rschoolgirl",50,0.322],["rstudent",158,0.329],["rtaxi",252,0.367],["student",360,0.319],["taike",454,0.364],["tourist",562,0.361]]}
+dbg [["c_uncle_sit",50,413,20,1,true],["c_worker_sit",158,413,20,1,true]] [] null
+4 {"seatH":249,"floorY":413,"placed":[["uncle",50,0.358],["worker",158,0.402]]}
+errs []

@@ -1,6 +1,6 @@
 /* 台式熱炒王 v3 — 木頭招牌 + 紅燈籠風格 + 書法標題 */
 /* 書法字：Yuji Boku 子集（SIL OFL 1.1，見 assets/fonts/OFL.txt、README.txt），現在只給鑊氣印章。首頁招牌、「開店！」、結算等級與結算招牌是十六島預先畫好的圖片 */
-@font-face { font-family: "NMBrush"; src: url(../assets/fonts/nmbrush.woff?v=704) format("woff"); font-display: swap; }
+@font-face { font-family: "NMBrush"; src: url(../assets/fonts/nmbrush.woff?v=715) format("woff"); font-display: swap; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #1a0d08; color: #fff3dc;
   font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif; user-select: none; -webkit-user-select: none; touch-action: none; }
@@ -606,3 +606,22 @@ body[data-theme="neon"] .screen:not(#scr-title), body[data-theme="retro"] .scree
 .book-card select { max-width:74%; }
 .ops-result { font-weight:700; color:var(--tea); }
 #local-report { white-space:pre-wrap; text-align:left; }
+
+/* v7.0.5 結算頁（擁有者 12/17）：英文數字放大、「本日收入」放在金幣前面、主按鈕「第 N 天開店」用十六島字圖 */
+.result .score-line { display:flex; align-items:baseline; justify-content:center; gap:6px; }
+.result .score-line .num { font-size:44px; line-height:1; font-weight:900; letter-spacing:1px; }
+.result .big-money { display:flex; align-items:center; justify-content:center; gap:6px; line-height:1.1; }
+.result .big-money small { order:0; font-size:16px; font-weight:700; }
+.result .big-money .ic { order:1; width:36px; height:36px; }
+.result .big-money .num { order:2; font-size:46px; font-weight:900; letter-spacing:.5px; }
+.result .bill-grid b { font-size:26px; line-height:1.15; }
+.sbtn.primary.dayopen { padding:4px 12px; letter-spacing:0; }
+.sbtn.dayopen .dayo { display:flex; align-items:center; justify-content:center; line-height:0; }
+.sbtn.dayopen .dayo img { display:block; height:34px; width:auto; margin:0 -2px; }
+@media (max-height: 640px) { .result .score-line .num { font-size:36px; } .result .big-money .num { font-size:36px; } .result .big-money .ic { width:28px; height:28px; } }
+/* 客人留言：每句一位客人的頭像；沒有表情頭像的客人用裁好的頭肩圖 */
+.cmt { align-items:center; }
+.cmt .cface.crop { object-position:50% 50%; }
+
+/* v7.0.10：常客圖鑑人物依各角色身高係數 NM.CHAR_HT 縮放（行內 transform），腳底對齊 */
+img.thumb.char, .regv img { transform-origin: center bottom; }

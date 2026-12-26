@@ -223,7 +223,11 @@
       } else {
         const im = this.add.image(0, 0, this.ghostTex(d));
         const slot = r.type === 'beerslot' ? this.beerSlots[r.i] : null;
+        // v7.0.5：調味料／沙拉油拖曳時和料理台上的圖同比例放大，且最長邊不超過 SEASON_DRAG_BOX（以前固定塞進 96×115 框，細長的麻油、沙拉油瓶拿起來比蒜頭、九層塔大一截）
+        const seasonSlot = r.type === 'src' && r.slot && r.slot.img && r.slot.img.scaleX && (D.SEASON[r.item] || r.item === 'oil') ? r.slot : null;
         if (slot && slot.img && slot.img.scaleX) im.setScale(slot.img.scaleX);
+        // v7.0.8：細長瓶（麻油、沙拉油、醬油…）另限高度 SEASON_DRAG_BOTTLE_H，拿起來和蒜頭碗、沙茶罐差不多大，不會蓋住炒鍋
+        else if (seasonSlot) im.setScale(Math.min(seasonSlot.img.scaleX * D.SEASON_DRAG_K, D.SEASON_DRAG_BOX / Math.max(im.width, im.height), im.height > im.width * 1.5 ? D.SEASON_DRAG_BOTTLE_H / im.height : Infinity));
         else {
           const big = r.type === 'wok' || r.type === 'fry' || r.type === 'pot' || r.type === 'board' ? 150 : D.ING[r.item] ? 130 : 96;
           im.setScale(Math.min(big / im.width, (big * 1.2) / im.height));
@@ -474,7 +478,7 @@
         }
       }
       const ic = this.add.image((second ? -30 : 32) * w.sz, (second ? 16 : -10) * w.sz, s);
-      ic.setScale((58 * w.sz) / ic.width); w.foodLayer.add(ic);
+      ic.setScale(Math.min(58 / ic.width, 64 / ic.height) * w.sz); w.foodLayer.add(ic);   // v7.0.8：細長的麻油瓶以前照寬度放到 58px 寬、兩百多 px 高，蓋住整鍋；碗裝的蒜頭、沙茶不變
       w.sIcons = (w.sIcons || []).concat(ic); w.sIcon = ic;
       this.dirtyRecipe = true;
       Sfx.season(); this.glitter.explode(14, w.x, w.y - 30); this.sparks.explode(8, w.x, w.y);

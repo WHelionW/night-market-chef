@@ -25,6 +25,8 @@
   const fmt = (n) => Math.round(n).toLocaleString('en-US');
   const coin = '<img class="ic" src="assets/coin.webp" alt="">';
   const uico = (n, cls) => `<img class="uico ${cls || ''}" src="assets/${n}.webp" alt="">`;
+  // v7.0.5 結算主按鈕「第 N 天開店」：十六島字預先畫成圖（第、0～9、天開店，tools/v7/day_open_label.py）依天數組合
+  const dayOpenBtn = (n) => { const g = (k) => `<img src="assets/dayo_${k}.webp?v=${D.ASSET_V}" alt="">`; return `<button class="sbtn primary dayopen" data-act="next" aria-label="第${n}天開店"><span class="dayo" aria-hidden="true">${g('di')}${String(n).split('').map(g).join('')}${g('tkd')}</span></button>`; };
 
   // ---------- 存檔 ----------
   // 格式、驗證、遷移與語意修復在 save-core.js（NM.saves），權益帳本在 entitlements.js（NM.ent）。這裡只負責讀寫與畫面。
@@ -657,7 +659,7 @@
     save(); checkAch();
     G.stars >= 2 ? Sfx.win() : Sfx.coin();
     const regLine = (r.regVisits || []).length ? `<div class="rsec"><div class="rsec-h">常客來訪</div>${r.regVisits.map((v) => { const g = D.REGULARS.find((x) => x.id === v.id); if (!g) return ''; const o = S.regulars[g.id] || {};
-      return `<div class="regv"><img src="assets/c_${g.char}_walk.webp" alt=""><div><b>${g.name}</b>${v.friends ? '<em>帶朋友來</em>' : ''}<small>來過 ${o.visits || 1} 次 · 好感 ${Array.from({ length: 10 }, (_, i) => uico(i < (o.aff || 0) ? 'ui_heart' : 'ui_heart_off', 'heart')).join('')}</small>${v.ch ? `<small class="${v.chOk ? 'ok' : 'ng'}">挑戰「${D.REG_CHALLENGE[v.ch].name}」${v.chOk ? '成功！' : '失敗'}</small>` : ''}${v.critic ? `<small class="${v.good ? 'ok' : 'ng'}">${v.good ? '評論家給了好評 ' : '評論家搖搖頭…（要沒送錯、一半以上完美火候）'}</small>` : ''}</div></div>`; }).join('')}${regNews.map((t) => `<div class="unlock small">${t}</div>`).join('')}</div>` : '';
+      return `<div class="regv"><img src="assets/c_${g.char}_walk.webp" alt="" style="transform:scale(${D.charHt ? D.charHt(g.char) : 1})"><div><b>${g.name}</b>${v.friends ? '<em>帶朋友來</em>' : ''}<small>來過 ${o.visits || 1} 次 · 好感 ${Array.from({ length: 10 }, (_, i) => uico(i < (o.aff || 0) ? 'ui_heart' : 'ui_heart_off', 'heart')).join('')}</small>${v.ch ? `<small class="${v.chOk ? 'ok' : 'ng'}">挑戰「${D.REG_CHALLENGE[v.ch].name}」${v.chOk ? '成功！' : '失敗'}</small>` : ''}${v.critic ? `<small class="${v.good ? 'ok' : 'ng'}">${v.good ? '評論家給了好評 ' : '評論家搖搖頭…（要沒送錯、一半以上完美火候）'}</small>` : ''}</div></div>`; }).join('')}${regNews.map((t) => `<div class="unlock small">${t}</div>`).join('')}</div>` : '';
     const envV = S.daily.ads.env || 0, envMoney = envV < D.ADS.envelope.moneyViews && earned > 0;
     const envPct = envMoney ? D.envelopePct(envV, Math.random()) : 0;
     const envAmt = envMoney ? Math.max(10, Math.min(D.ADS.envelope.cap, Math.round((earned * envPct) / 10) * 10)) : 0;   // 先算好：顯示多少就給多少
@@ -748,10 +750,10 @@
       <div class="sign"><img src="assets/${x.cfg.day === 1 ? 'sign_open' : 'sign_close'}.webp?v=${D.ASSET_V}" alt="${x.cfg.day === 1 ? '開張大吉！' : '今日收工'}"></div>
       <div class="couplet">${x.cfg.day === 1 ? '歡迎光臨・生意興隆' : '銘謝惠顧・明天請早'}</div><div class="dim">第 ${x.cfg.day} 天 · ${x.cfg.loc.name}</div>
       ${x.cfg.event ? `<div class="evbox">${eventLine(x.cfg.event)}</div>` : ''}
-      <div class="grade g${G.g}"><img src="assets/grade_${G.g}.webp?v=${D.ASSET_V}" alt="${G.g}"></div><div class="score-line">評分 ${rt.score}</div><div class="grade-txt">${G.text}</div>
+      <div class="grade g${G.g}"><img src="assets/grade_${G.g}.webp?v=${D.ASSET_V}" alt="${G.g}"></div><div class="score-line">評分 <b class="num">${rt.score}</b></div><div class="grade-txt">${G.text}</div>
       <div class="stars">${[0, 1, 2].map((i) => uico(i < G.stars ? 'ui_star' : 'ui_star_off', 'star')).join('')}</div>
       ${r.flow ? `<div class="dim flow">預排 ${r.flow.planned} 組 · 到店 ${r.flow.arrived} · 未進場 ${r.flow.pending}<br>上齊 ${r.flow.served} · 流失 ${r.flow.lost} · 未上齊 ${r.flow.unfinished}</div>` : ''}
-      <div class="big-money">${coin}$${fmt(total)} <small>本日收入</small></div>
+      <div class="big-money"><small>本日收入</small>${coin}<b class="num">$${fmt(total)}</b></div>
       ${(x.opsResult?.lines || []).map(line=>`<div class="dim ops-result">${line}</div>`).join('')}
       <div class="bill-grid">${[['上菜率',completion+'%'],['完美',r.perfect],['連擊','×'+r.maxCombo],['損耗',r.wasteN || 0]].map(([k,v]) => `<div>${k}<b>${v}</b></div>`).join('')}</div>
       ${pick ? `<button class="btn small suggestion" data-tab="${D.UPGRADES[pick].cat}">明日建議 · ${D.UPGRADES[pick].name} $${fmt(upgradeInfo(pick).c)}</button>` : '<div class="dim">明日建議 · 挑選拿手菜當主打</div>'}
@@ -762,7 +764,7 @@
       ${rt.wrongN ? `<div class="waste-line">送錯菜 ${rt.wrongN} 次（評分 −${rt.wrongScore}）</div>` : ''}
       <div class="tips">${resultTips(rt).map((t) => `<div class="tip">${uico('spatula')} ${t}</div>`).join('')}</div>
       <div class="rsec"><div class="rsec-h">今日小費</div><div class="tipsum">${coin}<b>$${fmt((x.tip || 0) + (r.tipIn || 0))}</b><small>評價小費 $${fmt(x.tip || 0)}${r.tipIn ? ` ＋ 鑊氣／好菜小費 $${fmt(r.tipIn)}` : ''}</small></div></div>
-      ${(rt.comments || []).length ? `<div class="rsec"><div class="rsec-h">客人留言</div>${rt.comments.map((c) => `<div class="cmt ${c.good ? 'good' : 'bad'}"><img class="cface" src="assets/${c.good ? 'c_uncle_h' : 'c_lady_w'}.webp" alt="">「${c.t}」</div>`).join('')}</div>` : ''}
+      ${(rt.comments || []).length ? `<div class="rsec"><div class="rsec-h">客人留言</div>${rt.comments.map((c) => { const f = c.face || (c.good ? 'c_uncle_h' : 'c_lady_w'); return `<div class="cmt ${c.good ? 'good' : 'bad'}"><img class="cface${/^face_/.test(f) ? ' crop' : ''}" src="assets/${f}.webp?v=${D.ASSET_V}" alt=""><span>「${c.t}」</span></div>`; }).join('')}</div>` : ''}
       ${mistTable(r.mist)}
       <div class="rating">
         ${bar('出菜', P.service, `${r.served}/${r.ordered} 道`)}
@@ -779,7 +781,7 @@
       ${x.regLine || ''}
       ${x.rankUp ? `<div class="unlock">升級成「${x.rankUp.name}」！${x.newDishes.length ? `<br>新食譜解鎖：${x.newDishes.join('、')}` : ''}${x.newUps.length ? `<br>新升級：${x.newUps.join('、')}` : ''}${x.newLocs.length ? `<br>可以搬到：${x.newLocs.join('、')}` : ''}</div>` : ''}
       </details></div></div><div class="rfoot rfoot2">
-        <button class="sbtn primary" data-act="next">${uico('wok')}開下一天</button>
+        ${dayOpenBtn(S.day)}
         ${!x.doubled && x.envAmt ? `<button class="sbtn ad envelope" data-act="double">${uico('tv')}${premium() ? '尊榮紅包' : '看廣告拆紅包'} 營業額 +${Math.round(x.envPct * 100)}%<b>+$${fmt(x.envAmt)}</b></button>` : ''}
         ${!x.doubled && !x.envAmt && x.envReward ? `<button class="sbtn ad" data-act="double">${uico('tv')}${premium() ? '尊榮好禮' : '看廣告'}：${D.AD_REWARDS.find((q) => q.id === x.envReward).name}<b>${D.AD_REWARDS.find((q) => q.id === x.envReward).desc}</b></button>` : ''}
         <div class="srow"><button class="sbtn" data-act="share">${uico('ui_share')}分享成就卡</button><button class="sbtn" data-act="shop">${uico('stove')}升級</button><button class="sbtn" data-act="home">${uico('chef')}回首頁</button></div>
@@ -1045,7 +1047,7 @@
         const hearts = Array.from({ length: 10 }, (_, i) => uico(i < o.aff ? 'ui_heart' : 'ui_heart_off', 'heart')).join('');
         const chap = (g.story || []).map((t, ci) => o.aff >= D.REG_CHAPTER_AT[ci] ? `<div class="chap"><b>第${ci + 1}章</b>${t}</div>` : `<div class="chap lock"><b>第${ci + 1}章</b>好感 ${D.REG_CHAPTER_AT[ci]} 解鎖</div>`).join('');
         const chs = (g.ch || []).map((c) => D.REG_CHALLENGE[c].name).join('、');
-        return `<div class="card dex ${met ? '' : 'lock'}"><div class="item"><img class="thumb char" src="assets/c_${g.char}_walk.webp" alt="${met ? g.name : ''}" onerror="${imgOnErr}"><div class="grow"><h4>${met ? g.name : '？？？'}${g.critic ? ' <span class="tag">評論家</span>' : ''}${D.CHAR_INFO[g.char] && D.CHAR_INFO[g.char].minor ? ' <span class="tag">未成年・不點酒</span>' : ''}</h4>
+        return `<div class="card dex ${met ? '' : 'lock'}"><div class="item"><img class="thumb char" src="assets/c_${g.char}_walk.webp" alt="${met ? g.name : ''}" onerror="${imgOnErr}" style="transform:scale(${D.charHt ? D.charHt(g.char) : 1})"><div class="grow"><h4>${met ? g.name : '？？？'}${g.critic ? ' <span class="tag">評論家</span>' : ''}${D.CHAR_INFO[g.char] && D.CHAR_INFO[g.char].minor ? ' <span class="tag">未成年・不點酒</span>' : ''}</h4>
           <div class="dim">${met ? `${g.persona || ''}<br>來過 ${o.visits} 次 · 最愛：${fav ? dishIcon(fav, 'fav') + fav.name : '—'} · 小費 +${Math.round(D.regularBonus(o.aff) * 100)}%${o.friends ? ` · 帶朋友 ${o.friends} 次` : ''}${chs ? `<br>特別點單：${chs}（完成 ${o.chOk || 0} 次）` : ''}${g.critic ? `<br>好評 ${o.critOk || 0} 次（搬大店面要用）` : ''}` : `第 ${g.from} 天後可能會出現`}</div>
           <div class="stamps">${hearts}</div>${met ? `<div class="dim">「${g.lines[Math.min(g.lines.length - 1, Math.floor(o.aff / 4))]}」</div>${chap}` : ''}</div></div></div>`;
       }).join('');
