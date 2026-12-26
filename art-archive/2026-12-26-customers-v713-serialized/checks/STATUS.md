@@ -1,45 +1,32 @@
 # v7.0.13 系列化骨架與頭身比例推廣進度（STATUS.md）
-更新時間：2026-12-26（Run 1 完成）
+更新時間：2026-12-26（Run 2 完成，22 / 26 位完成）
 
 ## 1. 保留為 PR #34 原版錨點（6 位，commit `f4040f0`，全 3 姿 100% 通過）
-- `tourist`（ht 1.00，4.70 頭身，基準 100%）
-- `auntie`（ht 0.92，4.75 頭身，臉寬 102%／含髮 99%，已自 `f4040f0` 還原並存檔取代的 v7.0.12 版）
-- `grandpa`（ht 0.90，已自 `f4040f0` 還原並存檔取代的 v7.0.12 版）
-- `newres`（ht 0.95，已自 `f4040f0` 還原並存檔取代的 v7.0.12 版）
-- `rama`（ht 0.87，與 `f4040f0` 相同）
-- `lizhang`（ht 0.96，已自 `f4040f0` 還原並存檔取代的 v7.0.12 版）
+- `tourist`（1.00）、`auntie`（0.92）、`grandpa`（0.90）、`newres`（0.95）、`rama`（0.87）、`lizhang`（0.96）
 
-## 2. Run 1 完成重畫（9 位 × 3 姿 ＝ 27 張素材，共 15 / 26 位完成）
-全數以 `#34 tourist/auntie` 風格錨點＋`proportion_spec.json` 骨架導引圖生成，無使用偏移的 v7.0.11/12 參考圖：
-- **5 位 Pilot 補齊 sit／eat（walk 已通過驗證）**：
-  - `kid`（0.68，小學生，3.69 頭身／渲染頭 86.2%）
-  - `rschoolgirl`（0.84，青少年，4.27 頭身／渲染頭 92.2%）
-  - `jptour`（0.94，青年纖細，4.58 頭身／渲染頭 96.3%）
-  - `office`（1.00，青年修長，4.75 頭身／渲染頭 98.8%）
-  - `uncle`（1.01，中年壯胖，4.51 頭身／渲染頭 104.7%）
-- **4 位新增角色（walk／sit／eat 全部完成）**：
-  - `granny`（0.84，長者標準，自然碎花長袖，無骨頭手臂）
-  - `student`（0.89，青少年纖細，高馬尾制服）
-  - `lady`（0.97，青年纖細，珊瑚粉襯衫＋牛仔褲）
-  - `worker`（1.06，中年壯碩，安全帽＋毛巾＋深棕靴無誤判紅點）
-- **驗證結果**：
-  - 78 張 `c_*_{walk,sit,eat}.webp` 邊界檢查：`bad=[]`（四邊 2px 內無 alpha>20，`www/` 與 `docs/` 完全一致）。
-  - `NM.CHAR_FIG` 已依 `tools/v7/measure_figs.py` 同步更新至 `www/js/data.js` 與 `docs/js/data.js`。
-  - 存檔路徑：`art-archive/2026-12-26-customers-v713-serialized/`（含 `replaced-v712/`、`raw-gen/`、`guides/`、`checks/`）。
+## 2. Run 1 完成重畫（9 位 × 3 姿 ＝ 27 張，commit `7d3b6b0`）
+- Pilot 5 位全 3 姿：`kid`（0.68）、`rschoolgirl`（0.84）、`jptour`（0.94）、`office`（1.00）、`uncle`（1.01）
+- 新增 4 位全 3 姿：`granny`（0.84，自然碎花長袖）、`student`（0.89）、`lady`（0.97）、`worker`（1.06）
 
-## 3. 剩餘計畫（11 位 × 3 姿 ＝ 33 張，分 2 輪完成）
-### Run 2（7 位 × 3 姿 ＝ 21 次生圖，預留 3 次重試空間，完成全部青年角色 → 22 / 26）
-- `rnurse`（0.95，青年纖細，目標 4.64 頭身／96%）
-- `rstudent`（0.96，青年纖細，目標 4.64 頭身／97%）
-- `engineer`（0.98，青年纖細，目標 4.70 頭身／98%，眼鏡＋馬尾＋連帽外套）
-- `exch`（1.02，青年標準，目標 4.75 頭身／101%，**刮乾淨無鬍＋眼鏡**，保持 tourist 為唯一滿臉鬍）
-- `taike`（1.02，青年精瘦，目標 4.75 頭身／101%，寸頭＋金鍊＋吊嘎＋藍白拖）
-- `rrider`（1.03，青年微胖，目標 4.81 頭身／100%，綠安全帽＋眼鏡＋綠外套）
-- `coach`（1.06，青年精壯，目標 4.87 頭身／102%，平頭＋白毛巾＋黑背心，圓潤卡通陰影無寫實肌肉線）
+## 3. Run 2 完成重畫（7 位青年 × 3 姿 ＝ 21 張，全部 22 / 26 位完成）
+- `rnurse`（0.95，青年纖細，`CHAR_FIG` 坐／吃板凳中心 166/166）
+- `rstudent`（0.96，青年纖細，`CHAR_FIG` 坐／吃板凳中心 197/196）
+- `engineer`（0.98，青年纖細，`CHAR_FIG` 坐／吃板凳中心 162/162）
+- `exch`（1.02，青年標準，無鬍＋眼鏡，`CHAR_FIG` 坐／吃板凳中心 181/180）
+- `taike`（1.02，青年精瘦，`CHAR_FIG` 坐／吃板凳中心 133/134）
+- `rrider`（1.03，青年微胖，`CHAR_FIG` 坐／吃板凳中心 175/174）
+- `coach`（1.06，青年精壯，圓潤卡通陰影，`CHAR_FIG` 坐／吃板凳中心 178/178）
+- 78 張 `c_*_{walk,sit,eat}.webp` 邊界檢查 `bad=[]`，`www/` 與 `docs/` 一致，`version_sync` 與 `static_check` PASS。
+- 22 人並排驗證圖：`art-archive/2026-12-26-customers-v713-serialized/checks/run2_22chars_lineup.png`。
 
-### Run 3（收尾：4 位 × 3 姿 ＝ 12 次生圖 → 26 / 26 全部完成）
+## 4. Run 3（最終收尾：最後 4 位中年角色 × 3 姿 ＝ 12 次生圖 → 26 / 26 全部完成）
 - `rcritic`（0.97，中年纖細，目標 4.64 頭身／98%，捲髮＋眼鏡＋深藍套裝＋筆記本）
 - `rtaxi`（1.00，中年微胖，目標 4.64 頭身／101%，草帽＋毛巾＋吊嘎＋牛仔褲，友善微笑無鬍）
 - `rfisher`（1.04，中年壯碩，目標 4.75 頭身／103%，草帽＋毛巾＋寬厚手臂，友善微笑／短鬍渣非滿臉鬍）
 - `rguard`（1.08，中年壯碩，目標 4.87 頭身／104%，警帽＋八字鬍＋深藍制服）
-- 全部完成後：更新 `NM.CHAR_FIG` → 升版 `v7.0.13`（`?v=713`）→ 產出全體 26 位驗收圖（身高排列＋3 段手機裁切、v7.0.12 vs v7.0.13 前後對照、五官近看、遊戲內坐姿與最左座位檢查）→ `version_sync` + `static_check` + 背景執行完整 `npm test` → 更新 PR #33 繁中內文。
+- **Run 3 收尾流程**：
+  1. 存檔取代的 v7.0.12（最後 4 位）＋原稿＋導引圖至 `art-archive/2026-12-26-customers-v713-serialized/`
+  2. 更新 `NM.CHAR_FIG`（`measure_figs.py`），驗證全部 78 張邊界 `bad=[]`
+  3. 升版 `v7.0.13`（`?v=713`，同步 `www/`、`docs/`、`sw.js`、`package.json`、`android/`、`ios/`、`tests/v6cold_labels.js`、`tests/vessel_e2e.js`）
+  4. 產出並親眼檢視全體 26 位驗收圖：`walk_lineup_by_height_713.png`（＋`part0..2` 手機裁切）、`walk_before712_after713.png`、`faces_grid_713.png`、`seated_ingame_713.png`、`leftseat_zoom_713.png`
+  5. 先 commit & push 到 `ui-polish-20261217`，再跑 `version_sync`、`static_check` 與背景 `nohup npm test > /workspace/qa-ui/npm_test_713.log 2>&1 &`，並更新 PR #33 繁體中文標題與內文。
