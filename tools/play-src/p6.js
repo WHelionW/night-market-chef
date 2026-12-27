@@ -48,7 +48,7 @@
         this.stepDraft(dt);
         // 桌上客人耐心
         this.parties.forEach((p) => {
-          if (p.state === 'eat') { p.eatT -= dt; if (Math.random() < dt * 6) this.crumbs.explode(3, this.tables[p.t].x + rnd(-50, 50), this.L.floorY - this.L.seatH * 0.55); if (p.eatT <= 0) this.partyLeave(p, false); return; }
+          if (p.state === 'eat') { p.eatT -= dt; if (Math.random() < dt * 6) this.crumbs.explode(3, this.tables[p.t].x + rnd(-50, 50), this.L.seatY - this.L.seatH * 0.55); if (p.eatT <= 0) this.partyLeave(p, false); return; }
           if (p.state === 'browse') {
             p.browseT -= dt;
             const orderGap = day ? Math.max(2.5, 9 - 0.7 * cfg.day) : 0;

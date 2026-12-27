@@ -15,7 +15,7 @@ const SHELL = [
 // 2) 遊戲場景開機時 Phaser 會載入的素材（assets/<名稱>.webp?v=AV）。一併預先快取，離線第一次開店也不會缺圖。
 const BOOT = [
   'automachine', 'bamboo_ok', 'bamboo_raw', 'basil', 'basket', 'beer', 'beer_open', 'bg_chain',
-  'bg_harbor', 'bg_hotel', 'bg_kitchen', 'bg_market', 'bg_rechao', 'bg_stall', 'bg_street', 'bin',
+  'bg_banquet_temple', 'bg_banquet_wedding', 'bg_banquet_yearend', 'bg_harbor', 'bg_hotel', 'bg_kitchen', 'bg_market', 'bg_rechao', 'bg_stall', 'bg_street', 'bin',
   'broth_clam', 'broth_lamb', 'broth_lamb_sesame', 'broth_oyster', 'btn_open', 'c_auntie_a', 'c_auntie_eat', 'c_auntie_h',
   'c_auntie_sit', 'c_auntie_w', 'c_auntie_walk', 'c_grandpa_a', 'c_grandpa_eat', 'c_grandpa_h', 'c_grandpa_sit', 'c_grandpa_w',
   'c_grandpa_walk', 'c_granny_eat', 'c_granny_sit', 'c_granny_walk', 'c_lady_a', 'c_lady_eat', 'c_lady_h', 'c_lady_sit',

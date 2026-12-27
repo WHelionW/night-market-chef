@@ -388,13 +388,13 @@
         const dur = 260 + Math.abs(m.x - xs[i]) * 2.6;
         // 從入口沿著走道走到空板凳旁 → 坐下（換成坐姿立繪，桌子擋住腿上方）
         this.walk(m, xs[i], m.y, dur, () => {
-          this.setPose(m, 'sit'); m.setFlipX(false); m.y = this.L.floorY; m.setDepth(20);
+          this.setPose(m, 'sit'); m.setFlipX(false); m.y = this.L.seatY; m.setDepth(20);
           this.tweens.add({ targets: m, scaleY: { from: m.scaleY * 0.94, to: m.scaleY }, duration: 160, ease: 'Back.out' });
           if (++arrived === p.members.length) this.partySeated(p);
         });
       });
     }
-    headY(p) { return this.L.floorY - this.L.seatH - 6; }
+    headY(p) { return this.L.seatY - this.L.seatH - 6; }
     partySeated(p) {
       const t = this.tables[p.t]; t.reserved = false; t.party = p;
       this.parties.push(p);
