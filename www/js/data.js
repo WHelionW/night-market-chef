@@ -242,10 +242,10 @@
 
   // 桌椅等級：cap＝每桌最多幾位客人（同桌一張點菜單，不會互相擋住）
   NM.TABLES = [
-    { name: '折疊小桌',   tex: 'tbl1', cap: 1, w: 120 },
-    { name: '木桌',       tex: 'tbl2', cap: 2, w: 150 },
-    { name: '圓桌轉盤',   tex: 'tbl3', cap: 4, w: 168 },
-    { name: '包廂圓桌',   tex: 'tbl4', cap: 6, w: 180, booth: true },
+    { name: '夜市紅桌',   tex: 'tbl1', cap: 1, w: 120 },
+    { name: '紅石面小吃桌', tex: 'tbl2', cap: 2, w: 150 },
+    { name: '白鐵方桌',   tex: 'tbl3', cap: 4, w: 168 },
+    { name: '格紋桌布包廂桌', tex: 'tbl4', cap: 6, w: 180, booth: true },
   ];
   // v5 桌椅三條升級線：樣子（上面 TABLES）、舒適度（椅子）、數量（依店面等級有上限）
   NM.CHAIRS = ['塑膠凳', '木椅', '靠背椅', '沙發座'];
@@ -458,7 +458,7 @@
     rfisher: 1.04, worker: 1.06, rguard: 1.08,
   };
   NM.charHt = (c) => NM.CHAR_HT[c] || 1;
-  NM.FIG_BASE = { walk: 0.596, sit: 0.551 };   // v7.0.8：遊戲內客人再縮小 1/3（原 0.894／0.827 ×2/3，圖鑑不變）；係數 1 的成人：走姿身高／坐姿高度 ÷ seatH
+  NM.FIG_BASE = { walk: 0.894, sit: 0.827 };   // v7.0.17：遊戲內客人放大 1.5 倍（0.596／0.551 × 1.5，回到 v7.0.8 縮小前；常客圖鑑不用 FIG_BASE，大小不變）
   NM.figScale = (c, pose, seatH) => {
     const f = NM.CHAR_FIG[c]; if (!f) return null;
     const k = NM.charHt(c), walk = (seatH * NM.FIG_BASE.walk * k) / f[0];
@@ -545,7 +545,7 @@
   NM.plateSlots = up => Math.min(NM.PLATE_SLOTS_MAX, 2 + (up.plates || 0) + (up.porcelain || 0));
   NM.UPGRADES.plates.capReq = (lv, s) => NM.plateSlots(s.up) >= NM.PLATE_SLOTS_MAX ? '出菜盤已達上限' : '';
   // 炒鍋火力列：鍋子正下方獨立一條（h 高、gap 和翻鍋區的空隙、pad 觸控區多出的邊、每格寬 segMin～segMax）
-  NM.ASSET_V = '716'; // 素材快取版本：換圖時加一，iPhone Safari 才不會拿到舊圖
+  NM.ASSET_V = '717'; // 素材快取版本：換圖時加一，iPhone Safari 才不會拿到舊圖
   NM.HEAT_STRIP = { h: 60, gap: 10, pad: 14, segMin: 60, segMax: 104 };
   const uniq = (a) => [...new Set(a)];
   // 某分頁需要的食材格：[{ kind: 'oil'|'ing'|'season', k }]（每樣只出現一次）

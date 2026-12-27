@@ -390,6 +390,18 @@
       L.tableW = Math.round(Math.max((L.tableH * src.width) / src.height, tl.w * 0.9));
       if (L.tableW > L.tableSp - 12) { const k = (L.tableSp - 12) / L.tableW; L.tableW = Math.round(L.tableW * k); L.tableH = Math.round(L.tableH * Math.max(k, 0.8)); }
       L.tableY = L.floorY + 8 - L.tableH * 0.8;          // 桌面高度（放盤子）
+      // PR #32：桌子放大（最多 1.5 倍），相鄰桌子至少留 8px，左右不超出畫面
+      {
+        const gap = 8, xs = L.tableXs;
+        const maxW = Math.min(L.tableSp - gap, 2 * (xs[0] - 4), 2 * (W - 4 - xs[xs.length - 1]));
+        const k = Math.min(1.5, maxW / L.tableW);
+        if (k > 1) { L.tableW = Math.round(L.tableW * k); L.tableH = Math.round(L.tableH * k); }
+        L.tableY = L.floorY + 8 - L.tableH * 0.8;
+        // 桌面上緣／前緣在貼圖裡的高度比例（用來把盤子放在桌面上）
+        const top = { tbl1: [0.144, 0.332], tbl2: [0.003, 0.282], tbl3: [0.003, 0.27], tbl4: [0.0, 0.345] }[tl.tex] || [0.0, 0.3];
+        const st = L.floorY + 8 - L.tableH;
+        L.tableTopY = st + top[0] * L.tableH; L.tableLipY = st + top[1] * L.tableH;
+      }
       L.seatY = L.floorY;
       L.kTop = L.stallBot;                               // 舊名稱：廚房頂端
     }
@@ -1266,8 +1278,23 @@
         c.add([bg, t]); c.setSize(Math.max(84, w + 30), 76).setInteractive(); c.role = { type: 'btn', fn }; c.label = t;
         return c;
       };
-      this.btnMute = mk(W - 92, '音', () => { Sfx.setOn(!Sfx.on); this.btnMute.label.setColor(Sfx.on ? '#ffd166' : '#777'); this.cb.onMute && this.cb.onMute(Sfx.on); });
-      this.btnMute.label.setColor(Sfx.on ? '#ffd166' : '#777');
+      this.btnMute = mk(W - 92, '音', () => { Sfx.setOn(!Sfx.on); this.paintMute(); this.cb.onMute && this.cb.onMute(Sfx.on); });
+      // v7.0.17：右上角「音」改成音符，樣式對齊旁邊的暫停鈕；靜音時加斜線並變暗
+      this.btnMute.label.setVisible(false);
+      this.btnMute.note = this.add.graphics();
+      this.btnMute.add(this.btnMute.note);
+      this.btnMute.name = 'sound';
+      this.paintMute = () => {
+        const g = this.btnMute.note; g.clear();
+        const on = !!Sfx.on;
+        const col = on ? 0xffe7a8 : 0x8a8a8a;
+        g.fillStyle(col, 1); g.lineStyle(3, col, 1);
+        g.fillEllipse(-5, 8, 13, 10);
+        g.fillRect(0, -12, 3.2, 20);
+        g.beginPath(); g.moveTo(3, -12); g.lineTo(12, -6); g.lineTo(12, -1); g.lineTo(3, -7); g.closePath(); g.fillPath();
+        if (!on) { g.lineStyle(3.2, 0xffe7a8, 1); g.lineBetween(-13, 13, 13, -13); }
+      };
+      this.paintMute();
       if (this.mode !== 'day') {
         T(this, 18, L.hud / 2 - 2, this.mode === 'lesson' ? '教學' : '練習', 34, '#ffd166').setOrigin(0, 0.5).setDepth(201);
         this.hudDish = T(this, 110, L.hud / 2 - 2, '', 22, '#fff3d6').setOrigin(0, 0.5).setDepth(201);
@@ -2375,12 +2402,17 @@
       onOk();
       // 菜裝在盤子上飛到桌上，留在桌上給客人吃
       const slot = party.got.filter(Boolean).length - 1;
-      const nOn = party.order.length, cols = Math.min(3, nOn), tw = Math.min(150, D.TABLES[this.cfg.tableLv || 0].w - 10);
-      const tx = table.x + ((slot % cols) - (cols - 1) / 2) * (tw / cols), ty = this.L.tableY + 4 - Math.floor(slot / 3) * 12;
+      const nOn = party.order.length, cols = Math.min(3, nOn);
+      // 盤子攤在放大後的桌面上（留邊，不超出桌面）
+      const tw = Math.max(Math.min(150, D.TABLES[this.cfg.tableLv || 0].w - 10), this.L.tableW * 0.8);
+      const tx = table.x + ((slot % cols) - (cols - 1) / 2) * (tw / cols);
+      const pw0 = Math.min(64, tw / cols + 6), ph0 = Math.min(46, pw0 * 0.72);
+      // 盤子往上移：底部落在桌面前緣上方，看起來放在桌面上
+      const ty = (this.L.tableLipY != null ? this.L.tableLipY - 9 - ph0 * 0.36 : this.L.tableY + 4) - Math.floor(slot / 3) * 12;
       const fly = this.add.container(src.x, src.y - 20).setDepth(23);
       if (dish.beer) { const tex = (d && d.tap) || dish.draft ? 'draft_mug' : (d && d.drink ? dish.key : 'beer_open'); const b = this.add.image(0, -14, tex); b.setScale(46 / b.height); fly.add(b); }
       else {
-        const plated = addPlated(this, 0, 0, d, { w: Math.min(64, tw / cols + 6), h: Math.min(46, (tw / cols + 6) * 0.72), img: dish.img });
+        const plated = addPlated(this, 0, 0, d, { w: pw0, h: ph0, img: dish.img });
         fly.add(plated);
       }
       this.tweens.add({ targets: fly, x: tx, y: ty, duration: 260, ease: 'Quad.out' });

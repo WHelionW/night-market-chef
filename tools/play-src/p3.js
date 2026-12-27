@@ -18,8 +18,23 @@
         c.add([bg, t]); c.setSize(Math.max(84, w + 30), 76).setInteractive(); c.role = { type: 'btn', fn }; c.label = t;
         return c;
       };
-      this.btnMute = mk(W - 92, '音', () => { Sfx.setOn(!Sfx.on); this.btnMute.label.setColor(Sfx.on ? '#ffd166' : '#777'); this.cb.onMute && this.cb.onMute(Sfx.on); });
-      this.btnMute.label.setColor(Sfx.on ? '#ffd166' : '#777');
+      this.btnMute = mk(W - 92, '音', () => { Sfx.setOn(!Sfx.on); this.paintMute(); this.cb.onMute && this.cb.onMute(Sfx.on); });
+      // v7.0.17：右上角「音」改成音符，樣式對齊旁邊的暫停鈕；靜音時加斜線並變暗
+      this.btnMute.label.setVisible(false);
+      this.btnMute.note = this.add.graphics();
+      this.btnMute.add(this.btnMute.note);
+      this.btnMute.name = 'sound';
+      this.paintMute = () => {
+        const g = this.btnMute.note; g.clear();
+        const on = !!Sfx.on;
+        const col = on ? 0xffe7a8 : 0x8a8a8a;
+        g.fillStyle(col, 1); g.lineStyle(3, col, 1);
+        g.fillEllipse(-5, 8, 13, 10);
+        g.fillRect(0, -12, 3.2, 20);
+        g.beginPath(); g.moveTo(3, -12); g.lineTo(12, -6); g.lineTo(12, -1); g.lineTo(3, -7); g.closePath(); g.fillPath();
+        if (!on) { g.lineStyle(3.2, 0xffe7a8, 1); g.lineBetween(-13, 13, 13, -13); }
+      };
+      this.paintMute();
       if (this.mode !== 'day') {
         T(this, 18, L.hud / 2 - 2, this.mode === 'lesson' ? '教學' : '練習', 34, '#ffd166').setOrigin(0, 0.5).setDepth(201);
         this.hudDish = T(this, 110, L.hud / 2 - 2, '', 22, '#fff3d6').setOrigin(0, 0.5).setDepth(201);
