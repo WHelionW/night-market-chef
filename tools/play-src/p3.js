@@ -47,9 +47,9 @@
         this.coinTarget = { x: 200, y: 30 };
         return;
       }
-      this.hudDay = T(this, 14, 30, `第${this.cfg.day}天`, 24, '#ffd166').setOrigin(0, 0.5).setDepth(201); // v7.0.19：第N天與右側 $0／金幣同一水平中線；路邊攤仍在下方
+      this.hudDay = T(this, 14, 30, `第${this.cfg.day}天`, 24, '#ffd166').setOrigin(0, 0.5).setDepth(201); // v7.0.20：第N天與右側 $0／金幣同一水平中線；路邊攤仍在下方
       this.hudLoc = T(this, 14, 48, this.cfg.loc.name, 16, '#fff3d6').setDepth(201);
-      this.hudTime = T(this, 238, L.hud / 2 - 3, '3:00', 40, '#ffffff').setOrigin(0.5).setDepth(201);
+      this.hudTime = T(this, 238, 30, '3:00', 40, '#ffffff').setOrigin(0.5).setDepth(201);
       this.add.image(352, 30, 'coin').setDisplaySize(34, 34).setDepth(201);
       this.coinTarget = { x: 352, y: 30 };
       this.hudMoney = T(this, 374, 30, '$0', 30, '#ffd166').setOrigin(0, 0.5).setDepth(201);

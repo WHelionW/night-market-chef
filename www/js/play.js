@@ -1307,9 +1307,9 @@
         this.coinTarget = { x: 200, y: 30 };
         return;
       }
-      this.hudDay = T(this, 14, 30, `第${this.cfg.day}天`, 24, '#ffd166').setOrigin(0, 0.5).setDepth(201); // v7.0.19：第N天與右側 $0／金幣同一水平中線；路邊攤仍在下方
+      this.hudDay = T(this, 14, 30, `第${this.cfg.day}天`, 24, '#ffd166').setOrigin(0, 0.5).setDepth(201); // v7.0.20：第N天與右側 $0／金幣同一水平中線；路邊攤仍在下方
       this.hudLoc = T(this, 14, 48, this.cfg.loc.name, 16, '#fff3d6').setDepth(201);
-      this.hudTime = T(this, 238, L.hud / 2 - 3, '3:00', 40, '#ffffff').setOrigin(0.5).setDepth(201);
+      this.hudTime = T(this, 238, 30, '3:00', 40, '#ffffff').setOrigin(0.5).setDepth(201);
       this.add.image(352, 30, 'coin').setDisplaySize(34, 34).setDepth(201);
       this.coinTarget = { x: 352, y: 30 };
       this.hudMoney = T(this, 374, 30, '$0', 30, '#ffd166').setOrigin(0, 0.5).setDepth(201);
@@ -2411,36 +2411,21 @@
       st.served++; st.xp += dish.q === '完美' ? 4 : 3; if (dish.wokhei) st.xp += 1;
       onOk();
       // 菜裝在盤子上飛到桌上，留在桌上給客人吃
-      const slot = party.got.filter(Boolean).length - 1;
-      const nOn = Math.max(1, party.order.length);
-      // v7.0.19：菜維持正常大小，放在桌面上。1–3 道一排；更多就分前後兩排，鋪滿桌寬。
-      // 後排靠桌面上緣、畫在後面；前排靠近前緣、畫在前面。兩排可以稍微重疊。
-      const two = nOn > 3;
-      const cols = two ? Math.ceil(nOn / 2) : nOn;
-      const row = two ? (slot < cols ? 0 : 1) : 1; // 0 後排，1 前排
-      const col = two ? (slot < cols ? slot : slot - cols) : slot;
-      const backCount = two ? cols : 0;
-      const frontCount = two ? nOn - cols : nOn;
-      const inRow = row === 0 ? backCount : frontCount;
-      const tw = Math.max(110, (this.L.tableW || 160) * 0.86);
-      const gap = inRow <= 1 ? 0 : tw / inRow;
-      const tx = table.x + ((two && slot >= cols ? (slot - cols) : col) - (inRow - 1) / 2) * gap;
       const pw0 = 60, ph0 = 44;
       const topY = this.L.tableTopY != null ? this.L.tableTopY : this.L.tableY - 16;
       const lipY = this.L.tableLipY != null ? this.L.tableLipY : this.L.tableY + 16;
       const surf = Math.max(18, lipY - topY);
-      // 盤子中心落在桌面範圍內，底部不掉出前緣
-      const ty = row === 0
-        ? topY + surf * 0.38
-        : topY + surf * (two ? 0.72 : 0.58);
-      const fly = this.add.container(src.x, src.y - 20).setDepth(row === 0 ? 23 : 24);
+      const tx = table.x, ty = topY + surf * 0.55;
+      const fly = this.add.container(src.x, src.y - 20).setDepth(24);
       if (dish.beer) { const tex = (d && d.tap) || dish.draft ? 'draft_mug' : (d && d.drink ? dish.key : 'beer_open'); const b = this.add.image(0, -14, tex); b.setScale(Math.min(58, ph0 + 14) / b.height); fly.add(b); }
       else {
         const plated = addPlated(this, 0, 0, d, { w: pw0, h: ph0, img: dish.img });
         fly.add(plated);
       }
       this.tweens.add({ targets: fly, x: tx, y: ty, duration: 260, ease: 'Quad.out' });
+      fly.beer = !!(d && d.beer);
       table.food.push(fly);
+      this.layoutTableFood(table, fly);
       if (this.mode === 'day') {
         // 錢先記在這桌的帳上，客人吃完會把錢留在桌上（點一下收錢）
         const regB = party.reg ? 1 + D.regularBonus(party.reg.aff) : 1;
@@ -2465,6 +2450,45 @@
       this.refreshOrderMarks();
       this.lessonEvent('serve');
       return true;
+    }
+    layoutTableFood(table, flying) {
+      // v7.0.20：菜維持正常大小，放在桌面上。飲料放左右兩側，盤子在中間前後排錯開，彼此大多看得到。
+      const foods = (table.food || []).filter((f) => f && f.active);
+      const drinks = foods.filter((f) => f.beer);
+      const plates = foods.filter((f) => !f.beer);
+      const topY = this.L.tableTopY != null ? this.L.tableTopY : this.L.tableY - 16;
+      const lipY = this.L.tableLipY != null ? this.L.tableLipY : this.L.tableY + 16;
+      const surf = Math.max(18, lipY - topY);
+      const big = !!(table.party && table.party.members && table.party.members.length >= 4);
+      const lift = big ? -22 : 0;
+      const tw = Math.max(110, (this.L.tableW || 160) * 0.9);
+      const put = (f, x, y, depth) => {
+        f.setDepth(depth);
+        this.tweens.killTweensOf(f);
+        if (f === flying) this.tweens.add({ targets: f, x, y, duration: 260, ease: 'Quad.out' });
+        else { f.x = x; f.y = y; }
+      };
+      drinks.forEach((f, i) => {
+        const side = i % 2 === 0 ? -1 : 1;
+        const tier = Math.floor(i / 2);
+        const x = table.x + side * (tw / 2 - 2 - tier * 20);
+        const y = topY + surf * (side < 0 ? 0.46 : 0.62) - lift;
+        put(f, x, y, big ? 26.6 : 23.4);
+      });
+      const n = plates.length;
+      const two = n > 2;
+      const cols = two ? Math.ceil(n / 2) : n;
+      const inner = Math.max(70, tw - (drinks.length ? 56 : 8));
+      plates.forEach((f, i) => {
+        const row = two ? (i < cols ? 0 : 1) : 1;
+        const col = two ? (i < cols ? i : i - cols) : i;
+        const inRow = row === 0 ? cols : (two ? n - cols : n);
+        const gap = inRow <= 1 ? 0 : inner / inRow;
+        const stagger = two && row === 1 ? gap * 0.5 : 0;
+        const x = table.x + (col - (inRow - 1) / 2) * gap + stagger;
+        const y = (row === 0 ? topY + surf * 0.36 : topY + surf * (two ? 0.74 : 0.58)) - lift;
+        put(f, x, y, big ? (row === 0 ? 26.5 : 26.8) : (row === 0 ? 23 : 24));
+      });
     }
     chargeWaste(amt, scorePts) {
       // 教學／練習不扣；營業日扣錢（不會變成負的）並扣評分
@@ -2782,25 +2806,66 @@
       return xs;
     }
     seatDepth(m, p) {
-      // 比較高的坐後面（深度較低），比較矮的在前面，臉才看得到
+      if (m.seatBack) return 22.55 + (m.seatRank || 0) * 0.01;
+      if ((p.members || []).length >= 4) return 26 + (m.seatRank || 0) * 0.01;
+      // 1–3 人同一排：比較矮的在前面
       const hs = (p.members || []).map((o) => (D.charHt ? D.charHt(o.charId) : 1));
       const h = D.charHt ? D.charHt(m.charId) : 1;
       const taller = hs.filter((v) => v > h + 0.001).length;
-      return 19.2 + taller * 0.12;
+      return 22.6 + taller * 0.12;
     }
     seatLayout(n, tx) {
-      // v7.0.19：同一桌的客人都坐在同一個高度（floorY），腳和椅子都露在桌下。
-      // 人數多就沿桌寬排開；前後關係用深度表示，不把後排往上抬。
+      // v7.0.20：回傳依身高由矮到高的座位。4 人以上：矮的坐前排並往前坐一點，
+      // 頭高過桌面的菜；高的坐後排、同一排同一個高度。前排畫在菜前面，臉不會被菜蓋住。
       const y = this.L.floorY;
-      if (n <= 1) return [{ x: tx, y, back: false }];
       const slot = Math.min(196, Math.max(120, (this.tables && this.tables.length > 1) ? Math.abs(this.tables[1].x - this.tables[0].x) - 8 : 190));
-      const span = slot / 2 - 18;
-      const out = [];
-      for (let i = 0; i < n; i++) {
-        const x = tx - span + (2 * span) * (i / (n - 1));
-        out.push({ x, y, back: false });
+      if (n <= 3) {
+        const span = slot / 2 - 22;
+        const out = [];
+        for (let i = 0; i < n; i++) {
+          const x = n === 1 ? tx : tx - span + (2 * span) * (i / (n - 1));
+          out.push({ x, y, back: false });
+        }
+        return out;
       }
+      const nf = n >= 5 ? 3 : 2;
+      const nb = n - nf;
+      const drop = 0;
+      const frontX = nf === 2 ? [-52, 52] : [-74, 0, 74];
+      const backX = nb === 1 ? [0] : nb === 2 ? [-66, 64] : [-112, -37, 38];
+      const out = [];
+      for (let k = 0; k < nf; k++) out.push({ x: tx + frontX[k], y: y + drop, back: false });
+      for (let k = 0; k < nb; k++) out.push({ x: tx + backX[k], y, back: true });
+      // 靠螢幕邊的桌子整組往內移，人物不被切掉
+      const half = 78;
+      const W = (this.scale && this.scale.width) || 720;
+      let dx = 0;
+      const lo = Math.min(...out.map((o) => o.x)) - half;
+      const hi = Math.max(...out.map((o) => o.x)) + half;
+      if (lo < 2) dx = 2 - lo;
+      if (hi + dx > W - 2) dx -= (hi + dx) - (W - 2);
+      if (dx) out.forEach((o) => { o.x += dx; });
       return out;
+    }
+    syncLegClone(m) {
+      const c = m.legClone;
+      if (!c || !c.scene) return;
+      if (!m.active || !m.seatBack || (m.texture && !/_sit$|_eat$/.test(m.texture.key))) { c.setVisible(false); return; }
+      c.setVisible(true);
+      c.setTexture(m.texture.key);
+      c.setOrigin(m.originX, 1);
+      c.setScale(m.scaleX, m.scaleY);
+      c.setPosition(m.x, m.y);
+      const lip = this.L.tableLipY != null ? this.L.tableLipY : this.L.tableY + 16;
+      const cut = (lip - (m.y - m.displayHeight)) / m.scaleY;
+      c.setCrop(0, Math.max(0, cut), m.width, Math.max(1, m.height - Math.max(0, cut)));
+    }
+    ensureLegClone(m) {
+      if (!m.seatBack) { if (m.legClone) m.legClone.setVisible(false); return; }
+      if (!m.legClone || !m.legClone.scene) {
+        m.legClone = this.add.image(m.x, m.y, m.texture.key).setOrigin(m.originX, 1).setDepth(25.2);
+      }
+      this.syncLegClone(m);
     }
     seatParty(p, t) {
       t.reserved = true; p.t = t.i; p.state = 'walking';
@@ -2808,13 +2873,16 @@
       const seats = this.seatLayout(p.members.length, t.x);
       let arrived = 0;
       p.members.forEach((m, i) => {
-        const seat = seats[i] || { x: t.x, y: this.L.floorY, back: false };
-        m.seatBack = !!seat.back;
+        const ht = (o) => (D.charHt ? D.charHt(o.charId) : 1);
+        const order = p.members.map((o, j) => j).sort((a, b) => ht(p.members[a]) - ht(p.members[b]) || a - b);
+        const rank = order.indexOf(i);
+        const seat = seats[rank] || { x: t.x, y: this.L.floorY, back: false };
+        m.seatBack = !!seat.back; m.seatRank = rank;
         this.tweens.killTweensOf(m); m.setAngle(0); m.y = this.L.floorY + 12;
         const dur = 260 + Math.abs(m.x - seat.x) * 2.6;
         // 從入口沿著走道走到空板凳旁 → 坐下（換成坐姿立繪，桌子擋住腿上方）
         this.walk(m, seat.x, m.y, dur, () => {
-          this.setPose(m, 'sit'); m.setFlipX(false); m.y = seat.y; m.setDepth(this.seatDepth(m, p));
+          this.setPose(m, 'sit'); m.setFlipX(false); m.y = seat.y; m.setDepth(this.seatDepth(m, p)); this.ensureLegClone(m);
           this.tweens.add({ targets: m, scaleY: { from: m.scaleY * 0.94, to: m.scaleY }, duration: 160, ease: 'Back.out' });
           if (++arrived === p.members.length) this.partySeated(p);
         });
@@ -2843,10 +2911,14 @@
       p.browseT = this.mode === 'day' ? rnd(3, 4.5) + (day <= 3 ? 2 : day <= 6 ? 1 : 0) : 0.8;
       // v7.0.16：看菜單改放到桌面上。PR #32 正面桌若有 tableTopY／tableLipY，取桌面上緣與前緣中點；舊斜角桌用桌面高度 tableY。
       const mx = t.x;
-      const my = (this.L.tableTopY != null && this.L.tableLipY != null)
+      let my = (this.L.tableTopY != null && this.L.tableLipY != null)
         ? (this.L.tableTopY + this.L.tableLipY) / 2
         : this.L.tableY;
-      p.menuIcon = this.add.container(mx, my).setDepth(30);
+      // v7.0.20：4 人以上前排往前坐，菜單改靠桌面上緣，露在前排頭頂上方，不蓋臉。
+      if (p.members.length >= 4 && this.L.tableLipY != null) my = this.L.tableLipY + 4;
+      // v7.0.20：1–3 人同一排，菜單往桌面前緣放低，不蓋到坐著的客人（尤其阿嬤、小孩）的臉。
+      else if (this.L.tableLipY != null) my = this.L.tableLipY + 8;
+      p.menuIcon = this.add.container(mx, my).setDepth(27.2);
       const mg = this.add.graphics(); mg.fillStyle(0xfff3d6, 1); mg.lineStyle(3, 0x3a1606, 1);
       mg.fillRoundedRect(-30, -24, 60, 48, 8); mg.strokeRoundedRect(-30, -24, 60, 48, 8); mg.lineBetween(0, -22, 0, 22);
       mg.lineStyle(2, 0xc1121f, 1); for (let k = 0; k < 3; k++) { mg.lineBetween(-24, -12 + k * 10, -6, -12 + k * 10); mg.lineBetween(6, -12 + k * 10, 24, -12 + k * 10); }
@@ -3137,6 +3209,7 @@
       // 站起來 → 沿著走道走出店（左邊出口）
       p.members.forEach((m, i) => {
         this.tweens.killTweensOf(m); m.setAngle(0);
+        if (m.legClone) { m.legClone.destroy(); m.legClone = null; }
         if (angry) this.tweens.add({ targets: m, x: m.x + 5, duration: 45, yoyo: true, repeat: 4 });
         this.time.delayedCall(angry ? 260 : 120 + i * 120, () => {
           if (!m.active) return;
@@ -3462,6 +3535,7 @@
 
     // ---------- 主迴圈 ----------
     update(time, delta) {
+      (this.parties || []).forEach((pt) => (pt.members || []).forEach((m) => { if (m.legClone) this.syncLegClone(m); }));
       if (this.st.over && this.st.closed) return;
       const dt = Math.min(0.05, delta / 1000) * this.timeScale;
       // v5 全域防護：單一幀出錯不會讓整個遊戲卡死（記錄下來、放掉拖曳、下一幀繼續）
