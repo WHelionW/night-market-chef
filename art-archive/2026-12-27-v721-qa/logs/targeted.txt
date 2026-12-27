@@ -1,0 +1,91 @@
+===== static_check =====
+PASS static_check：330 項檢查（語法 11 檔、play.js 與 p1–p9 一致、資料／素材完整）
+exit 0
+===== version_sync =====
+PASS version_sync：版本 721、VER nmchef-v7-0-21、www/docs 374 檔一致、預先快取 SHELL 22 ＋ BOOT 321 檔皆存在
+exit 0
+===== ui_polish =====
+✓ 1 常客頭上沒有「常客 阿勝」標籤
+✓ 1 點單卡沒有常客名字（2 桌1）
+✓ 2 所有客人坐姿圖都載入（26 種）
+✓ 2 板凳中心對齊座位 ±4px
+✓ 5 坐姿高度＝目標 ±6.5%（不含帽子，依性別／年齡係數）
+✓ 5 成人坐姿高度差 < 14%（0.893～0.903 seatH）
+✓ 7 調味料都拿得起來（oil、wuwei、basil、sesame、sacha、garlic、chili）
+✓ 7 拖曳中的細長瓶不高於其他調味料（oil 69、sesame 69）
+✓ 7 拖曳中的調味料最長邊一致（wuwei 91、basil 91、sacha 91、garlic 91、chili 91）
+✓ 3 主按鈕「第9天開店」十六島字圖 3 張都載入
+✓ 3 按鈕字置中（dx 0.0，dy 0.0）
+✓ 3 「本日收入」在金幣前（SMALL IMG.ic B.num）
+✓ 3 評分與收入數字放大（44px／46px）
+✓ 4 客人留言 3 句：頭像、台詞都不重複（face_jptour.webp、c_worker_w.webp、c_taike_h.webp）
+✓ 4 句庫多樣（30 次抽樣 11 種句子、重複 0 次）
+✓ 沒有頁面錯誤
+PASS ui_polish
+exit 0
+===== v7_lineup =====
+grandpa      adult vis 144 head 34.1 / 42 heads 4.23
+worker       adult vis 189 head 38.9 / 42 heads 4.86
+lady         adult vis 156 head 35.2 / 42 heads 4.44
+uncle        adult vis 159 head 42.6 / 42 heads 3.73
+granny       adult vis 133 head 32.6 / 42 heads 4.09
+tourist      adult vis 159 head 34.5 / 42 heads 4.62
+rtaxi        adult vis 158 head 37.9 / 42 heads 4.18
+rfisher      adult vis 178 head 36.9 / 42 heads 4.82
+rnurse       adult vis 152 head 36 / 42 heads 4.22
+rschoolgirl  teen  vis 134 head 33.3 / 39.5 heads 4.03
+rrider       adult vis 173 head 40.5 / 42 heads 4.27
+rguard       adult vis 184 head 42.7 / 42 heads 4.32
+rama         adult vis 143 head 34.5 / 42 heads 4.14
+rstudent     adult vis 153 head 36.4 / 42 heads 4.19
+rcritic      adult vis 156 head 35.2 / 42 heads 4.43
+kid          child vis 114 head 29.2 / 36.1 heads 3.9
+lizhang      adult vis 153 head 38.5 / 42 heads 3.97
+coach        adult vis 170 head 37.5 / 42 heads 4.54
+engineer     adult vis 156 head 37.2 / 42 heads 4.2
+newres       adult vis 153 head 33.7 / 42 heads 4.54
+jptour       adult vis 152 head 34.9 / 42 heads 4.35
+exch         adult vis 163 head 36.1 / 42 heads 4.51
+helper       adult vis 162 head 39.3 / 42 heads 4.13
+h_waiter     adult vis 162 head 34.2 / 42 heads 4.75
+PASS v7_lineup 28 figures
+exit 0
+===== v6cold_labels =====
+node:fs:1414
+  const result = binding.mkdir(
+                         ^
+
+Error: EACCES: permission denied, mkdir '/opt/cursor/artifacts'
+    at Object.mkdirSync (node:fs:1414:26)
+    at Object.<anonymous> (/workspace/nmc-ui/tests/v6cold_labels.js:7:4)
+    at Module._compile (node:internal/modules/cjs/loader:1941:14)
+    at Object..js (node:internal/modules/cjs/loader:2072:10)
+    at Module.load (node:internal/modules/cjs/loader:1663:32)
+    at Module._load (node:internal/modules/cjs/loader:1453:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+    at node:internal/main/run_main_module:33:47 {
+  errno: -13,
+  code: 'EACCES',
+  syscall: 'mkdir',
+  path: '/opt/cursor/artifacts'
+}
+
+Node.js v24.24.0
+exit 0
+===== interactions =====
+隨機狀態 {"n":243,"banquets":43,"invites":60,"dispatch":67,"issues":0}
+PASS interactions 400 狀態＋24 次開店，沒有做不出來的菜、沒有頁面錯誤
+exit 0
+===== counter_edges =====
+PASS 兩鍋同時下鍋 {"a0":{"x":236.66666666666666,"y":795.0655737704918,"ing":"veg","season":null,"p":0.7666666666666674,"burnt":false},"a1":{"x":360,"y":795.0655737704918,"ing":"clam","season":null,"p":0.03947368421052632,"burnt":false}}
+PASS 切到炸鍋再切回，鍋內狀態保留且繼續加熱 {"vf":"fryer","b0":{"x":236.66666666666666,"y":795.0655737704918,"ing":"veg","season":null,"p":1.2000000000000006,"burnt":false},"b1":{"x":360,"y":795.0655737704918,"ing":"clam","season":null,"p":0.381578947368421,"burnt":false}}
+PASS 燒焦的菜不能裝盤 {"burnt":{"x":236.66666666666666,"y":795.0655737704918,"ing":"veg","season":null,"p":4.000000000000001,"burnt":true},"plated":0}
+PASS 燒焦的菜拖到垃圾桶會倒掉 {"x":236.66666666666666,"y":795.0655737704918,"ing":null,"season":null,"p":null,"burnt":false}
+PASS 客人沒點的菜（調味錯）不會被收下 {"wrong":{"x":174,"y":610,"key":"clam_chili","q":"完美"},"order":["veg","clam"],"st0":0,"st1":{"served":0,"got":[false,false]}}
+PASS 盤子都滿時不能再裝盤，菜留在鍋裡 {"full":true,"n":1,"stay":{"x":236.66666666666666,"y":795.0655737704918,"ing":"shrimp","season":null,"p":1.7764705882352916,"burnt":false}}
+PASS 點未解鎖的燉鍋分頁不會切過去
+PASS 炸物：沒買自動裝盤時點一下不會上盤；買了會自動上盤 {"noAuto":0,"ap":1}
+PASS 教學（炒空心菜）用真實操作可以走完 {"modal":"學會了！ 炒空心菜 加入菜單，客人開始會點了。 隨時可以到「練習廚房」再練。 好！","done":0,"active":"scr-play"}
+pageErrors=0
+exit 0
