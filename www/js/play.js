@@ -2452,43 +2452,99 @@
       return true;
     }
     layoutTableFood(table, flying) {
-      // v7.0.20：菜維持正常大小，放在桌面上。飲料放左右兩側，盤子在中間前後排錯開，彼此大多看得到。
+      // v7.0.23：每一道菜、每一杯飲料都要整個落在自己桌子的桌面上（左右不超出桌面梯形、上下在桌面上緣和前緣之間）。
+      // 桌子窄（4／5 張桌）時不把菜縮小太多：先用正常大小，只有高度放不進桌面時才等比縮小到剛好放得下。
+      // 一排放不下全部時改前後兩排；還是放不下就少擺幾樣（多的先藏起來，不會掉到桌外或鄰桌）。
       const foods = (table.food || []).filter((f) => f && f.active);
-      const drinks = foods.filter((f) => f.beer);
-      const plates = foods.filter((f) => !f.beer);
       const topY = this.L.tableTopY != null ? this.L.tableTopY : this.L.tableY - 16;
       const lipY = this.L.tableLipY != null ? this.L.tableLipY : this.L.tableY + 16;
-      const surf = Math.max(18, lipY - topY);
-      const big = !!(table.party && table.party.members && table.party.members.length >= 4);
-      const lift = 0; // v7.0.21：菜留在桌面上，不再往上抬
-      const tw = Math.max(110, (this.L.tableW || 160) * 0.9);
+      const surf = Math.max(8, lipY - topY);
+      const tw = this.L.tableW || 160;
+      const tex = table.img && table.img.texture ? table.img.texture.key : 'tbl1';
+      const backHalf = ({ tbl1: 0.36, tbl2: 0.35, tbl3: 0.355, tbl4: 0.35 })[tex] || 0.35;
+      const halfAt = (y) => {
+        const t = Math.max(0, Math.min(1, (y - topY) / surf));
+        return tw * (backHalf + (0.49 - backHalf) * t) - 2;
+      };
+      foods.forEach((f) => {
+        if (f.baseSX == null) { f.baseSX = f.scaleX; f.baseSY = f.scaleY; }
+        f.setScale(f.baseSX, f.baseSY);
+        f.setVisible(true);
+      });
+      const box = (f) => { const b = f.getBounds(); return { w: b.width, h: b.height, dx: b.x - f.x, dy: b.y - f.y }; };
       const put = (f, x, y, depth) => {
         f.setDepth(depth);
         this.tweens.killTweensOf(f);
         if (f === flying) this.tweens.add({ targets: f, x, y, duration: 260, ease: 'Quad.out' });
         else { f.x = x; f.y = y; }
       };
-      drinks.forEach((f, i) => {
-        const side = i % 2 === 0 ? -1 : 1;
-        const tier = Math.floor(i / 2);
-        const x = table.x + side * (tw / 2 - 2 - tier * 20);
-        const y = topY + surf * (side < 0 ? 0.46 : 0.62) - lift;
-        put(f, x, y, 23.4);
-      });
-      const n = plates.length;
-      const two = n > 2;
-      const cols = two ? Math.ceil(n / 2) : n;
-      const inner = Math.max(70, tw - (drinks.length ? 56 : 8));
-      plates.forEach((f, i) => {
-        const row = two ? (i < cols ? 0 : 1) : 1;
-        const col = two ? (i < cols ? i : i - cols) : i;
-        const inRow = row === 0 ? cols : (two ? n - cols : n);
-        const gap = inRow <= 1 ? 0 : inner / inRow;
-        const stagger = two && row === 1 ? gap * 0.5 : 0;
-        const x = table.x + (col - (inRow - 1) / 2) * gap + stagger;
-        const y = (row === 0 ? topY + surf * 0.36 : topY + surf * (two ? 0.74 : 0.58)) - lift;
-        put(f, x, y, row === 0 ? 23 : 24);
-      });
+      if (!foods.length) return;
+      const boxes = foods.map(box);
+      const maxH = Math.max(...boxes.map((b) => b.h));
+      const k = Math.min(1, (surf - 2) / maxH);
+      foods.forEach((f) => f.setScale(f.baseSX * k, f.baseSY * k));
+      const items = foods.map((f, i) => ({ f, w: boxes[i].w * k, h: boxes[i].h * k, dx: boxes[i].dx * k, dy: boxes[i].dy * k }));
+      const plates = items.filter((o) => !o.f.beer);
+      const drinks = items.filter((o) => o.f.beer);
+      // 先擺盤子，再擺飲料；盤子和飲料都有時，至少各留一樣（放得下的話）
+      const order = plates.concat(drinks);
+      const gap = 2;
+      const rowWidth = (row) => row.reduce((a, o) => a + o.w, 0) + gap * Math.max(0, row.length - 1);
+      const placeRow = (row, top, depth) => {
+        const h = Math.max(...row.map((o) => o.h));
+        const yTop = top;
+        const avail = 2 * Math.min(halfAt(yTop), halfAt(yTop + h));
+        let x = table.x - rowWidth(row) / 2;
+        row.forEach((o) => {
+          const cy = yTop + (h - o.h) / 2;
+          put(o.f, x - o.dx, cy - o.dy, depth);
+          o.f.foodPlaced = true;
+          x += o.w + gap;
+        });
+        return avail;
+      };
+      const fitsRow = (row, top) => {
+        if (!row.length) return true;
+        const h = Math.max(...row.map((o) => o.h));
+        return rowWidth(row) <= 2 * Math.min(halfAt(top), halfAt(top + h)) + 0.5;
+      };
+      // 嘗試一排
+      let shown = [];
+      const tryOne = (list) => fitsRow(list, lipY - 1 - Math.max(...list.map((o) => o.h)));   // 靠前緣放，桌面前寬後窄，越前面越寬
+      for (let n = order.length; n >= 1; n--) {
+        let list = order.slice(0, n);
+        // 盤子和飲料都有時，盡量各留一樣
+        if (plates.length && drinks.length && n >= 2 && !list.some((o) => o.f.beer)) list = list.slice(0, n - 1).concat([drinks[0]]);
+        if (tryOne(list)) { shown = list; break; }
+      }
+      let mode = 'one';
+      let back = [], front = [];
+      if (shown.length < order.length) {
+        // 前後兩排：後排在上、前排在下，兩排高度加起來要放得進桌面
+        for (let n = order.length; n > shown.length; n--) {
+          const list = order.slice(0, n);
+          const nb = Math.ceil(n / 2);
+          const bRow = list.slice(0, nb), fRow = list.slice(nb);
+          const hb = Math.max(...bRow.map((o) => o.h)), hf = fRow.length ? Math.max(...fRow.map((o) => o.h)) : 0;
+          if (hb + hf + 1 > surf - 2) continue;
+          if (fitsRow(bRow, topY + 1) && fitsRow(fRow, lipY - 1 - hf)) { back = bRow; front = fRow; mode = 'two'; break; }
+        }
+      }
+      const keep = new Set();
+      if (mode === 'two') {
+        const hb = Math.max(...back.map((o) => o.h));
+        placeRow(back, topY + 1, 23);
+        if (front.length) { const hf = Math.max(...front.map((o) => o.h)); placeRow(front, lipY - 1 - hf, 24); }
+        back.concat(front).forEach((o) => keep.add(o.f));
+      } else {
+        if (!shown.length) shown = [order[0]];
+        const h = Math.max(...shown.map((o) => o.h));
+        placeRow(shown, lipY - 1 - h, 23.4);
+        shown.forEach((o) => keep.add(o.f));
+      }
+      foods.forEach((f) => { if (!keep.has(f)) { f.setVisible(false); f.foodPlaced = false; } });
+      table.foodScale = k;
+      table.foodShown = keep.size;
     }
     chargeWaste(amt, scorePts) {
       // 教學／練習不扣；營業日扣錢（不會變成負的）並扣評分
