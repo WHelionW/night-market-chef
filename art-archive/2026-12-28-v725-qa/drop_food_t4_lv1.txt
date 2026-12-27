@@ -1,0 +1,3 @@
+{"cap":2,"fig":{"walk":0.966,"sit":0.893},"tableW":135,"floorY":413,"hud":76,"parties":[{"size":2,"drawn":2,"tag":false,"chars":["kid","granny"],"state":"eat"},{"size":2,"drawn":2,"tag":false,"chars":["office","uncle"],"state":"eat"},{"size":2,"drawn":2,"tag":false,"chars":["lady","rguard"],"state":"eat"},{"size":2,"drawn":2,"tag":false,"chars":["granny","coach"],"state":"eat"}]}
+FOOD [[["p",1,74,134,309,353,24],["p",0,40,100,317,361,24]],[["p",1,176,236,309,353,24],["d",1,239,274,309,353,24]],[["p",1,395,455,309,353,24],["p",1,401,461,286,330,23],["p",0,401,461,286,330,23],["d",1,458,474,309,353,24]],[["p",1,546,606,309,353,24],["p",1,571,631,286,330,23],["d",1,609,644,309,353,24]]]
+errs []

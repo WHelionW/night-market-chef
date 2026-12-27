@@ -1,0 +1,8 @@
+STORE 路邊攤 55 dishes ok
+STORE 夜市攤位 55 dishes ok
+page.waitForFunction: Target page, context or browser has been closed
+    at playLive (/workspace/nmc-ui/tests/vessel_e2e.js:32:28)
+    at startDayLive (/workspace/nmc-ui/tests/vessel_e2e.js:38:11)
+    at async /workspace/nmc-ui/tests/vessel_e2e.js:58:5 {
+  log: []
+}

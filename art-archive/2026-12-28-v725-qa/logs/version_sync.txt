@@ -1,0 +1,1 @@
+PASS version_sync：版本 725、VER nmchef-v7-0-25、www/docs 374 檔一致、預先快取 SHELL 22 ＋ BOOT 321 檔皆存在
