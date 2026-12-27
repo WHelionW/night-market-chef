@@ -164,55 +164,67 @@
       const order = plates.concat(drinks);
       const gap = 3;
       const rowW = (row) => row.reduce((a, o) => a + o.w, 0) + gap * Math.max(0, row.length - 1);
-      // 在某一排（底部接觸線 base）擺一列，盡量避開臉；回傳是否成功
-      const placeRow = (row, base, depth, dry) => {
-        if (!row.length) return true;
+      // v7.0.25：有上菜的桌子一定要看得到菜（有飲料也至少一杯）。先往離開臉的一側移；
+      // 第一道菜／第一杯飲料就算會碰到臉也照擺（選碰到最少的位置），其餘的只有不蓋臉、放得下才擺。
+      const faceCost = (x0, x1, y0, y1) => faces.reduce((a, q) => a + Math.max(0, Math.min(x1, q.x1) - Math.max(x0, q.x0)) * Math.max(0, Math.min(y1, q.y1) - Math.max(y0, q.y0)), 0);
+      const faceCx = faces.length ? faces.reduce((a, q) => a + (q.x0 + q.x1) / 2, 0) / faces.length : table.x;
+      const planRow = (row, base, required) => {
+        if (!row.length) return [];
         const half = halfAt(base);
         const L0 = table.x - half, R0 = table.x + half;
-        if (rowW(row) > R0 - L0 + 0.5) return false;
+        if (rowW(row) > R0 - L0 + 0.5) return null;
         const total = rowW(row);
         const slack = (R0 - L0) - total;
         const cands = [];
-        for (let i = 0; i <= 12; i++) cands.push(L0 + slack * (i / 12));
-        cands.sort((a, c) => Math.abs(a + total / 2 - table.x) - Math.abs(c + total / 2 - table.x));
+        for (let i = 0; i <= 24; i++) cands.push(L0 + slack * (i / 24));
+        let bestP = null;
         for (const start of cands) {
-          let x = start, ok = true; const pos = [];
-          row.forEach((o) => {
-            const yTop = base - o.h;
-            if (hitsFace(x, x + o.w, yTop, base)) ok = false;
-            pos.push(x); x += o.w + gap;
-          });
-          if (!ok) continue;
-          if (!dry) row.forEach((o, i) => { put(o.f, pos[i] - o.dx, base - (o.dy + o.h), depth); o.f.foodBase = base; });
-          return true;
+          let x = start, cost = 0; const pos = [];
+          row.forEach((o) => { cost += faceCost(x, x + o.w, base - o.h, base); pos.push(x); x += o.w + gap; });
+          const cx = start + total / 2;
+          // 同樣不蓋臉時，選離臉比較遠的一側；臉在正中間就靠中間
+          const away = Math.abs(cx - faceCx);
+          const score = cost * 1000 - away;
+          if (!bestP || score < bestP.score - 1e-6) bestP = { score, cost, pos };
         }
-        return false;
+        if (!required && bestP.cost > 0) return null;
+        return bestP.pos;
       };
+      const applyRow = (row, pos, base, depth) => row.forEach((o, i) => { put(o.f, pos[i] - o.dx, base - (o.dy + o.h), depth); o.f.foodBase = base; });
       const backBase = Math.min(frontBase - 6, topY + Math.max(4, surf * 0.3));
-      let best = null;
-      const consider = (list) => {
-        if (placeRow(list, frontBase, 24, true)) return { mode: 'one', front: list, back: [] };
-        if (list.length >= 2) {
-          const nb = Math.ceil(list.length / 2);
-          const bRow = list.slice(0, nb), fRow = list.slice(nb);
-          if (placeRow(bRow, backBase, 23, true) && placeRow(fRow, frontBase, 24, true)) return { mode: 'two', front: fRow, back: bRow };
-        }
-        return null;
-      };
-      for (let n = order.length; n >= 1 && !best; n--) {
-        let list = order.slice(0, n);
-        if (plates.length && drinks.length && n >= 2 && !list.some((o) => o.f.beer)) list = list.slice(0, n - 1).concat([drinks[0]]);
-        best = consider(list);
+      // 必擺：第一道菜、第一杯飲料
+      const must = [];
+      if (plates.length) must.push(plates[0]);
+      if (drinks.length) must.push(drinks[0]);
+      if (!must.length) must.push(order[0]);
+      const rest = order.filter((o) => !must.includes(o));
+      let front = must.slice(), back = [];
+      let frontPos = planRow(front, frontBase, true);
+      if (!frontPos && front.length === 2) {
+        // 並排太寬：菜在前、飲料在後
+        const bp = planRow([front[1]], backBase, true);
+        const fp = planRow([front[0]], frontBase, true);
+        if (bp && fp) { back = [front[1]]; front = [front[0]]; frontPos = fp; back.pos = bp; }
       }
-      if (!best) {
-        // v7.0.24：連一樣都擺不開又不蓋到臉：這桌先不擺菜（藏起來），臉保持看得到
-        best = { mode: 'none', front: [], back: [] };
-      } else {
-        if (best.back.length) placeRow(best.back, backBase, 23, false);
-        placeRow(best.front, frontBase, 24, false);
+      if (!frontPos) {
+        // 必擺的兩樣都放不下：至少擺第一道菜（或第一杯）
+        front = [must[0]]; back = [];
+        frontPos = planRow(front, frontBase, true);
+        if (!frontPos) { const o = front[0]; frontPos = [table.x - o.w / 2]; }
       }
-      const keep = new Set(best.front.concat(best.back).map((o) => o.f));
-      foods.forEach((f) => { if (!keep.has(f)) { f.setVisible(false); } });
+      // 其餘的：先試前排加進去，再試後排
+      rest.forEach((o) => {
+        const tryF = front.concat([o]);
+        const pf = planRow(tryF, frontBase, false);
+        if (pf && !(back.length && false)) { front = tryF; frontPos = pf; return; }
+        const tryB = back.concat([o]);
+        const pb = planRow(tryB, backBase, false);
+        if (pb) { back = tryB; back.pos = pb; }
+      });
+      applyRow(front, frontPos, frontBase, 24);
+      if (back.length) applyRow(back, back.pos || planRow(back, backBase, true), backBase, 23);
+      const keep = new Set(front.concat(back).map((o) => o.f));
+      foods.forEach((f) => { f.setVisible(keep.has(f)); });
       table.foodScale = k;
       table.foodShown = keep.size;
     }
