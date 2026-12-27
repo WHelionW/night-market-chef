@@ -2460,7 +2460,7 @@
       const lipY = this.L.tableLipY != null ? this.L.tableLipY : this.L.tableY + 16;
       const surf = Math.max(18, lipY - topY);
       const big = !!(table.party && table.party.members && table.party.members.length >= 4);
-      const lift = big ? -22 : 0;
+      const lift = 0; // v7.0.21：菜留在桌面上，不再往上抬
       const tw = Math.max(110, (this.L.tableW || 160) * 0.9);
       const put = (f, x, y, depth) => {
         f.setDepth(depth);
@@ -2473,7 +2473,7 @@
         const tier = Math.floor(i / 2);
         const x = table.x + side * (tw / 2 - 2 - tier * 20);
         const y = topY + surf * (side < 0 ? 0.46 : 0.62) - lift;
-        put(f, x, y, big ? 26.6 : 23.4);
+        put(f, x, y, 23.4);
       });
       const n = plates.length;
       const two = n > 2;
@@ -2487,7 +2487,7 @@
         const stagger = two && row === 1 ? gap * 0.5 : 0;
         const x = table.x + (col - (inRow - 1) / 2) * gap + stagger;
         const y = (row === 0 ? topY + surf * 0.36 : topY + surf * (two ? 0.74 : 0.58)) - lift;
-        put(f, x, y, big ? (row === 0 ? 26.5 : 26.8) : (row === 0 ? 23 : 24));
+        put(f, x, y, row === 0 ? 23 : 24);
       });
     }
     chargeWaste(amt, scorePts) {
@@ -2806,18 +2806,14 @@
       return xs;
     }
     seatDepth(m, p) {
-      if (m.seatBack) return 22.55 + (m.seatRank || 0) * 0.01;
-      if ((p.members || []).length >= 4) return 26 + (m.seatRank || 0) * 0.01;
-      // 1–3 人同一排：比較矮的在前面
-      const hs = (p.members || []).map((o) => (D.charHt ? D.charHt(o.charId) : 1));
-      const h = D.charHt ? D.charHt(m.charId) : 1;
-      const taller = hs.filter((v) => v > h + 0.001).length;
-      return 22.6 + taller * 0.12;
+      // v7.0.21：坐著的客人都在桌子（depth 22）後面，桌子擋住下半身；後排比前排再後面一點。
+      if (m.seatBack) return 19.6 + (m.seatRank || 0) * 0.01;
+      return 20.2 + (m.seatRank || 0) * 0.01;
     }
     seatLayout(n, tx) {
       // v7.0.20：回傳依身高由矮到高的座位。4 人以上：矮的坐前排並往前坐一點，
       // 頭高過桌面的菜；高的坐後排、同一排同一個高度。前排畫在菜前面，臉不會被菜蓋住。
-      const y = this.L.floorY;
+      const y = this.L.floorY - 26; // v7.0.21：客人坐高一點，臉在桌面和菜的上方
       const slot = Math.min(196, Math.max(120, (this.tables && this.tables.length > 1) ? Math.abs(this.tables[1].x - this.tables[0].x) - 8 : 190));
       if (n <= 3) {
         const span = slot / 2 - 22;
@@ -2861,6 +2857,9 @@
       c.setCrop(0, Math.max(0, cut), m.width, Math.max(1, m.height - Math.max(0, cut)));
     }
     ensureLegClone(m) {
+      // v7.0.21：客人在桌子後面，腳和板凳從桌腳之間的空隙露出來，不再另外複製一份畫在桌子前面。
+      if (m.legClone) { m.legClone.destroy(); m.legClone = null; }
+      return;
       if (!m.seatBack) { if (m.legClone) m.legClone.setVisible(false); return; }
       if (!m.legClone || !m.legClone.scene) {
         m.legClone = this.add.image(m.x, m.y, m.texture.key).setOrigin(m.originX, 1).setDepth(25.2);
@@ -2918,7 +2917,7 @@
       if (p.members.length >= 4 && this.L.tableLipY != null) my = this.L.tableLipY + 4;
       // v7.0.20：1–3 人同一排，菜單往桌面前緣放低，不蓋到坐著的客人（尤其阿嬤、小孩）的臉。
       else if (this.L.tableLipY != null) my = this.L.tableLipY + 8;
-      p.menuIcon = this.add.container(mx, my).setDepth(27.2);
+      p.menuIcon = this.add.container(mx, my).setDepth(23.6);
       const mg = this.add.graphics(); mg.fillStyle(0xfff3d6, 1); mg.lineStyle(3, 0x3a1606, 1);
       mg.fillRoundedRect(-30, -24, 60, 48, 8); mg.strokeRoundedRect(-30, -24, 60, 48, 8); mg.lineBetween(0, -22, 0, 22);
       mg.lineStyle(2, 0xc1121f, 1); for (let k = 0; k < 3; k++) { mg.lineBetween(-24, -12 + k * 10, -6, -12 + k * 10); mg.lineBetween(6, -12 + k * 10, 24, -12 + k * 10); }
