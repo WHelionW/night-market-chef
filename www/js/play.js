@@ -403,8 +403,11 @@
         L.tableTopY = st + top[0] * L.tableH; L.tableLipY = st + top[1] * L.tableH;
         // v7.0.24：矮的客人（小孩）腳踩在桌腳線上時，臉要露在桌面後緣上方。
         // 桌面後緣太高就只把桌子壓矮（寬度不變、桌腳底部不動），讓後緣降到 y=320 以下。
+        // 開關：false 就回到 v7.0.23 的桌子高度（Yu Ni 說小孩臉這項先不用改，要還原時只改這一行）。
+        const LOWER_TABLE_FOR_KID_FACE = true;
+        L.lowerTableForKidFace = LOWER_TABLE_FOR_KID_FACE;
         L.faceLineY = 320;
-        if (L.tableTopY < L.faceLineY) {
+        if (LOWER_TABLE_FOR_KID_FACE && L.tableTopY < L.faceLineY) {
           const newH = Math.floor((L.floorY + 8 - L.faceLineY) / (1 - top[0]));
           if (newH < L.tableH) {
             L.tableH = newH;
