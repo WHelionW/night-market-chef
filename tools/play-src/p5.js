@@ -386,6 +386,27 @@
         return (cache[key] = x0);
       } catch (e) { return 0; }
     }
+    // v7.0.23：坐姿／吃姿圖底部到鞋底／板凳腳之間的透明空白（原圖 px），讓每個人的腳底都落在同一條線上
+    footPad(key) {
+      this._footPad = this._footPad || {};
+      if (this._footPad[key] !== undefined) return this._footPad[key];
+      let pad = 0;
+      try {
+        const src = this.textures.get(key).getSourceImage();
+        const c = document.createElement('canvas'); c.width = src.width; c.height = src.height;
+        const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(src, 0, 0);
+        const d = g.getImageData(0, 0, c.width, c.height).data;
+        let bot = -1;
+        for (let y = c.height - 1; y >= 0 && bot < 0; y--) for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3] > 40) { bot = y; break; }
+        pad = bot >= 0 ? c.height - 1 - bot : 0;
+      } catch (e) { pad = 0; }
+      this._footPad[key] = pad;
+      return pad;
+    }
+    alignSeatFeet(m) {
+      if (!m || !m.texture || !/_sit$|_eat$/.test(m.texture.key) || m.seatRank === undefined) return;
+      m.y = this.L.floorY + 8 + this.footPad(m.texture.key) * m.scaleY;
+    }
     keepSeatInside(m, pose) {
       if (m.seatShift) { m.x -= m.seatShift; m.seatShift = 0; }   // 先還原上一次的位移
       if (pose !== 'sit' && pose !== 'eat') return;
@@ -394,7 +415,7 @@
     }
     setPose(m, pose) {
       const k = `c_${m.charId}_${pose}`;
-      const apply = () => { if (!m.scene || !m.texture) return; if (NMPlay.hasTex(k)) { m.setTexture(k); m.setOrigin(D.figOriginX ? D.figOriginX(m.charId, pose) : 0.5, 1); m.setScale(this.charScale(m.charId, pose)); this.keepSeatInside(m, pose); } };
+      const apply = () => { if (!m.scene || !m.texture) return; if (NMPlay.hasTex(k)) { m.setTexture(k); m.setOrigin(D.figOriginX ? D.figOriginX(m.charId, pose) : 0.5, 1); m.setScale(this.charScale(m.charId, pose)); this.keepSeatInside(m, pose); this.alignSeatFeet(m); } };
       if (window.NMPlay && NMPlay.hasTex && NMPlay.hasTex(k)) apply();
       else if (window.NMPlay && NMPlay.ensure) NMPlay.ensure(k).then(apply);
     }
@@ -482,7 +503,7 @@
     seatLayout(n, tx) {
       // v7.0.20：回傳依身高由矮到高的座位。4 人以上：矮的坐前排並往前坐一點，
       // 頭高過桌面的菜；高的坐後排、同一排同一個高度。前排畫在菜前面，臉不會被菜蓋住。
-      const y = this.L.floorY - 26; // v7.0.21：客人坐高一點，臉在桌面和菜的上方
+      const y = this.L.floorY + 8; // v7.0.23：客人往下坐；實際腳底由 alignSeatFeet 對齊桌腳底部（桌子圖底部在 floorY+8）
       const slot = Math.min(196, Math.max(120, (this.tables && this.tables.length > 1) ? Math.abs(this.tables[1].x - this.tables[0].x) - 8 : 190));
       if (n <= 3) {
         // v7.0.22：一桌最多 3 位，坐近一點（原本 slot/2-22）。
@@ -551,7 +572,7 @@
         const dur = 260 + Math.abs(m.x - seat.x) * 2.6;
         // 從入口沿著走道走到空板凳旁 → 坐下（換成坐姿立繪，桌子擋住腿上方）
         this.walk(m, seat.x, m.y, dur, () => {
-          this.setPose(m, 'sit'); m.setFlipX(false); m.y = seat.y; m.setDepth(this.seatDepth(m, p)); this.ensureLegClone(m);
+          this.setPose(m, 'sit'); m.setFlipX(false); m.y = seat.y; this.alignSeatFeet(m); m.setDepth(this.seatDepth(m, p)); this.ensureLegClone(m);
           this.tweens.add({ targets: m, scaleY: { from: m.scaleY * 0.94, to: m.scaleY }, duration: 160, ease: 'Back.out' });
           if (++arrived === p.members.length) this.partySeated(p);
         });
