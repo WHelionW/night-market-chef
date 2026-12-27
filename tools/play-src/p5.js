@@ -400,12 +400,35 @@
     }
     spawnParty(party) {
       party = party || this.makeParty();
-      const vis = Math.max(party.size, party.chars.length); // v7.0.18：客人有幾位就畫幾位，不再用「N位」代替
-      party.members = party.chars.slice(0, vis).map((c, i) => this.mkPerson(c, W + 70 + i * 60));
+      // v7.0.22（擁有者 12/28）：一桌只畫 2–3 位人物。1 位→1、2 位→2、3 位以上→3；實際人數寫在點菜單上。
+      const vis = this.shownCount(party);
+      party.members = this.shownChars(party).map((c, i) => this.mkPerson(c, W + 70 + i * 60));
       this.queue.push(party);
       party.qRing = this.add.graphics().setDepth(36);
       this.layoutQueue();
       this.trySeat();
+    }
+    shownCount(party) {
+      const n = Math.max(party.size || 0, (party.chars || []).length);
+      // 加開桌數：4 張桌間距 170、5 張桌間距 128，3 位並排會疊到隔壁桌，所以 4–5 張桌最多畫 2 位。
+      const nT = (this.tables && this.tables.length) || 3;
+      // 5 張桌間距只有 128，2 位並排會和隔壁桌連成一片，所以 5 張桌每桌只畫 1 位。
+      const cap = nT >= 5 ? 1 : nT === 4 ? 2 : 3;
+      return Math.max(1, Math.min(cap, n));
+    }
+    shownChars(party) {
+      // 畫出來的人物：第 1 位（常客／帶頭的）一定在；其餘挑最矮和最高的，畫面有高有矮。
+      const all = (party.chars || []).slice(0, Math.max(party.size || 0, (party.chars || []).length));
+      const k = this.shownCount(party);
+      if (all.length <= k) return all;
+      const ht = (c) => (D.charHt ? D.charHt(c) : 1);
+      const rest = all.slice(1);
+      const out = [all[0]];
+      const tall = rest.reduce((a, c) => (ht(c) > ht(a) ? c : a), rest[0]);
+      const short = rest.reduce((a, c) => (ht(c) < ht(a) ? c : a), rest[0]);
+      [short, tall].forEach((c) => { if (out.length < k && !out.includes(c)) out.push(c); });
+      rest.forEach((c) => { if (out.length < k && !out.includes(c)) out.push(c); });
+      return all.filter((c) => out.includes(c));
     }
     layoutQueue() {
       const L = this.L;
@@ -462,7 +485,8 @@
       const y = this.L.floorY - 26; // v7.0.21：客人坐高一點，臉在桌面和菜的上方
       const slot = Math.min(196, Math.max(120, (this.tables && this.tables.length > 1) ? Math.abs(this.tables[1].x - this.tables[0].x) - 8 : 190));
       if (n <= 3) {
-        const span = slot / 2 - 22;
+        // v7.0.22：一桌最多 3 位，坐近一點（原本 slot/2-22）。
+        const span = n === 2 ? Math.min(50, slot / 2 - 22) : Math.min(58, slot / 2 - 22);
         const out = [];
         for (let i = 0; i < n; i++) {
           const x = n === 1 ? tx : tx - span + (2 * span) * (i / (n - 1));
@@ -544,7 +568,8 @@
       this.parties.push(p);
       if (p.size >= 6) this.st.group6++;
       // 人數多於畫面上坐得下的：桌邊顯示「4位」
-      if (p.size > p.members.length) p.sizeTag = T(this, t.x, this.L.tableY + 26, `${p.size}位`, 18, '#ffffff', { backgroundColor: '#3a1606', padding: { x: 6, y: 2 }, strokeThickness: 0 }).setOrigin(0.5).setDepth(26);
+      // v7.0.22：人數改寫在點菜單「桌N · M位客人」，桌上不再放「N位」牌子（會蓋住桌上的菜）。
+      if (false && p.size > p.members.length) p.sizeTag = T(this, t.x, this.L.tableY + 26, `${p.size}位`, 18, '#ffffff', { backgroundColor: '#3a1606', padding: { x: 6, y: 2 }, strokeThickness: 0 }).setOrigin(0.5).setDepth(26);
       if (p.story) this.banner(this.cfg.invite.name + ' · 常客來訪', '#ffd166');
       if (p.reg) {
         // v7.0.5（擁有者 12/17）：頭上不再寫「常客 OOO」；只有特別點單挑戰時顯示挑戰內容
@@ -605,7 +630,10 @@
       b.add([glow, g]);
       const nb = this.add.circle(-w / 2 + 16, -h / 2 + headerH / 2 + 1, 13, 0x3a1606).setStrokeStyle(2, 0xffd166);
       const nt = T(this, -w / 2 + 16, -h / 2 + headerH / 2 + 1, String(p.no), 16, '#ffd166', { strokeThickness: 0 }).setOrigin(0.5);
-      const tt = T(this, -w / 2 + 32, -h / 2 + headerH / 2 + 1, `桌${p.t + 1}`, 16, '#ffffff', { strokeThickness: 0 }).setOrigin(0, 0.5);
+      // v7.0.22：點菜單標題寫「桌N · M位客人」，M 是實際人數；置中在號碼圓圈右邊到右緣之間，太長就縮小字級。
+      const tt = T(this, 0, -h / 2 + headerH / 2 + 1, `桌${p.t + 1} · ${p.size}位客人`, 16, '#ffffff', { strokeThickness: 0 }).setOrigin(0.5);
+      p.ticketTitle = tt;
+      this.fitTicketTitle(p, w, !!this.cfg.banquet);
       const nextTag = T(this, w / 2 - 5, -h / 2 + headerH / 2 + 1, '先上這桌', 13, '#3a1606', { backgroundColor: '#ffd166', padding: { x: 3, y: 0 }, strokeThickness: 0 }).setOrigin(1, 0.5).setVisible(false);
       b.add([nb, nt, tt, nextTag]);
       if (this.cfg.banquet) {
@@ -631,6 +659,18 @@
       b.add([barBg, bar]);
       p.glow = glow; p.nextTag = nextTag;
       p.ticket = b; p.bar = bar; p.barW = w - 16; p.tw = w; p.th = h;
+    }
+    fitTicketTitle(p, w, banquet) {
+      const tt = p.ticketTitle; if (!tt) return;
+      w = w || p.tw || 200;
+      const left = -w / 2 + 32;
+      const tagOn = p.nextTag && p.nextTag.visible;
+      const right = w / 2 - (tagOn ? 5 + p.nextTag.width + 4 : 6);
+      let size = 16;
+      tt.setFontSize(size);
+      while (tt.width > right - left && size > 10) { size -= 1; tt.setFontSize(size); }
+      if (banquet) { tt.setOrigin(0, 0.5); tt.x = left; }   // 辦桌：右邊留給「第N道 · N秒」
+      else { tt.setOrigin(0.5); tt.x = (left + right) / 2; }
     }
     layoutTickets() {
       const list = this.parties.filter((p) => p.ticket && p.ticket.active && p.state === 'wait').sort((a, b) => a.no - b.no);
@@ -728,7 +768,7 @@
       const nx = this.nextParty();
       this.parties.forEach((p) => {
         if (!p.glow || !p.ticket || !p.ticket.active) return;
-        const on = p === nx; p.glow.setVisible(on); p.nextTag.setVisible(on);
+        const on = p === nx; p.glow.setVisible(on); p.nextTag.setVisible(on); this.fitTicketTitle(p, p.tw, !!this.cfg.banquet);
         if (on && !p.glowTw) p.glowTw = this.tweens.add({ targets: p.glow, alpha: { from: 1, to: 0.35 }, duration: 450, yoyo: true, repeat: -1 });
       });
     }
