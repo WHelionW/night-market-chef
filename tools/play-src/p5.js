@@ -97,10 +97,23 @@
       this.lessonEvent('serve');
       return true;
     }
+    // v7.0.24：每個角色吃姿圖上「眼睛到下巴」的範圍（原圖 px：左、右、上、下），用來避免桌上的菜蓋住臉
+    faceBoxRows(c) {
+      const F = {
+        office: [118, 196, 150, 206], auntie: [120, 200, 160, 224], taike: [112, 196, 150, 212], student: [112, 190, 160, 232],
+        grandpa: [104, 196, 140, 226], worker: [110, 196, 140, 214], lady: [112, 196, 150, 214], uncle: [110, 200, 146, 214],
+        granny: [112, 196, 150, 232], tourist: [110, 196, 146, 214], kid: [112, 200, 156, 228], lizhang: [104, 196, 136, 222],
+        coach: [112, 196, 146, 214], engineer: [112, 196, 150, 214], newres: [116, 196, 160, 236], jptour: [112, 196, 150, 220],
+        exch: [112, 196, 150, 220],
+      };
+      return F[c] || [104, 204, 140, 236];
+    }
     layoutTableFood(table, flying) {
-      // v7.0.23：每一道菜、每一杯飲料都要整個落在自己桌子的桌面上（左右不超出桌面梯形、上下在桌面上緣和前緣之間）。
-      // 桌子窄（4／5 張桌）時不把菜縮小太多：先用正常大小，只有高度放不進桌面時才等比縮小到剛好放得下。
-      // 一排放不下全部時改前後兩排；還是放不下就少擺幾樣（多的先藏起來，不會掉到桌外或鄰桌）。
+      // v7.0.24：菜和飲料維持正常大小（只有寬度真的放不下時才縮，最小 0.85）。
+      // 規則：每一樣的「底部接觸線」（盤緣底部／杯底）要落在自己桌面的梯形內（後緣和前緣之間、該高度的梯形寬度內），
+      // 上半部可以高出桌面後緣、疊在客人身上（透視正確）。不超過前緣、不碰到隔壁桌。
+      // 前後兩排依底部接觸線排：後排底部靠近後緣、畫在前排後面。寬度不夠就少擺幾樣（菜和飲料都有時至少各留一樣）。
+      // 會蓋到客人臉（眼睛、嘴巴）的位置不擺，改擺旁邊；旁邊也沒位置就少擺。
       const foods = (table.food || []).filter((f) => f && f.active);
       const topY = this.L.tableTopY != null ? this.L.tableTopY : this.L.tableY - 16;
       const lipY = this.L.tableLipY != null ? this.L.tableLipY : this.L.tableY + 16;
@@ -110,13 +123,14 @@
       const backHalf = ({ tbl1: 0.36, tbl2: 0.35, tbl3: 0.355, tbl4: 0.35 })[tex] || 0.35;
       const halfAt = (y) => {
         const t = Math.max(0, Math.min(1, (y - topY) / surf));
-        return tw * (backHalf + (0.49 - backHalf) * t) - 2;
+        return Math.min(tw * (backHalf + (0.49 - backHalf) * t) - 2, tw / 2 - 1);
       };
       foods.forEach((f) => {
         if (f.baseSX == null) { f.baseSX = f.scaleX; f.baseSY = f.scaleY; }
         f.setScale(f.baseSX, f.baseSY);
         f.setVisible(true);
       });
+      if (!foods.length) return;
       const box = (f) => { const b = f.getBounds(); return { w: b.width, h: b.height, dx: b.x - f.x, dy: b.y - f.y }; };
       const put = (f, x, y, depth) => {
         f.setDepth(depth);
@@ -124,71 +138,81 @@
         if (f === flying) this.tweens.add({ targets: f, x, y, duration: 260, ease: 'Quad.out' });
         else { f.x = x; f.y = y; }
       };
-      if (!foods.length) return;
-      const boxes = foods.map(box);
-      const maxH = Math.max(...boxes.map((b) => b.h));
-      const k = Math.min(1, (surf - 2) / maxH);
-      foods.forEach((f) => f.setScale(f.baseSX * k, f.baseSY * k));
-      const items = foods.map((f, i) => ({ f, w: boxes[i].w * k, h: boxes[i].h * k, dx: boxes[i].dx * k, dy: boxes[i].dy * k }));
+      // 客人臉部範圍（世界座標）：眼睛到下巴，用坐姿圖的臉部比例估
+      const faces = [];
+      const party = table.party;
+      ((party && party.members) || []).forEach((m) => {
+        if (!m || !m.active || !m.texture) return;
+        const H = m.height || 480;
+        const sc = m.scaleY;
+        const fy = (r) => m.y + (r - H * m.originY) * sc;
+        const fx = (c) => m.x + (c - m.width * m.originX) * m.scaleX;
+        const fb = this.faceBoxRows(m.charId);
+        faces.push({ x0: fx(fb[0]), x1: fx(fb[1]), y0: fy(fb[2]), y1: fy(fb[3]) });
+      });
+      const hitsFace = (x0, x1, y0, y1) => faces.some((q) => x0 < q.x1 && x1 > q.x0 && y0 < q.y1 && y1 > q.y0);
+      let boxes = foods.map(box);
+      const frontBase = lipY - 1;
+      const maxW = Math.max(...boxes.map((b) => b.w));
+      const availFront = 2 * halfAt(frontBase);
+      let k = 1;
+      if (maxW > availFront) k = Math.max(0.85, availFront / maxW);
+      if (k < 1) { foods.forEach((f) => f.setScale(f.baseSX * k, f.baseSY * k)); boxes = foods.map(box); }
+      const items = foods.map((f, i) => ({ f, w: boxes[i].w, h: boxes[i].h, dx: boxes[i].dx, dy: boxes[i].dy }));
       const plates = items.filter((o) => !o.f.beer);
       const drinks = items.filter((o) => o.f.beer);
-      // 先擺盤子，再擺飲料；盤子和飲料都有時，至少各留一樣（放得下的話）
       const order = plates.concat(drinks);
-      const gap = 2;
-      const rowWidth = (row) => row.reduce((a, o) => a + o.w, 0) + gap * Math.max(0, row.length - 1);
-      const placeRow = (row, top, depth) => {
-        const h = Math.max(...row.map((o) => o.h));
-        const yTop = top;
-        const avail = 2 * Math.min(halfAt(yTop), halfAt(yTop + h));
-        let x = table.x - rowWidth(row) / 2;
-        row.forEach((o) => {
-          const cy = yTop + (h - o.h) / 2;
-          put(o.f, x - o.dx, cy - o.dy, depth);
-          o.f.foodPlaced = true;
-          x += o.w + gap;
-        });
-        return avail;
-      };
-      const fitsRow = (row, top) => {
+      const gap = 3;
+      const rowW = (row) => row.reduce((a, o) => a + o.w, 0) + gap * Math.max(0, row.length - 1);
+      // 在某一排（底部接觸線 base）擺一列，盡量避開臉；回傳是否成功
+      const placeRow = (row, base, depth, dry) => {
         if (!row.length) return true;
-        const h = Math.max(...row.map((o) => o.h));
-        return rowWidth(row) <= 2 * Math.min(halfAt(top), halfAt(top + h)) + 0.5;
-      };
-      // 嘗試一排
-      let shown = [];
-      const tryOne = (list) => fitsRow(list, lipY - 1 - Math.max(...list.map((o) => o.h)));   // 靠前緣放，桌面前寬後窄，越前面越寬
-      for (let n = order.length; n >= 1; n--) {
-        let list = order.slice(0, n);
-        // 盤子和飲料都有時，盡量各留一樣
-        if (plates.length && drinks.length && n >= 2 && !list.some((o) => o.f.beer)) list = list.slice(0, n - 1).concat([drinks[0]]);
-        if (tryOne(list)) { shown = list; break; }
-      }
-      let mode = 'one';
-      let back = [], front = [];
-      if (shown.length < order.length) {
-        // 前後兩排：後排在上、前排在下，兩排高度加起來要放得進桌面
-        for (let n = order.length; n > shown.length; n--) {
-          const list = order.slice(0, n);
-          const nb = Math.ceil(n / 2);
-          const bRow = list.slice(0, nb), fRow = list.slice(nb);
-          const hb = Math.max(...bRow.map((o) => o.h)), hf = fRow.length ? Math.max(...fRow.map((o) => o.h)) : 0;
-          if (hb + hf + 1 > surf - 2) continue;
-          if (fitsRow(bRow, topY + 1) && fitsRow(fRow, lipY - 1 - hf)) { back = bRow; front = fRow; mode = 'two'; break; }
+        const half = halfAt(base);
+        const L0 = table.x - half, R0 = table.x + half;
+        if (rowW(row) > R0 - L0 + 0.5) return false;
+        const total = rowW(row);
+        const slack = (R0 - L0) - total;
+        const cands = [];
+        for (let i = 0; i <= 12; i++) cands.push(L0 + slack * (i / 12));
+        cands.sort((a, c) => Math.abs(a + total / 2 - table.x) - Math.abs(c + total / 2 - table.x));
+        for (const start of cands) {
+          let x = start, ok = true; const pos = [];
+          row.forEach((o) => {
+            const yTop = base - o.h;
+            if (hitsFace(x, x + o.w, yTop, base)) ok = false;
+            pos.push(x); x += o.w + gap;
+          });
+          if (!ok) continue;
+          if (!dry) row.forEach((o, i) => { put(o.f, pos[i] - o.dx, base - (o.dy + o.h), depth); o.f.foodBase = base; });
+          return true;
         }
+        return false;
+      };
+      const backBase = Math.min(frontBase - 6, topY + Math.max(4, surf * 0.3));
+      let best = null;
+      const consider = (list) => {
+        if (placeRow(list, frontBase, 24, true)) return { mode: 'one', front: list, back: [] };
+        if (list.length >= 2) {
+          const nb = Math.ceil(list.length / 2);
+          const bRow = list.slice(0, nb), fRow = list.slice(nb);
+          if (placeRow(bRow, backBase, 23, true) && placeRow(fRow, frontBase, 24, true)) return { mode: 'two', front: fRow, back: bRow };
+        }
+        return null;
+      };
+      for (let n = order.length; n >= 1 && !best; n--) {
+        let list = order.slice(0, n);
+        if (plates.length && drinks.length && n >= 2 && !list.some((o) => o.f.beer)) list = list.slice(0, n - 1).concat([drinks[0]]);
+        best = consider(list);
       }
-      const keep = new Set();
-      if (mode === 'two') {
-        const hb = Math.max(...back.map((o) => o.h));
-        placeRow(back, topY + 1, 23);
-        if (front.length) { const hf = Math.max(...front.map((o) => o.h)); placeRow(front, lipY - 1 - hf, 24); }
-        back.concat(front).forEach((o) => keep.add(o.f));
+      if (!best) {
+        // v7.0.24：連一樣都擺不開又不蓋到臉：這桌先不擺菜（藏起來），臉保持看得到
+        best = { mode: 'none', front: [], back: [] };
       } else {
-        if (!shown.length) shown = [order[0]];
-        const h = Math.max(...shown.map((o) => o.h));
-        placeRow(shown, lipY - 1 - h, 23.4);
-        shown.forEach((o) => keep.add(o.f));
+        if (best.back.length) placeRow(best.back, backBase, 23, false);
+        placeRow(best.front, frontBase, 24, false);
       }
-      foods.forEach((f) => { if (!keep.has(f)) { f.setVisible(false); f.foodPlaced = false; } });
+      const keep = new Set(best.front.concat(best.back).map((o) => o.f));
+      foods.forEach((f) => { if (!keep.has(f)) { f.setVisible(false); } });
       table.foodScale = k;
       table.foodShown = keep.size;
     }

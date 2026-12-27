@@ -401,6 +401,18 @@
         const top = { tbl1: [0.144, 0.332], tbl2: [0.003, 0.282], tbl3: [0.003, 0.27], tbl4: [0.0, 0.345] }[tl.tex] || [0.0, 0.3];
         const st = L.floorY + 8 - L.tableH;
         L.tableTopY = st + top[0] * L.tableH; L.tableLipY = st + top[1] * L.tableH;
+        // v7.0.24：矮的客人（小孩）腳踩在桌腳線上時，臉要露在桌面後緣上方。
+        // 桌面後緣太高就只把桌子壓矮（寬度不變、桌腳底部不動），讓後緣降到 y=320 以下。
+        L.faceLineY = 320;
+        if (L.tableTopY < L.faceLineY) {
+          const newH = Math.floor((L.floorY + 8 - L.faceLineY) / (1 - top[0]));
+          if (newH < L.tableH) {
+            L.tableH = newH;
+            L.tableY = L.floorY + 8 - L.tableH * 0.8;
+            const st2 = L.floorY + 8 - L.tableH;
+            L.tableTopY = st2 + top[0] * L.tableH; L.tableLipY = st2 + top[1] * L.tableH;
+          }
+        }
       }
       L.seatY = L.floorY;
       L.kTop = L.stallBot;                               // 舊名稱：廚房頂端
