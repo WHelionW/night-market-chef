@@ -1,0 +1,15 @@
+{
+  "note": "Game px, 720-wide. shelf.y is the shelf top surface; items stand on it. scale 2.0 relative to current ledge decor (~36px tall -> ~72px). cardpay sits on the brown ledge top/front at the right end. Seating is PR #38 approved: ledge kept, tables/figures lowered 12.",
+  "scale": 2.0,
+  "shelfSurfaceY": 166,
+  "cardpay": {"cx": 663, "bottom": 461, "scale": 2.0, "surface": "brown ledge, right end x~611-715"},
+  "stores": {
+    "stall":  {"shelf": {"x0": 70, "x1": 560, "style": "wood"}, "items": {"ricecooker": 120, "fan": 230, "tv": 340, "luckycat": 470}},
+    "market": {"shelf": {"x0": 70, "x1": 560, "style": "wood"}, "items": {"ricecooker": 120, "fan": 230, "tv": 340, "luckycat": 470}},
+    "rechao": {"shelf": {"x0": 185, "x1": 612, "style": "steel"}, "items": {"ricecooker": 234, "luckycat": 303, "tv": 429, "fan": 499}, "avoid": "熱炒 sign x53-93, 宵夜 sign x619-662"},
+    "harbor": {"shelf": {"x0": 70, "x1": 560, "style": "dark wood"}, "items": {"ricecooker": 120, "fan": 230, "tv": 340, "luckycat": 470}},
+    "chain":  {"shelf": {"x0": 70, "x1": 560, "style": "steel"}, "items": {"ricecooker": 120, "fan": 230, "tv": 340, "luckycat": 470}},
+    "hotel":  {"shelf": {"x0": 60, "x1": 610, "style": "dark wood"}, "items": {"ricecooker": 110, "tv": 225, "fan": 455, "luckycat": 555}, "avoid": "chandelier center"},
+    "banquet": {"proposal": "hide upgrade decor during banquets"}
+  }
+}
