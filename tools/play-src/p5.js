@@ -58,15 +58,17 @@
       onOk();
       // 菜裝在盤子上飛到桌上，留在桌上給客人吃
       const slot = party.got.filter(Boolean).length - 1;
-      const nOn = party.order.length, cols = Math.min(3, nOn);
-      // 盤子攤在放大後的桌面上（留邊，不超出桌面）
-      const tw = Math.max(Math.min(150, D.TABLES[this.cfg.tableLv || 0].w - 10), this.L.tableW * 0.8);
-      const tx = table.x + ((slot % cols) - (cols - 1) / 2) * (tw / cols);
-      const pw0 = Math.min(64, tw / cols + 6), ph0 = Math.min(46, pw0 * 0.72);
+      const nOn = Math.max(1, party.order.length);
+      // v7.0.18：菜和飲料沿桌面寬度排開，數量多就縮小，盡量不互相重疊
+      const cols = nOn; // 全部排成一列，避免前後兩排疊在一起
+      const tw = Math.max(100, (this.L.tableW || 160) * 0.92);
+      const gap = tw / cols;
+      const tx = table.x + ((slot % cols) - (cols - 1) / 2) * gap;
+      const pw0 = Math.min(44, Math.max(20, gap - 8)), ph0 = Math.min(32, pw0 * 0.72);
       // 盤子往上移：底部落在桌面前緣上方，看起來放在桌面上
-      const ty = (this.L.tableLipY != null ? this.L.tableLipY - 9 - ph0 * 0.36 : this.L.tableY + 4) - Math.floor(slot / 3) * 12;
+      const ty = (this.L.tableLipY != null ? this.L.tableLipY - 9 - ph0 * 0.36 : this.L.tableY + 4);
       const fly = this.add.container(src.x, src.y - 20).setDepth(23);
-      if (dish.beer) { const tex = (d && d.tap) || dish.draft ? 'draft_mug' : (d && d.drink ? dish.key : 'beer_open'); const b = this.add.image(0, -14, tex); b.setScale(46 / b.height); fly.add(b); }
+      if (dish.beer) { const tex = (d && d.tap) || dish.draft ? 'draft_mug' : (d && d.drink ? dish.key : 'beer_open'); const b = this.add.image(0, -14, tex); b.setScale(Math.min(46, ph0 + 8) / b.height); fly.add(b); }
       else {
         const plated = addPlated(this, 0, 0, d, { w: pw0, h: ph0, img: dish.img });
         fly.add(plated);
@@ -356,13 +358,13 @@
     }
     setPose(m, pose) {
       const k = `c_${m.charId}_${pose}`;
-      const apply = () => { if (!m.scene || !m.texture) return; if (NMPlay.hasTex(k)) { m.setTexture(k); m.setOrigin(D.figOriginX ? D.figOriginX(m.charId, pose) : 0.5, 1); m.setScale(this.charScale(m.charId, pose)); this.keepSeatInside(m, pose); } };
+      const apply = () => { if (!m.scene || !m.texture) return; if (NMPlay.hasTex(k)) { m.setTexture(k); m.setOrigin(D.figOriginX ? D.figOriginX(m.charId, pose) : 0.5, 1); m.setScale(this.charScale(m.charId, pose) * (m.partyFit || 1)); this.keepSeatInside(m, pose); } };
       if (window.NMPlay && NMPlay.hasTex && NMPlay.hasTex(k)) apply();
       else if (window.NMPlay && NMPlay.ensure) NMPlay.ensure(k).then(apply);
     }
     spawnParty(party) {
       party = party || this.makeParty();
-      const vis = Math.min(party.size, this.tableCap() === 1 || this.tables.length > 3 ? 1 : 2); // 4 張桌以上一桌只畫 1 位（人數看「N位」標籤），才不會擠在一起
+      const vis = Math.max(party.size, party.chars.length); // v7.0.18：客人有幾位就畫幾位，不再用「N位」代替
       party.members = party.chars.slice(0, vis).map((c, i) => this.mkPerson(c, W + 70 + i * 60));
       this.queue.push(party);
       party.qRing = this.add.graphics().setDepth(36);
@@ -405,22 +407,69 @@
       this.layoutQueue();
     }
     seatPositions(n, tx) {
-      if (n === 1) return [tx];
-      const tw = D.TABLES[this.cfg.tableLv || 0].w;
-      const d = Math.max(48, Math.min(54, tw / 2 - 6));
-      return [tx - d, tx + d];
+      // v7.0.18：依實際人數排座位。1 人坐中間；2 人左右；3–4 人左右各一、其餘坐後排；5–6 人左右與後排一起坐。
+      if (n <= 1) return [tx];
+      const span = Math.min(78, Math.max(52, (this.L.tableW || 160) * 0.42));
+      if (n === 2) return [tx - span, tx + span];
+      const xs = [];
+      for (let i = 0; i < n; i++) xs.push(tx);
+      return xs;
+    }
+    partyFit(n) {
+      // 人多時略縮小，讓同一桌的臉都看得到；1–2 人維持放大後的尺寸
+      if (n <= 2) return 1;
+      if (n === 3) return 0.94;
+      if (n === 4) return 0.86;
+      if (n === 5) return 0.80;
+      return 0.74;
+    }
+    seatLayout(n, tx) {
+      const span = Math.min(86, Math.max(58, (this.L.tableW || 160) * 0.46));
+      const backY = this.L.floorY - 72;
+      if (n <= 1) return [{ x: tx, y: this.L.floorY, back: false }];
+      if (n === 2) return [{ x: tx - span, y: this.L.floorY, back: false }, { x: tx + span, y: this.L.floorY, back: false }];
+      if (n === 3) return [
+        { x: tx - span, y: this.L.floorY, back: false },
+        { x: tx + span, y: this.L.floorY, back: false },
+        { x: tx, y: backY, back: true },
+      ];
+      if (n === 4) return [
+        { x: tx - span, y: this.L.floorY, back: false },
+        { x: tx + span, y: this.L.floorY, back: false },
+        { x: tx - span * 0.38, y: backY, back: true },
+        { x: tx + span * 0.38, y: backY, back: true },
+      ];
+      if (n === 5) return [
+        { x: tx - span, y: this.L.floorY, back: false },
+        { x: tx + span, y: this.L.floorY, back: false },
+        { x: tx - span * 0.62, y: backY, back: true },
+        { x: tx, y: backY, back: true },
+        { x: tx + span * 0.62, y: backY, back: true },
+      ];
+      return [
+        { x: tx - span, y: this.L.floorY, back: false },
+        { x: tx + span, y: this.L.floorY, back: false },
+        { x: tx - span * 0.66, y: backY, back: true },
+        { x: tx - span * 0.22, y: backY, back: true },
+        { x: tx + span * 0.22, y: backY, back: true },
+        { x: tx + span * 0.66, y: backY, back: true },
+      ];
     }
     seatParty(p, t) {
       t.reserved = true; p.t = t.i; p.state = 'walking';
       p.qRing.clear();
-      const xs = this.seatPositions(p.members.length, t.x);
+      const seats = this.seatLayout(p.members.length, t.x);
+      const fit = this.partyFit(p.members.length);
       let arrived = 0;
       p.members.forEach((m, i) => {
+        m.partyFit = fit;
+        const seat = seats[i] || { x: t.x, y: this.L.floorY, back: false };
+        m.seatBack = !!seat.back;
         this.tweens.killTweensOf(m); m.setAngle(0); m.y = this.L.floorY + 12;
-        const dur = 260 + Math.abs(m.x - xs[i]) * 2.6;
+        const dur = 260 + Math.abs(m.x - seat.x) * 2.6;
         // 從入口沿著走道走到空板凳旁 → 坐下（換成坐姿立繪，桌子擋住腿上方）
-        this.walk(m, xs[i], m.y, dur, () => {
-          this.setPose(m, 'sit'); m.setFlipX(false); m.y = this.L.floorY; m.setDepth(20);
+        this.walk(m, seat.x, m.y, dur, () => {
+          this.setPose(m, 'sit'); m.setFlipX(false); m.y = seat.y; m.setDepth(seat.back ? 21 : 20);
           this.tweens.add({ targets: m, scaleY: { from: m.scaleY * 0.94, to: m.scaleY }, duration: 160, ease: 'Back.out' });
           if (++arrived === p.members.length) this.partySeated(p);
         });

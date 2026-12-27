@@ -56,6 +56,16 @@
       this.goal = this.add.graphics().setDepth(201);
       this.hudGoal = T(this, 470, 61, '', 14, '#fff3d6').setOrigin(0.5).setDepth(202);
       this.btnPause = mk(W - 34, 'II', () => this.cb.onPause && this.cb.onPause());
+      // v7.0.18：暫停符號放大，高度與垂直中心對齊左邊的音符
+      this.btnPause.label.setVisible(false);
+      {
+        const pg = this.add.graphics();
+        pg.fillStyle(0xffe7a8, 1);
+        const bh = 25, bw = 5.5, gap = 5;
+        pg.fillRoundedRect(-gap / 2 - bw, -bh / 2, bw, bh, 1.6);
+        pg.fillRoundedRect(gap / 2, -bh / 2, bw, bh, 1.6);
+        this.btnPause.add(pg);
+      }
       // v6：營業中不再有「看廣告救援」按鈕
       this.comboTxt = T(this, W / 2, L.hud + 90, '', 34, '#ffd166').setOrigin(0.5).setDepth(205).setAlpha(0);
     }
