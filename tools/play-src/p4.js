@@ -313,7 +313,8 @@
         if (inR(b.x, cy, Math.max(110, iw + 16), Math.max(180, ih + 20))) return { kind: 'beerslot', b };
       }
       const tp = this.ticketAt(x, y); if (tp) { const t = this.tables[tp.t]; if (t) return { kind: 'table', t }; }
-      const top = L.hud, bot = L.floorY + 20;
+      // v7.0.25：桌子整張往下移後，拖放判定也往下延伸到桌腳底部（至少維持原本的 floorY+20）
+      const top = L.hud, bot = Math.max(L.floorY + 20, (L.tableBottomY != null ? L.tableBottomY : L.floorY + 8) + 12);
       for (const t of this.tables) if (!t.disabled && inR(t.x, (top + bot) / 2, 200, bot - top)) return { kind: 'table', t };
       return null;
     }

@@ -400,6 +400,7 @@
         // 桌面上緣／前緣在貼圖裡的高度比例（用來把盤子放在桌面上）
         const top = { tbl1: [0.144, 0.332], tbl2: [0.003, 0.282], tbl3: [0.003, 0.27], tbl4: [0.0, 0.345] }[tl.tex] || [0.0, 0.3];
         const st = L.floorY + 8 - L.tableH;
+        const fullTableH = L.tableH; // 壓矮前、原本比例的桌子高度
         L.tableTopY = st + top[0] * L.tableH; L.tableLipY = st + top[1] * L.tableH;
         // v7.0.24：矮的客人（小孩）腳踩在桌腳線上時，臉要露在桌面後緣上方。
         // 桌面後緣太高就只把桌子壓矮（寬度不變、桌腳底部不動），讓後緣降到 y=320 以下。
@@ -415,6 +416,24 @@
             const st2 = L.floorY + 8 - L.tableH;
             L.tableTopY = st2 + top[0] * L.tableH; L.tableLipY = st2 + top[1] * L.tableH;
           }
+        }
+        // v7.0.25：Yu Ni「桌面可以降到你現在調整桌腳長度的位置看看」——
+        // 桌面後緣維持在上面壓矮後的高度（小孩的臉露得出來），但桌子不再壓扁：
+        // 恢復原本比例的高度，整張桌子往下移，桌腳伸到咖啡色橫條後面（橫條 depth 23 在桌子 depth 22 前面）。
+        // 開關 LOWER_TABLE_BY_DROP=false 就回到 v7.0.24 壓矮桌子的做法。
+        const LOWER_TABLE_BY_DROP = true;
+        L.lowerTableByDrop = LOWER_TABLE_BY_DROP;
+        L.tableBottomY = L.floorY + 8;
+        L.tableDrop = 0;
+        if (LOWER_TABLE_BY_DROP && LOWER_TABLE_FOR_KID_FACE && L.tableH < fullTableH) {
+          const wantTop = L.tableTopY, wantLip = L.tableLipY;
+          L.tableH = fullTableH;
+          // 讓後緣落在壓矮後的位置：bottom = wantTop + (1 - top[0]) * H
+          L.tableBottomY = Math.round(wantTop + (1 - top[0]) * L.tableH);
+          L.tableDrop = L.tableBottomY - (L.floorY + 8);
+          const st3 = L.tableBottomY - L.tableH;
+          L.tableTopY = st3 + top[0] * L.tableH; L.tableLipY = st3 + top[1] * L.tableH;
+          L.tableY = L.tableBottomY - L.tableH * 0.8;
         }
       }
       L.seatY = L.floorY;
@@ -465,10 +484,17 @@
       // 桌子（不含椅子；椅子在坐姿立繪裡）
       const tl = D.TABLES[cfg.tableLv || 0];
       this.tables = L.tableXs.map((x, i) => {
-        const img = this.add.image(x, L.floorY + 8, tl.tex).setOrigin(0.5, 1).setDepth(22);
+        const img = this.add.image(x, L.tableBottomY != null ? L.tableBottomY : L.floorY + 8, tl.tex).setOrigin(0.5, 1).setDepth(22);
+        if (L.tableDrop > 0 && L.tableBottomY > L.stallBot) {
+          // 桌腳比咖啡色橫條底部還低的部分裁掉，不要伸進下面的點單列
+          const m = this.make.graphics({ add: false });
+          m.fillStyle(0xffffff, 1); m.fillRect(0, 0, W, L.stallBot);
+          img.setMask(m.createGeometryMask());
+          this.tableLegMask = m;
+        }
         img.setDisplaySize(L.tableW, L.tableH);
         if (room.table) img.setTint(room.table === 1 ? 0x97ffce : 0xffc275);
-        const zone = this.add.zone(x, (L.hud + L.floorY) / 2 + 20, Math.min(196, L.tableSp - 4), L.floorY - L.hud).setInteractive().setDepth(25);
+        const zone = this.add.zone(x, (L.hud + L.floorY) / 2 + 20 + (L.tableDrop || 0) / 2, Math.min(196, L.tableSp - 4), L.floorY - L.hud + (L.tableDrop || 0)).setInteractive().setDepth(25);
         if (tl.booth && this.mode === 'day') { // 包廂：桌子後面一片紅漆屏風（在客人後面，不擋人）
           const bw = Math.min(L.tableSp - 10, 190), g = this.add.graphics().setDepth(19).setAlpha(0.92), top = Math.max(L.hud + 70, L.floorY - L.seatH * 0.92);
           g.fillStyle(0x000000, 0.25); g.fillRoundedRect(x - bw / 2 + 3, top + 4, bw, L.floorY - top - 6, 8);
