@@ -442,12 +442,16 @@
       const day = this.cfg.day || 1;
       p.state = 'browse';
       p.browseT = this.mode === 'day' ? rnd(3, 4.5) + (day <= 3 ? 2 : day <= 6 ? 1 : 0) : 0.8;
-      const mx = t.x, my = this.headY(p) - (p.regTag ? 56 : 30);
+      // v7.0.16：看菜單改放到桌面上。PR #32 正面桌若有 tableTopY／tableLipY，取桌面上緣與前緣中點；舊斜角桌用桌面高度 tableY。
+      const mx = t.x;
+      const my = (this.L.tableTopY != null && this.L.tableLipY != null)
+        ? (this.L.tableTopY + this.L.tableLipY) / 2
+        : this.L.tableY;
       p.menuIcon = this.add.container(mx, my).setDepth(30);
       const mg = this.add.graphics(); mg.fillStyle(0xfff3d6, 1); mg.lineStyle(3, 0x3a1606, 1);
       mg.fillRoundedRect(-30, -24, 60, 48, 8); mg.strokeRoundedRect(-30, -24, 60, 48, 8); mg.lineBetween(0, -22, 0, 22);
       mg.lineStyle(2, 0xc1121f, 1); for (let k = 0; k < 3; k++) { mg.lineBetween(-24, -12 + k * 10, -6, -12 + k * 10); mg.lineBetween(6, -12 + k * 10, 24, -12 + k * 10); }
-      const dots = T(this, 0, 36, '看菜單…', 15, '#fff').setOrigin(0.5);
+      const dots = T(this, 0, 0, '看菜單…', 15, '#fff').setOrigin(0.5);
       p.menuIcon.add([mg, dots]);
       this.tweens.add({ targets: p.menuIcon, angle: { from: -6, to: 6 }, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
     }
