@@ -1,0 +1,4 @@
+{"cap":6,"fig":{"walk":0.966,"sit":0.893},"tableW":120,"floorY":413,"hud":76,"parties":[{"size":6,"drawn":1,"tag":false,"chars":["rguard"],"state":"eat"},{"size":6,"drawn":1,"tag":false,"chars":["uncle"],"state":"eat"},{"size":6,"drawn":1,"tag":false,"chars":["auntie"],"state":"eat"},{"size":6,"drawn":1,"tag":false,"chars":["coach"],"state":"eat"},{"size":6,"drawn":1,"tag":false,"chars":["granny"],"state":"eat"}]}
+GEO {"sp":0}
+GEO2 [{"tx":70,"figs":[["rguard",-38,174]],"food":[[23,83],[58,118],[40,100],[0,34]]},{"tx":198,"figs":[["uncle",108,293]],"food":[[168,228],[137,153],[243,259],[157,173]]},{"tx":325,"figs":[["auntie",240,410]],"food":[[295,355],[264,280],[370,386],[284,300]]},{"tx":453,"figs":[["coach",324,518]],"food":[[423,483],[392,408],[498,514],[403,437],[478,494]]},{"tx":580,"figs":[["granny",499,653]],"food":[[550,610],[519,535],[616,650],[539,555]]}]
+errs []

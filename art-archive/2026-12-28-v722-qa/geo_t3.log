@@ -1,0 +1,4 @@
+{"cap":6,"fig":{"walk":0.966,"sit":0.893},"tableW":194,"floorY":413,"hud":76,"parties":[{"size":6,"drawn":3,"tag":false,"chars":["rguard","coach","kid"],"state":"eat"},{"size":6,"drawn":3,"tag":false,"chars":["uncle","granny","rguard"],"state":"eat"},{"size":6,"drawn":3,"tag":false,"chars":["auntie","rguard","kid"],"state":"eat"}]}
+GEO {"sp":0}
+GEO2 [{"tx":104,"figs":[["rguard",37,249],["coach",-25,169],["kid",-21,108]],"food":[[32,92],[116,176],[74,134]]},{"tx":306,"figs":[["uncle",216,401],["granny",167,321],["rguard",239,451]],"food":[[246,306],[306,366],[212,229]]},{"tx":508,"figs":[["auntie",423,593],["rguard",441,653],["kid",383,512]],"food":[[478,538],[414,431],[585,602]]}]
+errs []

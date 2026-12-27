@@ -1,0 +1,48 @@
+===== static_check =====
+PASS static_check：330 項檢查（語法 11 檔、play.js 與 p1–p9 一致、資料／素材完整）
+exit 0
+===== version_sync =====
+PASS version_sync：版本 722、VER nmchef-v7-0-22、www/docs 374 檔一致、預先快取 SHELL 22 ＋ BOOT 321 檔皆存在
+exit 0
+===== ui_polish =====
+✓ 3 「本日收入」在金幣前（SMALL IMG.ic B.num）
+✓ 3 評分與收入數字放大（44px／46px）
+✓ 4 客人留言 3 句：頭像、台詞都不重複（face_jptour.webp、c_worker_w.webp、c_taike_h.webp）
+✓ 4 句庫多樣（30 次抽樣 11 種句子、重複 0 次）
+✓ 沒有頁面錯誤
+PASS ui_polish
+exit 0
+===== v7_lineup =====
+newres       adult vis 153 head 33.7 / 42 heads 4.54
+jptour       adult vis 152 head 34.9 / 42 heads 4.35
+exch         adult vis 163 head 36.1 / 42 heads 4.51
+helper       adult vis 162 head 39.3 / 42 heads 4.13
+h_waiter     adult vis 162 head 34.2 / 42 heads 4.75
+PASS v7_lineup 28 figures
+exit 0
+===== v6cold_labels =====
+  code: 'EACCES',
+  syscall: 'mkdir',
+  path: '/opt/cursor/artifacts'
+}
+
+Node.js v24.24.0
+exit 0
+===== interactions =====
+隨機狀態 {"n":243,"banquets":43,"invites":60,"dispatch":67,"issues":0}
+PASS interactions 400 狀態＋24 次開店，沒有做不出來的菜、沒有頁面錯誤
+exit 0
+===== counter_edges =====
+PASS 客人沒點的菜（調味錯）不會被收下 {"wrong":{"x":174,"y":610,"key":"clam_chili","q":"完美"},"order":["veg","clam"],"st0":0,"st1":{"served":0,"got":[false,false]}}
+PASS 盤子都滿時不能再裝盤，菜留在鍋裡 {"full":true,"n":1,"stay":{"x":236.66666666666666,"y":795.0655737704918,"ing":"shrimp","season":null,"p":1.7323529411764684,"burnt":false}}
+PASS 點未解鎖的燉鍋分頁不會切過去
+PASS 炸物：沒買自動裝盤時點一下不會上盤；買了會自動上盤 {"noAuto":0,"ap":1}
+PASS 教學（炒空心菜）用真實操作可以走完 {"modal":"學會了！ 炒空心菜 加入菜單，客人開始會點了。 隨時可以到「練習廚房」再練。 好！","done":0,"active":"scr-play"}
+pageErrors=0
+exit 0
+   "badN": 0,
+   "badN": 0,
+   "badN": 0,
+   "badN": 0,
+ "errs": []
+SEATDONE
