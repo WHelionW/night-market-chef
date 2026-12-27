@@ -11,9 +11,9 @@
   let H = 1400;
   const FIRE = [{ n: '小火', m: 0.6, c: 0x3b82f6 }, { n: '中火', m: 1.0, c: 0xf59e0b }, { n: '大火', m: 1.5, c: 0xef4444 }];
   const CORE_KIT = ['wok', 'stove', 'plate', 'vessel_bowl', 'vessel_bowl_front', 'vessel_steamer', 'vessel_steamer_front', 'vessel_claypot', 'vessel_claypot_front', 'broth_clam', 'broth_oyster', 'broth_lamb', 'broth_lamb_sesame', 'bin', 'crate', 'crate_soda', 'beer', 'beer_open', 'opener', 'oil', 'coin', 'd_soda', 'tank', 'tank_water', 'tank_wave', 'tank_pump', 'tank_rocks', 'tank_frame', 'basket',
-    'table1', 'table2', 'mess', 'spill', 'rag', 'bg_stall', 'tbl1', 'tbl2'];
+    'table1', 'table2', 'mess', 'spill', 'rag', 'bg_stall', 'tbl1', 'tbl1_v725_deep', 'tbl2'];
   const EXTRA_KIT = ['steamer', 'steamer_lid', 'stewpot', 'stewpot_lid', 'fr0_cooler', 'fr1_single', 'fr2_double', 'fr3_tower', 'fr4_craft',
-    'table4', 'table6', 'fan', 'tea', 'tv', 'fryer', 'fbasket', 'helper', 'chef', 'cat_sit', 'cat_purr', 'tbl3', 'tbl4', 'claypot',
+    'table4', 'table6', 'fan', 'tea', 'tv', 'fryer', 'fbasket', 'helper', 'chef', 'cat_sit', 'cat_purr', 'tbl3', 'tbl4', 'tbl4_v725_metal', 'claypot',
     'bg_market', 'bg_rechao', 'bg_harbor', 'bg_chain', 'bg_hotel', 'luckycat', 'ricecooker', 'cardpay', 'automachine', 'h_cook2', 'h_waiter', 'h_cashier',
     'd_grasstea', 'd_melontea', 'd_goldbeer', 'd_cola',
     'draft_tap', 'draft_fill_0', 'draft_fill_1', 'draft_fill_2', 'draft_fill_3', 'draft_mug', 'sink',
@@ -91,7 +91,7 @@
       if (cfg.platesOn) set.add('sink');
       const nT = cfg.nTables || 3, lv = cfg.tableLv || 0;
       if (nT >= 4 || lv >= 2) { set.add('table4'); set.add('tbl3'); }
-      if (nT >= 6 || lv >= 3) { set.add('table6'); set.add('tbl4'); }
+      if (nT >= 6 || lv >= 3) { set.add('table6'); set.add('tbl4'); set.add('tbl4_v725_metal'); }
     }
     // 底部分頁列：未解鎖的料理台也會顯示（變暗的）設備圖示，所以不管有沒有買都要先載入
     (D.TABS || []).forEach((t) => { if (t.icon) set.add(t.icon); });
@@ -398,7 +398,7 @@
         if (k > 1) { L.tableW = Math.round(L.tableW * k); L.tableH = Math.round(L.tableH * k); }
         L.tableY = L.floorY + 8 - L.tableH * 0.8;
         // 桌面上緣／前緣在貼圖裡的高度比例（用來把盤子放在桌面上）
-        const top = { tbl1: [0.144, 0.332], tbl2: [0.003, 0.282], tbl3: [0.003, 0.27], tbl4: [0.0, 0.345] }[tl.tex] || [0.0, 0.3];
+        const top = { tbl1: [0.144, 0.332], tbl1_v725_deep: [0.1365, 0.3564], tbl2: [0.003, 0.282], tbl3: [0.003, 0.27], tbl4: [0.0, 0.345], tbl4_v725_metal: [0.0, 0.27] }[tl.tex] || [0.0, 0.3];
         const st = L.floorY + 8 - L.tableH;
         const fullTableH = L.tableH; // 壓矮前、原本比例的桌子高度
         L.tableTopY = st + top[0] * L.tableH; L.tableLipY = st + top[1] * L.tableH;
@@ -433,6 +433,47 @@
           L.tableDrop = L.tableBottomY - (L.floorY + 8);
           const st3 = L.tableBottomY - L.tableH;
           L.tableTopY = st3 + top[0] * L.tableH; L.tableLipY = st3 + top[1] * L.tableH;
+          L.tableY = L.tableBottomY - L.tableH * 0.8;
+        }
+      }
+      // v7.0.25：4 張桌子 Lv1／Lv2 看起來幾乎連成一張長桌。相鄰桌子之間至少留 28px：
+      // 桌子等比例縮小（比例不變），桌面後緣維持原本高度，桌腳底部跟著往上收。
+      if (nT === 4 && L.tableBottomY != null) {
+        const MIN_TABLE_GAP_4 = 28;
+        const top = { tbl1: [0.144, 0.332], tbl1_v725_deep: [0.1365, 0.3564], tbl2: [0.003, 0.282], tbl3: [0.003, 0.27], tbl4: [0.0, 0.345], tbl4_v725_metal: [0.0, 0.27] }[tl.tex] || [0.0, 0.3];
+        if (L.tableSp - L.tableW < MIN_TABLE_GAP_4) {
+          const kk = (L.tableSp - MIN_TABLE_GAP_4) / L.tableW;
+          const keepTop = L.tableTopY;
+          L.tableW = Math.round(L.tableW * kk); L.tableH = Math.round(L.tableH * kk);
+          L.tableBottomY = Math.round(keepTop + (1 - top[0]) * L.tableH);
+          L.tableDrop = L.tableBottomY - (L.floorY + 8);
+          const st4 = L.tableBottomY - L.tableH;
+          L.tableTopY = st4 + top[0] * L.tableH; L.tableLipY = st4 + top[1] * L.tableH;
+          L.tableY = L.tableBottomY - L.tableH * 0.8;
+        }
+      }
+      // v7.0.25：Yu Ni「右邊第一張紅色的桌面，可以和右邊第二張一樣大嗎？」
+      // Lv0 紅桌桌面改成和 Lv1 一樣寬、一樣深；Lv2／Lv3 也對齊 Lv1 的桌面寬度與深度，透視一致。
+      // 只改顯示尺寸，NM.TABLES 的人數上限與價格不動。Lv1 本身維持原樣。
+      if ((this.cfg.tableLv || 0) !== 1 && L.tableBottomY != null) {
+        const topM = { tbl1: [0.144, 0.332], tbl1_v725_deep: [0.1365, 0.3564], tbl2: [0.003, 0.282], tbl3: [0.003, 0.27], tbl4: [0.0, 0.345], tbl4_v725_metal: [0.0, 0.27] }[tl.tex] || [0.0, 0.3];
+        const ref = { 3: { w: 194, d: 48.0 }, 4: { w: 135, d: 33.4 }, 5: { w: 120, d: 29.6 } }[nT];
+        if (ref) {
+          const minGap = nT === 4 ? 28 : 8;
+          const wantW = Math.min(ref.w, L.tableSp - minGap);
+          const depthRatio = Math.max(0.05, topM[1] - topM[0]);
+          const naturalH = wantW * src.height / src.width;
+          const naturalDepth = depthRatio * naturalH;
+          let wantH = naturalH;
+          if (naturalDepth > ref.d + 0.6) wantH = naturalH * (ref.d / naturalDepth);
+          const keepTop = L.tableTopY;
+          L.tableW = Math.round(wantW);
+          L.tableH = Math.round(wantH);
+          L.tableBottomY = Math.round(keepTop + (1 - topM[0]) * L.tableH);
+          L.tableDrop = L.tableBottomY - (L.floorY + 8);
+          const stM = L.tableBottomY - L.tableH;
+          L.tableTopY = stM + topM[0] * L.tableH;
+          L.tableLipY = stM + topM[1] * L.tableH;
           L.tableY = L.tableBottomY - L.tableH * 0.8;
         }
       }

@@ -242,10 +242,10 @@
 
   // 桌椅等級：cap＝每桌最多幾位客人（同桌一張點菜單，不會互相擋住）
   NM.TABLES = [
-    { name: '夜市紅桌',   tex: 'tbl1', cap: 1, w: 120 },
+    { name: '夜市紅桌',   tex: 'tbl1_v725_deep', cap: 1, w: 120 }, // v7.0.25：桌面加深的新圖，舊圖 tbl1.webp 保留
     { name: '紅石面小吃桌', tex: 'tbl2', cap: 2, w: 150 },
     { name: '白鐵方桌',   tex: 'tbl3', cap: 4, w: 168 },
-    { name: '格紋桌布包廂桌', tex: 'tbl4', cap: 6, w: 180, booth: true },
+    { name: '格紋桌布包廂桌', tex: 'tbl4_v725_metal', cap: 6, w: 180, booth: true }, // v7.0.25：桌面加深的新圖，舊圖 tbl4.webp 保留
   ];
   // v5 桌椅三條升級線：樣子（上面 TABLES）、舒適度（椅子）、數量（依店面等級有上限）
   NM.CHAIRS = ['塑膠凳', '木椅', '靠背椅', '沙發座'];

@@ -120,7 +120,7 @@
       const surf = Math.max(8, lipY - topY);
       const tw = this.L.tableW || 160;
       const tex = table.img && table.img.texture ? table.img.texture.key : 'tbl1';
-      const backHalf = ({ tbl1: 0.36, tbl2: 0.35, tbl3: 0.355, tbl4: 0.35 })[tex] || 0.35;
+      const backHalf = ({ tbl1: 0.36, tbl1_v725_deep: 0.36, tbl2: 0.35, tbl3: 0.355, tbl4: 0.35, tbl4_v725_metal: 0.35 })[tex] || 0.35;
       const halfAt = (y) => {
         const t = Math.max(0, Math.min(1, (y - topY) / surf));
         return Math.min(tw * (backHalf + (0.49 - backHalf) * t) - 2, tw / 2 - 1);
@@ -184,7 +184,8 @@
           const cx = start + total / 2;
           // 同樣不蓋臉時，選離臉比較遠的一側；臉在正中間就靠中間
           const away = Math.abs(cx - faceCx);
-          const score = cost * 1000 - away;
+          // v7.0.25：不蓋臉的擺法裡，改成盡量靠桌子中間（原本往離開臉的一側推，盤子會壓在旁邊客人的胸口前）
+          const score = cost > 0 ? cost * 1000 - away : Math.abs(cx - table.x);
           if (!bestP || score < bestP.score - 1e-6) bestP = { score, cost, pos };
         }
         if (!required && bestP.cost > 0) return null;

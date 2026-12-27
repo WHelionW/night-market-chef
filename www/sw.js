@@ -48,8 +48,8 @@ const BOOT = [
   'shrimp_live', 'shrimp_ok', 'shrimp_raw', 'sign_close', 'sign_open', 'sink', 'soy', 'spatula',
   'spill', 'squid_burnt', 'squid_fried', 'squid_ok', 'squid_raw', 'steamer', 'steamer_lid', 'stewpot',
   'stewpot_lid', 'stove', 'table', 'table1', 'table2', 'table4', 'table6', 'tank',
-  'tank_frame', 'tank_pump', 'tank_rocks', 'tank_water', 'tank_wave', 'tbl1', 'tbl2', 'tbl3',
-  'tbl4', 'tea', 'tofu_ok', 'tofu_raw', 'tv', 'ui_heart', 'ui_heart_off', 'ui_paper',
+  'tank_frame', 'tank_pump', 'tank_rocks', 'tank_water', 'tank_wave', 'tbl1', 'tbl1_v725_deep', 'tbl2', 'tbl3',
+  'tbl4', 'tbl4_v725_metal', 'tea', 'tofu_ok', 'tofu_raw', 'tv', 'ui_heart', 'ui_heart_off', 'ui_paper',
   'ui_share', 'ui_star', 'ui_star_off', 'veg_burnt', 'veg_ok', 'veg_raw', 'vessel_bowl', 'vessel_bowl_front',
   'vessel_claypot', 'vessel_claypot_front', 'vessel_steamer', 'vessel_steamer_front', 'wok', 'wuwei',
 ];

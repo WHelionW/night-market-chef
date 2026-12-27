@@ -1,0 +1,12 @@
+3 0 {"tex":"tbl1_v725_deep","xs":[104,306,508],"sp":202,"tableW":194,"dispW":194,"maxHalf":97,"topHalf":97,"gapWidest":8,"gapTop":8}
+3 1 {"tex":"tbl2","xs":[104,306,508],"sp":202,"tableW":194,"dispW":194,"maxHalf":97,"topHalf":97,"gapWidest":8,"gapTop":8}
+3 2 {"tex":"tbl3","xs":[104,306,508],"sp":202,"tableW":194,"dispW":194,"maxHalf":97,"topHalf":96.7,"gapWidest":8,"gapTop":8.6}
+3 3 {"tex":"tbl4_v725_silver","xs":[104,306,508],"sp":202,"tableW":194,"dispW":194,"maxHalf":97,"topHalf":90.8,"gapWidest":8,"gapTop":20.4}
+4 0 {"tex":"tbl1_v725_deep","xs":[70,240,410,580],"sp":170,"tableW":135,"dispW":135,"maxHalf":67.5,"topHalf":67.5,"gapWidest":35,"gapTop":35}
+4 1 {"tex":"tbl2","xs":[70,240,410,580],"sp":170,"tableW":135,"dispW":135,"maxHalf":67.5,"topHalf":67.5,"gapWidest":35,"gapTop":35}
+4 2 {"tex":"tbl3","xs":[70,240,410,580],"sp":170,"tableW":135,"dispW":135,"maxHalf":67.5,"topHalf":67.3,"gapWidest":35,"gapTop":35.4}
+4 3 {"tex":"tbl4_v725_silver","xs":[70,240,410,580],"sp":170,"tableW":135,"dispW":135,"maxHalf":67.5,"topHalf":63.2,"gapWidest":35,"gapTop":43.7}
+5 0 {"tex":"tbl1_v725_deep","xs":[70,198,325,453,580],"sp":128,"tableW":120,"dispW":120,"maxHalf":60,"topHalf":60,"gapWidest":8,"gapTop":8}
+5 1 {"tex":"tbl2","xs":[70,198,325,453,580],"sp":128,"tableW":120,"dispW":120,"maxHalf":60,"topHalf":60,"gapWidest":8,"gapTop":8}
+5 2 {"tex":"tbl3","xs":[70,198,325,453,580],"sp":128,"tableW":120,"dispW":120,"maxHalf":60,"topHalf":60,"gapWidest":8,"gapTop":8}
+5 3 {"tex":"tbl4_v725_silver","xs":[70,198,325,453,580],"sp":128,"tableW":120,"dispW":120,"maxHalf":60,"topHalf":56.2,"gapWidest":8,"gapTop":15.7}
