@@ -291,7 +291,7 @@
     preload() {
       this.load.setPath('assets/');
       this._first = firstWaveKeys();
-      this._first.forEach((n) => this.load.image(n, n + '.webp?v=' + (D.ASSET_V || '')));
+      this._first.forEach((n) => this.load.image(n, (/^c_/.test(n) ? n + '_v726_clean' : n) + '.webp?v=' + (D.ASSET_V || '')));
       this.load.on('progress', (p) => NMPlay.onProgress && NMPlay.onProgress(p));
       this.load.on('loaderror', (f) => { try { console.warn('[nm] asset fail', f && (f.src || f.key || f)); } catch (e) {} });
     }

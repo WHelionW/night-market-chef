@@ -291,7 +291,7 @@
     preload() {
       this.load.setPath('assets/');
       this._first = firstWaveKeys();
-      this._first.forEach((n) => this.load.image(n, n + '.webp?v=' + (D.ASSET_V || '')));
+      this._first.forEach((n) => this.load.image(n, (/^c_/.test(n) ? n + '_v726_clean' : n) + '.webp?v=' + (D.ASSET_V || '')));
       this.load.on('progress', (p) => NMPlay.onProgress && NMPlay.onProgress(p));
       this.load.on('loaderror', (f) => { try { console.warn('[nm] asset fail', f && (f.src || f.key || f)); } catch (e) {} });
     }
@@ -2935,7 +2935,9 @@
     }
     alignSeatFeet(m) {
       if (!m || !m.texture || !/_sit$|_eat$/.test(m.texture.key) || m.seatRank === undefined) return;
-      m.y = this.L.floorY + 8 + this.footPad(m.texture.key) * m.scaleY;
+      // v7.0.26：客人腳底對齊咖啡色橫條上緣（stallBot - counterH）
+      const ledgeTop = this.L.stallBot - this.L.counterH;
+      m.y = ledgeTop + this.footPad(m.texture.key) * m.scaleY;
     }
     keepSeatInside(m, pose) {
       if (m.seatShift) { m.x -= m.seatShift; m.seatShift = 0; }   // 先還原上一次的位移
@@ -4885,7 +4887,7 @@
       NMPlay._ensuring = new Promise((res) => {
         const load = scene.load;
         load.setPath('assets/');
-        list.forEach((n) => load.image(n, n + '.webp?v=' + (D.ASSET_V || '')));
+        list.forEach((n) => load.image(n, (/^c_/.test(n) ? n + '_v726_clean' : n) + '.webp?v=' + (D.ASSET_V || '')));
         const finish = () => { try { load.off('complete', finish); } catch (e) {} NMPlay._ensuring = null; res(); };
         load.once('complete', finish);
         if (!load.isLoading()) load.start();

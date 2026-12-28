@@ -1,8 +1,8 @@
 /* 台式熱炒王 service worker：靜態素材 cache-first；同一快取版本的程式與素材一起啟用。
  * 改 VER 讓新版本上線後舊快取被清掉。Capacitor 原生 App 不會註冊本檔。
  * 版本號（VER、AV、index.html 的 ?v=、NM.ASSET_V）每次改遊戲都要一起加一；tests/version_sync.js 會檢查。 */
-const VER = 'nmchef-v7-0-25';
-const AV = '725';   // 素材版本（＝index.html 的 ?v= ＝ NM.ASSET_V）
+const VER = 'nmchef-v7-0-26';
+const AV = '726';   // 素材版本（＝index.html 的 ?v= ＝ NM.ASSET_V）
 // 1) 開機到首頁一定要有的檔案（網址必須跟 index.html／css 實際請求的一模一樣，包含 ?v=，離線時才對得到快取）
 const SHELL = [
   './', './index.html', './css/style.css?v=' + AV,
@@ -16,17 +16,17 @@ const SHELL = [
 const BOOT = [
   'automachine', 'bamboo_ok', 'bamboo_raw', 'basil', 'basket', 'beer', 'beer_open', 'bg_chain',
   'bg_harbor', 'bg_hotel', 'bg_kitchen', 'bg_market', 'bg_rechao', 'bg_stall', 'bg_street', 'bin',
-  'broth_clam', 'broth_lamb', 'broth_lamb_sesame', 'broth_oyster', 'btn_open', 'c_auntie_a', 'c_auntie_eat', 'c_auntie_h',
-  'c_auntie_sit', 'c_auntie_w', 'c_auntie_walk', 'c_grandpa_a', 'c_grandpa_eat', 'c_grandpa_h', 'c_grandpa_sit', 'c_grandpa_w',
-  'c_grandpa_walk', 'c_granny_eat', 'c_granny_sit', 'c_granny_walk', 'c_lady_a', 'c_lady_eat', 'c_lady_h', 'c_lady_sit',
-  'c_lady_w', 'c_lady_walk', 'c_office_a', 'c_office_eat', 'c_office_h', 'c_office_sit', 'c_office_w', 'c_office_walk',
-  'c_rama_eat', 'c_rama_sit', 'c_rama_walk', 'c_rcritic_eat', 'c_rcritic_sit', 'c_rcritic_walk', 'c_rfisher_eat', 'c_rfisher_sit',
-  'c_rfisher_walk', 'c_rguard_eat', 'c_rguard_sit', 'c_rguard_walk', 'c_rnurse_eat', 'c_rnurse_sit', 'c_rnurse_walk', 'c_rrider_eat',
-  'c_rrider_sit', 'c_rrider_walk', 'c_rschoolgirl_eat', 'c_rschoolgirl_sit', 'c_rschoolgirl_walk', 'c_rstudent_eat', 'c_rstudent_sit', 'c_rstudent_walk',
-  'c_rtaxi_eat', 'c_rtaxi_sit', 'c_rtaxi_walk', 'c_student_a', 'c_student_eat', 'c_student_h', 'c_student_sit', 'c_student_w',
-  'c_student_walk', 'c_taike_a', 'c_taike_eat', 'c_taike_h', 'c_taike_sit', 'c_taike_w', 'c_taike_walk', 'c_tourist_eat',
-  'c_tourist_sit', 'c_tourist_walk', 'c_kid_eat', 'c_kid_sit', 'c_kid_walk', 'c_lizhang_eat', 'c_lizhang_sit', 'c_lizhang_walk', 'c_coach_eat', 'c_coach_sit', 'c_coach_walk', 'c_engineer_eat', 'c_engineer_sit', 'c_engineer_walk', 'c_newres_eat', 'c_newres_sit', 'c_newres_walk', 'c_jptour_eat', 'c_jptour_sit', 'c_jptour_walk', 'c_exch_eat', 'c_exch_sit', 'c_exch_walk', 'c_uncle_a', 'c_uncle_eat', 'c_uncle_h', 'c_uncle_sit', 'c_uncle_w', 'c_uncle_walk',
-  'c_worker_a', 'c_worker_eat', 'c_worker_h', 'c_worker_sit', 'c_worker_w', 'c_worker_walk', 'cabbage_burnt', 'cabbage_ok',
+  'broth_clam', 'broth_lamb', 'broth_lamb_sesame', 'broth_oyster', 'btn_open', 'c_auntie_a_v726_clean', 'c_auntie_eat_v726_clean', 'c_auntie_h_v726_clean',
+  'c_auntie_sit_v726_clean', 'c_auntie_w_v726_clean', 'c_auntie_walk_v726_clean', 'c_grandpa_a_v726_clean', 'c_grandpa_eat_v726_clean', 'c_grandpa_h_v726_clean', 'c_grandpa_sit_v726_clean', 'c_grandpa_w_v726_clean',
+  'c_grandpa_walk_v726_clean', 'c_granny_eat_v726_clean', 'c_granny_sit_v726_clean', 'c_granny_walk_v726_clean', 'c_lady_a_v726_clean', 'c_lady_eat_v726_clean', 'c_lady_h_v726_clean', 'c_lady_sit_v726_clean',
+  'c_lady_w_v726_clean', 'c_lady_walk_v726_clean', 'c_office_a_v726_clean', 'c_office_eat_v726_clean', 'c_office_h_v726_clean', 'c_office_sit_v726_clean', 'c_office_w_v726_clean', 'c_office_walk_v726_clean',
+  'c_rama_eat_v726_clean', 'c_rama_sit_v726_clean', 'c_rama_walk_v726_clean', 'c_rcritic_eat_v726_clean', 'c_rcritic_sit_v726_clean', 'c_rcritic_walk_v726_clean', 'c_rfisher_eat_v726_clean', 'c_rfisher_sit_v726_clean',
+  'c_rfisher_walk_v726_clean', 'c_rguard_eat_v726_clean', 'c_rguard_sit_v726_clean', 'c_rguard_walk_v726_clean', 'c_rnurse_eat_v726_clean', 'c_rnurse_sit_v726_clean', 'c_rnurse_walk_v726_clean', 'c_rrider_eat_v726_clean',
+  'c_rrider_sit_v726_clean', 'c_rrider_walk_v726_clean', 'c_rschoolgirl_eat_v726_clean', 'c_rschoolgirl_sit_v726_clean', 'c_rschoolgirl_walk_v726_clean', 'c_rstudent_eat_v726_clean', 'c_rstudent_sit_v726_clean', 'c_rstudent_walk_v726_clean',
+  'c_rtaxi_eat_v726_clean', 'c_rtaxi_sit_v726_clean', 'c_rtaxi_walk_v726_clean', 'c_student_a_v726_clean', 'c_student_eat_v726_clean', 'c_student_h_v726_clean', 'c_student_sit_v726_clean', 'c_student_w_v726_clean',
+  'c_student_walk_v726_clean', 'c_taike_a_v726_clean', 'c_taike_eat_v726_clean', 'c_taike_h_v726_clean', 'c_taike_sit_v726_clean', 'c_taike_w_v726_clean', 'c_taike_walk_v726_clean', 'c_tourist_eat_v726_clean',
+  'c_tourist_sit_v726_clean', 'c_tourist_walk_v726_clean', 'c_kid_eat_v726_clean', 'c_kid_sit_v726_clean', 'c_kid_walk_v726_clean', 'c_lizhang_eat_v726_clean', 'c_lizhang_sit_v726_clean', 'c_lizhang_walk_v726_clean', 'c_coach_eat_v726_clean', 'c_coach_sit_v726_clean', 'c_coach_walk_v726_clean', 'c_engineer_eat_v726_clean', 'c_engineer_sit_v726_clean', 'c_engineer_walk_v726_clean', 'c_newres_eat_v726_clean', 'c_newres_sit_v726_clean', 'c_newres_walk_v726_clean', 'c_jptour_eat_v726_clean', 'c_jptour_sit_v726_clean', 'c_jptour_walk_v726_clean', 'c_exch_eat_v726_clean', 'c_exch_sit_v726_clean', 'c_exch_walk_v726_clean', 'c_uncle_a_v726_clean', 'c_uncle_eat_v726_clean', 'c_uncle_h_v726_clean', 'c_uncle_sit_v726_clean', 'c_uncle_w_v726_clean', 'c_uncle_walk_v726_clean',
+  'c_worker_a_v726_clean', 'c_worker_eat_v726_clean', 'c_worker_h_v726_clean', 'c_worker_sit_v726_clean', 'c_worker_w_v726_clean', 'c_worker_walk_v726_clean', 'cabbage_burnt', 'cabbage_ok',
   'cabbage_raw', 'cardpay', 'cat_purr', 'cat_sit', 'chef', 'chili', 'chive_burnt', 'chive_ok',
   'chive_raw', 'clam_burnt', 'clam_live', 'clam_ok', 'clam_raw', 'claypot', 'coin', 'coldcase',
   'crab_burnt', 'crab_live', 'crab_ok', 'crab_raw', 'crate', 'crate_soda', 'cucumber_ok', 'cucumber_raw',

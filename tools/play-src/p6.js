@@ -222,7 +222,7 @@
       NMPlay._ensuring = new Promise((res) => {
         const load = scene.load;
         load.setPath('assets/');
-        list.forEach((n) => load.image(n, n + '.webp?v=' + (D.ASSET_V || '')));
+        list.forEach((n) => load.image(n, (/^c_/.test(n) ? n + '_v726_clean' : n) + '.webp?v=' + (D.ASSET_V || '')));
         const finish = () => { try { load.off('complete', finish); } catch (e) {} NMPlay._ensuring = null; res(); };
         load.once('complete', finish);
         if (!load.isLoading()) load.start();

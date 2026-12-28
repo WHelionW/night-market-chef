@@ -498,7 +498,9 @@
     }
     alignSeatFeet(m) {
       if (!m || !m.texture || !/_sit$|_eat$/.test(m.texture.key) || m.seatRank === undefined) return;
-      m.y = this.L.floorY + 8 + this.footPad(m.texture.key) * m.scaleY;
+      // v7.0.26：客人腳底對齊咖啡色橫條上緣（stallBot - counterH）
+      const ledgeTop = this.L.stallBot - this.L.counterH;
+      m.y = ledgeTop + this.footPad(m.texture.key) * m.scaleY;
     }
     keepSeatInside(m, pose) {
       if (m.seatShift) { m.x -= m.seatShift; m.seatShift = 0; }   // 先還原上一次的位移
