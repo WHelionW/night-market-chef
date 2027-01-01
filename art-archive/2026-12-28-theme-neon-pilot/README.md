@@ -28,3 +28,11 @@
 - `raw/keyed_on_dark.png`、`raw/keyed_on_dark_wok_bright.png`
 - `raw/neon_v2_overlay_attempt1.jpg`
 - `raw/overlay_v2_keyed_before_wok_brighten.png`
+
+## neon-pilot/v3-dirB/
+
+方向 B 試作：霓虹夜市裝潢「整店變身」。只在暫存副本注入預覽，沒有改遊戲程式。店面背景改成深靛藍夜色並保留暖光，沿用 v2 手繪紅／青雙管屋簷霓虹；因為營業畫面的客人號碼牌與「看菜單…」就在屋簷下方，燈管改成壓扁後貼在頂欄下緣。左右保留霓虹生啤杯與鍋火，右側鍋火已放大、提亮。吧台改成深靛藍加青藍／琥珀邊線，並沿用腳底貼齊橫條、桌腳藏在橫條後面的座位對位。廚房的點單列、做法列（「等客人點菜…」）、出菜檯、料理台磁磚、右側醬料架底板與底部分頁列改成深靛藍配細霓虹邊；頂欄改成深藍底加紅／青線。做法列標題改成霓虹黃，步驟小卡維持白底深字以保持清楚。
+
+- `neon_dirB_compare_stall.png`、`neon_dirB_compare_rechao.png`：390×664 全畫面上下對照（上：方向 B；下：預設原版）
+- `final/`：同上兩張對照圖、右側鍋火放大提亮後的疊圖 `theme_neon_overlay_v3dirB.png` / `.webp`、暫存副本用的注入腳本 `neon_dirB_preview_inject.js`
+- `raw/`：預設原版截圖 `default_*`、方向 B 截圖 `dirB_*`，以及早期尚未有客人入座的底圖 `base_*`、`base_seated_*`
