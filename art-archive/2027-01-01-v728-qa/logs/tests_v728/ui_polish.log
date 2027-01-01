@@ -1,0 +1,5 @@
+page.waitForFunction: Timeout 30000ms exceeded.
+    at /workspace/nmc-ui/tests/ui_polish.js:34:11 {
+  log: [],
+  name: 'TimeoutError'
+}
