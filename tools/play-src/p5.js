@@ -479,9 +479,12 @@
         return (cache[key] = x0);
       } catch (e) { return 0; }
     }
-    // v7.0.23：坐姿／吃姿圖底部到鞋底／板凳腳之間的透明空白（原圖 px），讓每個人的腳底都落在同一條線上
+    // v7.0.28：逐張圖記錄鞋底到畫布底部的距離（鞋底＝最低的不透明像素，alpha > 128）。
+    // 人物大小不變，只調整每張貼圖的腳底偏移。
     footPad(key) {
       this._footPad = this._footPad || {};
+      const measured = { c_auntie_eat: 8, c_auntie_sit: 8, c_coach_eat: 12, c_coach_sit: 12, c_engineer_eat: 12, c_engineer_sit: 12, c_exch_eat: 12, c_exch_sit: 12, c_grandpa_eat: 8, c_grandpa_sit: 8, c_granny_eat: 12, c_granny_sit: 12, c_jptour_eat: 12, c_jptour_sit: 12, c_kid_eat: 12, c_kid_sit: 12, c_lady_eat: 12, c_lady_sit: 12, c_lizhang_eat: 8, c_lizhang_sit: 8, c_newres_eat: 8, c_newres_sit: 8, c_office_eat: 12, c_office_sit: 12, c_rama_eat: 8, c_rama_sit: 8, c_rcritic_eat: 12, c_rcritic_sit: 12, c_rfisher_eat: 12, c_rfisher_sit: 12, c_rguard_eat: 12, c_rguard_sit: 12, c_rnurse_eat: 12, c_rnurse_sit: 13, c_rrider_eat: 12, c_rrider_sit: 12, c_rschoolgirl_eat: 13, c_rschoolgirl_sit: 13, c_rstudent_eat: 12, c_rstudent_sit: 12, c_rtaxi_eat: 12, c_rtaxi_sit: 12, c_student_eat: 12, c_student_sit: 13, c_taike_eat: 12, c_taike_sit: 12, c_tourist_eat: 8, c_tourist_sit: 8, c_uncle_eat: 12, c_uncle_sit: 12, c_worker_eat: 13, c_worker_sit: 13 };
+      if (measured[key] !== undefined) return measured[key];
       if (this._footPad[key] !== undefined) return this._footPad[key];
       let pad = 0;
       try {
@@ -490,15 +493,16 @@
         const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(src, 0, 0);
         const d = g.getImageData(0, 0, c.width, c.height).data;
         let bot = -1;
-        for (let y = c.height - 1; y >= 0 && bot < 0; y--) for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3] > 40) { bot = y; break; }
+        for (let y = c.height - 1; y >= 0 && bot < 0; y--) for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3] > 128) { bot = y; break; }
         pad = bot >= 0 ? c.height - 1 - bot : 0;
-      } catch (e) { pad = 0; }
+        if (bot < 0) return pad;
+      } catch (e) { return 0; }
       this._footPad[key] = pad;
       return pad;
     }
     alignSeatFeet(m) {
       if (!m || !m.texture || !/_sit$|_eat$/.test(m.texture.key) || m.seatRank === undefined) return;
-      // v7.0.26：客人腳底對齊咖啡色橫條上緣（stallBot - counterH）
+      // v7.0.28：可見鞋底的下緣對齊咖啡色橫條上緣（stallBot - counterH）
       const ledgeTop = this.L.stallBot - this.L.counterH;
       m.y = ledgeTop + this.footPad(m.texture.key) * m.scaleY;
     }
@@ -942,7 +946,7 @@
       this.dropTicket(p);
       const dur = this.mode === 'day' ? 2200 + 350 * p.order.length : 1300;
       p.eatT = dur / 1000;
-      p.members.forEach((m, i) => { this.setPose(m, 'eat'); this.tweens.add({ targets: m, y: m.y - 4, duration: 200, yoyo: true, repeat: Math.round(dur / 400), delay: i * 80 }); });
+      p.members.forEach((m, i) => { this.setPose(m, 'eat'); /* v7.0.28：吃東西時腳底維持在咖啡色橫條上緣，不再往上跳動 */ this.alignSeatFeet(m); });
       this.floatTxt(pick(['好吃！', '讚啦！', '夠味！', '再來一盤！', '好呷！']), this.tables[p.t].x, this.headY(p) - 20, '#ffffff', 26);
       if (p.reg) {
         let good = p.pat / p.patMax > 0.35;

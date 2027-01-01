@@ -511,7 +511,9 @@
       // 設備：電風扇 / 電視 / 奉茶桶
       // 櫃檯木條（客人、桌子都在它上面，櫃檯上的小設備不會擋到人）
       const cg = this.add.graphics().setDepth(23), cy0 = L.stallBot - L.counterH;
-      cg.fillStyle(0x000000, 0.3); cg.fillRect(0, cy0 - 4, W, 4);
+      // v7.0.28：橫條上方的陰影畫在客人後面，不再把鞋底壓暗，讓鞋底看起來貼著咖啡色橫條。
+      const ledgeShadow = this.add.graphics().setDepth(19.5);
+      ledgeShadow.fillStyle(0x000000, 0.3); ledgeShadow.fillRect(0, cy0 - 4, W, 4);
       cg.fillStyle(0x7a4520, 1); cg.fillRect(0, cy0, W, 12);
       cg.fillStyle(0xa8642e, 1); cg.fillRect(0, cy0, W, 4);
       cg.fillStyle(0x4a2511, 1); cg.fillRect(0, cy0 + 12, W, L.counterH - 12);

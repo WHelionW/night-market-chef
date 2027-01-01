@@ -519,7 +519,7 @@
       this.time.delayedCall(300, () => {
         this.floatTxt(`整桌乾杯！小費 +$${add}`, table.x, this.L.tableY - 230, '#ffd166', 30);
         this.foam.explode(30, table.x, this.L.tableY - 60); Sfx.cheers && Sfx.cheers();
-        party.members.forEach((m, i) => this.tweens.add({ targets: m, y: m.y - 10, duration: 160, yoyo: true, repeat: 1, delay: i * 60 }));
+        party.members.forEach((m, i) => (m.seatRank !== undefined && (m.texture.key.endsWith('_sit') || m.texture.key.endsWith('_eat')) ? this.alignSeatFeet(m) : this.tweens.add({ targets: m, y: m.y - 10, duration: 160, yoyo: true, repeat: 1, delay: i * 60 })));
       });
     },
   });
