@@ -1,0 +1,1034 @@
+{
+  "total": {
+    "before": 1409,
+    "after": 0,
+    "before_lower": 402,
+    "after_lower": 0,
+    "removed": 23984,
+    "added": 0,
+    "bottom_changed": 0,
+    "detached_components": 0
+  },
+  "sprites": {
+    "auntie_a": {
+      "before": 0,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 1,
+      "added": 0,
+      "bottom_before": 229,
+      "bottom_after": 229
+    },
+    "auntie_eat": {
+      "before": 0,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 7,
+      "added": 0,
+      "bottom_before": 471,
+      "bottom_after": 471
+    },
+    "auntie_h": {
+      "before": 0,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 4,
+      "added": 0,
+      "bottom_before": 229,
+      "bottom_after": 229
+    },
+    "auntie_sit": {
+      "before": 1,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 2,
+      "added": 0,
+      "bottom_before": 471,
+      "bottom_after": 471
+    },
+    "auntie_w": {
+      "before": 0,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 0,
+      "added": 0,
+      "bottom_before": 229,
+      "bottom_after": 229
+    },
+    "auntie_walk": {
+      "before": 0,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 21,
+      "added": 0,
+      "bottom_before": 471,
+      "bottom_after": 471
+    },
+    "coach_eat": {
+      "before": 47,
+      "after": 0,
+      "before_lower": 43,
+      "after_lower": 0,
+      "removed": 714,
+      "added": 0,
+      "bottom_before": 467,
+      "bottom_after": 467
+    },
+    "coach_sit": {
+      "before": 32,
+      "after": 0,
+      "before_lower": 30,
+      "after_lower": 0,
+      "removed": 549,
+      "added": 0,
+      "bottom_before": 467,
+      "bottom_after": 467
+    },
+    "coach_walk": {
+      "before": 26,
+      "after": 0,
+      "before_lower": 24,
+      "after_lower": 0,
+      "removed": 104,
+      "added": 0,
+      "bottom_before": 470,
+      "bottom_after": 470
+    },
+    "engineer_eat": {
+      "before": 16,
+      "after": 0,
+      "before_lower": 16,
+      "after_lower": 0,
+      "removed": 851,
+      "added": 0,
+      "bottom_before": 467,
+      "bottom_after": 467
+    },
+    "engineer_sit": {
+      "before": 12,
+      "after": 0,
+      "before_lower": 12,
+      "after_lower": 0,
+      "removed": 271,
+      "added": 0,
+      "bottom_before": 467,
+      "bottom_after": 467
+    },
+    "engineer_walk": {
+      "before": 22,
+      "after": 0,
+      "before_lower": 20,
+      "after_lower": 0,
+      "removed": 71,
+      "added": 0,
+      "bottom_before": 470,
+      "bottom_after": 470
+    },
+    "exch_eat": {
+      "before": 0,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 878,
+      "added": 0,
+      "bottom_before": 467,
+      "bottom_after": 467
+    },
+    "exch_sit": {
+      "before": 0,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 372,
+      "added": 0,
+      "bottom_before": 467,
+      "bottom_after": 467
+    },
+    "exch_walk": {
+      "before": 2,
+      "after": 0,
+      "before_lower": 2,
+      "after_lower": 0,
+      "removed": 133,
+      "added": 0,
+      "bottom_before": 470,
+      "bottom_after": 470
+    },
+    "grandpa_a": {
+      "before": 27,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 1,
+      "added": 0,
+      "bottom_before": 229,
+      "bottom_after": 229
+    },
+    "grandpa_eat": {
+      "before": 15,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 69,
+      "added": 0,
+      "bottom_before": 471,
+      "bottom_after": 471
+    },
+    "grandpa_h": {
+      "before": 0,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 4,
+      "added": 0,
+      "bottom_before": 229,
+      "bottom_after": 229
+    },
+    "grandpa_sit": {
+      "before": 7,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 34,
+      "added": 0,
+      "bottom_before": 471,
+      "bottom_after": 471
+    },
+    "grandpa_w": {
+      "before": 0,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 2,
+      "added": 0,
+      "bottom_before": 229,
+      "bottom_after": 229
+    },
+    "grandpa_walk": {
+      "before": 16,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 57,
+      "added": 0,
+      "bottom_before": 471,
+      "bottom_after": 471
+    },
+    "granny_eat": {
+      "before": 10,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 650,
+      "added": 0,
+      "bottom_before": 467,
+      "bottom_after": 467
+    },
+    "granny_sit": {
+      "before": 27,
+      "after": 0,
+      "before_lower": 8,
+      "after_lower": 0,
+      "removed": 288,
+      "added": 0,
+      "bottom_before": 467,
+      "bottom_after": 467
+    },
+    "granny_walk": {
+      "before": 25,
+      "after": 0,
+      "before_lower": 6,
+      "after_lower": 0,
+      "removed": 117,
+      "added": 0,
+      "bottom_before": 470,
+      "bottom_after": 470
+    },
+    "jptour_eat": {
+      "before": 17,
+      "after": 0,
+      "before_lower": 17,
+      "after_lower": 0,
+      "removed": 915,
+      "added": 0,
+      "bottom_before": 467,
+      "bottom_after": 467
+    },
+    "jptour_sit": {
+      "before": 25,
+      "after": 0,
+      "before_lower": 24,
+      "after_lower": 0,
+      "removed": 322,
+      "added": 0,
+      "bottom_before": 467,
+      "bottom_after": 467
+    },
+    "jptour_walk": {
+      "before": 41,
+      "after": 0,
+      "before_lower": 40,
+      "after_lower": 0,
+      "removed": 53,
+      "added": 0,
+      "bottom_before": 470,
+      "bottom_after": 470
+    },
+    "kid_eat": {
+      "before": 7,
+      "after": 0,
+      "before_lower": 3,
+      "after_lower": 0,
+      "removed": 1367,
+      "added": 0,
+      "bottom_before": 467,
+      "bottom_after": 467
+    },
+    "kid_sit": {
+      "before": 5,
+      "after": 0,
+      "before_lower": 1,
+      "after_lower": 0,
+      "removed": 709,
+      "added": 0,
+      "bottom_before": 467,
+      "bottom_after": 467
+    },
+    "kid_walk": {
+      "before": 28,
+      "after": 0,
+      "before_lower": 18,
+      "after_lower": 0,
+      "removed": 205,
+      "added": 0,
+      "bottom_before": 470,
+      "bottom_after": 470
+    },
+    "lady_a": {
+      "before": 6,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 0,
+      "added": 0,
+      "bottom_before": 229,
+      "bottom_after": 229
+    },
+    "lady_eat": {
+      "before": 0,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 618,
+      "added": 0,
+      "bottom_before": 467,
+      "bottom_after": 467
+    },
+    "lady_h": {
+      "before": 0,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 0,
+      "added": 0,
+      "bottom_before": 229,
+      "bottom_after": 229
+    },
+    "lady_sit": {
+      "before": 0,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 401,
+      "added": 0,
+      "bottom_before": 467,
+      "bottom_after": 467
+    },
+    "lady_w": {
+      "before": 0,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 0,
+      "added": 0,
+      "bottom_before": 229,
+      "bottom_after": 229
+    },
+    "lady_walk": {
+      "before": 2,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 296,
+      "added": 0,
+      "bottom_before": 470,
+      "bottom_after": 470
+    },
+    "lizhang_eat": {
+      "before": 104,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 187,
+      "added": 0,
+      "bottom_before": 471,
+      "bottom_after": 471
+    },
+    "lizhang_sit": {
+      "before": 34,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 94,
+      "added": 0,
+      "bottom_before": 471,
+      "bottom_after": 471
+    },
+    "lizhang_walk": {
+      "before": 33,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 86,
+      "added": 0,
+      "bottom_before": 471,
+      "bottom_after": 471
+    },
+    "newres_eat": {
+      "before": 0,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 13,
+      "added": 0,
+      "bottom_before": 471,
+      "bottom_after": 471
+    },
+    "newres_sit": {
+      "before": 0,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 6,
+      "added": 0,
+      "bottom_before": 471,
+      "bottom_after": 471
+    },
+    "newres_walk": {
+      "before": 1,
+      "after": 0,
+      "before_lower": 1,
+      "after_lower": 0,
+      "removed": 10,
+      "added": 0,
+      "bottom_before": 471,
+      "bottom_after": 471
+    },
+    "office_a": {
+      "before": 8,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 0,
+      "added": 0,
+      "bottom_before": 229,
+      "bottom_after": 229
+    },
+    "office_eat": {
+      "before": 9,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 911,
+      "added": 0,
+      "bottom_before": 467,
+      "bottom_after": 467
+    },
+    "office_h": {
+      "before": 3,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 0,
+      "added": 0,
+      "bottom_before": 229,
+      "bottom_after": 229
+    },
+    "office_sit": {
+      "before": 16,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 336,
+      "added": 0,
+      "bottom_before": 467,
+      "bottom_after": 467
+    },
+    "office_w": {
+      "before": 2,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 0,
+      "added": 0,
+      "bottom_before": 229,
+      "bottom_after": 229
+    },
+    "office_walk": {
+      "before": 21,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 68,
+      "added": 0,
+      "bottom_before": 470,
+      "bottom_after": 470
+    },
+    "rama_eat": {
+      "before": 141,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 33,
+      "added": 0,
+      "bottom_before": 471,
+      "bottom_after": 471
+    },
+    "rama_sit": {
+      "before": 105,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 30,
+      "added": 0,
+      "bottom_before": 471,
+      "bottom_after": 471
+    },
+    "rama_walk": {
+      "before": 177,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 61,
+      "added": 0,
+      "bottom_before": 471,
+      "bottom_after": 471
+    },
+    "rcritic_eat": {
+      "before": 0,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 673,
+      "added": 0,
+      "bottom_before": 467,
+      "bottom_after": 467
+    },
+    "rcritic_sit": {
+      "before": 0,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 252,
+      "added": 0,
+      "bottom_before": 467,
+      "bottom_after": 467
+    },
+    "rcritic_walk": {
+      "before": 1,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 59,
+      "added": 0,
+      "bottom_before": 470,
+      "bottom_after": 470
+    },
+    "rfisher_eat": {
+      "before": 0,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 380,
+      "added": 0,
+      "bottom_before": 467,
+      "bottom_after": 467
+    },
+    "rfisher_sit": {
+      "before": 5,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 252,
+      "added": 0,
+      "bottom_before": 467,
+      "bottom_after": 467
+    },
+    "rfisher_walk": {
+      "before": 5,
+      "after": 0,
+      "before_lower": 1,
+      "after_lower": 0,
+      "removed": 149,
+      "added": 0,
+      "bottom_before": 470,
+      "bottom_after": 470
+    },
+    "rguard_eat": {
+      "before": 0,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 372,
+      "added": 0,
+      "bottom_before": 467,
+      "bottom_after": 467
+    },
+    "rguard_sit": {
+      "before": 0,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 111,
+      "added": 0,
+      "bottom_before": 467,
+      "bottom_after": 467
+    },
+    "rguard_walk": {
+      "before": 1,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 37,
+      "added": 0,
+      "bottom_before": 470,
+      "bottom_after": 470
+    },
+    "rnurse_eat": {
+      "before": 19,
+      "after": 0,
+      "before_lower": 16,
+      "after_lower": 0,
+      "removed": 589,
+      "added": 0,
+      "bottom_before": 467,
+      "bottom_after": 467
+    },
+    "rnurse_sit": {
+      "before": 29,
+      "after": 0,
+      "before_lower": 13,
+      "after_lower": 0,
+      "removed": 196,
+      "added": 0,
+      "bottom_before": 467,
+      "bottom_after": 467
+    },
+    "rnurse_walk": {
+      "before": 21,
+      "after": 0,
+      "before_lower": 14,
+      "after_lower": 0,
+      "removed": 97,
+      "added": 0,
+      "bottom_before": 470,
+      "bottom_after": 470
+    },
+    "rrider_eat": {
+      "before": 0,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 313,
+      "added": 0,
+      "bottom_before": 467,
+      "bottom_after": 467
+    },
+    "rrider_sit": {
+      "before": 1,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 153,
+      "added": 0,
+      "bottom_before": 467,
+      "bottom_after": 467
+    },
+    "rrider_walk": {
+      "before": 3,
+      "after": 0,
+      "before_lower": 1,
+      "after_lower": 0,
+      "removed": 99,
+      "added": 0,
+      "bottom_before": 470,
+      "bottom_after": 470
+    },
+    "rschoolgirl_eat": {
+      "before": 1,
+      "after": 0,
+      "before_lower": 1,
+      "after_lower": 0,
+      "removed": 974,
+      "added": 0,
+      "bottom_before": 467,
+      "bottom_after": 467
+    },
+    "rschoolgirl_sit": {
+      "before": 15,
+      "after": 0,
+      "before_lower": 4,
+      "after_lower": 0,
+      "removed": 426,
+      "added": 0,
+      "bottom_before": 467,
+      "bottom_after": 467
+    },
+    "rschoolgirl_walk": {
+      "before": 20,
+      "after": 0,
+      "before_lower": 7,
+      "after_lower": 0,
+      "removed": 93,
+      "added": 0,
+      "bottom_before": 470,
+      "bottom_after": 470
+    },
+    "rstudent_eat": {
+      "before": 4,
+      "after": 0,
+      "before_lower": 3,
+      "after_lower": 0,
+      "removed": 1468,
+      "added": 0,
+      "bottom_before": 467,
+      "bottom_after": 467
+    },
+    "rstudent_sit": {
+      "before": 9,
+      "after": 0,
+      "before_lower": 3,
+      "after_lower": 0,
+      "removed": 957,
+      "added": 0,
+      "bottom_before": 467,
+      "bottom_after": 467
+    },
+    "rstudent_walk": {
+      "before": 10,
+      "after": 0,
+      "before_lower": 4,
+      "after_lower": 0,
+      "removed": 51,
+      "added": 0,
+      "bottom_before": 470,
+      "bottom_after": 470
+    },
+    "rtaxi_eat": {
+      "before": 0,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 307,
+      "added": 0,
+      "bottom_before": 467,
+      "bottom_after": 467
+    },
+    "rtaxi_sit": {
+      "before": 3,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 125,
+      "added": 0,
+      "bottom_before": 467,
+      "bottom_after": 467
+    },
+    "rtaxi_walk": {
+      "before": 6,
+      "after": 0,
+      "before_lower": 1,
+      "after_lower": 0,
+      "removed": 80,
+      "added": 0,
+      "bottom_before": 470,
+      "bottom_after": 470
+    },
+    "student_a": {
+      "before": 1,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 0,
+      "added": 0,
+      "bottom_before": 229,
+      "bottom_after": 229
+    },
+    "student_eat": {
+      "before": 20,
+      "after": 0,
+      "before_lower": 14,
+      "after_lower": 0,
+      "removed": 865,
+      "added": 0,
+      "bottom_before": 467,
+      "bottom_after": 467
+    },
+    "student_h": {
+      "before": 5,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 26,
+      "added": 0,
+      "bottom_before": 229,
+      "bottom_after": 229
+    },
+    "student_sit": {
+      "before": 30,
+      "after": 0,
+      "before_lower": 17,
+      "after_lower": 0,
+      "removed": 181,
+      "added": 0,
+      "bottom_before": 467,
+      "bottom_after": 467
+    },
+    "student_w": {
+      "before": 3,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 4,
+      "added": 0,
+      "bottom_before": 229,
+      "bottom_after": 229
+    },
+    "student_walk": {
+      "before": 53,
+      "after": 0,
+      "before_lower": 36,
+      "after_lower": 0,
+      "removed": 75,
+      "added": 0,
+      "bottom_before": 470,
+      "bottom_after": 470
+    },
+    "taike_a": {
+      "before": 3,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 5,
+      "added": 0,
+      "bottom_before": 229,
+      "bottom_after": 229
+    },
+    "taike_eat": {
+      "before": 4,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 865,
+      "added": 0,
+      "bottom_before": 467,
+      "bottom_after": 467
+    },
+    "taike_h": {
+      "before": 0,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 0,
+      "added": 0,
+      "bottom_before": 229,
+      "bottom_after": 229
+    },
+    "taike_sit": {
+      "before": 11,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 385,
+      "added": 0,
+      "bottom_before": 467,
+      "bottom_after": 467
+    },
+    "taike_w": {
+      "before": 0,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 0,
+      "added": 0,
+      "bottom_before": 229,
+      "bottom_after": 229
+    },
+    "taike_walk": {
+      "before": 7,
+      "after": 0,
+      "before_lower": 1,
+      "after_lower": 0,
+      "removed": 105,
+      "added": 0,
+      "bottom_before": 470,
+      "bottom_after": 470
+    },
+    "tourist_eat": {
+      "before": 0,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 5,
+      "added": 0,
+      "bottom_before": 471,
+      "bottom_after": 471
+    },
+    "tourist_sit": {
+      "before": 0,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 0,
+      "added": 0,
+      "bottom_before": 471,
+      "bottom_after": 471
+    },
+    "tourist_walk": {
+      "before": 3,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 33,
+      "added": 0,
+      "bottom_before": 471,
+      "bottom_after": 471
+    },
+    "uncle_a": {
+      "before": 6,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 10,
+      "added": 0,
+      "bottom_before": 227,
+      "bottom_after": 227
+    },
+    "uncle_eat": {
+      "before": 1,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 291,
+      "added": 0,
+      "bottom_before": 467,
+      "bottom_after": 467
+    },
+    "uncle_h": {
+      "before": 5,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 4,
+      "added": 0,
+      "bottom_before": 227,
+      "bottom_after": 227
+    },
+    "uncle_sit": {
+      "before": 1,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 159,
+      "added": 0,
+      "bottom_before": 467,
+      "bottom_after": 467
+    },
+    "uncle_w": {
+      "before": 1,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 19,
+      "added": 0,
+      "bottom_before": 227,
+      "bottom_after": 227
+    },
+    "uncle_walk": {
+      "before": 5,
+      "after": 0,
+      "before_lower": 1,
+      "after_lower": 0,
+      "removed": 113,
+      "added": 0,
+      "bottom_before": 470,
+      "bottom_after": 470
+    },
+    "worker_a": {
+      "before": 6,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 0,
+      "added": 0,
+      "bottom_before": 229,
+      "bottom_after": 229
+    },
+    "worker_eat": {
+      "before": 2,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 388,
+      "added": 0,
+      "bottom_before": 467,
+      "bottom_after": 467
+    },
+    "worker_h": {
+      "before": 5,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 0,
+      "added": 0,
+      "bottom_before": 229,
+      "bottom_after": 229
+    },
+    "worker_sit": {
+      "before": 2,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 240,
+      "added": 0,
+      "bottom_before": 467,
+      "bottom_after": 467
+    },
+    "worker_w": {
+      "before": 9,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 1,
+      "added": 0,
+      "bottom_before": 229,
+      "bottom_after": 229
+    },
+    "worker_walk": {
+      "before": 3,
+      "after": 0,
+      "before_lower": 0,
+      "after_lower": 0,
+      "removed": 76,
+      "added": 0,
+      "bottom_before": 470,
+      "bottom_after": 470
+    }
+  }
+}

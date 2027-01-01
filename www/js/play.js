@@ -291,7 +291,7 @@
     preload() {
       this.load.setPath('assets/');
       this._first = firstWaveKeys();
-      this._first.forEach((n) => this.load.image(n, (/^c_/.test(n) ? n + '_v726_clean' : n) + '.webp?v=' + (D.ASSET_V || '')));
+      this._first.forEach((n) => this.load.image(n, (/^c_/.test(n) ? n + '_v727_clean' : n) + '.webp?v=' + (D.ASSET_V || '')));
       this.load.on('progress', (p) => NMPlay.onProgress && NMPlay.onProgress(p));
       this.load.on('loaderror', (f) => { try { console.warn('[nm] asset fail', f && (f.src || f.key || f)); } catch (e) {} });
     }
@@ -4887,7 +4887,7 @@
       NMPlay._ensuring = new Promise((res) => {
         const load = scene.load;
         load.setPath('assets/');
-        list.forEach((n) => load.image(n, (/^c_/.test(n) ? n + '_v726_clean' : n) + '.webp?v=' + (D.ASSET_V || '')));
+        list.forEach((n) => load.image(n, (/^c_/.test(n) ? n + '_v727_clean' : n) + '.webp?v=' + (D.ASSET_V || '')));
         const finish = () => { try { load.off('complete', finish); } catch (e) {} NMPlay._ensuring = null; res(); };
         load.once('complete', finish);
         if (!load.isLoading()) load.start();
