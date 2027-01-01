@@ -1,0 +1,273 @@
+{
+  "shots": {
+    "cold_station_1plated_390x844": "/workspace/qa-ui/v727/tests_fringe/v6cold_labels//cold_station_1plated_390x844.png",
+    "cold_station_plated_390x844": "/workspace/qa-ui/v727/tests_fringe/v6cold_labels//cold_station_plated_390x844.png",
+    "closeup": "/workspace/qa-ui/v727/tests_fringe/v6cold_labels//cold_station_plated_closeup_390x844.png",
+    "cold_station_3plated_390x844": "/workspace/qa-ui/v727/tests_fringe/v6cold_labels//cold_station_3plated_390x844.png",
+    "cold_station_4plated_390x844": "/workspace/qa-ui/v727/tests_fringe/v6cold_labels//cold_station_4plated_390x844.png",
+    "wok_station_sink_390x844": "/workspace/qa-ui/v727/tests_fringe/v6cold_labels//wok_station_sink_390x844.png"
+  },
+  "replate": {
+    "afterFirst": 1,
+    "afterReplate": 1
+  },
+  "table": [
+    {
+      "case": "1-cold-on-2slots",
+      "n": 2,
+      "leftMargin": 4,
+      "gaps": [
+        2
+      ],
+      "pw": 112,
+      "ph": 80.64,
+      "plates": [
+        {
+          "key": "c_cucumber_sesame",
+          "plateX": 60,
+          "plateLeft": 4,
+          "foodLeft": 21.09,
+          "foodRight": 98.91,
+          "pillDx": 0,
+          "bottle": false
+        },
+        {
+          "key": null,
+          "plateX": 174,
+          "plateLeft": 118,
+          "foodLeft": null,
+          "foodRight": null,
+          "pillDx": 0,
+          "bottle": false
+        }
+      ],
+      "fails": [],
+      "asset": "727",
+      "draft": {
+        "fillSec": 2.8,
+        "slowMul": 0.72,
+        "perfect": [
+          0.7,
+          0.92
+        ]
+      },
+      "plateMax": 4
+    },
+    {
+      "case": "2-cold-on-2slots",
+      "n": 2,
+      "leftMargin": 4,
+      "gaps": [
+        2
+      ],
+      "pw": 112,
+      "ph": 80.64,
+      "plates": [
+        {
+          "key": "c_cucumber_sesame",
+          "plateX": 60,
+          "plateLeft": 4,
+          "foodLeft": 21.09,
+          "foodRight": 98.91,
+          "pillDx": 0,
+          "bottle": false
+        },
+        {
+          "key": "c_tofu_soy",
+          "plateX": 174,
+          "plateLeft": 118,
+          "foodLeft": 136.16,
+          "foodRight": 211.84,
+          "pillDx": 0,
+          "bottle": false
+        }
+      ],
+      "fails": [],
+      "asset": "727",
+      "draft": {
+        "fillSec": 2.8,
+        "slowMul": 0.72,
+        "perfect": [
+          0.7,
+          0.92
+        ]
+      },
+      "plateMax": 4
+    },
+    {
+      "case": "3-cold-on-3slots",
+      "n": 3,
+      "leftMargin": 4,
+      "gaps": [
+        2,
+        2
+      ],
+      "pw": 112,
+      "ph": 80.64,
+      "plates": [
+        {
+          "key": "c_cucumber_sesame",
+          "plateX": 60,
+          "plateLeft": 4,
+          "foodLeft": 21.09,
+          "foodRight": 98.91,
+          "pillDx": 0,
+          "bottle": false
+        },
+        {
+          "key": "c_tofu_soy",
+          "plateX": 174,
+          "plateLeft": 118,
+          "foodLeft": 136.16,
+          "foodRight": 211.84,
+          "pillDx": 0,
+          "bottle": false
+        },
+        {
+          "key": "c_kelp_chili",
+          "plateX": 288,
+          "plateLeft": 232,
+          "foodLeft": 249.09,
+          "foodRight": 326.91,
+          "pillDx": 0,
+          "bottle": false
+        }
+      ],
+      "fails": [],
+      "asset": "727",
+      "draft": {
+        "fillSec": 2.8,
+        "slowMul": 0.72,
+        "perfect": [
+          0.7,
+          0.92
+        ]
+      },
+      "plateMax": 4
+    },
+    {
+      "case": "4-cold-on-4slots",
+      "n": 4,
+      "leftMargin": 4,
+      "gaps": [
+        2,
+        2,
+        2
+      ],
+      "pw": 112,
+      "ph": 80.64,
+      "plates": [
+        {
+          "key": "c_cucumber_sesame",
+          "plateX": 60,
+          "plateLeft": 4,
+          "foodLeft": 21.09,
+          "foodRight": 98.91,
+          "pillDx": 0,
+          "bottle": false
+        },
+        {
+          "key": "c_tofu_soy",
+          "plateX": 174,
+          "plateLeft": 118,
+          "foodLeft": 136.16,
+          "foodRight": 211.84,
+          "pillDx": 0,
+          "bottle": false
+        },
+        {
+          "key": "c_kelp_chili",
+          "plateX": 288,
+          "plateLeft": 232,
+          "foodLeft": 249.09,
+          "foodRight": 326.91,
+          "pillDx": 0,
+          "bottle": false
+        },
+        {
+          "key": "c_bamboo_garlic",
+          "plateX": 402,
+          "plateLeft": 346,
+          "foodLeft": 364.52,
+          "foodRight": 439.48,
+          "pillDx": 0,
+          "bottle": false
+        }
+      ],
+      "fails": [],
+      "asset": "727",
+      "draft": {
+        "fillSec": 2.8,
+        "slowMul": 0.72,
+        "perfect": [
+          0.7,
+          0.92
+        ]
+      },
+      "plateMax": 4
+    },
+    {
+      "case": "mixed-wok-cold-4slots",
+      "n": 4,
+      "leftMargin": 4,
+      "gaps": [
+        2,
+        2,
+        2
+      ],
+      "pw": 112,
+      "ph": 80.64,
+      "plates": [
+        {
+          "key": "c_cucumber_sesame",
+          "plateX": 60,
+          "plateLeft": 4,
+          "foodLeft": 21.09,
+          "foodRight": 98.91,
+          "pillDx": 0,
+          "bottle": false
+        },
+        {
+          "key": "c_tofu_soy",
+          "plateX": 174,
+          "plateLeft": 118,
+          "foodLeft": 136.16,
+          "foodRight": 211.84,
+          "pillDx": 0,
+          "bottle": false
+        },
+        {
+          "key": "veg_garlic",
+          "plateX": 288,
+          "plateLeft": 232,
+          "foodLeft": 249.6,
+          "foodRight": 326.4,
+          "pillDx": 0,
+          "bottle": false
+        },
+        {
+          "key": "clam_basil",
+          "plateX": 402,
+          "plateLeft": 346,
+          "foodLeft": 364.51,
+          "foodRight": 439.49,
+          "pillDx": 0,
+          "bottle": false
+        }
+      ],
+      "fails": [],
+      "asset": "727",
+      "draft": {
+        "fillSec": 2.8,
+        "slowMul": 0.72,
+        "perfect": [
+          0.7,
+          0.92
+        ]
+      },
+      "plateMax": 4
+    }
+  ],
+  "errs": [],
+  "pageErrors": 0
+}

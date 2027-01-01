@@ -50,6 +50,15 @@
 - [x] ~~8. 文件：DECISIONS-v7.0.md 分區、經濟報告、效能報告、ACCEPTANCE、NATIVE、ROADMAP~~（f4b6c8c）
 - [ ] 9. 全套 Game regression＋原生建置檢查＋本輪新增測試
 
+## 1c. 2026-12-17 擁有者介面調整（t116u 第 1、2、3、4、5、7、11 點；PR ui-polish-20261217 → release/v7.0-rc，v7.0.5／?v=705）
+- [x] ~~1. 坐著的常客頭上、點單卡不寫「常客 OOO」（只留挑戰標籤）~~
+- [x] ~~2+5. 坐姿比例：頭基準縮放改成身高基準（以第 6 天日本觀光客為準），板凳中心對齊座位，高帽客人頭上氣泡上移（NM.CHAR_FIG，tools/v7/measure_figs.py）~~
+- [x] ~~3. 結算頁數字放大、「本日收入」在金幣前、「第 N 天開店」十六島字圖（tools/v7/day_open_label.py，字型自 izumoji.robse.jp 下載到 /workspace/nmc-art/uppurui/，不進 repo）~~
+- [x] ~~4. 客人留言：不同客人頭像（face_*.webp，tools/v7/make_faces.py）、分類句庫、不重複~~
+- [x] ~~7. 調味料拖曳大小一致（SEASON_DRAG_K／SEASON_DRAG_BOX）~~
+- 第 6、8、9、10 點（蒜炒高麗菜成品、桌子重畫、圓弧邊料理、海瓜子）由另一個工作分支處理，不在這個 PR。
+- 新測試 tests/ui_polish.js；tests/v7_lineup.js 改身高基準；兩者已加入 npm test。
+
 ## v7.0 試玩網址（2026-12-16，擁有者同意 pt123u）
 - 試玩網址：**https://whelionw.github.io/night-market-chef-v7-preview/**（iPhone Safari 390×664 可直接開）
 - 內容：`release/v7.0-rc` 的 b74c137 的 docs/（不含 beta），只多兩處試玩版專用修改：index.html 開頭加一段把 localStorage 鍵加上前綴 `nmchef_v7preview__` 的程式；sw.js 的快取名改成 `v7preview-nmchef-v7-0-0`，且只清自己的快取。

@@ -11,9 +11,9 @@
   let H = 1400;
   const FIRE = [{ n: '小火', m: 0.6, c: 0x3b82f6 }, { n: '中火', m: 1.0, c: 0xf59e0b }, { n: '大火', m: 1.5, c: 0xef4444 }];
   const CORE_KIT = ['wok', 'stove', 'plate', 'vessel_bowl', 'vessel_bowl_front', 'vessel_steamer', 'vessel_steamer_front', 'vessel_claypot', 'vessel_claypot_front', 'broth_clam', 'broth_oyster', 'broth_lamb', 'broth_lamb_sesame', 'bin', 'crate', 'crate_soda', 'beer', 'beer_open', 'opener', 'oil', 'coin', 'd_soda', 'tank', 'tank_water', 'tank_wave', 'tank_pump', 'tank_rocks', 'tank_frame', 'basket',
-    'table1', 'table2', 'mess', 'spill', 'rag', 'bg_stall', 'tbl1', 'tbl2'];
+    'table1', 'table2', 'mess', 'spill', 'rag', 'bg_stall', 'tbl1', 'tbl1_v725_deep', 'tbl2'];
   const EXTRA_KIT = ['steamer', 'steamer_lid', 'stewpot', 'stewpot_lid', 'fr0_cooler', 'fr1_single', 'fr2_double', 'fr3_tower', 'fr4_craft',
-    'table4', 'table6', 'fan', 'tea', 'tv', 'fryer', 'fbasket', 'helper', 'chef', 'cat_sit', 'cat_purr', 'tbl3', 'tbl4', 'claypot',
+    'table4', 'table6', 'fan', 'tea', 'tv', 'fryer', 'fbasket', 'helper', 'chef', 'cat_sit', 'cat_purr', 'tbl3', 'tbl4', 'tbl4_v725_metal', 'claypot',
     'bg_market', 'bg_rechao', 'bg_harbor', 'bg_chain', 'bg_hotel', 'luckycat', 'ricecooker', 'cardpay', 'automachine', 'h_cook2', 'h_waiter', 'h_cashier',
     'd_grasstea', 'd_melontea', 'd_goldbeer', 'd_cola',
     'draft_tap', 'draft_fill_0', 'draft_fill_1', 'draft_fill_2', 'draft_fill_3', 'draft_mug', 'sink',
@@ -91,7 +91,7 @@
       if (cfg.platesOn) set.add('sink');
       const nT = cfg.nTables || 3, lv = cfg.tableLv || 0;
       if (nT >= 4 || lv >= 2) { set.add('table4'); set.add('tbl3'); }
-      if (nT >= 6 || lv >= 3) { set.add('table6'); set.add('tbl4'); }
+      if (nT >= 6 || lv >= 3) { set.add('table6'); set.add('tbl4'); set.add('tbl4_v725_metal'); }
     }
     // 底部分頁列：未解鎖的料理台也會顯示（變暗的）設備圖示，所以不管有沒有買都要先載入
     (D.TABS || []).forEach((t) => { if (t.icon) set.add(t.icon); });
@@ -291,7 +291,7 @@
     preload() {
       this.load.setPath('assets/');
       this._first = firstWaveKeys();
-      this._first.forEach((n) => this.load.image(n, n + '.webp?v=' + (D.ASSET_V || '')));
+      this._first.forEach((n) => this.load.image(n, (/^c_/.test(n) ? n + '_v727_clean' : n) + '.webp?v=' + (D.ASSET_V || '')));
       this.load.on('progress', (p) => NMPlay.onProgress && NMPlay.onProgress(p));
       this.load.on('loaderror', (f) => { try { console.warn('[nm] asset fail', f && (f.src || f.key || f)); } catch (e) {} });
     }
@@ -390,6 +390,112 @@
       L.tableW = Math.round(Math.max((L.tableH * src.width) / src.height, tl.w * 0.9));
       if (L.tableW > L.tableSp - 12) { const k = (L.tableSp - 12) / L.tableW; L.tableW = Math.round(L.tableW * k); L.tableH = Math.round(L.tableH * Math.max(k, 0.8)); }
       L.tableY = L.floorY + 8 - L.tableH * 0.8;          // 桌面高度（放盤子）
+      // PR #32：桌子放大（最多 1.5 倍），相鄰桌子至少留 8px，左右不超出畫面
+      {
+        const gap = 8, xs = L.tableXs;
+        const maxW = Math.min(L.tableSp - gap, 2 * (xs[0] - 4), 2 * (W - 4 - xs[xs.length - 1]));
+        const k = Math.min(1.5, maxW / L.tableW);
+        if (k > 1) { L.tableW = Math.round(L.tableW * k); L.tableH = Math.round(L.tableH * k); }
+        L.tableY = L.floorY + 8 - L.tableH * 0.8;
+        // 桌面上緣／前緣在貼圖裡的高度比例（用來把盤子放在桌面上）
+        const top = { tbl1: [0.144, 0.332], tbl1_v725_deep: [0.1365, 0.3564], tbl2: [0.003, 0.282], tbl3: [0.003, 0.27], tbl4: [0.0, 0.345], tbl4_v725_metal: [0.0, 0.27] }[tl.tex] || [0.0, 0.3];
+        const st = L.floorY + 8 - L.tableH;
+        const fullTableH = L.tableH; // 壓矮前、原本比例的桌子高度
+        L.tableTopY = st + top[0] * L.tableH; L.tableLipY = st + top[1] * L.tableH;
+        // v7.0.24：矮的客人（小孩）腳踩在桌腳線上時，臉要露在桌面後緣上方。
+        // 桌面後緣太高就只把桌子壓矮（寬度不變、桌腳底部不動），讓後緣降到 y=320 以下。
+        // 開關：false 就回到 v7.0.23 的桌子高度（Yu Ni 說小孩臉這項先不用改，要還原時只改這一行）。
+        const LOWER_TABLE_FOR_KID_FACE = true;
+        L.lowerTableForKidFace = LOWER_TABLE_FOR_KID_FACE;
+        L.faceLineY = 320;
+        if (LOWER_TABLE_FOR_KID_FACE && L.tableTopY < L.faceLineY) {
+          const newH = Math.floor((L.floorY + 8 - L.faceLineY) / (1 - top[0]));
+          if (newH < L.tableH) {
+            L.tableH = newH;
+            L.tableY = L.floorY + 8 - L.tableH * 0.8;
+            const st2 = L.floorY + 8 - L.tableH;
+            L.tableTopY = st2 + top[0] * L.tableH; L.tableLipY = st2 + top[1] * L.tableH;
+          }
+        }
+        // v7.0.25：Yu Ni「桌面可以降到你現在調整桌腳長度的位置看看」——
+        // 桌面後緣維持在上面壓矮後的高度（小孩的臉露得出來），但桌子不再壓扁：
+        // 恢復原本比例的高度，整張桌子往下移，桌腳伸到咖啡色橫條後面（橫條 depth 23 在桌子 depth 22 前面）。
+        // 開關 LOWER_TABLE_BY_DROP=false 就回到 v7.0.24 壓矮桌子的做法。
+        const LOWER_TABLE_BY_DROP = true;
+        L.lowerTableByDrop = LOWER_TABLE_BY_DROP;
+        L.tableBottomY = L.floorY + 8;
+        L.tableDrop = 0;
+        if (LOWER_TABLE_BY_DROP && LOWER_TABLE_FOR_KID_FACE && L.tableH < fullTableH) {
+          const wantTop = L.tableTopY, wantLip = L.tableLipY;
+          L.tableH = fullTableH;
+          // 讓後緣落在壓矮後的位置：bottom = wantTop + (1 - top[0]) * H
+          L.tableBottomY = Math.round(wantTop + (1 - top[0]) * L.tableH);
+          L.tableDrop = L.tableBottomY - (L.floorY + 8);
+          const st3 = L.tableBottomY - L.tableH;
+          L.tableTopY = st3 + top[0] * L.tableH; L.tableLipY = st3 + top[1] * L.tableH;
+          L.tableY = L.tableBottomY - L.tableH * 0.8;
+        }
+      }
+      // v7.0.25：4 張桌子 Lv1／Lv2 看起來幾乎連成一張長桌。相鄰桌子之間至少留 28px：
+      // 桌子等比例縮小（比例不變），桌面後緣維持原本高度，桌腳底部跟著往上收。
+      if (nT === 4 && L.tableBottomY != null) {
+        const MIN_TABLE_GAP_4 = 28;
+        const top = { tbl1: [0.144, 0.332], tbl1_v725_deep: [0.1365, 0.3564], tbl2: [0.003, 0.282], tbl3: [0.003, 0.27], tbl4: [0.0, 0.345], tbl4_v725_metal: [0.0, 0.27] }[tl.tex] || [0.0, 0.3];
+        if (L.tableSp - L.tableW < MIN_TABLE_GAP_4) {
+          const kk = (L.tableSp - MIN_TABLE_GAP_4) / L.tableW;
+          const keepTop = L.tableTopY;
+          L.tableW = Math.round(L.tableW * kk); L.tableH = Math.round(L.tableH * kk);
+          L.tableBottomY = Math.round(keepTop + (1 - top[0]) * L.tableH);
+          L.tableDrop = L.tableBottomY - (L.floorY + 8);
+          const st4 = L.tableBottomY - L.tableH;
+          L.tableTopY = st4 + top[0] * L.tableH; L.tableLipY = st4 + top[1] * L.tableH;
+          L.tableY = L.tableBottomY - L.tableH * 0.8;
+        }
+      }
+      // v7.0.25：Yu Ni「右邊第一張紅色的桌面，可以和右邊第二張一樣大嗎？」
+      // Lv0 紅桌桌面改成和 Lv1 一樣寬、一樣深；Lv2／Lv3 也對齊 Lv1 的桌面寬度與深度，透視一致。
+      // 只改顯示尺寸，NM.TABLES 的人數上限與價格不動。Lv1 本身維持原樣。
+      if ((this.cfg.tableLv || 0) !== 1 && L.tableBottomY != null) {
+        const topM = { tbl1: [0.144, 0.332], tbl1_v725_deep: [0.1365, 0.3564], tbl2: [0.003, 0.282], tbl3: [0.003, 0.27], tbl4: [0.0, 0.345], tbl4_v725_metal: [0.0, 0.27] }[tl.tex] || [0.0, 0.3];
+        const ref = { 3: { w: 194, d: 48.0 }, 4: { w: 135, d: 33.4 }, 5: { w: 120, d: 29.6 } }[nT];
+        if (ref) {
+          const minGap = nT === 4 ? 28 : 8;
+          const wantW = Math.min(ref.w, L.tableSp - minGap);
+          const depthRatio = Math.max(0.05, topM[1] - topM[0]);
+          const naturalH = wantW * src.height / src.width;
+          const naturalDepth = depthRatio * naturalH;
+          let wantH = naturalH;
+          if (naturalDepth > ref.d + 0.6) wantH = naturalH * (ref.d / naturalDepth);
+          const keepTop = L.tableTopY;
+          L.tableW = Math.round(wantW);
+          L.tableH = Math.round(wantH);
+          L.tableBottomY = Math.round(keepTop + (1 - topM[0]) * L.tableH);
+          L.tableDrop = L.tableBottomY - (L.floorY + 8);
+          const stM = L.tableBottomY - L.tableH;
+          L.tableTopY = stM + topM[0] * L.tableH;
+          L.tableLipY = stM + topM[1] * L.tableH;
+          L.tableY = L.tableBottomY - L.tableH * 0.8;
+        }
+      }
+      // v7.0.28：整張桌子先往下降 3px，讓小孩的臉完全露在桌面後緣上方；桌子不壓扁。
+      // 原桌面太淺，無法讓原尺寸的菜和飲料完整放在桌面上，因此再把桌面往前（向下）加深。
+      if (this.mode === 'day' && L.tableTopY != null) {
+        const DROP = 3;
+        for (const k of ['tableTopY', 'tableLipY', 'tableY', 'tableBottomY']) if (L[k] != null) L[k] += DROP;
+        L.tableDrop = (L.tableDrop || 0) + DROP;
+        const ratios = { tbl1: [0.144, 0.332], tbl1_v725_deep: [0.1365, 0.3564], tbl2: [0.003, 0.282], tbl3: [0.003, 0.27], tbl4: [0.0, 0.345], tbl4_v725_metal: [0.0, 0.27] }[tl.tex] || [0.0, 0.3];
+        const oldDepth = L.tableLipY - L.tableTopY;
+        const extra = Math.max(0, Math.ceil(63 - oldDepth));
+        // Lv3 桌布下垂的部分縮短，加深桌面後客人的腳仍看得到。
+        const clothEnd = 0.48;
+        const clothCut = tl.tex === 'tbl4_v725_metal' ? Math.max(0, Math.round((clothEnd - ratios[1]) * L.tableH - 10)) : 0;
+        L.tableDeep = { tex: tl.tex, top: ratios[0], lip: ratios[1], oldH: L.tableH, extra, clothEnd, clothCut };
+        L.tableLipY += extra;
+        L.tableBottomY += extra - clothCut;
+        L.tableY += extra;
+        L.tableH += extra - clothCut;
+        L.tableDrop += extra - clothCut;
+      }
       L.seatY = L.floorY;
       L.kTop = L.stallBot;                               // 舊名稱：廚房頂端
     }
@@ -424,7 +530,9 @@
       // 設備：電風扇 / 電視 / 奉茶桶
       // 櫃檯木條（客人、桌子都在它上面，櫃檯上的小設備不會擋到人）
       const cg = this.add.graphics().setDepth(23), cy0 = L.stallBot - L.counterH;
-      cg.fillStyle(0x000000, 0.3); cg.fillRect(0, cy0 - 4, W, 4);
+      // v7.0.28：橫條上方的陰影畫在客人後面，不再把鞋底壓暗，讓鞋底看起來貼著咖啡色橫條。
+      const ledgeShadow = this.add.graphics().setDepth(19.5);
+      ledgeShadow.fillStyle(0x000000, 0.3); ledgeShadow.fillRect(0, cy0 - 4, W, 4);
       cg.fillStyle(0x7a4520, 1); cg.fillRect(0, cy0, W, 12);
       cg.fillStyle(0xa8642e, 1); cg.fillRect(0, cy0, W, 4);
       cg.fillStyle(0x4a2511, 1); cg.fillRect(0, cy0 + 12, W, L.counterH - 12);
@@ -437,11 +545,42 @@
       for (let x = L.queueX - 50; x < L.queueX + 50; x += 16) qg.lineBetween(x, L.floorY + 14, x + 8, L.floorY + 14);
       // 桌子（不含椅子；椅子在坐姿立繪裡）
       const tl = D.TABLES[cfg.tableLv || 0];
+      let tableTex = tl.tex;
+      if (L.tableDeep && L.tableDeep.extra > 0) {
+        const g = L.tableDeep, src = this.textures.get(g.tex).getSourceImage();
+        const key = g.tex + '_v728_t' + L.tableXs.length;
+        if (!this.textures.exists(key)) {
+          // 只加深桌面；前緣與桌腳維持原比例，整段往下移。
+          const k = src.height / g.oldH;
+          const a = Math.round(g.top * src.height), b = Math.round(g.lip * src.height);
+          const add = Math.round(g.extra * k);
+          const cut = Math.round((g.clothCut || 0) * k);
+          const cv = document.createElement('canvas'); cv.width = src.width; cv.height = src.height + add - cut;
+          const ctx = cv.getContext('2d');
+          ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+          if (a > 0) ctx.drawImage(src, 0, 0, src.width, a, 0, 0, src.width, a);
+          ctx.drawImage(src, 0, a, src.width, b - a, 0, a, src.width, b - a + add);
+          if (cut > 0) {
+            const c = Math.round(g.clothEnd * src.height);
+            ctx.drawImage(src, 0, b, src.width, c - b, 0, b + add, src.width, c - b - cut);
+            ctx.drawImage(src, 0, c, src.width, src.height - c, 0, c + add - cut, src.width, src.height - c);
+          } else ctx.drawImage(src, 0, b, src.width, src.height - b, 0, b + add, src.width, src.height - b);
+          this.textures.addCanvas(key, cv);
+        }
+        tableTex = key;
+      }
       this.tables = L.tableXs.map((x, i) => {
-        const img = this.add.image(x, L.floorY + 8, tl.tex).setOrigin(0.5, 1).setDepth(22);
+        const img = this.add.image(x, L.tableBottomY != null ? L.tableBottomY : L.floorY + 8, tableTex).setOrigin(0.5, 1).setDepth(22);
+        if (L.tableDrop > 0 && L.tableBottomY > L.stallBot) {
+          // 桌腳比咖啡色橫條底部還低的部分裁掉，不要伸進下面的點單列
+          const m = this.make.graphics({ add: false });
+          m.fillStyle(0xffffff, 1); m.fillRect(0, 0, W, L.stallBot);
+          img.setMask(m.createGeometryMask());
+          this.tableLegMask = m;
+        }
         img.setDisplaySize(L.tableW, L.tableH);
         if (room.table) img.setTint(room.table === 1 ? 0x97ffce : 0xffc275);
-        const zone = this.add.zone(x, (L.hud + L.floorY) / 2 + 20, Math.min(196, L.tableSp - 4), L.floorY - L.hud).setInteractive().setDepth(25);
+        const zone = this.add.zone(x, (L.hud + L.floorY) / 2 + 20 + (L.tableDrop || 0) / 2, Math.min(196, L.tableSp - 4), L.floorY - L.hud + (L.tableDrop || 0)).setInteractive().setDepth(25);
         if (tl.booth && this.mode === 'day') { // 包廂：桌子後面一片紅漆屏風（在客人後面，不擋人）
           const bw = Math.min(L.tableSp - 10, 190), g = this.add.graphics().setDepth(19).setAlpha(0.92), top = Math.max(L.hud + 70, L.floorY - L.seatH * 0.92);
           g.fillStyle(0x000000, 0.25); g.fillRoundedRect(x - bw / 2 + 3, top + 4, bw, L.floorY - top - 6, 8);

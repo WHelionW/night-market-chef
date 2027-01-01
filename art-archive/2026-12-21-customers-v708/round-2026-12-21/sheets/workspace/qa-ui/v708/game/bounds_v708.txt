@@ -1,0 +1,19 @@
+{"W":720,"seats":[50,158,252,360,454,562],"tables":3,"floorY":413,"kids":[]}
+edge seats 50 562
+clipped at edge seats: [
+  'coach/sit seat 50: -3..76',
+  'coach/eat seat 50: -2..78',
+  'exch/sit seat 50: -0..77',
+  'exch/eat seat 50: -2..80',
+  'rfisher/sit seat 50: -3..78',
+  'rfisher/eat seat 50: -9..68',
+  'rguard/sit seat 50: -6..80',
+  'rguard/eat seat 50: -5..83',
+  'rnurse/eat seat 50: -1..73',
+  'rrider/sit seat 50: -5..84',
+  'rrider/eat seat 50: -1..82',
+  'rschoolgirl/eat seat 50: -1..68',
+  'worker/sit seat 50: -7..79',
+  'worker/eat seat 50: -7..81'
+]
+auntie/sit 62 | auntie/eat 61 | coach/sit 79 | coach/eat 80 | engineer/sit 72 | engineer/eat 71 | exch/sit 78 | exch/eat 81 | grandpa/sit 69 | grandpa/eat 70 | granny/sit 60 | granny/eat 62 | jptour/sit 67 | jptour/eat 70 | kid/sit 59 | kid/eat 57 | lady/sit 59 | lady/eat 61 | lizhang/sit 75 | lizhang/eat 74 | newres/sit 61 | newres/eat 60 | office/sit 66 | office/eat 69 | rama/sit 65 | rama/eat 79 | rcritic/sit 55 | rcritic/eat 62 | rfisher/sit 81 | rfisher/eat 77 | rguard/sit 86 | rguard/eat 88 | rnurse/sit 71 | rnurse/eat 74 | rrider/sit 89 | rrider/eat 84 | rschoolgirl/sit 68 | rschoolgirl/eat 69 | rstudent/sit 70 | rstudent/eat 71 | rtaxi/sit 76 | rtaxi/eat 78 | student/sit 66 | student/eat 65 | taike/sit 79 | taike/eat 77 | tourist/sit 79 | tourist/eat 80 | uncle/sit 89 | uncle/eat 89 | worker/sit 86 | worker/eat 88

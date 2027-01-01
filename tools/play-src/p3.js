@@ -18,8 +18,23 @@
         c.add([bg, t]); c.setSize(Math.max(84, w + 30), 76).setInteractive(); c.role = { type: 'btn', fn }; c.label = t;
         return c;
       };
-      this.btnMute = mk(W - 92, '音', () => { Sfx.setOn(!Sfx.on); this.btnMute.label.setColor(Sfx.on ? '#ffd166' : '#777'); this.cb.onMute && this.cb.onMute(Sfx.on); });
-      this.btnMute.label.setColor(Sfx.on ? '#ffd166' : '#777');
+      this.btnMute = mk(W - 92, '音', () => { Sfx.setOn(!Sfx.on); this.paintMute(); this.cb.onMute && this.cb.onMute(Sfx.on); });
+      // v7.0.17：右上角「音」改成音符，樣式對齊旁邊的暫停鈕；靜音時加斜線並變暗
+      this.btnMute.label.setVisible(false);
+      this.btnMute.note = this.add.graphics();
+      this.btnMute.add(this.btnMute.note);
+      this.btnMute.name = 'sound';
+      this.paintMute = () => {
+        const g = this.btnMute.note; g.clear();
+        const on = !!Sfx.on;
+        const col = on ? 0xffe7a8 : 0x8a8a8a;
+        g.fillStyle(col, 1); g.lineStyle(3, col, 1);
+        g.fillEllipse(-5, 8, 13, 10);
+        g.fillRect(0, -12, 3.2, 20);
+        g.beginPath(); g.moveTo(3, -12); g.lineTo(12, -6); g.lineTo(12, -1); g.lineTo(3, -7); g.closePath(); g.fillPath();
+        if (!on) { g.lineStyle(3.2, 0xffe7a8, 1); g.lineBetween(-13, 13, 13, -13); }
+      };
+      this.paintMute();
       if (this.mode !== 'day') {
         T(this, 18, L.hud / 2 - 2, this.mode === 'lesson' ? '教學' : '練習', 34, '#ffd166').setOrigin(0, 0.5).setDepth(201);
         this.hudDish = T(this, 110, L.hud / 2 - 2, '', 22, '#fff3d6').setOrigin(0, 0.5).setDepth(201);
@@ -32,15 +47,25 @@
         this.coinTarget = { x: 200, y: 30 };
         return;
       }
-      this.hudDay = T(this, 14, 20, `第${this.cfg.day}天`, 24, '#ffd166').setDepth(201);
+      this.hudDay = T(this, 14, 30, `第${this.cfg.day}天`, 24, '#ffd166').setOrigin(0, 0.5).setDepth(201); // v7.0.20：第N天與右側 $0／金幣同一水平中線；路邊攤仍在下方
       this.hudLoc = T(this, 14, 48, this.cfg.loc.name, 16, '#fff3d6').setDepth(201);
-      this.hudTime = T(this, 238, L.hud / 2 - 3, '3:00', 40, '#ffffff').setOrigin(0.5).setDepth(201);
+      this.hudTime = T(this, 238, 30, '3:00', 40, '#ffffff').setOrigin(0.5).setDepth(201);
       this.add.image(352, 30, 'coin').setDisplaySize(34, 34).setDepth(201);
       this.coinTarget = { x: 352, y: 30 };
       this.hudMoney = T(this, 374, 30, '$0', 30, '#ffd166').setOrigin(0, 0.5).setDepth(201);
       this.goal = this.add.graphics().setDepth(201);
       this.hudGoal = T(this, 470, 61, '', 14, '#fff3d6').setOrigin(0.5).setDepth(202);
       this.btnPause = mk(W - 34, 'II', () => this.cb.onPause && this.cb.onPause());
+      // v7.0.18：暫停符號放大，高度與垂直中心對齊左邊的音符
+      this.btnPause.label.setVisible(false);
+      {
+        const pg = this.add.graphics();
+        pg.fillStyle(0xffe7a8, 1);
+        const bh = 25, bw = 5.5, gap = 5;
+        pg.fillRoundedRect(-gap / 2 - bw, -bh / 2, bw, bh, 1.6);
+        pg.fillRoundedRect(gap / 2, -bh / 2, bw, bh, 1.6);
+        this.btnPause.add(pg);
+      }
       // v6：營業中不再有「看廣告救援」按鈕
       this.comboTxt = T(this, W / 2, L.hud + 90, '', 34, '#ffd166').setOrigin(0.5).setDepth(205).setAlpha(0);
     }
@@ -66,7 +91,7 @@
       this.oil = P('dot', { speed: { min: 150, max: 380 }, angle: { min: 210, max: 330 }, scale: { start: 0.45, end: 0.15 }, alpha: { start: 1, end: 0.3 }, lifespan: 700, tint: [0xffe27a, 0xffc93c, 0xffffff], gravityY: 900 });
       this.foam = P('soft', { speed: { min: 40, max: 160 }, angle: { min: 240, max: 300 }, scale: { start: 0.35, end: 0.05 }, alpha: { start: 1, end: 0 }, lifespan: 800, tint: 0xfffdf0, gravityY: 220 });
       this.glitter = P('soft', { speed: { min: 10, max: 60 }, scale: { start: 0.3, end: 0 }, alpha: { start: 1, end: 0 }, lifespan: 700, tint: [0xffffff, 0xfff3b0, 0xffd166], blendMode: 'ADD' });
-      this.hearts = P('soft', { speed: { min: 60, max: 200 }, angle: { min: 220, max: 320 }, scale: { start: 0.45, end: 0 }, alpha: { start: 1, end: 0 }, lifespan: 700, tint: [0xff6b9a, 0xffd166, 0xffffff], blendMode: 'ADD', gravityY: 200 });
+      this.hearts = P('soft', { speed: { min: 40, max: 120 }, angle: { min: 240, max: 300 }, scale: { start: 0.22, end: 0.04 }, alpha: { start: 0.28, end: 0 }, lifespan: 700, tint: [0xffd0dc, 0xfff4d2, 0xffffff], blendMode: 'ADD', gravityY: 80 });
       this.crumbs = P('dot', { speed: { min: 30, max: 90 }, angle: { min: 200, max: 340 }, scale: { start: 0.3, end: 0.1 }, lifespan: 450, tint: [0xffe0a0, 0xffffff, 0xd08040], gravityY: 300 }, 32);
       // 鑊氣：整團火焰吞沒炒鍋
       this.bigFlame = P('flame', { speed: { min: 160, max: 520 }, angle: { min: 205, max: 335 }, scale: { start: 1.6, end: 0.1 }, alpha: { start: 1, end: 0 }, rotate: { min: -30, max: 30 }, lifespan: { min: 380, max: 820 }, tint: [0xffffff, 0xfff1a8, 0xffb02e, 0xff6a00, 0xff3d00], blendMode: 'ADD', gravityY: -260 }, 75);

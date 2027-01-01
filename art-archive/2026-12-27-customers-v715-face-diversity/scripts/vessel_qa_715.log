@@ -1,0 +1,55 @@
+ok s_clam
+ok s_crab
+ok s_lobster_garlic
+ok s_shrimp_garlic
+ok s_squid_wuwei
+ok st_clam_garlic
+ok st_lamb
+ok st_lamb_sesame
+ok st_oyster
+9 dishes rim-ok
+{
+  "n": 61,
+  "byVessel": {
+    "plate": 52,
+    "steamer": 5,
+    "bowl": 2,
+    "claypot": 2
+  },
+  "failRows": 0,
+  "pageErrors": 0,
+  "consoleErrors": 0,
+  "shots": {
+    "station_wok": "/workspace/qa-ui/v715/testout/vessel_station_wok_390x844.png",
+    "station_fryer": "/workspace/qa-ui/v715/testout/vessel_station_fryer_390x844.png",
+    "station_steamer": "/workspace/qa-ui/v715/testout/vessel_station_steamer_390x844.png",
+    "station_stew": "/workspace/qa-ui/v715/testout/vessel_station_stew_390x844.png",
+    "station_cold": "/workspace/qa-ui/v715/testout/vessel_station_cold_390x844.png",
+    "closeup": "/workspace/qa-ui/v715/testout/vessel_pass_closeup_3x.png",
+    "stirfry": "/workspace/qa-ui/v715/testout/vessel_pass_stirfry_390x844.png",
+    "friedrice": "/workspace/qa-ui/v715/testout/vessel_pass_friedrice_390x844.png",
+    "cold": "/workspace/qa-ui/v715/testout/vessel_pass_cold_390x844.png",
+    "steamer": "/workspace/qa-ui/v715/testout/vessel_pass_steamer_390x844.png",
+    "bowl": "/workspace/qa-ui/v715/testout/vessel_pass_bowl_390x844.png",
+    "claypot": "/workspace/qa-ui/v715/testout/vessel_pass_claypot_390x844.png",
+    "strips": [
+      "/workspace/qa-ui/v715/testout/vessel_strip_0.png",
+      "/workspace/qa-ui/v715/testout/vessel_strip_4.png",
+      "/workspace/qa-ui/v715/testout/vessel_strip_8.png",
+      "/workspace/qa-ui/v715/testout/vessel_strip_12.png",
+      "/workspace/qa-ui/v715/testout/vessel_strip_16.png",
+      "/workspace/qa-ui/v715/testout/vessel_strip_20.png",
+      "/workspace/qa-ui/v715/testout/vessel_strip_24.png",
+      "/workspace/qa-ui/v715/testout/vessel_strip_28.png",
+      "/workspace/qa-ui/v715/testout/vessel_strip_32.png",
+      "/workspace/qa-ui/v715/testout/vessel_strip_36.png",
+      "/workspace/qa-ui/v715/testout/vessel_strip_40.png",
+      "/workspace/qa-ui/v715/testout/vessel_strip_44.png",
+      "/workspace/qa-ui/v715/testout/vessel_strip_48.png",
+      "/workspace/qa-ui/v715/testout/vessel_strip_52.png",
+      "/workspace/qa-ui/v715/testout/vessel_strip_56.png",
+      "/workspace/qa-ui/v715/testout/vessel_strip_60.png"
+    ],
+    "recipe": "/workspace/qa-ui/v715/testout/vessel_recipe_book_390x844.png"
+  }
+}

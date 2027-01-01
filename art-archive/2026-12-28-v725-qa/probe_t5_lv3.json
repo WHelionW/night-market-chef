@@ -1,0 +1,355 @@
+{
+ "cam": {
+  "sx": 0,
+  "sy": 0,
+  "zoom": 1,
+  "x": 0,
+  "y": 0,
+  "w": 720,
+  "h": 1558
+ },
+ "gw": 720,
+ "gh": 1558,
+ "tables": [
+  {
+   "x": 70,
+   "food": [
+    {
+     "beer": false,
+     "vis": true,
+     "alpha": 1,
+     "depth": 24,
+     "x": 44,
+     "y": 333,
+     "b": [
+      14,
+      74,
+      311,
+      355
+     ],
+     "type": "Container",
+     "list": [
+      {
+       "vis": true,
+       "a": 1
+      }
+     ]
+    },
+    {
+     "beer": false,
+     "vis": false,
+     "alpha": 1,
+     "depth": 24,
+     "x": 70,
+     "y": 340,
+     "b": [
+      40,
+      100,
+      318,
+      362
+     ],
+     "type": "Container",
+     "list": [
+      {
+       "vis": true,
+       "a": 1
+      }
+     ]
+    },
+    {
+     "beer": false,
+     "vis": false,
+     "alpha": 1,
+     "depth": 24,
+     "x": 70,
+     "y": 340,
+     "b": [
+      40,
+      100,
+      318,
+      362
+     ],
+     "type": "Container",
+     "list": [
+      {
+       "vis": true,
+       "a": 1
+      }
+     ]
+    },
+    {
+     "beer": true,
+     "vis": true,
+     "alpha": 1,
+     "depth": 24,
+     "x": 84,
+     "y": 333,
+     "b": [
+      77,
+      92,
+      311,
+      355
+     ],
+     "type": "Container",
+     "list": [
+      {
+       "vis": true,
+       "a": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "x": 198,
+   "food": [
+    {
+     "beer": false,
+     "vis": true,
+     "alpha": 1,
+     "depth": 24,
+     "x": 185,
+     "y": 333,
+     "b": [
+      155,
+      215,
+      311,
+      355
+     ],
+     "type": "Container",
+     "list": [
+      {
+       "vis": true,
+       "a": 1
+      }
+     ]
+    },
+    {
+     "beer": false,
+     "vis": true,
+     "alpha": 1,
+     "depth": 23,
+     "x": 213,
+     "y": 309,
+     "b": [
+      183,
+      243,
+      287,
+      331
+     ],
+     "type": "Container",
+     "list": [
+      {
+       "vis": true,
+       "a": 1
+      }
+     ]
+    },
+    {
+     "beer": true,
+     "vis": true,
+     "alpha": 1,
+     "depth": 24,
+     "x": 226,
+     "y": 333,
+     "b": [
+      218,
+      235,
+      311,
+      355
+     ],
+     "type": "Container",
+     "list": [
+      {
+       "vis": true,
+       "a": 1
+      }
+     ]
+    },
+    {
+     "beer": true,
+     "vis": true,
+     "alpha": 1,
+     "depth": 24,
+     "x": 246,
+     "y": 333,
+     "b": [
+      238,
+      254,
+      311,
+      355
+     ],
+     "type": "Container",
+     "list": [
+      {
+       "vis": true,
+       "a": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "x": 325,
+   "food": [
+    {
+     "beer": false,
+     "vis": true,
+     "alpha": 1,
+     "depth": 24,
+     "x": 333,
+     "y": 333,
+     "b": [
+      303,
+      363,
+      311,
+      355
+     ],
+     "type": "Container",
+     "list": [
+      {
+       "vis": true,
+       "a": 1
+      }
+     ]
+    },
+    {
+     "beer": true,
+     "vis": true,
+     "alpha": 1,
+     "depth": 24,
+     "x": 374,
+     "y": 333,
+     "b": [
+      366,
+      381,
+      311,
+      355
+     ],
+     "type": "Container",
+     "list": [
+      {
+       "vis": true,
+       "a": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "x": 453,
+   "food": [
+    {
+     "beer": false,
+     "vis": true,
+     "alpha": 1,
+     "depth": 24,
+     "x": 479,
+     "y": 333,
+     "b": [
+      449,
+      509,
+      311,
+      355
+     ],
+     "type": "Container",
+     "list": [
+      {
+       "vis": true,
+       "a": 1
+      }
+     ]
+    },
+    {
+     "beer": false,
+     "vis": false,
+     "alpha": 1,
+     "depth": 24,
+     "x": 453,
+     "y": 340,
+     "b": [
+      423,
+      483,
+      318,
+      362
+     ],
+     "type": "Container",
+     "list": [
+      {
+       "vis": true,
+       "a": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "x": 580,
+   "food": [
+    {
+     "beer": false,
+     "vis": true,
+     "alpha": 1,
+     "depth": 24,
+     "x": 554,
+     "y": 333,
+     "b": [
+      524,
+      584,
+      311,
+      355
+     ],
+     "type": "Container",
+     "list": [
+      {
+       "vis": true,
+       "a": 1
+      }
+     ]
+    },
+    {
+     "beer": false,
+     "vis": true,
+     "alpha": 1,
+     "depth": 23,
+     "x": 565,
+     "y": 309,
+     "b": [
+      535,
+      595,
+      287,
+      331
+     ],
+     "type": "Container",
+     "list": [
+      {
+       "vis": true,
+       "a": 1
+      }
+     ]
+    },
+    {
+     "beer": true,
+     "vis": true,
+     "alpha": 1,
+     "depth": 24,
+     "x": 604,
+     "y": 333,
+     "b": [
+      587,
+      622,
+      311,
+      355
+     ],
+     "type": "Container",
+     "list": [
+      {
+       "vis": true,
+       "a": 1
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

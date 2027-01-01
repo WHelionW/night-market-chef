@@ -1,0 +1,10 @@
+✓ 1 常客頭上沒有「常客 阿勝」標籤
+✓ 1 點單卡沒有常客名字（1 桌1 · 1位客人）
+✓ 2 所有客人坐姿圖都載入（26 種）
+✓ 2 板凳中心對齊座位 ±4px
+✓ 5 坐姿高度＝目標 ±6.5%（不含帽子，依性別／年齡係數）
+✓ 5 成人坐姿高度差 < 14%（0.893～0.903 seatH）
+mouse.move: Target page, context or browser has been closed
+    at /workspace/nmc-ui/tests/ui_polish.js:107:50 {
+  log: []
+}

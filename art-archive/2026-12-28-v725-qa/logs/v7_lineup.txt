@@ -1,0 +1,30 @@
+seatH 168
+office       adult vis 161 head 36.3 / 42 heads 4.43
+auntie       adult vis 147 head 34 / 42 heads 4.32
+taike        adult vis 165 head 38.7 / 42 heads 4.26
+student      teen  vis 143 head 35.3 / 39.5 heads 4.05
+grandpa      adult vis 144 head 34.1 / 42 heads 4.23
+worker       adult vis 189 head 38.9 / 42 heads 4.86
+lady         adult vis 156 head 35.2 / 42 heads 4.44
+uncle        adult vis 159 head 42.6 / 42 heads 3.73
+granny       adult vis 133 head 32.6 / 42 heads 4.09
+tourist      adult vis 159 head 34.5 / 42 heads 4.62
+rtaxi        adult vis 158 head 37.9 / 42 heads 4.18
+rfisher      adult vis 178 head 36.9 / 42 heads 4.82
+rnurse       adult vis 152 head 36 / 42 heads 4.22
+rschoolgirl  teen  vis 134 head 33.3 / 39.5 heads 4.03
+rrider       adult vis 173 head 40.5 / 42 heads 4.27
+rguard       adult vis 184 head 42.7 / 42 heads 4.32
+rama         adult vis 143 head 34.5 / 42 heads 4.14
+rstudent     adult vis 153 head 36.4 / 42 heads 4.19
+rcritic      adult vis 156 head 35.2 / 42 heads 4.43
+kid          child vis 114 head 29.2 / 36.1 heads 3.9
+lizhang      adult vis 153 head 38.5 / 42 heads 3.97
+coach        adult vis 170 head 37.5 / 42 heads 4.54
+engineer     adult vis 156 head 37.2 / 42 heads 4.2
+newres       adult vis 153 head 33.7 / 42 heads 4.54
+jptour       adult vis 152 head 34.9 / 42 heads 4.35
+exch         adult vis 163 head 36.1 / 42 heads 4.51
+helper       adult vis 162 head 39.3 / 42 heads 4.13
+h_waiter     adult vis 162 head 34.2 / 42 heads 4.75
+PASS v7_lineup 28 figures

@@ -1,0 +1,225 @@
+STORE 路邊攤 55 dishes ok
+STORE 夜市攤位 55 dishes ok
+STORE 熱炒店 55 dishes ok
+STORE 海產餐廳 61 dishes ok
+STORE 連鎖分店 61 dishes ok
+STORE 飯店中餐廳 61 dishes ok
+PASS cook wok     veg                炒空心菜 vessel=true plated=veg served=1
+PASS cook wok     clam               炒蛤蜊 vessel=true plated=clam served=1
+PASS cook wok     cabbage            炒高麗菜 vessel=true plated=cabbage served=1
+PASS cook wok     shrimp             胡椒蝦 vessel=true plated=shrimp served=1
+PASS cook wok     veg_garlic         蒜炒空心菜 vessel=true plated=veg_garlic served=1
+PASS cook wok     hardclam_basil     塔香海瓜子 vessel=true plated=hardclam_basil served=1
+PASS cook fryer   f_shrimp_pepsalt   鹹酥溪蝦 vessel=true plated=f_shrimp_pepsalt served=1
+PASS cook wok     squid              炒中卷 vessel=true plated=squid served=1
+PASS cook wok     chive_chili        蒼蠅頭 vessel=true plated=chive_chili served=1
+PASS cook wok     oyster             豆豉蚵仔 vessel=true plated=oyster served=1
+PASS cook fryer   f_oyster_pepsalt   鹹酥蚵仔 vessel=true plated=f_oyster_pepsalt served=1
+PASS cook wok     loofah_sesame      麻油炒絲瓜 vessel=true plated=loofah_sesame served=1
+PASS cook wok     shrimp_garlic      蒜香蝦 vessel=true plated=shrimp_garlic served=1
+PASS cook wok     lamb_sacha         沙茶羊肉 vessel=true plated=lamb_sacha served=1
+PASS cook wok     hakka              客家小炒 vessel=true plated=hakka served=1
+PASS cook wok     squid_basil        三杯中卷 vessel=true plated=squid_basil served=1
+PASS cook wok     cuttle_wuwei       五味花枝 vessel=true plated=cuttle_wuwei served=1
+PASS cook fryer   f_cuttle_pepsalt   椒鹽花枝 vessel=true plated=f_cuttle_pepsalt served=1
+PASS cook wok     crab               炒螃蟹 vessel=true plated=crab served=1
+PASS cook wok     crab_chili         辣炒螃蟹 vessel=true plated=crab_chili served=1
+PASS cook wok     lobster            炒龍蝦 vessel=true plated=lobster served=1
+PASS cook wok     lobster_garlic     蒜蓉龍蝦 vessel=true plated=lobster_garlic served=1
+PASS cook wok     cabbage_garlic     蒜炒高麗菜 vessel=true plated=cabbage_garlic served=1
+PASS cook wok     veg_sacha          沙茶空心菜 vessel=true plated=veg_sacha served=1
+PASS cook wok     clam_basil         塔香蛤蜊 vessel=true plated=clam_basil served=1
+PASS cook wok     hardclam_chili     辛炒海瓜子 vessel=true plated=hardclam_chili served=1
+PASS cook wok     squid_sacha        沙茶中卷 vessel=true plated=squid_sacha served=1
+PASS cook fryer   f_squid_pepsalt    椒鹽中卷 vessel=true plated=f_squid_pepsalt served=1
+PASS cook wok     lamb_basil         塔香羊肉 vessel=true plated=lamb_basil served=1
+PASS cook wok     cuttle_basil       塔香花枝 vessel=true plated=cuttle_basil served=1
+PASS cook steamer s_lobster_garlic   蒜蓉蒸龍蝦 vessel=true plated=s_lobster_garlic served=1
+PASS cook wok     rice_garlic        蒜香炒飯 vessel=true plated=rice_garlic served=1
+PASS cook wok     rice_cabbage       高麗菜炒飯 vessel=true plated=rice_cabbage served=1
+PASS cook wok     rice_shrimp        蝦仁炒飯 vessel=true plated=rice_shrimp served=1
+PASS cook wok     rice_squid_basil   塔香中卷炒飯 vessel=true plated=rice_squid_basil served=1
+PASS cook wok     rice_lamb_sacha    沙茶羊肉炒飯 vessel=true plated=rice_lamb_sacha served=1
+PASS cook wok     rice_crab          蟹肉炒飯 vessel=true plated=rice_crab served=1
+PASS cook steamer s_clam             清蒸蛤蜊 vessel=true plated=s_clam served=1
+PASS cook steamer s_shrimp_garlic    蒜蓉蒸蝦 vessel=true plated=s_shrimp_garlic served=1
+PASS cook steamer s_squid_wuwei      五味中卷 vessel=true plated=s_squid_wuwei served=1
+PASS cook steamer s_crab             清蒸螃蟹 vessel=true plated=s_crab served=1
+PASS cook stew    st_clam_garlic     蒜頭蛤蜊湯 vessel=true plated=st_clam_garlic served=1
+PASS cook stew    st_oyster          鮮蚵湯 vessel=true plated=st_oyster served=1
+PASS cook stew    st_lamb            羊肉爐 vessel=true plated=st_lamb served=1
+PASS cook stew    st_lamb_sesame     麻油羊肉爐 vessel=true plated=st_lamb_sesame served=1
+PASS cook cold    c_cucumber_sesame  涼拌小黃瓜 vessel=true plated=c_cucumber_sesame served=1
+PASS cook cold    c_tofu_soy         皮蛋豆腐 vessel=true plated=c_tofu_soy served=1
+PASS cook cold    c_kelp_chili       涼拌海帶絲 vessel=true plated=c_kelp_chili served=1
+PASS cook cold    c_dougan           滷豆干 vessel=true plated=c_dougan served=1
+PASS cook cold    c_bamboo_garlic    涼拌竹筍 vessel=true plated=c_bamboo_garlic served=1
+PASS cook cold    c_kouji_chili      口水雞 vessel=true plated=c_kouji_chili served=1
+PASS cook wok     hardclam_garlic    蒜香海瓜子 vessel=true plated=hardclam_garlic served=1
+PASS cook wok     clam_chili         辣炒蛤蜊 vessel=true plated=clam_chili served=1
+PASS cook wok     squid_garlic       蒜香中卷 vessel=true plated=squid_garlic served=1
+PASS cook wok     rice_sesame        麻油炒飯 vessel=true plated=rice_sesame served=1
+PASS cook wok     kf_sanxian         塔香三鮮 vessel=true plated=kf_sanxian served=1
+PASS cook wok     kf_sanbei          三杯海陸 vessel=true plated=kf_sanbei served=1
+PASS cook wok     kf_shacha          沙茶海陸雙拼 vessel=true plated=kf_shacha served=1
+PASS cook wok     kf_hakka           客家大鍋炒 vessel=true plated=kf_hakka served=1
+PASS cook wok     kf_rice            海鮮總匯炒飯 vessel=true plated=kf_rice served=1
+PASS cook wok     kf_crab            避風塘炒蟹 vessel=true plated=kf_crab served=1
+reload ok 12 saveKeys v,ops,ent,transactions,coins,xp,day,stars
+{
+  "storesChecked": 348,
+  "dishes": 61,
+  "cooked": "61/61",
+  "replate": {
+    "afterFirst": {
+      "food": 1,
+      "lbl": 1,
+      "front": 0,
+      "broth": 0,
+      "dishes": 1
+    },
+    "afterClear": {
+      "food": 0,
+      "lbl": 0,
+      "front": 0,
+      "broth": 0,
+      "dishes": 0
+    },
+    "afterRe": {
+      "food": 1,
+      "lbl": 1,
+      "front": 0,
+      "broth": 0,
+      "dishes": 1
+    },
+    "vN": 4,
+    "vessel": "plate"
+  },
+  "fourSlots": {
+    "nPlated": 0,
+    "served": 4,
+    "bill": 1505,
+    "empty": true,
+    "vessels": [
+      "plate",
+      "plate",
+      "plate",
+      "plate"
+    ]
+  },
+  "pool": {
+    "plated": [
+      {
+        "id": "veg",
+        "ok": true,
+        "kind": "plate",
+        "want": "plate",
+        "clean": 7
+      },
+      {
+        "id": "st_clam_garlic",
+        "ok": true,
+        "kind": "bowl",
+        "want": "bowl",
+        "clean": 6
+      },
+      {
+        "id": "s_crab",
+        "ok": true,
+        "kind": "steamer",
+        "want": "steamer",
+        "clean": 5
+      },
+      {
+        "id": "st_lamb",
+        "ok": true,
+        "kind": "claypot",
+        "want": "claypot",
+        "clean": 4
+      }
+    ],
+    "afterPlate": {
+      "clean": 4,
+      "dirty": 0,
+      "kinds": [
+        "plate",
+        "bowl",
+        "steamer",
+        "claypot"
+      ]
+    },
+    "afterDirty": {
+      "clean": 4,
+      "dirty": 4,
+      "dirtyKinds": [
+        "plate",
+        "bowl",
+        "steamer",
+        "claypot"
+      ]
+    },
+    "afterWash": {
+      "clean": 8,
+      "dirty": 0,
+      "dirtyKinds": []
+    },
+    "afterRice": {
+      "clean": 7,
+      "kind": "plate"
+    },
+    "riceOk": true,
+    "stackTex": [
+      "plate",
+      "vessel_bowl",
+      "vessel_steamer",
+      "vessel_claypot"
+    ],
+    "lbl": "乾淨餐具"
+  },
+  "newDay": {
+    "empty": true,
+    "vessels": [
+      "plate",
+      "plate",
+      "plate",
+      "plate"
+    ],
+    "day": 12,
+    "served": 0
+  },
+  "book": {
+    "plated": 61,
+    "vsl": 61,
+    "food": 61,
+    "tab": true,
+    "srcs": [
+      "assets/veg_ok.webp",
+      "assets/dish_clam.webp",
+      "assets/cabbage_ok.webp",
+      "assets/shrimp_ok.webp",
+      "assets/dish_veg_garlic.webp",
+      "assets/dish_hardclam_basil.webp",
+      "assets/dish_squid.webp",
+      "assets/chive_ok.webp"
+    ],
+    "vslSrcs": [
+      "assets/plate.webp",
+      "assets/plate.webp",
+      "assets/plate.webp",
+      "assets/plate.webp",
+      "assets/plate.webp",
+      "assets/plate.webp",
+      "assets/plate.webp",
+      "assets/plate.webp"
+    ]
+  },
+  "prac": {
+    "plated": 61,
+    "vsl": 61,
+    "text": true
+  },
+  "kitchen": true,
+  "pageErrors": 0,
+  "consoleErrors": 0,
+  "consoleAll": 0
+}

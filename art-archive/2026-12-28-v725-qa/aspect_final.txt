@@ -1,0 +1,12 @@
+3 0 {"tex":"tbl1_v725_deep","src":[504,564],"disp":[194,217],"scale":[0.385,0.385],"tableW":194,"tableH":217,"top":320.6,"lip":368.3,"bot":508,"drop":87,"seatH":249,"sp":202}
+3 1 {"tex":"tbl2","src":[618,574],"disp":[194,172],"scale":[0.314,0.3],"tableW":194,"tableH":172,"top":320.5,"lip":368.5,"bot":492,"drop":71,"seatH":249,"sp":202}
+3 2 {"tex":"tbl3","src":[626,600],"disp":[194,180],"scale":[0.31,0.3],"tableW":194,"tableH":180,"top":320.5,"lip":368.6,"bot":500,"drop":79,"seatH":249,"sp":202}
+3 3 {"tex":"tbl4_v725_silver","src":[624,600],"disp":[194,178],"scale":[0.311,0.297],"tableW":194,"tableH":178,"top":320,"lip":368.1,"bot":498,"drop":77,"seatH":249,"sp":202}
+4 0 {"tex":"tbl1_v725_deep","src":[504,564],"disp":[135,151],"scale":[0.268,0.268],"tableW":135,"tableH":151,"top":320.6,"lip":353.8,"bot":451,"drop":30,"seatH":249,"sp":170}
+4 1 {"tex":"tbl2","src":[618,574],"disp":[135,120],"scale":[0.218,0.209],"tableW":135,"tableH":120,"top":320.4,"lip":353.8,"bot":440,"drop":19,"seatH":249,"sp":170}
+4 2 {"tex":"tbl3","src":[626,600],"disp":[135,125],"scale":[0.216,0.208],"tableW":135,"tableH":125,"top":320.4,"lip":353.8,"bot":445,"drop":24,"seatH":249,"sp":170}
+4 3 {"tex":"tbl4_v725_silver","src":[624,600],"disp":[135,124],"scale":[0.216,0.207],"tableW":135,"tableH":124,"top":320,"lip":353.5,"bot":444,"drop":23,"seatH":249,"sp":170}
+5 0 {"tex":"tbl1_v725_deep","src":[504,564],"disp":[120,134],"scale":[0.238,0.238],"tableW":120,"tableH":134,"top":321.3,"lip":350.8,"bot":437,"drop":16,"seatH":249,"sp":127.5}
+5 1 {"tex":"tbl2","src":[618,574],"disp":[120,106],"scale":[0.194,0.185],"tableW":120,"tableH":106,"top":320.3,"lip":349.9,"bot":426,"drop":5,"seatH":249,"sp":127.5}
+5 2 {"tex":"tbl3","src":[626,600],"disp":[120,111],"scale":[0.192,0.185],"tableW":120,"tableH":111,"top":322.3,"lip":352,"bot":433,"drop":12,"seatH":249,"sp":127.5}
+5 3 {"tex":"tbl4_v725_silver","src":[624,600],"disp":[120,110],"scale":[0.192,0.183],"tableW":120,"tableH":110,"top":321,"lip":350.7,"bot":431,"drop":10,"seatH":249,"sp":127.5}

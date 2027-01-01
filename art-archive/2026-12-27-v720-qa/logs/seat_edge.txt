@@ -1,0 +1,57 @@
+{
+ "report": [
+  {
+   "lv": 0,
+   "cap": 1,
+   "tables": 3,
+   "checked": 156,
+   "bad": [],
+   "badN": 0,
+   "minL": 7.1,
+   "maxR": 588.2,
+   "minTop": 139.6,
+   "hud": 76,
+   "W": 720
+  },
+  {
+   "lv": 1,
+   "cap": 2,
+   "tables": 3,
+   "checked": 468,
+   "bad": [],
+   "badN": 0,
+   "minL": 1,
+   "maxR": 663.2,
+   "minTop": 139.6,
+   "hud": 76,
+   "W": 720
+  },
+  {
+   "lv": 2,
+   "cap": 4,
+   "tables": 3,
+   "checked": 1560,
+   "bad": [],
+   "badN": 0,
+   "minL": 1,
+   "maxR": 663.2,
+   "minTop": 139.6,
+   "hud": 76,
+   "W": 720
+  },
+  {
+   "lv": 3,
+   "cap": 6,
+   "tables": 3,
+   "checked": 3276,
+   "bad": [],
+   "badN": 0,
+   "minL": 1,
+   "maxR": 663.2,
+   "minTop": 139.6,
+   "hud": 76,
+   "W": 720
+  }
+ ],
+ "errs": []
+}

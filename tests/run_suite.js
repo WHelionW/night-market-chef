@@ -25,6 +25,8 @@ const SUITES = [
   { name: 'interactions', file: 'interactions.js', level: 'full', browser: true },
   { name: 'counter_edges', file: 'counter_edges.js', level: 'full', browser: true },
   { name: 'banquet_e2e', file: 'banquet_e2e.js', level: 'full', browser: true },
+  { name: 'ui_polish', file: 'ui_polish.js', level: 'full', browser: true },
+  { name: 'v7_lineup', file: 'v7_lineup.js', level: 'full', browser: true },
   { name: 'viewports', file: 'viewports.js', level: 'rc', browser: true },
 ];
 const ORDER = { quick: 0, ci: 1, full: 2, rc: 3 }; // rc：發版前另跑（多尺寸＋WebKit，約 10 分鐘）

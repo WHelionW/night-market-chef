@@ -1,0 +1,1162 @@
+
+> night-market-chef@7.0.20 test
+> node tests/run_suite.js full
+
+
+===== operations =====
+banquet gates, seasons, staff, souvenirs and save validation OK
+
+===== entitlements =====
+entitlement ledger OK（52 項）
+
+===== save_core =====
+save core OK（109 項）
+
+===== redeem_ledger =====
+redeem ledger reference OK（44 項）
+
+===== balance =====
+flow, station technique and menu OK
+
+===== economy =====
+economy OK
+
+===== tray_audit =====
+tray audit: 2706910 checks, 0 failures
+
+===== sw_failure =====
+SW incomplete install and offline fallback OK
+
+===== static_check =====
+PASS static_check：330 項檢查（語法 11 檔、play.js 與 p1–p9 一致、資料／素材完整）
+
+===== version_sync =====
+PASS version_sync：版本 720、VER nmchef-v7-0-20、www/docs 374 檔一致、預先快取 SHELL 22 ＋ BOOT 321 檔皆存在
+
+===== expansion =====
+chromium-390x844 operations UI, ordered feast, branch and regular story OK
+
+===== native660 =====
+native bridge fixtures OK
+
+===== store_sync =====
+store sync / entitlement fixtures OK（48 項）
+
+===== storage_rescue =====
+native storage result / rescue fixtures OK（49 項）
+
+===== ad_race =====
+rewarded ad race fixtures OK（35 項）
+
+===== ui650 =====
+chromium-390x844 UI OK
+
+===== harbor_layout =====
+chromium-390x844 {
+  bg: 'bg_harbor',
+  helper: true,
+  sink: true,
+  tanks: [
+    'clam_live',
+    'shrimp_live',
+    'hardclam_live',
+    'crab_live',
+    'lobster_live'
+  ],
+  loaded: true
+}
+
+===== planner =====
+planner through closing OK
+
+===== guards =====
+shop, rewards and import guards OK
+
+===== v534_migrate =====
+{
+  "profile": "chromium-390x844",
+  "cases": [
+    {
+      "name": "midgame",
+      "r": {
+        "coins": 12345,
+        "xp": 5000,
+        "day": 9,
+        "loc": 1,
+        "locs": [
+          0,
+          1
+        ],
+        "fryer": 1,
+        "woks": 1,
+        "autoPlate": 0,
+        "waiter": 0,
+        "cashier": 0,
+        "cashMig": 0,
+        "fridge": 1,
+        "fridgeMig": 1,
+        "ownedSquid": true,
+        "learnedSquid": true,
+        "deluxe": false,
+        "starter": false,
+        "decor": [],
+        "theme": "lantern",
+        "streak": 3,
+        "last": "2026-02-07",
+        "lastAmt": 140,
+        "dailyDate": "2026-02-07",
+        "adsEnv": 0,
+        "adsReward": 0,
+        "shards": 0,
+        "evRoll": "object",
+        "mastX2": false,
+        "served": 86,
+        "dishVegN": 24,
+        "nWoks": 2,
+        "priceMul": 1.26,
+        "drinks": [
+          "d_soda"
+        ],
+        "checkinBtnInShop": false,
+        "homeText": "總舖師\n再 1,000 XP 升「熱炒之王」\n12,345\n夜市攤位\n9\n天\n熱炒店 · 32% 店款\n任務剩 3 項"
+      },
+      "dayRun": {
+        "parties": 0,
+        "menu": 14,
+        "woks": 2,
+        "fry": 1,
+        "dishes": true
+      }
+    },
+    {
+      "name": "unpadded",
+      "last": "2026-02-07",
+      "dailyDate": "2026-02-07",
+      "coins": 12345
+    },
+    {
+      "name": "veteran",
+      "r": {
+        "coins": 88000,
+        "xp": 7200,
+        "day": 28,
+        "loc": 2,
+        "locs": [
+          0,
+          1,
+          2
+        ],
+        "fryer": 2,
+        "woks": 2,
+        "autoPlate": 0,
+        "waiter": 1,
+        "cashier": 1,
+        "cashMig": 1,
+        "fridge": 1,
+        "fridgeMig": 1,
+        "ownedSquid": true,
+        "learnedSquid": true,
+        "deluxe": true,
+        "starter": true,
+        "decor": [
+          "neon"
+        ],
+        "theme": "neon",
+        "streak": 7,
+        "last": "2026-02-07",
+        "lastAmt": 840,
+        "dailyDate": "2026-02-07",
+        "adsEnv": 0,
+        "adsReward": 0,
+        "shards": 0,
+        "evRoll": "object",
+        "mastX2": false,
+        "served": 410,
+        "dishVegN": 80,
+        "nWoks": 4,
+        "priceMul": 1.7545000000000002,
+        "drinks": [
+          "d_soda",
+          "d_grasstea"
+        ],
+        "checkinBtnInShop": false,
+        "homeText": "熱炒之王\n最高階級！\n88,000\n熱炒店\n28\n天\n海產餐廳 · 89% 店款\n任務完成"
+      }
+    },
+    {
+      "name": "fresh",
+      "coins": 0,
+      "last": ""
+    },
+    {
+      "name": "yesterday",
+      "ck4": {
+        "btn": true,
+        "label": "簽到領 $220（連續第 5 天）",
+        "coins": 400,
+        "streak": 4
+      }
+    }
+  ],
+  "fails": [],
+  "errs": []
+}
+
+===== premium_iap =====
+{
+  "profile": "chromium-390x844",
+  "baseline": {
+    "coins": 0,
+    "deluxe": false,
+    "nWoks": 1,
+    "priceMul": 1,
+    "adr": null
+  },
+  "beforeBuy": {
+    "deluxeBtn": true,
+    "adrLabel": [
+      "看廣告",
+      "看廣告",
+      "看廣告",
+      "看廣告",
+      "看廣告"
+    ],
+    "autoPlate": null
+  },
+  "owned": {
+    "deluxe": true,
+    "done": true,
+    "buyGone": true,
+    "adrLabel": [
+      "領取",
+      "領取",
+      "領取",
+      "領取",
+      "領取"
+    ],
+    "receipts": [
+      "deluxe"
+    ],
+    "nWoks": 2,
+    "priceMul": 1.1
+  },
+  "adSkip": {
+    "mockWas": true,
+    "mockNow": true,
+    "mastX2": true,
+    "toast": "下一天的熟練度算兩倍！"
+  },
+  "checkin": {
+    "had": true,
+    "gain": 160,
+    "streak": 1,
+    "label": "簽到領 $160（連續第 1 天）"
+  },
+  "autoPlate": "尊榮價 10,800",
+  "afterReload": {
+    "deluxe": true,
+    "nWoks": 2,
+    "coins": 160,
+    "mastX2": true
+  },
+  "wiped": {
+    "deluxe": false,
+    "coins": 0,
+    "receipts": [
+      "deluxe"
+    ]
+  },
+  "restored": {
+    "deluxe": true,
+    "nWoks": 2,
+    "priceMul": 1.1,
+    "done": true,
+    "toast": "已恢復購買"
+  },
+  "starterRestore": {
+    "beforeStarter": {
+      "coins": 0,
+      "starter": false
+    },
+    "afterStarter": {
+      "coins": 0,
+      "starter": true,
+      "nWoks": 3
+    }
+  },
+  "fails": [],
+  "errs": []
+}
+
+===== v6auntie_wash =====
+wash OK
+
+===== asset_retry =====
+engine, boot and scene retry OK
+
+===== hakka_modes =====
+lesson 3 perfect
+practice 3 perfect
+day 9 perfect
+
+===== kungfu_window =====
+PASS kf_sanxian 塔香三鮮 q=完美 p=1.67 pEnd=3.07
+PASS kf_sanbei 三杯海陸 q=完美 p=1.61 pEnd=2.88
+PASS kf_shacha 沙茶海陸雙拼 q=完美 p=1.59 pEnd=2.92
+PASS kf_hakka 客家大鍋炒 q=完美 p=1.84 pEnd=3.15
+PASS kf_rice 海鮮總匯炒飯 q=完美 p=1.87 pEnd=3.23
+PASS kf_crab 避風塘炒蟹 q=完美 p=1.33 pEnd=2.70
+6/6 kungfu perfect. pageErrors=0
+
+===== save_safety =====
+▶ 舊存檔（沒有 sv、沒有備份）原樣載入
+▶ 儲存會把上一份有效存檔輪替成備份
+▶ 主存檔損毀 → 還原備份並提示
+▶ 主存檔與備份都壞 → 全新存檔並提示
+▶ 讀檔失敗退回全新存檔後，首頁的自動 save() 不會蓋掉損毀的原檔與備份
+▶ 清除存檔會一併清掉備份與救援副本
+▶ 主檔遺失時可還原備份，沒有兩份存檔才是新玩家
+▶ localStorage.setItem 丟例外 → 顯示提示、遊戲不當機
+▶ 匯出 → 匯入 來回（透過設定畫面）
+▶ 購買：一次性商品不重複發放、金幣包每次都發、重複回呼擋掉
+
+save_safety：89 通過、0 失敗
+
+===== mock_isolation =====
+▶ 正式版設定
+  ✓ 預設為正式版、模擬購買關閉
+  ✓ 執行中無法把環境改成 test
+  ✓ 所有商品（含金幣包）在正式網頁版都不可交易
+  ✓ 商店狀態文字：網頁版暫不開放購買，已擁有的商品照常使用
+  ✓ 購買鈕全部停用並顯示「未開放」
+  ✓ 強制點擊所有購買鈕：金幣與權益都沒變
+  ✓ 沒有出現模擬付款對話框
+  ✓ 直接呼叫 Monet.purchase 在付款前就被拒絕
+  ✓ 直接呼叫發放（模擬來源）一律不發，含金幣包與恢復
+  ✓ 沒有寫入任何模擬收據
+  ✓ 恢復購買不讀模擬收據
+  ✓ 按「恢復購買」後沒有任何權益或金幣
+  ✓ 舊收據保留在瀏覽器（不刪除，只是不採用）
+  ✓ 匯入成功、進度（金幣）有帶入
+  ✓ 匯入文字中的付費權益與帳本（mock／store）都不採用
+  ✓ 外觀只帶入碎片兌換的那一個：["retro"]
+  ✓ 既有 mock／legacy 權益重新讀檔後保留（不撤銷、不刪除）
+  ✓ 原生政策：mock 紀錄不生效，但仍留在帳本
+  ✓ 原生政策：legacy 紀錄照常生效（B2 保留）
+  ✓ 原生政策：mock 來源無法新增權益
+  ✓ 沒有頁面錯誤
+▶ 測試版設定（URL_TEST）
+  ✓ 測試版：模擬購買開啟
+  ✓ 測試版商店標示：測試用途，非正式交易：不會扣款，商品僅供試玩
+  ✓ 測試版價格標示「模擬」：模擬 NT$270
+  ✓ 測試版付款對話框標示「測試用途，非正式交易」
+  ✓ 測試版模擬購買可完成，來源記為 mock
+  ✓ 測試版收據寫在獨立的鍵，不碰正式版的鍵
+  ✓ 測試版沒有頁面錯誤
+
+mock_isolation：28 通過、0 失敗
+
+===== lazy_load =====
+▶ 新玩家預載
+  ✓ 目前店面背景已載入；沒買的夜市、飯店背景延後
+  ✓ 沒學的料理圖、常客專屬立繪、沒買的設備配件延後
+  ✓ 延後載入 141 個素材
+  ✓ 預載完成時沒有缺圖
+  ✓ 新手第 1 天：開店 1602 ms，沒有缺圖
+  ✓ 店面 1：開店 13 ms，沒有缺圖
+  ✓ 店面 2：開店 164 ms，沒有缺圖
+  ✓ 店面 3：開店 166 ms，沒有缺圖
+  ✓ 店面 4：開店 152 ms，沒有缺圖
+  ✓ 店面 5：開店 153 ms，沒有缺圖
+  ✓ 炸鍋＋炸物：開店 177 ms，沒有缺圖
+  ✓ 蒸籠、燉鍋、涼拌台、冰箱：開店 853 ms，沒有缺圖
+  ✓ 辦桌 temple：確實是辦桌場景（temple）
+  ✓ 辦桌 temple：開店 706 ms，沒有缺圖
+  ✓ 辦桌 wedding：確實是辦桌場景（wedding）
+  ✓ 辦桌 wedding：開店 724 ms，沒有缺圖
+  ✓ 辦桌 yearend：確實是辦桌場景（yearend）
+  ✓ 辦桌 yearend：開店 711 ms，沒有缺圖
+  ✓ 練習廚房（沒擁有的龍蝦）：確實是練習模式（practice）
+  ✓ 練習廚房（沒擁有的龍蝦）：開店 193 ms，沒有缺圖
+  ✓ 缺圖偵測有效：缺的貼圖會被記錄並自動補載
+  ✓ 沒有頁面錯誤
+
+lazy_load：22 通過、0 失敗
+
+===== sw_offline =====
+▶ 第一次上線開啟：安裝 SW、預先快取
+  預先快取 343 個；開機請求 161 個
+▶ 斷線 → 重新整理
+
+sw_offline：17 通過、0 失敗
+
+===== v6cold_labels =====
+{
+  "shots": {
+    "cold_station_1plated_390x844": "/tmp/nmc-out-Lwfdu8/cold_station_1plated_390x844.png",
+    "cold_station_plated_390x844": "/tmp/nmc-out-Lwfdu8/cold_station_plated_390x844.png",
+    "closeup": "/tmp/nmc-out-Lwfdu8/cold_station_plated_closeup_390x844.png",
+    "cold_station_3plated_390x844": "/tmp/nmc-out-Lwfdu8/cold_station_3plated_390x844.png",
+    "cold_station_4plated_390x844": "/tmp/nmc-out-Lwfdu8/cold_station_4plated_390x844.png",
+    "wok_station_sink_390x844": "/tmp/nmc-out-Lwfdu8/wok_station_sink_390x844.png"
+  },
+  "replate": {
+    "afterFirst": 1,
+    "afterReplate": 1
+  },
+  "table": [
+    {
+      "case": "1-cold-on-2slots",
+      "n": 2,
+      "leftMargin": 4,
+      "gaps": [
+        2
+      ],
+      "pw": 112,
+      "ph": 80.64,
+      "plates": [
+        {
+          "key": "c_cucumber_sesame",
+          "plateX": 60,
+          "plateLeft": 4,
+          "foodLeft": 21.09,
+          "foodRight": 98.91,
+          "pillDx": 0,
+          "bottle": false
+        },
+        {
+          "key": null,
+          "plateX": 174,
+          "plateLeft": 118,
+          "foodLeft": null,
+          "foodRight": null,
+          "pillDx": 0,
+          "bottle": false
+        }
+      ],
+      "fails": [],
+      "asset": "720",
+      "draft": {
+        "fillSec": 2.8,
+        "slowMul": 0.72,
+        "perfect": [
+          0.7,
+          0.92
+        ]
+      },
+      "plateMax": 4
+    },
+    {
+      "case": "2-cold-on-2slots",
+      "n": 2,
+      "leftMargin": 4,
+      "gaps": [
+        2
+      ],
+      "pw": 112,
+      "ph": 80.64,
+      "plates": [
+        {
+          "key": "c_cucumber_sesame",
+          "plateX": 60,
+          "plateLeft": 4,
+          "foodLeft": 21.09,
+          "foodRight": 98.91,
+          "pillDx": 0,
+          "bottle": false
+        },
+        {
+          "key": "c_tofu_soy",
+          "plateX": 174,
+          "plateLeft": 118,
+          "foodLeft": 136.16,
+          "foodRight": 211.84,
+          "pillDx": 0,
+          "bottle": false
+        }
+      ],
+      "fails": [],
+      "asset": "720",
+      "draft": {
+        "fillSec": 2.8,
+        "slowMul": 0.72,
+        "perfect": [
+          0.7,
+          0.92
+        ]
+      },
+      "plateMax": 4
+    },
+    {
+      "case": "3-cold-on-3slots",
+      "n": 3,
+      "leftMargin": 4,
+      "gaps": [
+        2,
+        2
+      ],
+      "pw": 112,
+      "ph": 80.64,
+      "plates": [
+        {
+          "key": "c_cucumber_sesame",
+          "plateX": 60,
+          "plateLeft": 4,
+          "foodLeft": 21.09,
+          "foodRight": 98.91,
+          "pillDx": 0,
+          "bottle": false
+        },
+        {
+          "key": "c_tofu_soy",
+          "plateX": 174,
+          "plateLeft": 118,
+          "foodLeft": 136.16,
+          "foodRight": 211.84,
+          "pillDx": 0,
+          "bottle": false
+        },
+        {
+          "key": "c_kelp_chili",
+          "plateX": 288,
+          "plateLeft": 232,
+          "foodLeft": 249.09,
+          "foodRight": 326.91,
+          "pillDx": 0,
+          "bottle": false
+        }
+      ],
+      "fails": [],
+      "asset": "720",
+      "draft": {
+        "fillSec": 2.8,
+        "slowMul": 0.72,
+        "perfect": [
+          0.7,
+          0.92
+        ]
+      },
+      "plateMax": 4
+    },
+    {
+      "case": "4-cold-on-4slots",
+      "n": 4,
+      "leftMargin": 4,
+      "gaps": [
+        2,
+        2,
+        2
+      ],
+      "pw": 112,
+      "ph": 80.64,
+      "plates": [
+        {
+          "key": "c_cucumber_sesame",
+          "plateX": 60,
+          "plateLeft": 4,
+          "foodLeft": 21.09,
+          "foodRight": 98.91,
+          "pillDx": 0,
+          "bottle": false
+        },
+        {
+          "key": "c_tofu_soy",
+          "plateX": 174,
+          "plateLeft": 118,
+          "foodLeft": 136.16,
+          "foodRight": 211.84,
+          "pillDx": 0,
+          "bottle": false
+        },
+        {
+          "key": "c_kelp_chili",
+          "plateX": 288,
+          "plateLeft": 232,
+          "foodLeft": 249.09,
+          "foodRight": 326.91,
+          "pillDx": 0,
+          "bottle": false
+        },
+        {
+          "key": "c_bamboo_garlic",
+          "plateX": 402,
+          "plateLeft": 346,
+          "foodLeft": 364.52,
+          "foodRight": 439.48,
+          "pillDx": 0,
+          "bottle": false
+        }
+      ],
+      "fails": [],
+      "asset": "720",
+      "draft": {
+        "fillSec": 2.8,
+        "slowMul": 0.72,
+        "perfect": [
+          0.7,
+          0.92
+        ]
+      },
+      "plateMax": 4
+    },
+    {
+      "case": "mixed-wok-cold-4slots",
+      "n": 4,
+      "leftMargin": 4,
+      "gaps": [
+        2,
+        2,
+        2
+      ],
+      "pw": 112,
+      "ph": 80.64,
+      "plates": [
+        {
+          "key": "c_cucumber_sesame",
+          "plateX": 60,
+          "plateLeft": 4,
+          "foodLeft": 21.09,
+          "foodRight": 98.91,
+          "pillDx": 0,
+          "bottle": false
+        },
+        {
+          "key": "c_tofu_soy",
+          "plateX": 174,
+          "plateLeft": 118,
+          "foodLeft": 136.16,
+          "foodRight": 211.84,
+          "pillDx": 0,
+          "bottle": false
+        },
+        {
+          "key": "veg_garlic",
+          "plateX": 288,
+          "plateLeft": 232,
+          "foodLeft": 249.6,
+          "foodRight": 326.4,
+          "pillDx": 0,
+          "bottle": false
+        },
+        {
+          "key": "clam_basil",
+          "plateX": 402,
+          "plateLeft": 346,
+          "foodLeft": 364.51,
+          "foodRight": 439.49,
+          "pillDx": 0,
+          "bottle": false
+        }
+      ],
+      "fails": [],
+      "asset": "720",
+      "draft": {
+        "fillSec": 2.8,
+        "slowMul": 0.72,
+        "perfect": [
+          0.7,
+          0.92
+        ]
+      },
+      "plateMax": 4
+    }
+  ],
+  "errs": [],
+  "pageErrors": 0
+}
+
+===== vessel_e2e =====
+STORE 路邊攤 55 dishes ok
+STORE 夜市攤位 55 dishes ok
+STORE 熱炒店 55 dishes ok
+STORE 海產餐廳 61 dishes ok
+STORE 連鎖分店 61 dishes ok
+STORE 飯店中餐廳 61 dishes ok
+PASS cook wok     veg                炒空心菜 vessel=true plated=veg served=1
+PASS cook wok     clam               炒蛤蜊 vessel=true plated=clam served=1
+PASS cook wok     cabbage            炒高麗菜 vessel=true plated=cabbage served=1
+PASS cook wok     shrimp             胡椒蝦 vessel=true plated=shrimp served=1
+PASS cook wok     veg_garlic         蒜炒空心菜 vessel=true plated=veg_garlic served=1
+PASS cook wok     hardclam_basil     塔香海瓜子 vessel=true plated=hardclam_basil served=1
+PASS cook fryer   f_shrimp_pepsalt   鹹酥溪蝦 vessel=true plated=f_shrimp_pepsalt served=1
+PASS cook wok     squid              炒中卷 vessel=true plated=squid served=1
+PASS cook wok     chive_chili        蒼蠅頭 vessel=true plated=chive_chili served=1
+PASS cook wok     oyster             豆豉蚵仔 vessel=true plated=oyster served=1
+PASS cook fryer   f_oyster_pepsalt   鹹酥蚵仔 vessel=true plated=f_oyster_pepsalt served=1
+PASS cook wok     loofah_sesame      麻油炒絲瓜 vessel=true plated=loofah_sesame served=1
+PASS cook wok     shrimp_garlic      蒜香蝦 vessel=true plated=shrimp_garlic served=1
+PASS cook wok     lamb_sacha         沙茶羊肉 vessel=true plated=lamb_sacha served=1
+PASS cook wok     hakka              客家小炒 vessel=true plated=hakka served=1
+PASS cook wok     squid_basil        三杯中卷 vessel=true plated=squid_basil served=1
+PASS cook wok     cuttle_wuwei       五味花枝 vessel=true plated=cuttle_wuwei served=1
+PASS cook fryer   f_cuttle_pepsalt   椒鹽花枝 vessel=true plated=f_cuttle_pepsalt served=1
+PASS cook wok     crab               炒螃蟹 vessel=true plated=crab served=1
+PASS cook wok     crab_chili         辣炒螃蟹 vessel=true plated=crab_chili served=1
+PASS cook wok     lobster            炒龍蝦 vessel=true plated=lobster served=1
+PASS cook wok     lobster_garlic     蒜蓉龍蝦 vessel=true plated=lobster_garlic served=1
+PASS cook wok     cabbage_garlic     蒜炒高麗菜 vessel=true plated=cabbage_garlic served=1
+PASS cook wok     veg_sacha          沙茶空心菜 vessel=true plated=veg_sacha served=1
+PASS cook wok     clam_basil         塔香蛤蜊 vessel=true plated=clam_basil served=1
+PASS cook wok     hardclam_chili     辛炒海瓜子 vessel=true plated=hardclam_chili served=1
+PASS cook wok     squid_sacha        沙茶中卷 vessel=true plated=squid_sacha served=1
+PASS cook fryer   f_squid_pepsalt    椒鹽中卷 vessel=true plated=f_squid_pepsalt served=1
+PASS cook wok     lamb_basil         塔香羊肉 vessel=true plated=lamb_basil served=1
+PASS cook wok     cuttle_basil       塔香花枝 vessel=true plated=cuttle_basil served=1
+PASS cook steamer s_lobster_garlic   蒜蓉蒸龍蝦 vessel=true plated=s_lobster_garlic served=1
+PASS cook wok     rice_garlic        蒜香炒飯 vessel=true plated=rice_garlic served=1
+PASS cook wok     rice_cabbage       高麗菜炒飯 vessel=true plated=rice_cabbage served=1
+PASS cook wok     rice_shrimp        蝦仁炒飯 vessel=true plated=rice_shrimp served=1
+PASS cook wok     rice_squid_basil   塔香中卷炒飯 vessel=true plated=rice_squid_basil served=1
+PASS cook wok     rice_lamb_sacha    沙茶羊肉炒飯 vessel=true plated=rice_lamb_sacha served=1
+PASS cook wok     rice_crab          蟹肉炒飯 vessel=true plated=rice_crab served=1
+PASS cook steamer s_clam             清蒸蛤蜊 vessel=true plated=s_clam served=1
+PASS cook steamer s_shrimp_garlic    蒜蓉蒸蝦 vessel=true plated=s_shrimp_garlic served=1
+PASS cook steamer s_squid_wuwei      五味中卷 vessel=true plated=s_squid_wuwei served=1
+PASS cook steamer s_crab             清蒸螃蟹 vessel=true plated=s_crab served=1
+PASS cook stew    st_clam_garlic     蒜頭蛤蜊湯 vessel=true plated=st_clam_garlic served=1
+PASS cook stew    st_oyster          鮮蚵湯 vessel=true plated=st_oyster served=1
+PASS cook stew    st_lamb            羊肉爐 vessel=true plated=st_lamb served=1
+PASS cook stew    st_lamb_sesame     麻油羊肉爐 vessel=true plated=st_lamb_sesame served=1
+PASS cook cold    c_cucumber_sesame  涼拌小黃瓜 vessel=true plated=c_cucumber_sesame served=1
+PASS cook cold    c_tofu_soy         皮蛋豆腐 vessel=true plated=c_tofu_soy served=1
+PASS cook cold    c_kelp_chili       涼拌海帶絲 vessel=true plated=c_kelp_chili served=1
+PASS cook cold    c_dougan           滷豆干 vessel=true plated=c_dougan served=1
+PASS cook cold    c_bamboo_garlic    涼拌竹筍 vessel=true plated=c_bamboo_garlic served=1
+PASS cook cold    c_kouji_chili      口水雞 vessel=true plated=c_kouji_chili served=1
+PASS cook wok     hardclam_garlic    蒜香海瓜子 vessel=true plated=hardclam_garlic served=1
+PASS cook wok     clam_chili         辣炒蛤蜊 vessel=true plated=clam_chili served=1
+PASS cook wok     squid_garlic       蒜香中卷 vessel=true plated=squid_garlic served=1
+PASS cook wok     rice_sesame        麻油炒飯 vessel=true plated=rice_sesame served=1
+PASS cook wok     kf_sanxian         塔香三鮮 vessel=true plated=kf_sanxian served=1
+PASS cook wok     kf_sanbei          三杯海陸 vessel=true plated=kf_sanbei served=1
+PASS cook wok     kf_shacha          沙茶海陸雙拼 vessel=true plated=kf_shacha served=1
+PASS cook wok     kf_hakka           客家大鍋炒 vessel=true plated=kf_hakka served=1
+PASS cook wok     kf_rice            海鮮總匯炒飯 vessel=true plated=kf_rice served=1
+PASS cook wok     kf_crab            避風塘炒蟹 vessel=true plated=kf_crab served=1
+reload ok 12 saveKeys v,ops,ent,transactions,coins,xp,day,stars
+{
+  "storesChecked": 348,
+  "dishes": 61,
+  "cooked": "61/61",
+  "replate": {
+    "afterFirst": {
+      "food": 1,
+      "lbl": 1,
+      "front": 0,
+      "broth": 0,
+      "dishes": 1
+    },
+    "afterClear": {
+      "food": 0,
+      "lbl": 0,
+      "front": 0,
+      "broth": 0,
+      "dishes": 0
+    },
+    "afterRe": {
+      "food": 1,
+      "lbl": 1,
+      "front": 0,
+      "broth": 0,
+      "dishes": 1
+    },
+    "vN": 4,
+    "vessel": "plate"
+  },
+  "fourSlots": {
+    "nPlated": 0,
+    "served": 4,
+    "bill": 1505,
+    "empty": true,
+    "vessels": [
+      "plate",
+      "plate",
+      "plate",
+      "plate"
+    ]
+  },
+  "pool": {
+    "plated": [
+      {
+        "id": "veg",
+        "ok": true,
+        "kind": "plate",
+        "want": "plate",
+        "clean": 7
+      },
+      {
+        "id": "st_clam_garlic",
+        "ok": true,
+        "kind": "bowl",
+        "want": "bowl",
+        "clean": 6
+      },
+      {
+        "id": "s_crab",
+        "ok": true,
+        "kind": "steamer",
+        "want": "steamer",
+        "clean": 5
+      },
+      {
+        "id": "st_lamb",
+        "ok": true,
+        "kind": "claypot",
+        "want": "claypot",
+        "clean": 4
+      }
+    ],
+    "afterPlate": {
+      "clean": 4,
+      "dirty": 0,
+      "kinds": [
+        "plate",
+        "bowl",
+        "steamer",
+        "claypot"
+      ]
+    },
+    "afterDirty": {
+      "clean": 4,
+      "dirty": 4,
+      "dirtyKinds": [
+        "plate",
+        "bowl",
+        "steamer",
+        "claypot"
+      ]
+    },
+    "afterWash": {
+      "clean": 8,
+      "dirty": 0,
+      "dirtyKinds": []
+    },
+    "afterRice": {
+      "clean": 7,
+      "kind": "plate"
+    },
+    "riceOk": true,
+    "stackTex": [
+      "plate",
+      "vessel_bowl",
+      "vessel_steamer",
+      "vessel_claypot"
+    ],
+    "lbl": "乾淨餐具"
+  },
+  "newDay": {
+    "empty": true,
+    "vessels": [
+      "plate",
+      "plate",
+      "plate",
+      "plate"
+    ],
+    "day": 12,
+    "served": 0
+  },
+  "book": {
+    "plated": 61,
+    "vsl": 61,
+    "food": 61,
+    "tab": true,
+    "srcs": [
+      "assets/veg_ok.webp",
+      "assets/dish_clam.webp",
+      "assets/cabbage_ok.webp",
+      "assets/shrimp_ok.webp",
+      "assets/dish_veg_garlic.webp",
+      "assets/dish_hardclam_basil.webp",
+      "assets/dish_squid.webp",
+      "assets/chive_ok.webp"
+    ],
+    "vslSrcs": [
+      "assets/plate.webp",
+      "assets/plate.webp",
+      "assets/plate.webp",
+      "assets/plate.webp",
+      "assets/plate.webp",
+      "assets/plate.webp",
+      "assets/plate.webp",
+      "assets/plate.webp"
+    ]
+  },
+  "prac": {
+    "plated": 61,
+    "vsl": 61,
+    "text": true
+  },
+  "kitchen": true,
+  "pageErrors": 0,
+  "consoleErrors": 0,
+  "consoleAll": 0
+}
+
+===== plate_drop =====
+PASS dropTarget wok ghost-offset hits plate 
+PASS occupied plate falls through to empty neighbor 
+PASS real drag wok ghost-align plates veg_garlic
+PASS real drag fryer ghost-align plates f_shrimp_pepsalt
+PASS real drag steamer ghost-align plates s_clam
+PASS real drag stew ghost-align plates st_lamb
+PASS overcooked dish still plates 
+PASS burnt dish rejected with feedback 
+PASS undercooked dish rejected with feedback 
+PASS no clean dishware: message + snap back 
+PASS all pass plates full: message + snap back 
+PASS fryer ghost-align hits plate not fryer 
+PASS extra pointerdown mid-drag does not cancel plating 
+
+13/13 plate-drop checks. pageErrors=0
+
+===== vessel_qa =====
+ok s_clam
+ok s_crab
+ok s_lobster_garlic
+ok s_shrimp_garlic
+ok s_squid_wuwei
+ok st_clam_garlic
+ok st_lamb
+ok st_lamb_sesame
+ok st_oyster
+9 dishes rim-ok
+{
+  "n": 61,
+  "byVessel": {
+    "plate": 52,
+    "steamer": 5,
+    "bowl": 2,
+    "claypot": 2
+  },
+  "failRows": 0,
+  "pageErrors": 0,
+  "consoleErrors": 0,
+  "shots": {
+    "station_wok": "/tmp/nmc-out-Lwfdu8/vessel_station_wok_390x844.png",
+    "station_fryer": "/tmp/nmc-out-Lwfdu8/vessel_station_fryer_390x844.png",
+    "station_steamer": "/tmp/nmc-out-Lwfdu8/vessel_station_steamer_390x844.png",
+    "station_stew": "/tmp/nmc-out-Lwfdu8/vessel_station_stew_390x844.png",
+    "station_cold": "/tmp/nmc-out-Lwfdu8/vessel_station_cold_390x844.png",
+    "closeup": "/tmp/nmc-out-Lwfdu8/vessel_pass_closeup_3x.png",
+    "stirfry": "/tmp/nmc-out-Lwfdu8/vessel_pass_stirfry_390x844.png",
+    "friedrice": "/tmp/nmc-out-Lwfdu8/vessel_pass_friedrice_390x844.png",
+    "cold": "/tmp/nmc-out-Lwfdu8/vessel_pass_cold_390x844.png",
+    "steamer": "/tmp/nmc-out-Lwfdu8/vessel_pass_steamer_390x844.png",
+    "bowl": "/tmp/nmc-out-Lwfdu8/vessel_pass_bowl_390x844.png",
+    "claypot": "/tmp/nmc-out-Lwfdu8/vessel_pass_claypot_390x844.png",
+    "strips": [
+      "/tmp/nmc-out-Lwfdu8/vessel_strip_0.png",
+      "/tmp/nmc-out-Lwfdu8/vessel_strip_4.png",
+      "/tmp/nmc-out-Lwfdu8/vessel_strip_8.png",
+      "/tmp/nmc-out-Lwfdu8/vessel_strip_12.png",
+      "/tmp/nmc-out-Lwfdu8/vessel_strip_16.png",
+      "/tmp/nmc-out-Lwfdu8/vessel_strip_20.png",
+      "/tmp/nmc-out-Lwfdu8/vessel_strip_24.png",
+      "/tmp/nmc-out-Lwfdu8/vessel_strip_28.png",
+      "/tmp/nmc-out-Lwfdu8/vessel_strip_32.png",
+      "/tmp/nmc-out-Lwfdu8/vessel_strip_36.png",
+      "/tmp/nmc-out-Lwfdu8/vessel_strip_40.png",
+      "/tmp/nmc-out-Lwfdu8/vessel_strip_44.png",
+      "/tmp/nmc-out-Lwfdu8/vessel_strip_48.png",
+      "/tmp/nmc-out-Lwfdu8/vessel_strip_52.png",
+      "/tmp/nmc-out-Lwfdu8/vessel_strip_56.png",
+      "/tmp/nmc-out-Lwfdu8/vessel_strip_60.png"
+    ],
+    "recipe": "/tmp/nmc-out-Lwfdu8/vessel_recipe_book_390x844.png"
+  }
+}
+
+===== rim_pixels =====
+ok s_clam
+ok s_crab
+ok s_lobster_garlic
+ok s_shrimp_garlic
+ok s_squid_wuwei
+ok st_clam_garlic
+ok st_lamb
+ok st_lamb_sesame
+ok st_oyster
+9 dishes rim-ok
+
+===== e2e_dishes =====
+PASS wok     veg                炒空心菜  plated=veg q=完美 served=1 steps=ing
+PASS wok     clam               炒蛤蜊  plated=clam q=完美 served=1 steps=ing
+PASS wok     cabbage            炒高麗菜  plated=cabbage q=完美 served=1 steps=ing
+PASS wok     shrimp             胡椒蝦  plated=shrimp q=完美 served=1 steps=ing
+PASS wok     veg_garlic         蒜炒空心菜  plated=veg_garlic q=完美 served=1 steps=ing,season:garlic
+PASS wok     hardclam_basil     塔香海瓜子  plated=hardclam_basil q=完美 served=1 steps=ing,season:basil
+PASS fryer   f_shrimp_pepsalt   鹹酥溪蝦  plated=f_shrimp_pepsalt q=完美 served=1 steps=ing,up,shake3,season:pepsalt
+PASS wok     squid              炒中卷  plated=squid q=完美 served=1 steps=ing
+PASS wok     chive_chili        蒼蠅頭  plated=chive_chili q=完美 served=1 steps=ing,season:chili
+PASS wok     oyster             豆豉蚵仔  plated=oyster q=完美 served=1 steps=ing
+PASS fryer   f_oyster_pepsalt   鹹酥蚵仔  plated=f_oyster_pepsalt q=完美 served=1 steps=ing,up,shake3,season:pepsalt
+PASS wok     loofah_sesame      麻油炒絲瓜  plated=loofah_sesame q=完美 served=1 steps=ing,season:sesame
+PASS wok     shrimp_garlic      蒜香蝦  plated=shrimp_garlic q=完美 served=1 steps=ing,season:garlic
+PASS wok     lamb_sacha         沙茶羊肉  plated=lamb_sacha q=完美 served=1 steps=ing,season:sacha
+PASS wok     hakka              客家小炒  plated=hakka q=完美 served=1 steps=ing
+PASS wok     squid_basil        三杯中卷  plated=squid_basil q=完美 served=1 steps=ing,season:basil
+PASS wok     cuttle_wuwei       五味花枝  plated=cuttle_wuwei q=完美 served=1 steps=ing,season:wuwei
+PASS fryer   f_cuttle_pepsalt   椒鹽花枝  plated=f_cuttle_pepsalt q=完美 served=1 steps=ing,up,shake3,season:pepsalt
+PASS wok     crab               炒螃蟹  plated=crab q=完美 served=1 steps=ing
+PASS wok     crab_chili         辣炒螃蟹  plated=crab_chili q=完美 served=1 steps=ing,season:chili
+PASS wok     lobster            炒龍蝦  plated=lobster q=完美 served=1 steps=ing
+PASS wok     lobster_garlic     蒜蓉龍蝦  plated=lobster_garlic q=完美 served=1 steps=ing,season:garlic
+PASS wok     cabbage_garlic     蒜炒高麗菜  plated=cabbage_garlic q=完美 served=1 steps=ing,season:garlic
+PASS wok     veg_sacha          沙茶空心菜  plated=veg_sacha q=完美 served=1 steps=ing,season:sacha
+PASS wok     clam_basil         塔香蛤蜊  plated=clam_basil q=完美 served=1 steps=ing,season:basil
+PASS wok     hardclam_chili     辛炒海瓜子  plated=hardclam_chili q=完美 served=1 steps=ing,season:chili
+PASS wok     squid_sacha        沙茶中卷  plated=squid_sacha q=完美 served=1 steps=ing,season:sacha
+PASS fryer   f_squid_pepsalt    椒鹽中卷  plated=f_squid_pepsalt q=完美 served=1 steps=ing,up,shake3,season:pepsalt
+PASS wok     lamb_basil         塔香羊肉  plated=lamb_basil q=完美 served=1 steps=ing,season:basil
+PASS wok     cuttle_basil       塔香花枝  plated=cuttle_basil q=完美 served=1 steps=ing,season:basil
+PASS steamer s_lobster_garlic   蒜蓉蒸龍蝦  plated=s_lobster_garlic q=完美 served=1 steps=ing,season
+PASS wok     rice_garlic        蒜香炒飯  plated=rice_garlic q=完美 served=1 steps=ing,season:garlic
+PASS wok     rice_cabbage       高麗菜炒飯  plated=rice_cabbage q=完美 served=1 steps=ing,add:cabbage
+PASS wok     rice_shrimp        蝦仁炒飯  plated=rice_shrimp q=完美 served=1 steps=ing,add:shrimp
+PASS wok     rice_squid_basil   塔香中卷炒飯  plated=rice_squid_basil q=過熟 served=1 steps=ing,add:squid,season:basil
+PASS wok     rice_lamb_sacha    沙茶羊肉炒飯  plated=rice_lamb_sacha q=過熟 served=1 steps=ing,add:lamb,season:sacha
+PASS wok     rice_crab          蟹肉炒飯  plated=rice_crab q=完美 served=1 steps=ing,add:crab
+PASS steamer s_clam             清蒸蛤蜊  plated=s_clam q=完美 served=1 steps=ing
+PASS steamer s_shrimp_garlic    蒜蓉蒸蝦  plated=s_shrimp_garlic q=完美 served=1 steps=ing,season
+PASS steamer s_squid_wuwei      五味中卷  plated=s_squid_wuwei q=完美 served=1 steps=ing,season
+PASS steamer s_crab             清蒸螃蟹  plated=s_crab q=完美 served=1 steps=ing
+PASS stew    st_clam_garlic     蒜頭蛤蜊湯  plated=st_clam_garlic q=完美 served=1 steps=ing,season
+PASS stew    st_oyster          鮮蚵湯  plated=st_oyster q=完美 served=1 steps=ing
+PASS stew    st_lamb            羊肉爐  plated=st_lamb q=完美 served=1 steps=ing
+PASS stew    st_lamb_sesame     麻油羊肉爐  plated=st_lamb_sesame q=完美 served=1 steps=ing,season
+PASS cold    c_cucumber_sesame  涼拌小黃瓜  plated=c_cucumber_sesame q=完美 served=1 steps=ing,season:sesame
+PASS cold    c_tofu_soy         皮蛋豆腐  plated=c_tofu_soy q=完美 served=1 steps=ing,season:soy
+PASS cold    c_kelp_chili       涼拌海帶絲  plated=c_kelp_chili q=完美 served=1 steps=ing,season:chili
+PASS cold    c_dougan           滷豆干  plated=c_dougan q=完美 served=1 steps=ing
+PASS cold    c_bamboo_garlic    涼拌竹筍  plated=c_bamboo_garlic q=完美 served=1 steps=ing,season:garlic
+PASS cold    c_kouji_chili      口水雞  plated=c_kouji_chili q=完美 served=1 steps=ing,season:chili
+PASS wok     hardclam_garlic    蒜香海瓜子  plated=hardclam_garlic q=完美 served=1 steps=ing,season:garlic
+PASS wok     clam_chili         辣炒蛤蜊  plated=clam_chili q=完美 served=1 steps=ing,season:chili
+PASS wok     squid_garlic       蒜香中卷  plated=squid_garlic q=完美 served=1 steps=ing,season:garlic
+PASS wok     rice_sesame        麻油炒飯  plated=rice_sesame q=完美 served=1 steps=ing,season:sesame
+PASS wok     kf_sanxian         塔香三鮮  plated=kf_sanxian q=完美 served=1 steps=ing,add:shrimp,add:clam,season:basil
+PASS wok     kf_sanbei          三杯海陸  plated=kf_sanbei q=完美 served=1 steps=ing,add:cuttle,season:basil,season:sesame
+PASS wok     kf_shacha          沙茶海陸雙拼  plated=kf_shacha q=完美 served=1 steps=ing,add:squid,add:veg,season:sacha
+PASS wok     kf_hakka           客家大鍋炒  plated=kf_hakka q=過熟 served=1 steps=ing,add:squid,add:chive,season:garlic,season:chili
+PASS wok     kf_rice            海鮮總匯炒飯  plated=kf_rice q=過熟 served=1 steps=ing,add:shrimp,add:squid,add:clam,season:garlic
+PASS wok     kf_crab            避風塘炒蟹  plated=kf_crab q=完美 served=1 steps=ing,add:chive,season:garlic,season:chili
+
+61/61 dishes cooked+plated+served by real drags. pageErrors=0
+
+===== interactions =====
+隨機狀態 {"n":243,"banquets":43,"invites":60,"dispatch":67,"issues":0}
+PASS interactions 400 狀態＋24 次開店，沒有做不出來的菜、沒有頁面錯誤
+
+===== counter_edges =====
+PASS 兩鍋同時下鍋 {"a0":{"x":236.66666666666666,"y":795.0655737704918,"ing":"veg","season":null,"p":0.7833333333333341,"burnt":false},"a1":{"x":360,"y":795.0655737704918,"ing":"clam","season":null,"p":0.03947368421052632,"burnt":false}}
+PASS 切到炸鍋再切回，鍋內狀態保留且繼續加熱 {"vf":"fryer","b0":{"x":236.66666666666666,"y":795.0655737704918,"ing":"veg","season":null,"p":1.2000000000000006,"burnt":false},"b1":{"x":360,"y":795.0655737704918,"ing":"clam","season":null,"p":0.3684210526315789,"burnt":false}}
+PASS 燒焦的菜不能裝盤 {"burnt":{"x":236.66666666666666,"y":795.0655737704918,"ing":"veg","season":null,"p":4.000000000000001,"burnt":true},"plated":0}
+PASS 燒焦的菜拖到垃圾桶會倒掉 {"x":236.66666666666666,"y":795.0655737704918,"ing":null,"season":null,"p":null,"burnt":false}
+PASS 客人沒點的菜（調味錯）不會被收下 {"wrong":{"x":174,"y":610,"key":"clam_chili","q":"完美"},"order":["veg","clam"],"st0":0,"st1":{"served":0,"got":[false,false]}}
+PASS 盤子都滿時不能再裝盤，菜留在鍋裡 {"full":true,"n":1,"stay":{"x":236.66666666666666,"y":795.0655737704918,"ing":"shrimp","season":null,"p":1.7323529411764682,"burnt":false}}
+PASS 點未解鎖的燉鍋分頁不會切過去
+PASS 炸物：沒買自動裝盤時點一下不會上盤；買了會自動上盤 {"noAuto":0,"ap":1}
+PASS 教學（炒空心菜）用真實操作可以走完 {"modal":"學會了！ 炒空心菜 加入菜單，客人開始會點了。 隨時可以到「練習廚房」再練。 好！","done":0,"active":"scr-play"}
+pageErrors=0
+
+===== banquet_e2e =====
+PASS {"kind":"temple","ok":true,"tables":3,"servedDishes":9,"order":"veg,clam,cabbage,veg,clam,cabbage,veg,clam,cabbage","washTaps":0,"prestarts":0,"tableTaps":2,"realSec":141,"coinsDelta":2055,"expectDelta":2055,"tip":120,"bonus":600,"reward":600,"earned":1335,"medal":[0,1],"lost":0,"maxPatienceUsed":0.31,"ops":"廟埕平安宴 · 完席 3/3 桌 · 賞金 $600"}
+FAIL {"kind":"wedding","ok":false,"tables":4,"servedDishes":14,"order":"shrimp,cabbage,clam,rice_garlic,shrimp,cabbage,clam,shrimp,cabbage,clam,rice_garlic,shrimp,cabbage,clam,rice_garlic(未收)","washTaps":5,"prestarts":0,"tableTaps":5,"realSec":232,"coinsDelta":2425,"expectDelta":2425,"tip":200,"bonus":0,"reward":1800,"earned":2225,"medal":[0,0],"lost":2,"maxPatienceUsed":0.86,"ops":"囍宴・花好月圓 · 完席 2/4 桌 · 未達全席"}
+CRASH Error: not plated st_clam_garlic {"dishes":{"clean":7,"dirty":4},"tablePlates":[0,0,0],"say":"燉乾了！倒進垃圾桶","view":"stew"}
+    at finish (/workspace/nmc-ui/tests/banquet_e2e.js:44:336)
+    at async /workspace/nmc-ui/tests/banquet_e2e.js:80:22
+pageErrors=0
+
+===== ui_polish =====
+✓ 1 常客頭上沒有「常客 阿勝」標籤
+✓ 1 點單卡沒有常客名字（1 桌1）
+✓ 2 所有客人坐姿圖都載入（26 種）
+✓ 2 板凳中心對齊座位 ±4px
+✓ 5 坐姿高度＝目標 ±6.5%（不含帽子，依性別／年齡係數）
+✓ 5 成人坐姿高度差 < 14%（0.893～0.903 seatH）
+✓ 7 調味料都拿得起來（oil、wuwei、basil、sesame、sacha、garlic、chili）
+✓ 7 拖曳中的細長瓶不高於其他調味料（oil 69、sesame 69）
+✓ 7 拖曳中的調味料最長邊一致（wuwei 91、basil 91、sacha 91、garlic 91、chili 91）
+✓ 3 主按鈕「第9天開店」十六島字圖 3 張都載入
+✓ 3 按鈕字置中（dx 0.0，dy 0.0）
+✓ 3 「本日收入」在金幣前（SMALL IMG.ic B.num）
+✓ 3 評分與收入數字放大（44px／46px）
+✓ 4 客人留言 3 句：頭像、台詞都不重複（face_jptour.webp、c_worker_w.webp、c_taike_h.webp）
+✓ 4 句庫多樣（30 次抽樣 11 種句子、重複 0 次）
+✓ 沒有頁面錯誤
+PASS ui_polish
+
+===== v7_lineup =====
+seatH 168
+office       adult vis 161 head 36.3 / 42 heads 4.43
+auntie       adult vis 147 head 34 / 42 heads 4.32
+taike        adult vis 165 head 38.7 / 42 heads 4.26
+student      teen  vis 143 head 35.3 / 39.5 heads 4.05
+grandpa      adult vis 144 head 34.1 / 42 heads 4.23
+worker       adult vis 189 head 38.9 / 42 heads 4.86
+lady         adult vis 156 head 35.2 / 42 heads 4.44
+uncle        adult vis 159 head 42.6 / 42 heads 3.73
+granny       adult vis 133 head 32.6 / 42 heads 4.09
+tourist      adult vis 159 head 34.5 / 42 heads 4.62
+rtaxi        adult vis 158 head 37.9 / 42 heads 4.18
+rfisher      adult vis 178 head 36.9 / 42 heads 4.82
+rnurse       adult vis 152 head 36 / 42 heads 4.22
+rschoolgirl  teen  vis 134 head 33.3 / 39.5 heads 4.03
+rrider       adult vis 173 head 40.5 / 42 heads 4.27
+rguard       adult vis 184 head 42.7 / 42 heads 4.32
+rama         adult vis 143 head 34.5 / 42 heads 4.14
+rstudent     adult vis 153 head 36.4 / 42 heads 4.19
+rcritic      adult vis 156 head 35.2 / 42 heads 4.43
+kid          child vis 114 head 29.2 / 36.1 heads 3.9
+lizhang      adult vis 153 head 38.5 / 42 heads 3.97
+coach        adult vis 170 head 37.5 / 42 heads 4.54
+engineer     adult vis 156 head 37.2 / 42 heads 4.2
+newres       adult vis 153 head 33.7 / 42 heads 4.54
+jptour       adult vis 152 head 34.9 / 42 heads 4.35
+exch         adult vis 163 head 36.1 / 42 heads 4.51
+helper       adult vis 162 head 39.3 / 42 heads 4.13
+h_waiter     adult vis 162 head 34.2 / 42 heads 4.75
+PASS v7_lineup 28 figures
+
+===== 結果 =====
+✓ operations       PASS
+✓ entitlements     PASS
+✓ save_core        PASS
+✓ redeem_ledger    PASS
+✓ balance          PASS
+✓ economy          PASS
+✓ tray_audit       PASS
+✓ sw_failure       PASS
+✓ static_check     PASS
+✓ version_sync     PASS
+✓ expansion        PASS
+✓ native660        PASS
+✓ store_sync       PASS
+✓ storage_rescue   PASS
+✓ ad_race          PASS
+✓ ui650            PASS
+✓ harbor_layout    PASS
+✓ planner          PASS
+✓ guards           PASS
+✓ v534_migrate     PASS
+✓ premium_iap      PASS
+✓ v6auntie_wash    PASS
+✓ asset_retry      PASS
+✓ hakka_modes      PASS
+✓ kungfu_window    PASS
+✓ save_safety      PASS
+✓ mock_isolation   PASS
+✓ lazy_load        PASS
+✓ sw_offline       PASS
+✓ v6cold_labels    PASS
+✓ vessel_e2e       PASS
+✓ plate_drop       PASS
+✓ vessel_qa        PASS
+✓ rim_pixels       PASS
+✓ e2e_dishes       PASS
+✓ interactions     PASS
+✓ counter_edges    PASS
+✗ banquet_e2e      FAIL exit=1
+✓ ui_polish        PASS
+✓ v7_lineup        PASS
+EXIT 1

@@ -243,7 +243,7 @@ ok(/chilled: \(S\.up\.fridge \|\| 0\) >= 1/.test(meta) && /drinkPrice/.test(meta
 ok(/chargeWaste\(/.test(play) && /−\$\{pts\} 分/.test(play), 'in-game waste popup shows -N 分');
 ok(/mode !== 'day'/.test(play) && /Math.min\(amt, Math.max\(0, this.st.earned\)\)/.test(play), 'tutorial skipped; money never negative');
 ok(/kind: 'bin'/.test(play) && /r.item !== 'opener'/.test(play), 'raw ingredients can be trashed');
-ok(/評分 \$\{rt.score\}/.test(meta) && !/有損耗/.test(meta) && !/有損耗/.test(play), 'result shows 評分; 「有損耗，無法拿 S」 removed everywhere');
+ok(/評分 (<b class="num">)?\$\{rt.score\}/.test(meta) && !/有損耗/.test(meta) && !/有損耗/.test(play), 'result shows 評分; 「有損耗，無法拿 S」 removed everywhere');
 ok(/resultTips\(/.test(meta) && /今日小費/.test(meta) && /客人留言/.test(meta) && /失誤明細/.test(meta), 'result: tips, total tips, comments, mistakes');
 ok(/fridgeCfg\(/.test(meta) && /beertower && \(S.up.fridge \|\| 0\) < 3/.test(meta), 'old fridge upgrades migrate');
 // 7) v5：每道菜的圖示獨一無二、多槽工作站、火力條分開、炒飯、常客、幫手、送錯菜

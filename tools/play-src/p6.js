@@ -1,6 +1,7 @@
 
     // ---------- 主迴圈 ----------
     update(time, delta) {
+      (this.parties || []).forEach((pt) => (pt.members || []).forEach((m) => { if (m.legClone) this.syncLegClone(m); }));
       if (this.st.over && this.st.closed) return;
       const dt = Math.min(0.05, delta / 1000) * this.timeScale;
       // v5 全域防護：單一幀出錯不會讓整個遊戲卡死（記錄下來、放掉拖曳、下一幀繼續）
@@ -221,7 +222,7 @@
       NMPlay._ensuring = new Promise((res) => {
         const load = scene.load;
         load.setPath('assets/');
-        list.forEach((n) => load.image(n, n + '.webp?v=' + (D.ASSET_V || '')));
+        list.forEach((n) => load.image(n, (/^c_/.test(n) ? n + '_v727_clean' : n) + '.webp?v=' + (D.ASSET_V || '')));
         const finish = () => { try { load.off('complete', finish); } catch (e) {} NMPlay._ensuring = null; res(); };
         load.once('complete', finish);
         if (!load.isLoading()) load.start();

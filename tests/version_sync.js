@@ -43,7 +43,9 @@ if (!/^nmchef-v\d+(-\d+)+$/.test(ver || '')) fail('sw.js VER 格式不對：' + 
 else { const parts = ver.replace('nmchef-v', '').split('-'); if (parts.every((x) => x.length === 1) && parts.join('') !== swAv) fail(`sw.js VER ${ver} 與 AV ${swAv} 對不上`); }
 
 const appVersion = require('../package.json').version;
-if (appVersion.replaceAll('.', '') !== av) fail('package.json 版號與素材不一致');
+// v7.0.10：版號第三段可以是兩位數（7.0.10）。素材版本 ?v= 仍是三段數字直接相接、去掉多餘的 0：7.0.10 → 710（#35 的 7.0.9 → 709 之後的下一個）。
+const avOf = (v) => { const [a, b, c] = v.split('.'); return c.length > 1 && b === '0' ? a + c : a + b + c; };
+if (avOf(appVersion) !== av) fail('package.json 版號與素材不一致');
 if (!read(path.join(ROOT,'android/app/build.gradle')).includes('versionName "'+appVersion+'"')) fail('Android 版號不同');
 const ios = read(path.join(ROOT,'ios/App/App.xcodeproj/project.pbxproj')).match(/MARKETING_VERSION = [\d.]+;/g);
 if (!ios || ios.some(s=>s!=='MARKETING_VERSION = '+appVersion+';')) fail('iOS 版號不同');

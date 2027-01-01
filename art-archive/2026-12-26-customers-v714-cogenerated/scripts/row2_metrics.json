@@ -1,0 +1,240 @@
+{
+  "v713": {
+    "rcritic": {
+      "ht": 0.97,
+      "fig_h": 385,
+      "faceW": 60.0,
+      "faceH": 53.4,
+      "faceArea": 3203.0,
+      "armW": 0.0,
+      "calfW": 18.4
+    },
+    "engineer": {
+      "ht": 0.98,
+      "fig_h": 385,
+      "faceW": 62.7,
+      "faceH": 46.1,
+      "faceArea": 2889.0,
+      "armW": 18.6,
+      "calfW": 35.3
+    },
+    "office": {
+      "ht": 1.0,
+      "fig_h": 385,
+      "faceW": 55.0,
+      "faceH": 56.0,
+      "faceArea": 3080.0,
+      "armW": 21.0,
+      "calfW": 29.0
+    },
+    "rtaxi": {
+      "ht": 1.0,
+      "fig_h": 385,
+      "faceW": 94.3,
+      "faceH": 59.0,
+      "faceArea": 5564.0,
+      "armW": 27.0,
+      "calfW": 43.0
+    },
+    "tourist": {
+      "ht": 1.0,
+      "fig_h": 384,
+      "faceW": 66.2,
+      "faceH": 41.1,
+      "faceArea": 2720.0,
+      "armW": 23.6,
+      "calfW": 27.1
+    },
+    "uncle": {
+      "ht": 1.01,
+      "fig_h": 383,
+      "faceW": 116.8,
+      "faceH": 78.2,
+      "faceArea": 9128.0,
+      "armW": 30.5,
+      "calfW": 37.6
+    },
+    "exch": {
+      "ht": 1.02,
+      "fig_h": 386,
+      "faceW": 67.1,
+      "faceH": 67.1,
+      "faceArea": 4509.0,
+      "armW": 21.4,
+      "calfW": 24.4
+    },
+    "taike": {
+      "ht": 1.02,
+      "fig_h": 385,
+      "faceW": 103.0,
+      "faceH": 42.8,
+      "faceArea": 4413.0,
+      "armW": 24.5,
+      "calfW": 23.5
+    },
+    "rrider": {
+      "ht": 1.03,
+      "fig_h": 385,
+      "faceW": 59.7,
+      "faceH": 62.8,
+      "faceArea": 3753.0,
+      "armW": 30.9,
+      "calfW": 49.4
+    },
+    "rfisher": {
+      "ht": 1.04,
+      "fig_h": 385,
+      "faceW": 112.3,
+      "faceH": 64.5,
+      "faceArea": 7242.0,
+      "armW": 30.2,
+      "calfW": 46.8
+    },
+    "coach": {
+      "ht": 1.06,
+      "fig_h": 384,
+      "faceW": 127.2,
+      "faceH": 53.1,
+      "faceArea": 6757.0,
+      "armW": 27.1,
+      "calfW": 34.0
+    },
+    "worker": {
+      "ht": 1.06,
+      "fig_h": 385,
+      "faceW": 66.8,
+      "faceH": 97.5,
+      "faceArea": 6512.0,
+      "armW": 28.6,
+      "calfW": 47.7
+    },
+    "rguard": {
+      "ht": 1.08,
+      "fig_h": 384,
+      "faceW": 65.0,
+      "faceH": 56.3,
+      "faceArea": 3658.0,
+      "armW": 26.0,
+      "calfW": 42.2
+    }
+  },
+  "v714": {
+    "rcritic": {
+      "ht": 0.97,
+      "fig_h": 385,
+      "faceW": 83.4,
+      "faceH": 29.1,
+      "faceArea": 2428.0,
+      "armW": 0.0,
+      "calfW": 34.9
+    },
+    "engineer": {
+      "ht": 0.98,
+      "fig_h": 385,
+      "faceW": 68.5,
+      "faceH": 34.3,
+      "faceArea": 2350.0,
+      "armW": 15.7,
+      "calfW": 33.3
+    },
+    "office": {
+      "ht": 1.0,
+      "fig_h": 385,
+      "faceW": 66.0,
+      "faceH": 71.0,
+      "faceArea": 4686.0,
+      "armW": 26.5,
+      "calfW": 36.0
+    },
+    "rtaxi": {
+      "ht": 1.0,
+      "fig_h": 385,
+      "faceW": 115.0,
+      "faceH": 111.0,
+      "faceArea": 12765.0,
+      "armW": 30.0,
+      "calfW": 55.5
+    },
+    "tourist": {
+      "ht": 1.0,
+      "fig_h": 384,
+      "faceW": 66.2,
+      "faceH": 41.1,
+      "faceArea": 2720.0,
+      "armW": 23.6,
+      "calfW": 27.1
+    },
+    "uncle": {
+      "ht": 1.01,
+      "fig_h": 385,
+      "faceW": 123.2,
+      "faceH": 78.8,
+      "faceArea": 9707.0,
+      "armW": 31.3,
+      "calfW": 41.4
+    },
+    "exch": {
+      "ht": 1.02,
+      "fig_h": 385,
+      "faceW": 102.0,
+      "faceH": 24.5,
+      "faceArea": 2497.0,
+      "armW": 23.5,
+      "calfW": 26.5
+    },
+    "taike": {
+      "ht": 1.02,
+      "fig_h": 385,
+      "faceW": 77.0,
+      "faceH": 52.0,
+      "faceArea": 4006.0,
+      "armW": 25.0,
+      "calfW": 27.5
+    },
+    "rrider": {
+      "ht": 1.03,
+      "fig_h": 385,
+      "faceW": 56.6,
+      "faceH": 61.8,
+      "faceArea": 3501.0,
+      "armW": 29.9,
+      "calfW": 48.9
+    },
+    "rfisher": {
+      "ht": 1.04,
+      "fig_h": 385,
+      "faceW": 126.0,
+      "faceH": 120.6,
+      "faceArea": 15206.0,
+      "armW": 31.7,
+      "calfW": 49.9
+    },
+    "coach": {
+      "ht": 1.06,
+      "fig_h": 385,
+      "faceW": 129.3,
+      "faceH": 41.3,
+      "faceArea": 5346.0,
+      "armW": 28.6,
+      "calfW": 37.1
+    },
+    "worker": {
+      "ht": 1.06,
+      "fig_h": 385,
+      "faceW": 75.3,
+      "faceH": 102.8,
+      "faceArea": 7738.0,
+      "armW": 27.6,
+      "calfW": 45.6
+    },
+    "rguard": {
+      "ht": 1.08,
+      "fig_h": 385,
+      "faceW": 72.4,
+      "faceH": 57.2,
+      "faceArea": 4142.0,
+      "armW": 28.1,
+      "calfW": 45.9
+    }
+  }
+}

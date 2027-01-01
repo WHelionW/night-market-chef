@@ -1,0 +1,208 @@
+v7.0.25 food/drink check (party of 6 per table, eating). Rule: item BOTTOM (opaque base) inside own tabletop trapezoid (back edge topY .. front lip lipY, within trapezoid width at that y); upper part may rise above back edge. Also item x within own table span, no overlap into neighbour table span, base never past front lip.
+tables=3 lv0 tbl1 table1 tableW=168 top=320.8 lip=342.8 scale=1 served=2 shown=1 hidden=1
+   plate x[123.3,183.3] y[297.8,341.8] base=341.8 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+tables=3 lv0 tbl1 table2 tableW=168 top=320.8 lip=342.8 scale=1 served=2 shown=2 hidden=0
+   plate x[325.3,385.3] y[297.8,341.8] base=341.8 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+   plate x[311,371] y[283.4,327.4] base=327.4 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+tables=3 lv0 tbl1 table3 tableW=168 top=320.8 lip=342.8 scale=1 served=4 shown=3 hidden=1
+   plate x[509.1,569.1] y[297.8,341.8] base=341.8 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+   plate x[513,573] y[283.4,327.4] base=327.4 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+   drink x[572.1,587.3] y[297.8,341.8] base=341.8 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+tables=3 lv1 tbl2 table1 tableW=194 top=320.3 lip=348.5 scale=1 served=4 shown=2 hidden=2
+   plate x[117.9,177.9] y[303.5,347.5] base=347.5 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+   drink x[180.9,196.1] y[303.5,347.5] base=347.5 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+tables=3 lv1 tbl2 table2 tableW=194 top=320.3 lip=348.5 scale=1 served=2 shown=2 hidden=0
+   plate x[275.1,335.1] y[303.5,347.5] base=347.5 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+   plate x[338.1,398.1] y[303.5,347.5] base=347.5 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+tables=3 lv1 tbl2 table3 tableW=194 top=320.3 lip=348.5 scale=1 served=3 shown=3 hidden=0
+   plate x[502.3,562.3] y[303.5,347.5] base=347.5 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+   drink x[565.3,580.5] y[303.5,347.5] base=347.5 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+   drink x[584.6,599] y[304.6,346.4] base=346.4 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+tables=3 lv2 tbl3 table1 tableW=194 top=320.3 lip=347.3 scale=1 served=4 shown=4 hidden=0
+   plate x[78.6,138.6] y[302.3,346.3] base=346.3 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+   drink x[143,175.1] y[303.6,344.9] base=344.9 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+   drink x[180.6,195] y[303.4,345.2] base=345.2 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+   drink x[145.2,177.4] y[285.8,327] base=327 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+tables=3 lv2 tbl3 table2 tableW=194 top=320.3 lip=347.3 scale=1 served=4 shown=4 hidden=0
+   plate x[280.6,340.6] y[302.3,346.3] base=346.3 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+   drink x[344.7,359.1] y[303.4,345.2] base=345.2 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+   drink x[364.6,396.7] y[303.6,344.9] base=344.9 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+   drink x[365.3,379.6] y[285.5,327.3] base=327.3 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+tables=3 lv2 tbl3 table3 tableW=194 top=320.3 lip=347.3 scale=1 served=2 shown=2 hidden=0
+   plate x[521.9,581.9] y[302.3,346.3] base=346.3 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+   drink x[584.9,600.1] y[302.3,346.3] base=346.3 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+tables=3 lv3 tbl4 table1 tableW=194 top=320 lip=354.8 scale=1 served=3 shown=2 hidden=1
+   plate x[98.4,158.4] y[309.8,353.8] base=353.8 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+   drink x[162.8,194.9] y[311.2,352.5] base=352.5 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+tables=3 lv3 tbl4 table2 tableW=194 top=320 lip=354.8 scale=1 served=2 shown=2 hidden=0
+   plate x[318.7,378.7] y[309.8,353.8] base=353.8 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+   drink x[382.8,397.2] y[311,352.7] base=352.7 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+tables=3 lv3 tbl4 table3 tableW=194 top=320 lip=354.8 scale=1 served=3 shown=3 hidden=0
+   plate x[522.1,582.1] y[309.8,353.8] base=353.8 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+   plate x[522,582] y[286.5,330.5] base=330.5 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+   drink x[585.1,600.3] y[309.8,353.8] base=353.8 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+tables=4 lv0 tbl1 table1 tableW=132 top=320.8 lip=342.8 scale=1 served=2 shown=2 hidden=0
+   drink x[65,97.2] y[299.2,340.5] base=340.5 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+   drink x[80.5,94.8] y[284.6,326.3] base=326.3 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+tables=4 lv0 tbl1 table2 tableW=132 top=320.8 lip=342.8 scale=1 served=2 shown=2 hidden=0
+   plate x[222.3,282.3] y[297.8,341.8] base=341.8 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+   drink x[286.4,300.8] y[299,340.7] base=340.7 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+tables=4 lv0 tbl1 table3 tableW=132 top=320.8 lip=342.8 scale=1 served=2 shown=2 hidden=0
+   plate x[374,434] y[297.8,341.8] base=341.8 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+   drink x[438.4,470.5] y[299.2,340.5] base=340.5 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+tables=4 lv0 tbl1 table4 tableW=132 top=320.8 lip=342.8 scale=1 served=3 shown=3 hidden=0
+   plate x[562.3,622.3] y[297.8,341.8] base=341.8 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+   drink x[626.4,640.8] y[299,340.7] base=340.7 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+   drink x[615.2,629.6] y[284.6,326.3] base=326.3 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+tables=4 lv1 tbl2 table1 tableW=135 top=320.3 lip=348.5 scale=1 served=2 shown=1 hidden=1
+   plate x[73.5,133.5] y[303.5,347.5] base=347.5 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+tables=4 lv1 tbl2 table2 tableW=135 top=320.3 lip=348.5 scale=1 served=2 shown=2 hidden=0
+   plate x[205.6,265.6] y[303.5,347.5] base=347.5 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+   drink x[270,302.1] y[304.9,346.1] base=346.1 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+tables=4 lv1 tbl2 table3 tableW=135 top=320.3 lip=348.5 scale=1 served=2 shown=2 hidden=0
+   plate x[413.5,473.5] y[303.5,347.5] base=347.5 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+   plate x[400.9,460.9] y[284.8,328.8] base=328.8 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+tables=4 lv1 tbl2 table4 tableW=135 top=320.3 lip=348.5 scale=1 served=2 shown=2 hidden=0
+   plate x[516.5,576.5] y[303.5,347.5] base=347.5 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+   drink x[580.6,595] y[304.6,346.4] base=346.4 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+tables=4 lv2 tbl3 table1 tableW=151 top=320.3 lip=347.3 scale=1 served=2 shown=2 hidden=0
+   drink x[106.5,121.7] y[302.3,346.3] base=346.3 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+   drink x[125.8,140.1] y[303.4,345.2] base=345.2 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+tables=4 lv2 tbl3 table2 tableW=151 top=320.3 lip=347.3 scale=1 served=2 shown=2 hidden=0
+   plate x[251.2,311.2] y[302.3,346.3] base=346.3 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+   plate x[237.7,297.7] y[284.4,328.4] base=328.4 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+tables=4 lv2 tbl3 table3 tableW=151 top=320.3 lip=347.3 scale=1 served=2 shown=2 hidden=0
+   plate x[403.1,463.1] y[302.3,346.3] base=346.3 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+   drink x[466.1,481.2] y[302.3,346.3] base=346.3 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+tables=4 lv2 tbl3 table4 tableW=151 top=320.3 lip=347.3 scale=1 served=3 shown=3 hidden=0
+   plate x[508.8,568.8] y[302.3,346.3] base=346.3 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+   plate x[577.7,637.7] y[284.4,328.4] base=328.4 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+   drink x[573.1,605.3] y[303.6,344.9] base=344.9 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+tables=4 lv3 tbl4 table1 tableW=158 top=320 lip=354.8 scale=1 served=2 shown=1 hidden=1
+   plate x[84.8,144.8] y[309.8,353.8] base=353.8 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+tables=4 lv3 tbl4 table2 tableW=158 top=320 lip=354.8 scale=1 served=3 shown=2 hidden=1
+   plate x[254.8,314.8] y[309.8,353.8] base=353.8 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+   plate x[239.9,299.9] y[286.5,330.5] base=330.5 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+tables=4 lv3 tbl4 table3 tableW=158 top=320 lip=354.8 scale=1 served=2 shown=2 hidden=0
+   plate x[424.8,484.8] y[309.8,353.8] base=353.8 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+   plate x[409.9,469.9] y[286.5,330.5] base=330.5 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+tables=4 lv3 tbl4 table4 tableW=158 top=320 lip=354.8 scale=1 served=3 shown=3 hidden=0
+   plate x[505.2,565.2] y[309.8,353.8] base=353.8 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+   plate x[568.2,628.2] y[309.8,353.8] base=353.8 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+   plate x[579.9,639.9] y[286.5,330.5] base=330.5 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+tables=5 lv0 tbl1 table1 tableW=120 top=320.8 lip=342.8 scale=1 served=2 shown=1 hidden=1
+   plate x[66.1,126.1] y[297.8,341.8] base=341.8 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+tables=5 lv0 tbl1 table2 tableW=120 top=320.8 lip=342.8 scale=1 served=3 shown=3 hidden=0
+   plate x[175.9,235.9] y[297.8,341.8] base=341.8 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+   plate x[183.9,243.9] y[283.4,327.4] base=327.4 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+   drink x[238.9,254.1] y[297.8,341.8] base=341.8 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+tables=5 lv0 tbl1 table3 tableW=120 top=320.8 lip=342.8 scale=1 served=2 shown=2 hidden=0
+   drink x[328,360.1] y[299.2,340.5] base=340.5 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+   drink x[365.6,380] y[299,340.7] base=340.7 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+tables=5 lv0 tbl1 table4 tableW=120 top=320.8 lip=342.8 scale=1 served=2 shown=1 hidden=1
+   plate x[449.1,509.1] y[297.8,341.8] base=341.8 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+tables=5 lv0 tbl1 table5 tableW=120 top=320.8 lip=342.8 scale=1 served=2 shown=2 hidden=0
+   plate x[523.9,583.9] y[297.8,341.8] base=341.8 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+   plate x[534.1,594.1] y[283.4,327.4] base=327.4 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+tables=5 lv1 tbl2 table1 tableW=120 top=320.3 lip=348.5 scale=1 served=4 shown=1 hidden=3
+   plate x[66.2,126.2] y[303.5,347.5] base=347.5 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+tables=5 lv1 tbl2 table2 tableW=120 top=320.3 lip=348.5 scale=1 served=2 shown=2 hidden=0
+   drink x[219.2,233.5] y[304.6,346.4] base=346.4 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+   drink x[238.7,253.1] y[304.6,346.4] base=346.4 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+tables=5 lv1 tbl2 table3 tableW=120 top=320.3 lip=348.5 scale=1 served=2 shown=2 hidden=0
+   plate x[321.2,381.2] y[303.5,347.5] base=347.5 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+   plate x[310,370] y[284.8,328.8] base=328.8 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+tables=5 lv1 tbl2 table4 tableW=120 top=320.3 lip=348.5 scale=1 served=2 shown=2 hidden=0
+   drink x[474.5,489.6] y[303.5,347.5] base=347.5 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+   drink x[493.7,508.1] y[304.6,346.4] base=346.4 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+tables=5 lv1 tbl2 table5 tableW=120 top=320.3 lip=348.5 scale=1 served=2 shown=2 hidden=0
+   drink x[524.9,539.3] y[304.6,346.4] base=346.4 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+   drink x[544.5,558.8] y[304.6,346.4] base=346.4 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+tables=5 lv2 tbl3 table1 tableW=120 top=322.3 lip=348.7 scale=1 served=3 shown=3 hidden=0
+   plate x[13.8,73.8] y[303.7,347.7] base=347.7 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+   drink x[77.9,92.3] y[304.8,346.6] base=346.6 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+   drink x[100.3,115.5] y[286.2,330.2] base=330.2 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+tables=5 lv2 tbl3 table2 tableW=120 top=322.3 lip=348.7 scale=1 served=3 shown=3 hidden=0
+   plate x[174.6,234.6] y[303.7,347.7] base=347.7 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+   plate x[183.5,243.5] y[286.2,330.2] base=330.2 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+   drink x[238.7,253.1] y[304.8,346.6] base=346.6 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+tables=5 lv2 tbl3 table3 tableW=120 top=322.3 lip=348.7 scale=1 served=3 shown=2 hidden=1
+   plate x[321.2,381.2] y[303.7,347.7] base=347.7 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+   plate x[310.5,370.5] y[286.2,330.2] base=330.2 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+tables=5 lv2 tbl3 table4 tableW=120 top=322.3 lip=348.7 scale=1 served=3 shown=1 hidden=2
+   plate x[449.2,509.2] y[303.7,347.7] base=347.7 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+tables=5 lv2 tbl3 table5 tableW=120 top=322.3 lip=348.7 scale=1 served=3 shown=3 hidden=0
+   plate x[523.8,583.8] y[303.7,347.7] base=347.7 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+   plate x[534.5,594.5] y[286.2,330.2] base=330.2 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+   drink x[586.8,602] y[303.7,347.7] base=347.7 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+tables=5 lv3 tbl4 table1 tableW=120 top=321 lip=355.5 scale=1 served=4 shown=2 hidden=2
+   plate x[13.7,73.7] y[310.5,354.5] base=354.5 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+   drink x[77.8,92.1] y[311.6,353.4] base=353.4 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+tables=5 lv3 tbl4 table2 tableW=120 top=321 lip=355.5 scale=1 served=5 shown=3 hidden=2
+   plate x[174.7,234.7] y[310.5,354.5] base=354.5 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+   plate x[183,243] y[287.3,331.3] base=331.3 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+   drink x[238.9,253.2] y[311.6,353.4] base=353.4 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+tables=5 lv3 tbl4 table3 tableW=120 top=321 lip=355.5 scale=1 served=3 shown=3 hidden=0
+   plate x[283.6,343.6] y[310.5,354.5] base=354.5 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+   drink x[346.6,361.7] y[310.5,354.5] base=354.5 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+   drink x[365.9,380.2] y[311.6,353.4] base=353.4 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+tables=5 lv3 tbl4 table4 tableW=120 top=321 lip=355.5 scale=1 served=2 shown=1 hidden=1
+   plate x[449.3,509.3] y[310.5,354.5] base=354.5 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+tables=5 lv3 tbl4 table5 tableW=120 top=321 lip=355.5 scale=1 served=4 shown=4 hidden=0
+   plate x[523.7,583.7] y[310.5,354.5] base=354.5 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+   drink x[586.7,601.9] y[310.5,354.5] base=354.5 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+   drink x[536.3,568.5] y[288.7,330] base=330 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+   drink x[574.2,606.4] y[288.7,330] base=330 baseInTabletop=yes xInOwnTable=yes intoNeighbour=no pastFrontLip=no => OK
+
+scales per combo: 3t lv0: 1; 3t lv1: 1; 3t lv2: 1; 3t lv3: 1; 4t lv0: 1; 4t lv1: 1; 4t lv2: 1; 4t lv3: 1; 5t lv0: 1; 5t lv1: 1; 5t lv2: 1; 5t lv3: 1
+visible items=106 failing=0 hidden(not drawn)=21 served=127 empty served tables=0
+
+per-table shown/hidden:
+3t lv0 t1: served 2 (dish 2, drink 0) shown 1 (dish 1, drink 0) hidden 1 scale 1
+3t lv0 t2: served 2 (dish 2, drink 0) shown 2 (dish 2, drink 0) hidden 0 scale 1
+3t lv0 t3: served 4 (dish 3, drink 1) shown 3 (dish 2, drink 1) hidden 1 scale 1
+3t lv1 t1: served 4 (dish 3, drink 1) shown 2 (dish 1, drink 1) hidden 2 scale 1
+3t lv1 t2: served 2 (dish 2, drink 0) shown 2 (dish 2, drink 0) hidden 0 scale 1
+3t lv1 t3: served 3 (dish 1, drink 2) shown 3 (dish 1, drink 2) hidden 0 scale 1
+3t lv2 t1: served 4 (dish 1, drink 3) shown 4 (dish 1, drink 3) hidden 0 scale 1
+3t lv2 t2: served 4 (dish 1, drink 3) shown 4 (dish 1, drink 3) hidden 0 scale 1
+3t lv2 t3: served 2 (dish 1, drink 1) shown 2 (dish 1, drink 1) hidden 0 scale 1
+3t lv3 t1: served 3 (dish 2, drink 1) shown 2 (dish 1, drink 1) hidden 1 scale 1
+3t lv3 t2: served 2 (dish 1, drink 1) shown 2 (dish 1, drink 1) hidden 0 scale 1
+3t lv3 t3: served 3 (dish 2, drink 1) shown 3 (dish 2, drink 1) hidden 0 scale 1
+4t lv0 t1: served 2 (dish 0, drink 2) shown 2 (dish 0, drink 2) hidden 0 scale 1
+4t lv0 t2: served 2 (dish 1, drink 1) shown 2 (dish 1, drink 1) hidden 0 scale 1
+4t lv0 t3: served 2 (dish 1, drink 1) shown 2 (dish 1, drink 1) hidden 0 scale 1
+4t lv0 t4: served 3 (dish 1, drink 2) shown 3 (dish 1, drink 2) hidden 0 scale 1
+4t lv1 t1: served 2 (dish 2, drink 0) shown 1 (dish 1, drink 0) hidden 1 scale 1
+4t lv1 t2: served 2 (dish 1, drink 1) shown 2 (dish 1, drink 1) hidden 0 scale 1
+4t lv1 t3: served 2 (dish 2, drink 0) shown 2 (dish 2, drink 0) hidden 0 scale 1
+4t lv1 t4: served 2 (dish 1, drink 1) shown 2 (dish 1, drink 1) hidden 0 scale 1
+4t lv2 t1: served 2 (dish 0, drink 2) shown 2 (dish 0, drink 2) hidden 0 scale 1
+4t lv2 t2: served 2 (dish 2, drink 0) shown 2 (dish 2, drink 0) hidden 0 scale 1
+4t lv2 t3: served 2 (dish 1, drink 1) shown 2 (dish 1, drink 1) hidden 0 scale 1
+4t lv2 t4: served 3 (dish 2, drink 1) shown 3 (dish 2, drink 1) hidden 0 scale 1
+4t lv3 t1: served 2 (dish 2, drink 0) shown 1 (dish 1, drink 0) hidden 1 scale 1
+4t lv3 t2: served 3 (dish 3, drink 0) shown 2 (dish 2, drink 0) hidden 1 scale 1
+4t lv3 t3: served 2 (dish 2, drink 0) shown 2 (dish 2, drink 0) hidden 0 scale 1
+4t lv3 t4: served 3 (dish 3, drink 0) shown 3 (dish 3, drink 0) hidden 0 scale 1
+5t lv0 t1: served 2 (dish 2, drink 0) shown 1 (dish 1, drink 0) hidden 1 scale 1
+5t lv0 t2: served 3 (dish 2, drink 1) shown 3 (dish 2, drink 1) hidden 0 scale 1
+5t lv0 t3: served 2 (dish 0, drink 2) shown 2 (dish 0, drink 2) hidden 0 scale 1
+5t lv0 t4: served 2 (dish 2, drink 0) shown 1 (dish 1, drink 0) hidden 1 scale 1
+5t lv0 t5: served 2 (dish 2, drink 0) shown 2 (dish 2, drink 0) hidden 0 scale 1
+5t lv1 t1: served 4 (dish 4, drink 0) shown 1 (dish 1, drink 0) hidden 3 scale 1
+5t lv1 t2: served 2 (dish 0, drink 2) shown 2 (dish 0, drink 2) hidden 0 scale 1
+5t lv1 t3: served 2 (dish 2, drink 0) shown 2 (dish 2, drink 0) hidden 0 scale 1
+5t lv1 t4: served 2 (dish 0, drink 2) shown 2 (dish 0, drink 2) hidden 0 scale 1
+5t lv1 t5: served 2 (dish 0, drink 2) shown 2 (dish 0, drink 2) hidden 0 scale 1
+5t lv2 t1: served 3 (dish 1, drink 2) shown 3 (dish 1, drink 2) hidden 0 scale 1
+5t lv2 t2: served 3 (dish 2, drink 1) shown 3 (dish 2, drink 1) hidden 0 scale 1
+5t lv2 t3: served 3 (dish 3, drink 0) shown 2 (dish 2, drink 0) hidden 1 scale 1
+5t lv2 t4: served 3 (dish 3, drink 0) shown 1 (dish 1, drink 0) hidden 2 scale 1
+5t lv2 t5: served 3 (dish 2, drink 1) shown 3 (dish 2, drink 1) hidden 0 scale 1
+5t lv3 t1: served 4 (dish 3, drink 1) shown 2 (dish 1, drink 1) hidden 2 scale 1
+5t lv3 t2: served 5 (dish 3, drink 2) shown 3 (dish 2, drink 1) hidden 2 scale 1
+5t lv3 t3: served 3 (dish 1, drink 2) shown 3 (dish 1, drink 2) hidden 0 scale 1
+5t lv3 t4: served 2 (dish 2, drink 0) shown 1 (dish 1, drink 0) hidden 1 scale 1
+5t lv3 t5: served 4 (dish 1, drink 3) shown 4 (dish 1, drink 3) hidden 0 scale 1

@@ -1,0 +1,10 @@
+PASS 兩鍋同時下鍋 {"a0":{"x":236.66666666666666,"y":795.0655737704918,"ing":"veg","season":null,"p":0.7666666666666674,"burnt":false},"a1":{"x":360,"y":795.0655737704918,"ing":"clam","season":null,"p":0.03947368421052632,"burnt":false}}
+PASS 切到炸鍋再切回，鍋內狀態保留且繼續加熱 {"vf":"fryer","b0":{"x":236.66666666666666,"y":795.0655737704918,"ing":"veg","season":null,"p":1.1666666666666674,"burnt":false},"b1":{"x":360,"y":795.0655737704918,"ing":"clam","season":null,"p":0.35526315789473684,"burnt":false}}
+PASS 燒焦的菜不能裝盤 {"burnt":{"x":236.66666666666666,"y":795.0655737704918,"ing":"veg","season":null,"p":3.9666666666666677,"burnt":true},"plated":0}
+PASS 燒焦的菜拖到垃圾桶會倒掉 {"x":236.66666666666666,"y":795.0655737704918,"ing":null,"season":null,"p":null,"burnt":false}
+PASS 客人沒點的菜（調味錯）不會被收下 {"wrong":{"x":174,"y":610,"key":"clam_chili","q":"完美"},"order":["veg","clam"],"st0":0,"st1":{"served":0,"got":[false,false]}}
+PASS 盤子都滿時不能再裝盤，菜留在鍋裡 {"full":true,"n":1,"stay":{"x":236.66666666666666,"y":795.0655737704918,"ing":"shrimp","season":null,"p":1.7323529411764682,"burnt":false}}
+PASS 點未解鎖的燉鍋分頁不會切過去
+PASS 炸物：沒買自動裝盤時點一下不會上盤；買了會自動上盤 {"noAuto":0,"ap":1}
+PASS 教學（炒空心菜）用真實操作可以走完 {"modal":"學會了！ 炒空心菜 加入菜單，客人開始會點了。 隨時可以到「練習廚房」再練。 好！","done":0,"active":"scr-play"}
+pageErrors=0

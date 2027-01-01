@@ -1,0 +1,527 @@
+{
+  "version": "v7.0.13-pilot",
+  "anchor_style": "#34 tourist (ht=1.00) & auntie (ht=0.92) from commit f4040f0",
+  "canvas": {
+    "w": 300,
+    "h": 480,
+    "fig_y_top": 86,
+    "fig_y_bottom": 471,
+    "fig_h": 385,
+    "min_edge_margin": 6
+  },
+  "anchor_measurements": {
+    "tourist": {
+      "ht": 1,
+      "fig_h": 385,
+      "hair_top_y": 86,
+      "cranium_top_y": 96,
+      "chin_y": 178,
+      "head_h_cranium": 82,
+      "head_h_with_hair": 92,
+      "face_w_no_ears": 54,
+      "head_ratio": 4.7,
+      "shoulder_y": 195,
+      "shoulder_w": 92,
+      "torso_h": 107,
+      "waist_y": 302,
+      "waist_w": 70,
+      "hip_w": 66,
+      "leg_h_from_waist": 169,
+      "leg_h_from_crotch": 136
+    },
+    "auntie": {
+      "ht": 0.92,
+      "fig_h": 385,
+      "hair_top_y": 86,
+      "cranium_top_y": 104,
+      "chin_y": 185,
+      "head_h_cranium": 81,
+      "head_h_with_hair": 99,
+      "face_w_no_ears": 60,
+      "head_ratio": 4.75,
+      "shoulder_y": 200,
+      "shoulder_w": 85,
+      "torso_h": 106,
+      "waist_y": 306,
+      "waist_w": 78,
+      "leg_h_from_waist": 165,
+      "leg_h_from_crotch": 136
+    }
+  },
+  "style_rules": {
+    "outline": "Warm dark-brown (#3B2314 to #4A2C1A) uniform ~2.5px outline on 300x480 sprite; NO pure black harsh ink, NO thin anime lineart",
+    "shading": "Soft 1-2 layer warm cel-shading matching #34 tourist/auntie; smooth rounded forms; NO realistic Western muscle striations, NO glossy anime gradients",
+    "face": "Rounded warm cartoon eyes (dark brown/black oval pupils with tiny white catchlight, soft arched brows), simple curved cartoon nose, friendly line mouth; diverse features (glasses, facial hair, hairstyles, face shapes) all drawn inside this same cartoon face grammar",
+    "pose": "Walking facing left (3/4 body walking left, face turned 3/4-frontal toward viewer), left foot forward, right foot back, feet on exact y=471 baseline",
+    "rendered_head_consistency": "When scaled by NM.CHAR_HT side-by-side, all adults (young adult & middle-aged) have rendered cranium-to-chin head height within ±6-8% of tourist (=1.00). Build changes shoulders, torso/waist, and limb thickness—never shrinks head on big bodies or inflates head into chibi on petite/teen bodies."
+  },
+  "age_groups": {
+    "elementary": {
+      "label": "小學生",
+      "ht_range": [
+        0.68,
+        0.68
+      ],
+      "head_ratio_range": [
+        3.5,
+        3.7
+      ],
+      "rendered_head_vs_tourist": [
+        0.85,
+        0.9
+      ]
+    },
+    "teen": {
+      "label": "青少年",
+      "ht_range": [
+        0.84,
+        0.89
+      ],
+      "head_ratio_range": [
+        4.2,
+        4.4
+      ],
+      "rendered_head_vs_tourist": [
+        0.92,
+        0.95
+      ]
+    },
+    "elderly": {
+      "label": "長者",
+      "ht_range": [
+        0.84,
+        0.96
+      ],
+      "head_ratio_range": [
+        4.3,
+        4.6
+      ],
+      "rendered_head_vs_tourist": [
+        0.95,
+        1
+      ]
+    },
+    "young_adult": {
+      "label": "青年",
+      "ht_range": [
+        0.94,
+        1.06
+      ],
+      "head_ratio_range": [
+        4.6,
+        4.9
+      ],
+      "rendered_head_vs_tourist": [
+        0.95,
+        1.02
+      ]
+    },
+    "middle_aged": {
+      "label": "中年",
+      "ht_range": [
+        0.92,
+        1.08
+      ],
+      "head_ratio_range": [
+        4.5,
+        4.9
+      ],
+      "rendered_head_vs_tourist": [
+        0.98,
+        1.04
+      ]
+    }
+  },
+  "builds": {
+    "slim": {
+      "label": "纖細／修長",
+      "shoulder_w": [
+        76,
+        84
+      ],
+      "waist_w": [
+        54,
+        62
+      ],
+      "limb_w": "slender"
+    },
+    "average": {
+      "label": "標準",
+      "shoulder_w": [
+        86,
+        94
+      ],
+      "waist_w": [
+        66,
+        76
+      ],
+      "limb_w": "balanced"
+    },
+    "chubby": {
+      "label": "圓潤／壯胖",
+      "shoulder_w": [
+        96,
+        114
+      ],
+      "waist_w": [
+        84,
+        124
+      ],
+      "limb_w": "full"
+    },
+    "burly": {
+      "label": "高大壯碩",
+      "shoulder_w": [
+        110,
+        122
+      ],
+      "waist_w": [
+        80,
+        98
+      ],
+      "limb_w": "sturdy"
+    }
+  },
+  "characters": [
+    {
+      "id": "kid",
+      "name": "小學生",
+      "age": "小學生",
+      "ht": 0.68,
+      "build": "average",
+      "target_head_h": 106,
+      "target_head_ratio": 3.63,
+      "target_rendered_head": 0.88,
+      "shoulder_w": 80,
+      "waist_w": 68,
+      "pilot": true
+    },
+    {
+      "id": "rschoolgirl",
+      "name": "國中生",
+      "age": "青少年",
+      "ht": 0.84,
+      "build": "slim",
+      "target_head_h": 90,
+      "target_head_ratio": 4.28,
+      "target_rendered_head": 0.92,
+      "shoulder_w": 78,
+      "waist_w": 58,
+      "pilot": true
+    },
+    {
+      "id": "student",
+      "name": "高中生",
+      "age": "青少年",
+      "ht": 0.89,
+      "build": "slim",
+      "target_head_h": 87,
+      "target_head_ratio": 4.43,
+      "target_rendered_head": 0.94,
+      "shoulder_w": 80,
+      "waist_w": 58,
+      "pilot": false
+    },
+    {
+      "id": "granny",
+      "name": "阿嬤",
+      "age": "長者",
+      "ht": 0.84,
+      "build": "average",
+      "target_head_h": 90,
+      "target_head_ratio": 4.28,
+      "target_rendered_head": 0.92,
+      "shoulder_w": 84,
+      "waist_w": 76,
+      "pilot": false
+    },
+    {
+      "id": "rama",
+      "name": "阿嬤(常客)",
+      "age": "長者",
+      "ht": 0.87,
+      "build": "chubby",
+      "target_head_h": 89,
+      "target_head_ratio": 4.33,
+      "target_rendered_head": 0.94,
+      "shoulder_w": 94,
+      "waist_w": 92,
+      "pilot": false
+    },
+    {
+      "id": "grandpa",
+      "name": "老伯",
+      "age": "長者",
+      "ht": 0.9,
+      "build": "slim",
+      "target_head_h": 88,
+      "target_head_ratio": 4.38,
+      "target_rendered_head": 0.97,
+      "shoulder_w": 88,
+      "waist_w": 74,
+      "pilot": false
+    },
+    {
+      "id": "lizhang",
+      "name": "里長伯",
+      "age": "長者",
+      "ht": 0.96,
+      "build": "chubby",
+      "target_head_h": 85,
+      "target_head_ratio": 4.53,
+      "target_rendered_head": 1,
+      "shoulder_w": 100,
+      "waist_w": 96,
+      "pilot": false
+    },
+    {
+      "id": "jptour",
+      "name": "日本觀光客",
+      "age": "青年",
+      "ht": 0.94,
+      "build": "slim",
+      "target_head_h": 83,
+      "target_head_ratio": 4.64,
+      "target_rendered_head": 0.95,
+      "shoulder_w": 78,
+      "waist_w": 58,
+      "pilot": true
+    },
+    {
+      "id": "rnurse",
+      "name": "護理師",
+      "age": "青年",
+      "ht": 0.95,
+      "build": "slim",
+      "target_head_h": 83,
+      "target_head_ratio": 4.64,
+      "target_rendered_head": 0.96,
+      "shoulder_w": 78,
+      "waist_w": 58,
+      "pilot": false
+    },
+    {
+      "id": "rstudent",
+      "name": "大學生",
+      "age": "青年",
+      "ht": 0.96,
+      "build": "slim",
+      "target_head_h": 83,
+      "target_head_ratio": 4.64,
+      "target_rendered_head": 0.97,
+      "shoulder_w": 84,
+      "waist_w": 62,
+      "pilot": false
+    },
+    {
+      "id": "lady",
+      "name": "小資女",
+      "age": "青年",
+      "ht": 0.97,
+      "build": "slim",
+      "target_head_h": 82,
+      "target_head_ratio": 4.7,
+      "target_rendered_head": 0.97,
+      "shoulder_w": 80,
+      "waist_w": 56,
+      "pilot": false
+    },
+    {
+      "id": "engineer",
+      "name": "竹科工程師",
+      "age": "青年",
+      "ht": 0.98,
+      "build": "slim",
+      "target_head_h": 82,
+      "target_head_ratio": 4.7,
+      "target_rendered_head": 0.98,
+      "shoulder_w": 82,
+      "waist_w": 62,
+      "pilot": false
+    },
+    {
+      "id": "office",
+      "name": "上班族",
+      "age": "青年",
+      "ht": 1,
+      "build": "slim",
+      "target_head_h": 81,
+      "target_head_ratio": 4.75,
+      "target_rendered_head": 0.99,
+      "shoulder_w": 82,
+      "waist_w": 58,
+      "pilot": true
+    },
+    {
+      "id": "tourist",
+      "name": "外國觀光客",
+      "age": "青年",
+      "ht": 1,
+      "build": "average",
+      "target_head_h": 82,
+      "target_head_ratio": 4.7,
+      "target_rendered_head": 1,
+      "shoulder_w": 92,
+      "waist_w": 70,
+      "pilot": false,
+      "anchor": true
+    },
+    {
+      "id": "exch",
+      "name": "外籍交換學生",
+      "age": "青年",
+      "ht": 1.02,
+      "build": "average",
+      "target_head_h": 81,
+      "target_head_ratio": 4.75,
+      "target_rendered_head": 1.01,
+      "shoulder_w": 90,
+      "waist_w": 68,
+      "pilot": false
+    },
+    {
+      "id": "taike",
+      "name": "台客",
+      "age": "青年",
+      "ht": 1.02,
+      "build": "slim",
+      "target_head_h": 81,
+      "target_head_ratio": 4.75,
+      "target_rendered_head": 1.01,
+      "shoulder_w": 86,
+      "waist_w": 64,
+      "pilot": false
+    },
+    {
+      "id": "rrider",
+      "name": "外送員",
+      "age": "青年",
+      "ht": 1.03,
+      "build": "chubby",
+      "target_head_h": 80,
+      "target_head_ratio": 4.81,
+      "target_rendered_head": 1,
+      "shoulder_w": 102,
+      "waist_w": 98,
+      "pilot": false
+    },
+    {
+      "id": "coach",
+      "name": "健身教練",
+      "age": "青年",
+      "ht": 1.06,
+      "build": "burly",
+      "target_head_h": 79,
+      "target_head_ratio": 4.87,
+      "target_rendered_head": 1.02,
+      "shoulder_w": 114,
+      "waist_w": 78,
+      "pilot": false
+    },
+    {
+      "id": "auntie",
+      "name": "菜市場阿姨",
+      "age": "中年",
+      "ht": 0.92,
+      "build": "chubby",
+      "target_head_h": 81,
+      "target_head_ratio": 4.75,
+      "target_rendered_head": 0.91,
+      "shoulder_w": 85,
+      "waist_w": 78,
+      "pilot": false,
+      "anchor": true
+    },
+    {
+      "id": "newres",
+      "name": "新住民媽媽",
+      "age": "中年",
+      "ht": 0.95,
+      "build": "average",
+      "target_head_h": 84,
+      "target_head_ratio": 4.58,
+      "target_rendered_head": 0.97,
+      "shoulder_w": 86,
+      "waist_w": 74,
+      "pilot": false
+    },
+    {
+      "id": "rcritic",
+      "name": "美食評論家",
+      "age": "中年",
+      "ht": 0.97,
+      "build": "slim",
+      "target_head_h": 83,
+      "target_head_ratio": 4.64,
+      "target_rendered_head": 0.98,
+      "shoulder_w": 80,
+      "waist_w": 58,
+      "pilot": false
+    },
+    {
+      "id": "rtaxi",
+      "name": "運將",
+      "age": "中年",
+      "ht": 1,
+      "build": "chubby",
+      "target_head_h": 83,
+      "target_head_ratio": 4.64,
+      "target_rendered_head": 1.01,
+      "shoulder_w": 102,
+      "waist_w": 96,
+      "pilot": false
+    },
+    {
+      "id": "uncle",
+      "name": "阿伯",
+      "age": "中年",
+      "ht": 1.01,
+      "build": "chubby",
+      "target_head_h": 83,
+      "target_head_ratio": 4.64,
+      "target_rendered_head": 1.02,
+      "shoulder_w": 110,
+      "waist_w": 120,
+      "pilot": true
+    },
+    {
+      "id": "rfisher",
+      "name": "漁夫",
+      "age": "中年",
+      "ht": 1.04,
+      "build": "burly",
+      "target_head_h": 81,
+      "target_head_ratio": 4.75,
+      "target_rendered_head": 1.03,
+      "shoulder_w": 118,
+      "waist_w": 96,
+      "pilot": false
+    },
+    {
+      "id": "worker",
+      "name": "工人",
+      "age": "中年",
+      "ht": 1.06,
+      "build": "burly",
+      "target_head_h": 80,
+      "target_head_ratio": 4.81,
+      "target_rendered_head": 1.03,
+      "shoulder_w": 116,
+      "waist_w": 94,
+      "pilot": false
+    },
+    {
+      "id": "rguard",
+      "name": "保全",
+      "age": "中年",
+      "ht": 1.08,
+      "build": "burly",
+      "target_head_h": 79,
+      "target_head_ratio": 4.87,
+      "target_rendered_head": 1.04,
+      "shoulder_w": 118,
+      "waist_w": 96,
+      "pilot": false
+    }
+  ]
+}

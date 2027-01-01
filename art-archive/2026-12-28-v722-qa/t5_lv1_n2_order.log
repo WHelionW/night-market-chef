@@ -1,0 +1,2 @@
+{"cap":2,"fig":{"walk":0.966,"sit":0.893},"tableW":120,"floorY":413,"hud":76,"parties":[{"size":2,"drawn":1,"tag":false,"chars":["rguard"],"state":"wait"},{"size":2,"drawn":1,"tag":false,"chars":["uncle"],"state":"wait"},{"size":2,"drawn":1,"tag":false,"chars":["auntie"],"state":"wait"},{"size":2,"drawn":1,"tag":false,"chars":["coach"],"state":"wait"},{"size":2,"drawn":1,"tag":false,"chars":["granny"],"state":"wait"}]}
+errs []

@@ -1,0 +1,3 @@
+隨機狀態 {"n":243,"banquets":43,"invites":60,"dispatch":67,"issues":0}
+PASS interactions 400 狀態＋24 次開店，沒有做不出來的菜、沒有頁面錯誤
+inter:0
