@@ -48,3 +48,17 @@
 - `neon_dirB2_store_closeup_stall.png`、`neon_dirB2_store_closeup_rechao.png`：店面特寫對照。
 - `raw/`：兩張重繪原稿、預設原版截圖 `default_pr37_*`、第一輪試作 `dirB2_*_try1.png`、最終截圖 `dirB2_stall.png`、`dirB2_rechao.png`。
 - `final/neon_dirB2_preview_inject.js`：暫存副本用的注入腳本。
+
+## neon-pilot/v5-current/
+
+方向 B 最新整合版試作（v5）：先完整盤點所有開啟中 PR（#31–#38），以 PR #33（v7.0.28）為基底，疊加 PR #32 重畫菜圖、PR #37 新店面背景（`bg_stall.webp` md5 `66700285f2b0c5360c2e549886ae1245`、`bg_rechao.webp` md5 `f48652f25f5a82f3ce9da69d1b226b88`）以及 PR #33 T-32 新版不鏽鋼料理台（`counter_pass_steel_v2.webp`、`counter_work_steel_v2.webp`），再重新套用霓虹夜市裝潢與 UI（沿用 `v4-dirB2` 的霓虹夜景背景，零新增生圖）。
+
+- **修正項**：
+  1. 頂部 HUD 改成滿版深藍底＋底緣紅／青雙霓虹條，文字與評價膠囊不再碰框或錯位，右上角音符／暫停鈕改成霓虹方牌。
+  2. 底部分頁列 6 顆按鈕（炒鍋／未解鎖×4／飲料）重新置中並縮放圖示，全部完整落在發光霓虹框內，不再向上飄移。
+  3. 同步改用 PR #33/PR #32 最新正面夜市紅桌（`tbl1_v725_deep`，桌腳藏於橫條後方）、最新去白邊 26 位客人，且頭上已無「常客 OOO」／名稱標籤。
+  4. 預設原版與霓虹版雙方都採用新版不鏽鋼料理台，霓虹版將不鏽鋼調成深藍槍灰拉絲質感＋左右紅／青霓虹管、爐底光暈、魚缸青藍霓虹框，右側沙拉油醬料架維持四邊完整封閉。
+- `neon_v5_compare_stall.png`、`neon_v5_compare_rechao.png`：390×664 全畫面上下對照（上：霓虹 v5；下：現行預設原版）。
+- `neon_v5_store_closeup_stall.png`、`neon_v5_store_closeup_rechao.png`：店面＋HUD 特寫對照。
+- `final/`：對照圖副本與暫存預覽注入腳本 `neon_v5_preview_inject.js`。
+- `raw/`：整合原版與霓虹版 4 張 390×664 實機截圖。
