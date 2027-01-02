@@ -14,7 +14,7 @@
     'table1', 'table2', 'mess', 'spill', 'rag', 'bg_stall', 'tbl1', 'tbl2'];
   const EXTRA_KIT = ['steamer', 'steamer_lid', 'stewpot', 'stewpot_lid', 'fr0_cooler', 'fr1_single', 'fr2_double', 'fr3_tower', 'fr4_craft',
     'table4', 'table6', 'fan', 'tea', 'tv', 'fryer', 'fbasket', 'helper', 'chef', 'cat_sit', 'cat_purr', 'tbl3', 'tbl4', 'claypot',
-    'bg_market', 'bg_rechao', 'bg_harbor', 'bg_chain', 'bg_hotel', 'luckycat', 'ricecooker', 'cardpay', 'automachine', 'h_cook2', 'h_waiter', 'h_cashier',
+    'bg_market', 'bg_rechao', 'bg_harbor', 'bg_chain', 'bg_hotel', 'bg_banquet_temple', 'bg_banquet_wedding', 'bg_banquet_yearend', 'luckycat', 'ricecooker', 'cardpay', 'automachine', 'h_cook2', 'h_waiter', 'h_cashier',
     'd_grasstea', 'd_melontea', 'd_goldbeer', 'd_cola',
     'draft_tap', 'draft_fill_0', 'draft_fill_1', 'draft_fill_2', 'draft_fill_3', 'draft_mug', 'sink',
     'c_uncle_a', 'c_uncle_h', 'c_lady_w', 'coldcase'];
@@ -389,15 +389,19 @@
       L.tableH = Math.round(Math.min((tl.w * src.height) / src.width, L.seatH * 0.48));
       L.tableW = Math.round(Math.max((L.tableH * src.width) / src.height, tl.w * 0.9));
       if (L.tableW > L.tableSp - 12) { const k = (L.tableSp - 12) / L.tableW; L.tableW = Math.round(L.tableW * k); L.tableH = Math.round(L.tableH * Math.max(k, 0.8)); }
-      L.tableY = L.floorY + 8 - L.tableH * 0.8;          // 桌面高度（放盤子）
-      L.seatY = L.floorY;
+      // 坐下的客人與桌子往下 12：腳底貼齊咖啡色橫條上緣 cy0 = stallBot - counterH；桌腳伸進橫條後方。
+      // 走路中的客人仍用 floorY + 12，不跟著下移。
+      L.seatDrop = 12;
+      L.seatY = L.stallBot - L.counterH;
+      L.tableY = L.floorY + 8 + L.seatDrop - L.tableH * 0.8;          // 桌面高度（放盤子）
       L.kTop = L.stallBot;                               // 舊名稱：廚房頂端
     }
 
     buildDining() {
       const L = this.L, cfg = this.cfg;
       // 攤位背景：沒有任何文字，只留燈籠、啤酒箱的氣氛；稍微調暗讓客人更明顯
-      const bg = this.add.image(W / 2, L.stallBot + 6, cfg.bg && this.textures.exists(cfg.bg) ? cfg.bg : 'bg_stall').setOrigin(0.5, 1).setDepth(0);
+      const bgKey = (cfg.bg && this.textures.exists(cfg.bg)) ? cfg.bg : (cfg.loc && cfg.loc.bg && this.textures.exists(cfg.loc.bg) ? cfg.loc.bg : 'bg_stall');
+      const bg = this.add.image(W / 2, L.stallBot + 6, bgKey).setOrigin(0.5, 1).setDepth(0);
       bg.setScale(Math.max(W / bg.width, (L.stallH + 20) / bg.height));
       const tint = cfg.decorTint || cfg.loc.tint; if (tint && tint !== 0xffffff) bg.setTint(tint);
       const g = this.add.graphics().setDepth(1);
@@ -438,10 +442,10 @@
       // 桌子（不含椅子；椅子在坐姿立繪裡）
       const tl = D.TABLES[cfg.tableLv || 0];
       this.tables = L.tableXs.map((x, i) => {
-        const img = this.add.image(x, L.floorY + 8, tl.tex).setOrigin(0.5, 1).setDepth(22);
+        const img = this.add.image(x, L.floorY + 8 + L.seatDrop, tl.tex).setOrigin(0.5, 1).setDepth(22);
         img.setDisplaySize(L.tableW, L.tableH);
         if (room.table) img.setTint(room.table === 1 ? 0x97ffce : 0xffc275);
-        const zone = this.add.zone(x, (L.hud + L.floorY) / 2 + 20, Math.min(196, L.tableSp - 4), L.floorY - L.hud).setInteractive().setDepth(25);
+        const zone = this.add.zone(x, (L.hud + L.floorY) / 2 + 20 + L.seatDrop / 2, Math.min(196, L.tableSp - 4), L.floorY - L.hud + L.seatDrop).setInteractive().setDepth(25);
         if (tl.booth && this.mode === 'day') { // 包廂：桌子後面一片紅漆屏風（在客人後面，不擋人）
           const bw = Math.min(L.tableSp - 10, 190), g = this.add.graphics().setDepth(19).setAlpha(0.92), top = Math.max(L.hud + 70, L.floorY - L.seatH * 0.92);
           g.fillStyle(0x000000, 0.25); g.fillRoundedRect(x - bw / 2 + 3, top + 4, bw, L.floorY - top - 6, 8);
@@ -2701,13 +2705,13 @@
         const dur = 260 + Math.abs(m.x - xs[i]) * 2.6;
         // 從入口沿著走道走到空板凳旁 → 坐下（換成坐姿立繪，桌子擋住腿上方）
         this.walk(m, xs[i], m.y, dur, () => {
-          this.setPose(m, 'sit'); m.setFlipX(false); m.y = this.L.floorY; m.setDepth(20);
+          this.setPose(m, 'sit'); m.setFlipX(false); m.y = this.L.seatY; m.setDepth(20);
           this.tweens.add({ targets: m, scaleY: { from: m.scaleY * 0.94, to: m.scaleY }, duration: 160, ease: 'Back.out' });
           if (++arrived === p.members.length) this.partySeated(p);
         });
       });
     }
-    headY(p) { return this.L.floorY - this.L.seatH - 6; }
+    headY(p) { return this.L.seatY - this.L.seatH - 6; }
     partySeated(p) {
       const t = this.tables[p.t]; t.reserved = false; t.party = p;
       this.parties.push(p);
@@ -3378,7 +3382,7 @@
         this.stepDraft(dt);
         // 桌上客人耐心
         this.parties.forEach((p) => {
-          if (p.state === 'eat') { p.eatT -= dt; if (Math.random() < dt * 6) this.crumbs.explode(3, this.tables[p.t].x + rnd(-50, 50), this.L.floorY - this.L.seatH * 0.55); if (p.eatT <= 0) this.partyLeave(p, false); return; }
+          if (p.state === 'eat') { p.eatT -= dt; if (Math.random() < dt * 6) this.crumbs.explode(3, this.tables[p.t].x + rnd(-50, 50), this.L.seatY - this.L.seatH * 0.55); if (p.eatT <= 0) this.partyLeave(p, false); return; }
           if (p.state === 'browse') {
             p.browseT -= dt;
             const orderGap = day ? Math.max(2.5, 9 - 0.7 * cfg.day) : 0;

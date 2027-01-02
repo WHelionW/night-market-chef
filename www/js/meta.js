@@ -522,6 +522,7 @@
     c.winMul *= mode.window;
     if (ev) { if (ev.rateMul) c.rateMul *= ev.rateMul; if (ev.patMul) c.patMul *= ev.patMul; if (ev.forceCritic) c.regulars = c.regulars.concat(D.REGULARS.filter((g) => g.critic && !c.regulars.some((x) => x.id === g.id)).map((g) => Object.assign({}, g, { aff: (S.regulars[g.id] || {}).aff || 0, visits: (S.regulars[g.id] || {}).visits || 0 }))); }
     if (!D.ops.configure(S,c,menuDishes(),banquetId)) return null;
+    if (c.banquet && c.banquet.id) c.bg = 'bg_banquet_' + c.banquet.id;
     return c;
   }
   function soloConfig(mode, dish) {

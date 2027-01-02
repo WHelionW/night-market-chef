@@ -1,0 +1,281 @@
+/* 霓虹夜市裝潢 neon — 台灣街頭霓虹燈管試作（僅預覽，尚未套用到 repo）
+   配色：夜空深藍 #0D1B3D / #13244D、霓虹紅 #FF2A3A、橘 #FF9A1F、黃 #FFE45C、綠 #2EE6A6、青 #27D8FF、暖白 #FFF4DC */
+
+body[data-theme="neon"] .screen:not(#scr-title) {
+  color: #FFF4DC;
+  background:
+    radial-gradient(120% 60% at 50% 0%, rgba(39,216,255,.10), transparent 55%),
+    linear-gradient(#0D1B3D, #09142e);
+}
+
+/* 頂欄：深藍底 + 下方紅／青霓虹燈管線 */
+body[data-theme="neon"] .topbar {
+  background: linear-gradient(#13244D, #0D1B3D);
+  border-bottom: 0;
+  box-shadow:
+    0 3px 0 #FF2A3A,
+    0 6px 0 #27D8FF,
+    0 0 14px rgba(255,42,58,.55),
+    0 8px 16px rgba(0,0,0,.45);
+}
+body[data-theme="neon"] .topbar h2 {
+  color: #FFF4DC;
+  text-shadow: 0 0 8px rgba(255,42,58,.95), 0 0 16px rgba(255,42,58,.45), 1px 1px 0 #3a0610;
+}
+body[data-theme="neon"] .topbar .coins,
+body[data-theme="neon"] .topbar .stars {
+  color: #FFE45C;
+  text-shadow: 0 0 6px rgba(255,228,92,.7);
+}
+body[data-theme="neon"] .topbar .btn,
+body[data-theme="neon"] .topbar .btn.ghost {
+  color: #FFF4DC;
+  background: #13244D;
+  box-shadow: inset 0 0 0 2px #27D8FF, 0 0 8px rgba(39,216,255,.45);
+  text-shadow: none;
+}
+
+/* 卡片：深藍燈箱 + 細霓虹邊，文字暖白／霓虹黃 */
+body[data-theme="neon"] .card {
+  background: linear-gradient(#13244D, #0D1B3D);
+  color: #FFF4DC;
+  border: 0;
+  border-radius: 10px;
+  box-shadow:
+    inset 0 0 0 2px #FF2A3A,
+    inset 0 0 0 3.5px rgba(39,216,255,.85),
+    0 0 10px rgba(255,42,58,.28),
+    0 3px 8px rgba(0,0,0,.35);
+}
+body[data-theme="neon"] .card,
+body[data-theme="neon"] .card p,
+body[data-theme="neon"] .card span,
+body[data-theme="neon"] .card small,
+body[data-theme="neon"] .card li,
+body[data-theme="neon"] .card div,
+body[data-theme="neon"] .card b,
+body[data-theme="neon"] .card h3,
+body[data-theme="neon"] .card h4 {
+  color: #FFF4DC;
+}
+body[data-theme="neon"] .card b,
+body[data-theme="neon"] .card h3,
+body[data-theme="neon"] .card h4,
+body[data-theme="neon"] .sec {
+  color: #FFE45C;
+}
+body[data-theme="neon"] .card.hot {
+  box-shadow:
+    inset 0 0 0 2px #FFE45C,
+    inset 0 0 0 4px #FF9A1F,
+    0 0 12px rgba(255,228,92,.4);
+}
+body[data-theme="neon"] .card.lock { opacity: .82; }
+
+/* 按鈕：燈箱招牌 */
+body[data-theme="neon"] .btn {
+  color: #FFF4DC;
+  background: #13244D;
+  border-radius: 9px;
+  box-shadow: inset 0 0 0 2px #27D8FF, 0 0 8px rgba(39,216,255,.35), 0 2px 0 #071022;
+  text-shadow: 0 0 6px rgba(39,216,255,.35);
+}
+body[data-theme="neon"] .btn.gold {
+  color: #FFF4DC;
+  background: linear-gradient(#3a1020, #1a0a18);
+  box-shadow: inset 0 0 0 2px #FF2A3A, 0 0 10px rgba(255,42,58,.55), 0 2px 0 #3a0610;
+  text-shadow: 0 0 6px rgba(255,42,58,.6);
+}
+body[data-theme="neon"] .btn.green {
+  color: #06281c;
+  background: #2EE6A6;
+  box-shadow: inset 0 0 0 2px #b8ffe4, 0 0 8px rgba(46,230,166,.45), 0 2px 0 #0d6b4c;
+  text-shadow: none;
+}
+body[data-theme="neon"] .btn.ghost {
+  color: #9aefff;
+  background: rgba(13,27,61,.65);
+  box-shadow: inset 0 0 0 2px #27D8FF;
+  text-shadow: none;
+}
+body[data-theme="neon"] .btn:disabled,
+body[data-theme="neon"] [data-buy].btn:disabled,
+body[data-theme="neon"] [data-mkt].btn:disabled,
+body[data-theme="neon"] [data-locbuy].btn:disabled,
+body[data-theme="neon"] [data-recipe].btn:disabled {
+  filter: none;
+  opacity: 1;
+  color: #d5def0;
+  background: #243356;
+  box-shadow: inset 0 0 0 2px #7f90b4;
+  text-shadow: none;
+}
+body[data-theme="neon"] [data-buy].btn,
+body[data-theme="neon"] [data-mkt].btn,
+body[data-theme="neon"] [data-locbuy].btn,
+body[data-theme="neon"] [data-recipe].btn,
+body[data-theme="neon"] [data-iap].btn {
+  color: #1a1204;
+  background: #FFE45C;
+  box-shadow: inset 0 0 0 2px #FF9A1F, 0 0 8px rgba(255,228,92,.35), 0 2px 0 #8a5a10;
+  text-shadow: none;
+}
+body[data-theme="neon"] [data-buy].btn:disabled,
+body[data-theme="neon"] [data-mkt].btn:disabled,
+body[data-theme="neon"] [data-locbuy].btn:disabled,
+body[data-theme="neon"] [data-recipe].btn:disabled {
+  color: #d5def0;
+  background: #243356;
+  box-shadow: inset 0 0 0 2px #7f90b4;
+}
+
+/* 分頁 */
+body[data-theme="neon"] .tabs button {
+  color: #cfefff;
+  background: #0D1B3D;
+  box-shadow: inset 0 0 0 1.5px #27D8FF;
+}
+body[data-theme="neon"] .tabs button.on {
+  color: #FFF4DC;
+  background: #3a1020;
+  box-shadow: inset 0 0 0 2px #FF2A3A, 0 0 8px rgba(255,42,58,.45);
+}
+
+/* 徽章、進度條 */
+body[data-theme="neon"] .tag {
+  background: #13244D;
+  color: #FFE45C;
+  box-shadow: inset 0 0 0 1.5px #FF9A1F;
+}
+body[data-theme="neon"] .tag.sigtag {
+  background: #3a1020;
+  color: #FFE45C;
+  box-shadow: inset 0 0 0 1.5px #FF2A3A;
+}
+body[data-theme="neon"] .bar { background: rgba(255,244,220,.16); }
+body[data-theme="neon"] .bar i { background: linear-gradient(90deg, #27D8FF, #2EE6A6, #FFE45C, #FF9A1F, #FF2A3A); }
+
+/* 結算招牌 */
+body[data-theme="neon"] .sign {
+  background: #0D1B3D;
+  color: #FFF4DC;
+  border: 0;
+  box-shadow: inset 0 0 0 2px #FF2A3A, inset 0 0 0 4px #27D8FF, 0 0 12px rgba(255,42,58,.45);
+  text-shadow: 0 0 8px rgba(255,42,58,.8);
+}
+body[data-theme="neon"] .panel,
+body[data-theme="neon"] .panel.result {
+  background: linear-gradient(#13244D, #0D1B3D);
+  color: #FFF4DC;
+  box-shadow:
+    inset 0 0 0 3px #FF2A3A,
+    inset 0 0 0 6px #0D1B3D,
+    inset 0 0 0 8px #27D8FF,
+    0 16px 40px rgba(0,0,0,.55);
+}
+body[data-theme="neon"] .panel .dim,
+body[data-theme="neon"] .result .dim,
+body[data-theme="neon"] .rrow small,
+body[data-theme="neon"] .big-money small { color: #FFE45C; }
+body[data-theme="neon"] .big-money { color: #FFE45C; }
+body[data-theme="neon"] .tip,
+body[data-theme="neon"] .rsec {
+  background: rgba(19,36,77,.9);
+  color: #FFF4DC;
+  border-color: #27D8FF;
+}
+
+/* 彈窗：暫停、店務手冊 */
+body[data-theme="neon"] .modal-box,
+body[data-theme="neon"] .mock-box {
+  background: linear-gradient(#13244D, #0D1B3D);
+  color: #FFF4DC;
+  box-shadow:
+    inset 0 0 0 3px #FF2A3A,
+    inset 0 0 0 6px #0D1B3D,
+    inset 0 0 0 8px #27D8FF,
+    0 16px 40px rgba(0,0,0,.6);
+}
+body[data-theme="neon"] .modal-box h3,
+body[data-theme="neon"] .mock-box h3 {
+  color: #FFE45C;
+  text-shadow: 0 0 8px rgba(255,42,58,.55);
+}
+body[data-theme="neon"] .modal-box p,
+body[data-theme="neon"] .modal-box li,
+body[data-theme="neon"] .modal-box small,
+body[data-theme="neon"] .modal-box div,
+body[data-theme="neon"] .book-card,
+body[data-theme="neon"] .book-card p {
+  color: #FFF4DC;
+}
+body[data-theme="neon"] .book-card h4 { color: #FFE45C; }
+body[data-theme="neon"] .book-card .course { background: #13244D; color: #FFF4DC; box-shadow: inset 0 0 0 1.5px #27D8FF; }
+
+/* 首頁：不改 logo 與開店圖，只加霓虹夜光 */
+body[data-theme="neon"] #scr-title .logo-img {
+  filter: drop-shadow(0 0 10px rgba(255,42,58,.75)) drop-shadow(0 0 18px rgba(39,216,255,.45)) drop-shadow(0 8px 16px rgba(0,0,0,.6));
+}
+body[data-theme="neon"] #scr-title .btn-open img {
+  filter: drop-shadow(0 0 8px rgba(255,154,31,.65)) drop-shadow(0 8px 12px rgba(0,0,0,.55));
+}
+body[data-theme="neon"] .menu-row .btn.small.ghost {
+  color: #FFF4DC;
+  background: rgba(13,27,61,.78);
+  box-shadow: inset 0 0 0 1.5px #27D8FF, 0 0 8px rgba(39,216,255,.3);
+}
+body[data-theme="neon"] .menu-row .btn.small:not(.ghost) {
+  color: #FFF4DC;
+  background: #3a1020;
+  box-shadow: inset 0 0 0 1.5px #FF2A3A;
+}
+
+
+/* 結算頁補對比 */
+body[data-theme="neon"] .score-line,
+body[data-theme="neon"] .grade,
+body[data-theme="neon"] .grade-txt {
+  color: #FFE45C;
+  text-shadow: 0 0 8px rgba(255,42,58,.55);
+}
+body[data-theme="neon"] .result .dim,
+body[data-theme="neon"] .result .couplet,
+body[data-theme="neon"] .bill-grid,
+body[data-theme="neon"] .bill-grid div {
+  color: #FFF4DC;
+}
+body[data-theme="neon"] .bill-grid b { color: #FF9A1F; }
+body[data-theme="neon"] .couplet { color: #FFE45C; }
+body[data-theme="neon"] .result .rfoot {
+  background: linear-gradient(#13244D, #0D1B3D);
+  border-top: 2px solid #27D8FF;
+}
+body[data-theme="neon"] .result .sign {
+  background: #FFF4DC;
+  box-shadow: 0 0 0 2px #FF2A3A, 0 0 10px rgba(39,216,255,.55);
+}
+
+
+/* 結算對聯：短螢幕會隱藏招牌圖，對聯本身要當霓虹燈箱 */
+body[data-theme="neon"] .result .couplet,
+body[data-theme="neon"] .couplet {
+  color: #FFE45C;
+  background: #0D1B3D;
+  box-shadow: inset 0 0 0 2px #FF2A3A, 0 0 10px rgba(255,42,58,.45);
+  text-shadow: 0 0 8px rgba(255,228,92,.55);
+}
+body[data-theme="neon"] .find-row { background: #0D1B3D; }
+body[data-theme="neon"] .find-row input,
+body[data-theme="neon"] .find-row select,
+body[data-theme="neon"] .find-row > * {
+  background: #13244D;
+  color: #FFF4DC;
+  border-color: #27D8FF;
+}
+body[data-theme="neon"] .find-row input::placeholder { color: #c9d6ee; }
+body[data-theme="neon"] .bill-details summary {
+  background: #13244D;
+  color: #FFF4DC;
+  border-color: #2EE6A6;
+}
+
