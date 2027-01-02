@@ -36,3 +36,15 @@
 - `neon_dirB_compare_stall.png`、`neon_dirB_compare_rechao.png`：390×664 全畫面上下對照（上：方向 B；下：預設原版）
 - `final/`：同上兩張對照圖、右側鍋火放大提亮後的疊圖 `theme_neon_overlay_v3dirB.png` / `.webp`、暫存副本用的注入腳本 `neon_dirB_preview_inject.js`
 - `raw/`：預設原版截圖 `default_*`、方向 B 截圖 `dirB_*`，以及早期尚未有客人入座的底圖 `base_*`、`base_seated_*`
+
+## neon-pilot/v4-dirB2/
+
+方向 B 第二版試作：依店主意見「請使用PR中的新背景重新繪製」「UI變化差異不大，裝潢升級誘因不足」，改用 PR #37 的新店面背景重做整店霓虹變身，並加強廚房與 UI 的差異。只在暫存副本注入預覽，沒有改遊戲程式。暫存副本的 bg_stall.webp md5 為 66700285f2b0c5360c2e549886ae1245、bg_rechao.webp md5 為 f48652f25f5a82f3ce9da69d1b226b88，與 PR #37 相同。
+
+- 店面：以 PR #37 的 bg_stall、bg_rechao 為底，重繪成霓虹夜景版本（`final/bg_stall_neon_1280x720.png`、`final/bg_rechao_neon_1280x720.png`，遊戲用 webp 同放在 `final/`）。
+- 廚房：深藍色亮面磁磚牆、左右直立紅／青霓虹管、爐台下方霓虹光暈、深色出菜檯。右側沙拉油醬料架改成四邊完整的琥珀霓虹框，完全在畫面內，右邊距與左邊空心菜卡片相近。
+- UI：頂欄改成霓虹招牌框；做法列改成琥珀霓虹燈箱；吧台改成黑玻璃加紅／青雙霓虹管；火力列加青色霓虹外框；底部分頁列改深藍，選中的分頁改成深色加琥珀發光框。另有爐台光暈的緩慢呼吸效果，靜態截圖看不出來。
+- `neon_dirB2_compare_stall.png`、`neon_dirB2_compare_rechao.png`：390×664 全畫面上下對照（上：新版；下：預設原版，PR #37 新背景）。
+- `neon_dirB2_store_closeup_stall.png`、`neon_dirB2_store_closeup_rechao.png`：店面特寫對照。
+- `raw/`：兩張重繪原稿、預設原版截圖 `default_pr37_*`、第一輪試作 `dirB2_*_try1.png`、最終截圖 `dirB2_stall.png`、`dirB2_rechao.png`。
+- `final/neon_dirB2_preview_inject.js`：暫存副本用的注入腳本。
